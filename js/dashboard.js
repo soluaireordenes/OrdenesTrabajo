@@ -264,10 +264,11 @@ function _pintarTablaEquiposDashboard(equipos) {
 }
 
 async function cargarDashboard() {
-  // Si el CDN de Chart.js no cargó (por ejemplo, sin señal), no se dibujan
-  // gráficas — pero los indicadores sí. Antes la función salía aquí mismo y
-  // el panel quedaba entero en "—".
-  const hayGraficas = typeof Chart !== 'undefined';
+  // Chart.js se pide la primera vez que hace falta (ver _cargarGraficas). Si
+  // no se pudo bajar (por ejemplo, sin señal), no se dibujan gráficas — pero
+  // los indicadores sí. Antes la función salía aquí mismo y el panel quedaba
+  // entero en "—".
+  const hayGraficas = await _cargarGraficas();
   // Los repuestos cambiados sin orden (salidas a la Hoja de Vida) también
   // son gasto del equipo. Se leen del inventario mientras pasa la espera;
   // si no se pueden leer (sin inventario, sin señal), el panel sigue con
@@ -325,8 +326,9 @@ async function cargarDashboard() {
  *  que aparezcan en órdenes viejas; el equipo de cada orden dice de qué
  *  empresa es ("<Empresa> · <Equipo>"). */
 function renderGraficasAntioquia(ordenesFiltradas, directos = []) {
-  // Si el CDN de Chart.js no cargó, no se dibujan gráficas — pero el resto
-  // del panel (tablas, totales) sí tiene que seguir funcionando.
+  // Si Chart.js no cargó, no se dibujan gráficas — pero el resto del panel
+  // (tablas, totales) sí tiene que seguir funcionando. (cargarDashboard ya
+  // lo esperó.)
   if (typeof Chart === 'undefined') return;
   function costoOrden(o) {
     let s = 0;

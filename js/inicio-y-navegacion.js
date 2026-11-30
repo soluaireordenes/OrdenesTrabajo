@@ -244,7 +244,6 @@ window.addEventListener('load', async () => {
   // en la pantalla de acceso y no depende de haber entrado a una sede.
   _iniciarAvisoOffline();
   _aplicarTemaGuardado(); // pinta el ícono del botón de tema según lo guardado
-  _coloresGraficas();     // Chart.js ya cargó (va con defer): toma los colores del tema
   _mostrarAvisoPendiente();
 
   try {
@@ -842,6 +841,42 @@ const _COMPLEMENTO_GRAFICA_ACCESIBLE = {
     } catch (_) { /* el nombre nunca debe impedir que se dibuje la gráfica */ }
   },
 };
+
+/* ── Chart.js bajo demanda (auditoría R-02) ──
+   La librería de gráficas (vendor/chart-4.4.0.umd.js, unos 200 KB) ya no
+   se baja ni se interpreta al abrir la app: se pide la primera vez que una
+   pantalla va a dibujar una gráfica (Dashboard, Novedades, Variables,
+   Proyectos, Dashboard de Reportes, consumo del inventario). Queda en el
+   caché del service worker, así que también hay gráficas sin señal. */
+let _cargaGraficas = null;      // la promesa mientras baja (o ya resuelta)
+let _graficasFallaron = false;  // no se pudo bajar: se muestra el aviso de siempre
+/** Pide Chart.js si todavía no está. La promesa da true si quedó lista y
+ *  false si no se pudo bajar (nunca falla). */
+function _cargarGraficas() {
+  if (typeof Chart !== 'undefined') return Promise.resolve(true);
+  if (!_cargaGraficas) {
+    _cargaGraficas = new Promise(listo => {
+      const s = document.createElement('script');
+      s.src = 'vendor/chart-4.4.0.umd.js';
+      s.onload = () => { _graficasFallaron = false; _coloresGraficas(); listo(true); };
+      s.onerror = () => { s.remove(); _graficasFallaron = true; listo(false); };
+      document.head.appendChild(s);
+    });
+  }
+  return _cargaGraficas;
+}
+// Si no se pudo bajar por falta de señal, al volver la señal se intenta otra vez.
+window.addEventListener('online', () => {
+  if (typeof Chart === 'undefined' && _graficasFallaron) { _cargaGraficas = null; _graficasFallaron = false; }
+});
+/** Para las vistas que dibujan sin esperar: ¿ya está Chart.js? Si no, lo
+ *  pide y, cuando llega (o no se pudo), llama a redibujar para que la vista
+ *  quede con su gráfica (o con el aviso de que no cargó). */
+function _graficasListas(redibujar) {
+  if (typeof Chart !== 'undefined') return true;
+  if (!_graficasFallaron) _cargarGraficas().then(() => redibujar());
+  return false;
+}
 
 /** Letra y líneas de las gráficas (Chart.js) según el tema. Con las de
  *  fábrica (gris #666 y líneas negras al 10 %) las etiquetas apenas se leían

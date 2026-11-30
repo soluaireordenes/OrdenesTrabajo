@@ -60,7 +60,7 @@
 <script src="js/repuestos.js?v=98a23d3335" defer></script>
 <script src="js/descuentos.js?v=64cbbdffc2" defer></script>
 <script src="js/menu-lateral.js?v=34cb9581b5" defer></script>
-<script src="js/inicio-y-navegacion.js?v=c8116ceb3c" defer></script>
+<script src="js/inicio-y-navegacion.js?v=ed04e367ed" defer></script>
 <script src="js/ordenes-paneles.js?v=095ff648f0" defer></script>
 <script src="js/equipos.js?v=3dde8f3dce" defer></script>
 <script src="js/cronograma-datos.js?v=6071ec3c78" defer></script>
@@ -68,14 +68,14 @@
 <script src="js/capacidad-y-archivo.js?v=45fa63f8d7" defer></script>
 <script src="js/registro-fotografico.js?v=53760bd0a9" defer></script>
 <script src="js/ordenes.js?v=9c6c4c9552" defer></script>
-<script src="js/dashboard.js?v=50b357d65e" defer></script>
+<script src="js/dashboard.js?v=4a2af4e1c7" defer></script>
 <script src="js/utilidades.js?v=df97b0cbb2" defer></script>
-<script src="js/inventario.js?v=dcfb853115" defer></script>
+<script src="js/inventario.js?v=19d42de945" defer></script>
 <script src="js/informes-por-horas.js?v=af9ef56de6" defer></script>
 <script src="js/lotes.js?v=eac5581db7" defer></script>
-<script src="js/novedades.js?v=59f23ae15b" defer></script>
+<script src="js/novedades.js?v=e826bae9dd" defer></script>
 <script src="js/cronograma.js?v=0c462e0d22" defer></script>
-<script src="js/herramienta.js?v=fbfc464faa" defer></script>
+<script src="js/herramienta.js?v=b82d1626b4" defer></script>
 <script src="js/entrega-turno.js?v=0e15828b6c" defer></script>
 <script src="js/reportes-tecnicos.js?v=cc749c70f2" defer></script>
 <script src="js/historico.js?v=f4a5202775" defer></script>
@@ -84,7 +84,7 @@
 <script src="js/empalme.js?v=f6cc0f11d4" defer></script>
 <script src="js/plan-mantenimiento.js?v=109a3ea64f" defer></script>
 <script src="js/extintores.js?v=dd8b8a37b5" defer></script>
-<script src="js/proyectos.js?v=87bcf1d2ee" defer></script>
+<script src="js/proyectos.js?v=a74a9ccd48" defer></script>
 </head>
 <body>
 <script>try { if (localStorage.getItem('sidebarColapsado') === '1') document.body.classList.add('sidebar-colapsado'); } catch (_) { /* navegador sin almacenamiento (modo privado o bloqueado): se sigue sin recordarlo */ }</script>
@@ -3196,12 +3196,11 @@
 <!-- ════════════════════════════════════════════════════
      CHART.JS (mini dashboard)
 ════════════════════════════════════════════════════ -->
-<!-- Servido desde el propio sitio (vendor/), el mismo archivo publicado por
-     Chart.js 4.4.0, en vez de un CDN: así ningún servidor de afuera puede
-     cambiar el código que corre en la app, y hay gráficas sin señal.
-     defer: no frena el pintado de la página; nada dibuja gráficas antes de
-     que el script haya corrido. -->
-<script src="vendor/chart-4.4.0.umd.js" defer></script>
+<!-- Servido desde el propio sitio (vendor/chart-4.4.0.umd.js), el mismo
+     archivo publicado por Chart.js 4.4.0, en vez de un CDN: así ningún
+     servidor de afuera puede cambiar el código que corre en la app, y hay
+     gráficas sin señal. Ya no se carga aquí: se pide la primera vez que una
+     pantalla dibuja una gráfica (ver _cargarGraficas, auditoría R-02). -->
 
 <!-- ════════════════════════════════════════════════════
      JSVECTORMAP (mapa "Dónde Operamos" en Inicio) — MIT License.

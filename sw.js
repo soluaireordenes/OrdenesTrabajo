@@ -19,7 +19,7 @@
 
 // Sube este número cada vez que publiques una actualización del sistema,
 // así los navegadores descartan el caché viejo y traen la versión nueva.
-const CACHE_VERSION = 'v200';
+const CACHE_VERSION = 'v201';
 const CACHE_NAME = 'solucionaire-shell-' + CACHE_VERSION;
 
 // Cuánto se espera a la red antes de resignarse a mostrar el caché.
@@ -42,8 +42,9 @@ const APP_SHELL = [
   './icon-512.png',
   './icon-512-maskable.png',
   './favicon.png',
-  // Chart.js (las gráficas del Dashboard y de Variables), servido desde el
-  // propio sitio: así también hay gráficas sin señal.
+  // Chart.js (las gráficas), servido desde el propio sitio. La app lo pide
+  // la primera vez que dibuja una gráfica; aquí queda guardado para que
+  // también haya gráficas sin señal.
   './vendor/chart-4.4.0.umd.js',
   // El mapa de Inicio: se carga cuando se ve, y queda aquí para verlo sin señal.
   './vendor/jsvectormap.min.js',
@@ -62,7 +63,7 @@ const APP_SHELL = [
   './js/repuestos.js?v=98a23d3335',
   './js/descuentos.js?v=64cbbdffc2',
   './js/menu-lateral.js?v=34cb9581b5',
-  './js/inicio-y-navegacion.js?v=c8116ceb3c',
+  './js/inicio-y-navegacion.js?v=ed04e367ed',
   './js/ordenes-paneles.js?v=095ff648f0',
   './js/equipos.js?v=3dde8f3dce',
   './js/cronograma-datos.js?v=6071ec3c78',
@@ -70,14 +71,14 @@ const APP_SHELL = [
   './js/capacidad-y-archivo.js?v=45fa63f8d7',
   './js/registro-fotografico.js?v=53760bd0a9',
   './js/ordenes.js?v=9c6c4c9552',
-  './js/dashboard.js?v=50b357d65e',
+  './js/dashboard.js?v=4a2af4e1c7',
   './js/utilidades.js?v=df97b0cbb2',
-  './js/inventario.js?v=dcfb853115',
+  './js/inventario.js?v=19d42de945',
   './js/informes-por-horas.js?v=af9ef56de6',
   './js/lotes.js?v=eac5581db7',
-  './js/novedades.js?v=59f23ae15b',
+  './js/novedades.js?v=e826bae9dd',
   './js/cronograma.js?v=0c462e0d22',
-  './js/herramienta.js?v=fbfc464faa',
+  './js/herramienta.js?v=b82d1626b4',
   './js/entrega-turno.js?v=0e15828b6c',
   './js/reportes-tecnicos.js?v=cc749c70f2',
   './js/historico.js?v=f4a5202775',
@@ -86,7 +87,7 @@ const APP_SHELL = [
   './js/empalme.js?v=f6cc0f11d4',
   './js/plan-mantenimiento.js?v=109a3ea64f',
   './js/extintores.js?v=dd8b8a37b5',
-  './js/proyectos.js?v=87bcf1d2ee',
+  './js/proyectos.js?v=a74a9ccd48',
   // </archivos-de-la-app>
 ];
 

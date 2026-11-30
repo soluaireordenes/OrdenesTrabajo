@@ -605,7 +605,7 @@ function _proyRenderCabecera() {
 /** Envoltura de Chart.js que destruye la gráfica anterior del mismo id. */
 function _proyChart(id, cfg, plugins) {
   const canvas = document.getElementById(id);
-  if (!canvas || typeof Chart === 'undefined') return null;
+  if (!canvas || !_graficasListas(() => _proyChart(id, cfg, plugins))) return null;
   if (_proyGraficas[id]) { try { _proyGraficas[id].destroy(); } catch (e) { /* la gráfica ya no está en pantalla */ } }
   if (plugins) cfg = Object.assign({}, cfg, { plugins: plugins });
   _proyGraficas[id] = new Chart(canvas, cfg);
