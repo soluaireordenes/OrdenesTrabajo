@@ -32,11 +32,11 @@ function invFiltrarListaLotes() {
     const resumen = p.tipo === 'servicio'
       ? `${p.lotes.length} precio${p.lotes.length!==1?'s':''} registrado${p.lotes.length!==1?'s':''}`
       : `${p.lotes.length} lote${p.lotes.length!==1?'s':''} · ${p.lotes.filter(l => l.restante > 0.0001).length} disponible${p.lotes.filter(l => l.restante > 0.0001).length!==1?'s':''}`;
-    return `<div onclick="invSeleccionarProductoLotes(${_jsArg(p.codigo)})"
+    return `<div data-onclick="invSeleccionarProductoLotes(${_jsArg(p.codigo)})"
         style="padding:11px 16px;cursor:pointer;border-bottom:1px solid var(--border);
                background:${activo ? 'var(--surface2)' : 'transparent'}"
-        onmouseover="this.style.background='var(--surface2)'"
-        onmouseout="this.style.background='${activo ? 'var(--surface2)' : 'transparent'}'">
+        data-onmouseover="_fondo(this, 'var(--surface2)')"
+        data-onmouseout="_fondo(this, '${activo ? 'var(--surface2)' : 'transparent'}')">
         <div style="font-weight:700;font-size:13px;color:${activo ? 'var(--brand)' : 'inherit'}">${esc(p.codigo)} ${p.tipo === 'servicio' ? '<span class="inv-badge" style="background:var(--brand-light);color:var(--brand);font-weight:700">Servicio</span>' : ''}</div>
         <div style="font-size:12px;color:var(--text3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.nombre)}</div>
         <div style="font-size:11px;color:var(--text3);margin-top:2px">${resumen}</div>

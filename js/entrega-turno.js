@@ -147,9 +147,9 @@ function renderTablaEntregasTurno() {
       <td style="padding:7px 10px">${esc(e.EntregadoPor)}</td>
       <td style="padding:7px 10px">${esc(e.RecibidoPor)}</td>
       <td style="padding:7px 10px;text-align:center;white-space:nowrap">
-        <button aria-label="Ver ${esc(e.Codigo)}" title="Ver" class="btn btn-ghost btn-sm" onclick="verEntregaTurno(${_jsArg(e.Codigo)})">${iconoVer}</button>
-        <button aria-label="PDF de ${esc(e.Codigo)}" title="Descargar PDF" class="btn btn-ghost btn-sm" onclick="exportarEntregaTurnoPDF(${_jsArg(e.Codigo)})">${iconoPdf}</button>
-        <button aria-label="Eliminar ${esc(e.Codigo)}" title="Eliminar" class="btn btn-ghost btn-sm solo-admin" onclick="eliminarEntregaTurno(${_jsArg(e.Codigo)})" style="color:var(--danger)">${iconoEliminar}</button>
+        <button aria-label="Ver ${esc(e.Codigo)}" title="Ver" class="btn btn-ghost btn-sm" data-onclick="verEntregaTurno(${_jsArg(e.Codigo)})">${iconoVer}</button>
+        <button aria-label="PDF de ${esc(e.Codigo)}" title="Descargar PDF" class="btn btn-ghost btn-sm" data-onclick="exportarEntregaTurnoPDF(${_jsArg(e.Codigo)})">${iconoPdf}</button>
+        <button aria-label="Eliminar ${esc(e.Codigo)}" title="Eliminar" class="btn btn-ghost btn-sm solo-admin" data-onclick="eliminarEntregaTurno(${_jsArg(e.Codigo)})" style="color:var(--danger)">${iconoEliminar}</button>
       </td>
     </tr>`;
   });
@@ -428,7 +428,7 @@ async function _pintarOperariosPlanta() {
   }
   if (lista) {
     lista.innerHTML = nombres.length
-      ? `<div style="display:flex;flex-wrap:wrap;gap:6px">${nombres.map(n => `<span style="display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border);border-radius:12px;padding:3px 4px 3px 10px;font-size:13px;background:var(--surface2)">${esc(n)}<button type="button" class="btn btn-ghost btn-sm" style="padding:2px 6px;color:var(--danger)" title="Quitar de la lista" aria-label="Quitar a ${esc(n)} de la lista" onclick="quitarOperarioPlanta(${_jsArg(n)})">✕</button></span>`).join('')}</div>`
+      ? `<div style="display:flex;flex-wrap:wrap;gap:6px">${nombres.map(n => `<span style="display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border);border-radius:12px;padding:3px 4px 3px 10px;font-size:13px;background:var(--surface2)">${esc(n)}<button type="button" class="btn btn-ghost btn-sm" style="padding:2px 6px;color:var(--danger)" title="Quitar de la lista" aria-label="Quitar a ${esc(n)} de la lista" data-onclick="quitarOperarioPlanta(${_jsArg(n)})">✕</button></span>`).join('')}</div>`
       : '<div style="font-size:12px;color:var(--text3)">La lista está vacía. Agrega a los operarios de planta.</div>';
   }
 }

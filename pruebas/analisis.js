@@ -81,29 +81,91 @@ const app = analizar('app', codigo, globalesApp);
 const sw = analizar('sw.js', fs.readFileSync(path.join(raiz, 'sw.js'), 'utf8'), globals.serviceworker);
 const mensajes = [...app.mensajes.map(ubicar), ...sw.mensajes];
 
-// Los on…="…" del HTML y de las plantillas de js/: cada función que llaman
-// tiene que existir como global de la app o del navegador.
-const declaradas = new Set(app.fuente.scopeManager.globalScope.variables.map(v => v.name));
-for (const m of codigo.matchAll(/window\.([A-Za-z_$][\w$]*)\s*=/g)) declaradas.add(m[1]);
-const PALABRAS = new Set(['if', 'for', 'while', 'switch', 'return', 'function', 'typeof', 'new', 'await', 'catch']);
+// Manejadores de eventos (auditoría S-03). Nada de on…="código" en el HTML
+// ni en las plantillas de js/: la CSP lo bloquea. Se usa data-on…="…", que
+// lee js/manejadores.js con su propio lector. Aquí se lee cada uno con ese
+// mismo lector (si no lo entiende, el botón no haría nada) y cada función
+// que llama tiene que ser una función de la app declarada con "function"
+// (o puesta en window.…): las const no se ven desde window.
+const globales = app.fuente.scopeManager.globalScope.variables;
+const funcionesApp = new Set(globales.filter(v => v.defs.some(d => d.type === 'FunctionName')).map(v => v.name));
+for (const m of codigo.matchAll(/window\.([A-Za-z_$][\w$]*)\s*=/g)) funcionesApp.add(m[1]);
+const vm = require('vm');
+const ctxLector = { document: { addEventListener() {} }, window: {}, Element: class {} };
+vm.createContext(ctxLector);
+vm.runInContext(fs.readFileSync(path.join(raiz, 'js/manejadores.js'), 'utf8'), ctxLector);
+const leerManejador = vm.runInContext('_leerManejador', ctxLector);
+const EVENTOS_MANEJADOR = vm.runInContext('MANEJADOR_EVENTOS', ctxLector);
+const decodificar = s => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+/** El manejador con valores de muestra donde la plantilla pone ${…}: dentro
+ *  de comillas un texto, suelto un número, o un texto si es _jsArg/html.arg. */
+function muestraManejador(codigo) {
+  if (/^\$\{[^{}]*\}$/.test(codigo.trim())) return null; // el manejador entero viene de una variable
+  let s = codigo.replace(/(\\?')\s*\+[^+]*\+\s*\1/g, '$1x$1').replace(/\\'/g, "'").replace(/\\"/g, '"');
+  let salida = '', q = null;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === '$' && s[i + 1] === '{') {
+      let prof = 0, j = i;
+      for (; j < s.length; j++) { if (s[j] === '{') prof++; else if (s[j] === '}' && --prof === 0) break; }
+      const dentro = s.slice(i + 2, j);
+      // ${cond ? 'a()' : 'b()'}: se revisan las dos opciones.
+      const opciones = /\?\s*(['"])([\s\S]*?)\1\s*:\s*(['"])([\s\S]*?)\3\s*$/.exec(dentro);
+      if (!q && opciones) return [opciones[2], opciones[4]].map(o => salida + o + s.slice(j + 1)).map(decodificar);
+      salida += q ? 'x' : (/_jsArg|html\.arg|JSON\.stringify/.test(dentro) ? '"x"' : '0');
+      i = j; continue;
+    }
+    if (q) { if (c === '\\') { salida += c + s[i + 1]; i++; continue; } if (c === q) q = null; }
+    else if (c === '"' || c === "'") q = c;
+    salida += c;
+  }
+  return [decodificar(salida)];
+}
+function llamadas(lista, salida = []) {
+  const ver = n => {
+    if (!n || typeof n !== 'object') return;
+    if (n.t === 'llamada') salida.push(n.nombre);
+    for (const v of Object.values(n)) if (Array.isArray(v)) v.forEach(ver); else if (v && typeof v === 'object') ver(v);
+  };
+  lista.forEach(ver);
+  return salida;
+}
 for (const archivo of ['index.html', ...archivosJs]) {
   const texto = archivo === 'index.html' ? html : fs.readFileSync(path.join(raiz, archivo), 'utf8');
   const lineas = texto.split('\n');
-  for (const m of texto.matchAll(/\son[a-z]+\s*=\s*(["'])([\s\S]*?)\1/g)) {
-    const linea = texto.slice(0, m.index).split('\n').length;
-    // Los on…="fn()" que aparecen dentro de un comentario no son código.
-    if (/^\s*(\*|\/\/|\/\*)/.test(lineas[linea - 1])) continue;
-    // Fuera lo que no es código del manejador: las partes ${…} de la plantilla
-    // (las revisa ESLint con el resto del script) y los textos entre comillas,
-    // como 'var(--brand-light)'.
-    let manejador = m[2];
-    while (/\$\{[^{}]*\}/.test(manejador)) manejador = manejador.replace(/\$\{[^{}]*\}/g, 'x');
-    manejador = manejador.replace(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|&#39;[\s\S]*?&#39;|&quot;[\s\S]*?&quot;/g, "''");
-    for (const [, nombre] of manejador.matchAll(/(?<![\w$.])([A-Za-z_$][\w$]*)\s*\(/g)) {
-      if (PALABRAS.has(nombre) || declaradas.has(nombre) || nombre in globalesApp) continue;
-      mensajes.push({ archivo, line: linea, severity: 2, ruleId: 'manejador', message: `"${nombre}()" no existe (lo llama un on…="…")` });
+  const lineaDe = i => texto.slice(0, i).split('\n').length;
+  const esComentario = linea => /^\s*(\*|\/\/|\/\*)/.test(lineas[linea - 1]) || (archivo === 'index.html' && /<!--(?:(?!-->)[\s\S])*$/.test(texto.slice(0, texto.split('\n').slice(0, linea - 1).join('\n').length + 1)));
+  // Cualquier on…= que no sea parte de otra palabra: después de un espacio,
+  // de una comilla o de la ` de una plantilla.
+  for (const m of texto.matchAll(/(?<![\w-])(on[a-z]+)\s*=\s*\\?["'`]/g)) {
+    const linea = lineaDe(m.index);
+    if (esComentario(linea)) continue;
+    mensajes.push({ archivo, line: linea, severity: 2, ruleId: 'manejador', message: `${m[1]}="…" es código en línea y la CSP lo bloquea: usa data-${m[1]}="…" (ver js/manejadores.js)` });
+  }
+  for (const m of texto.matchAll(/(?<![\w-])data-on([a-z]+)\s*=\s*(\\?["'])([\s\S]*?)\2/g)) {
+    const linea = lineaDe(m.index);
+    if (esComentario(linea)) continue;
+    if (!EVENTOS_MANEJADOR.includes(m[1])) {
+      mensajes.push({ archivo, line: linea, severity: 2, ruleId: 'manejador', message: `data-on${m[1]}: js/manejadores.js no atiende ese evento (agrégalo a MANEJADOR_EVENTOS)` });
+      continue;
+    }
+    const muestras = muestraManejador(m[3]);
+    if (!muestras) continue; // ${variable}: se revisa donde se arma el texto
+    for (const muestra of muestras) {
+      let lista;
+      try { lista = leerManejador(muestra); }
+      catch (e) { mensajes.push({ archivo, line: linea, severity: 2, ruleId: 'manejador', message: e.message }); continue; }
+      for (const nombre of llamadas(lista)) {
+        if (nombre in globals.browser) mensajes.push({ archivo, line: linea, severity: 2, ruleId: 'manejador', message: `"${nombre}()" se llama como algo del navegador: js/manejadores.js no la deja llamar desde un data-on${m[1]} (cámbiale el nombre)` });
+        else if (!funcionesApp.has(nombre)) mensajes.push({ archivo, line: linea, severity: 2, ruleId: 'manejador', message: `"${nombre}()" no es una función de la app declarada con function (la llama un data-on${m[1]})` });
+      }
     }
   }
+}
+// La CSP no permite código en línea (auditoría S-03).
+const scriptSrc = (html.match(/http-equiv="Content-Security-Policy" content="[^"]*?script-src ([^;"]*)/) || [])[1];
+if (!scriptSrc || /'unsafe-inline'|'unsafe-eval'/.test(scriptSrc)) {
+  mensajes.push({ archivo: 'index.html', line: 1, severity: 2, ruleId: 'csp', message: `La CSP tiene que tener script-src sin 'unsafe-inline' ni 'unsafe-eval' (hay: ${scriptSrc || 'nada'})` });
 }
 
 // Estilos escritos a mano en el HTML fijo de index.html (auditoría V-03):

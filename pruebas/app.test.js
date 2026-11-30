@@ -98,6 +98,9 @@ async function nuevaPagina(b, rutas = {}) {
   for (const [patron, fn] of Object.entries(rutas)) await ctx.route(patron, fn);
   const p = await ctx.newPage();
   p.on('pageerror', e => errs.push(String(e)));
+  // Auditoría S-03: un manejador o un script en línea que la CSP bloquea es
+  // un botón que no hace nada; cuenta como error de la página.
+  p.on('console', m => { if (/Content Security Policy/.test(m.text()) && /^Executing inline/.test(m.text())) errs.push('CSP: ' + m.text().slice(0, 160)); });
   await p.goto(BASE, { waitUntil: 'load' });
   await p.waitForTimeout(500);
   return { ctx, p, errs };
@@ -307,7 +310,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       window.alert = m => out.alerts.push(m); window.prompt = () => { out.prompts++; return null; };
       usuarioRol = rol; _aplicarRolUI(); googleAccessToken = 'SESS'; operacionAutenticada = true; renderSidebarOperaciones();
       const vis = el => !!el && getComputedStyle(el).display !== 'none';
-      out.tabs = vis(document.querySelector(".nav-tab[onclick=\"showPanel('nueva')\"]")) || vis(document.querySelector(".nav-tab[onclick=\"showPanel('dashboard')\"]"));
+      out.tabs = vis(document.querySelector(".nav-tab[data-onclick=\"showPanel('nueva')\"]")) || vis(document.querySelector(".nav-tab[data-onclick=\"showPanel('dashboard')\"]"));
       out.grupoProy = vis([...document.querySelectorAll('.solo-admin')].find(d => /Proyectos/.test(d.textContent)));
       try { await showPanel('dashboard'); } catch (e) {}
       out.dash = document.getElementById('panel-dashboard').classList.contains('active');
@@ -316,7 +319,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       try { await abrirProyectos(); } catch (e) {}
       out.proy = document.getElementById('panel-proyectos').classList.contains('active');
       // botones de admin de #216 y bloqueos de #218
-      out.btnEliminar = vis(document.querySelector('[onclick="eliminarOrdenCompleta()"]'));
+      out.btnEliminar = vis(document.querySelector('[data-onclick="eliminarOrdenCompleta()"]'));
       out.filaRepRO = /readonly/.test(_htmlFilaRepuestoHVD({}));
       const antes = out.alerts.length;
       try { abrirModalNovedad(); } catch (e) {} try { registrarNovedadRacha(); } catch (e) {}
@@ -487,7 +490,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       const vis = el => !!el && getComputedStyle(el).display !== 'none';
       const menu = document.getElementById('sidebarOperaciones').innerText;
       out.menuNueva = /Nueva Orden/.test(menu); out.menuDash = /Dashboard/.test(menu);
-      out.reparar = vis(document.querySelector('[onclick="repararHoja()"]'));
+      out.reparar = vis(document.querySelector('[data-onclick="repararHoja()"]'));
       const tabObs = document.getElementById('cronTabObservaciones'); tabObs.style.display = '';
       out.tabObs = vis(tabObs);
       _filtrarReportesPorFecha = l => l;
@@ -2410,7 +2413,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
   }
   {
     // M-06: html`…` escapa cada valor solo; se anida, une listas, no pinta
-    // null/undefined/false, sí el 0; html.arg es el de los onclick y
+    // null/undefined/false, sí el 0; html.arg es el de los data-onclick y
     // html.crudo deja pasar HTML fijo de la app. Las vistas que lo usan no
     // ejecutan un nombre preparado con código.
     const { ctx, p, errs } = await nuevaPagina(b);
@@ -2421,7 +2424,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       out.valor = String(html`<td title="${malo}">${malo}</td>`);
       out.anidado = String(html`<ul>${['a<b', 'c'].map(x => html`<li>${x}</li>`)}</ul>`);
       out.vacios = String(html`[${null}|${undefined}|${false}|${0}|${NaN}]`);
-      out.arg = String(html`<button onclick="f(${html.arg('O\'Brien "x"')})">`);
+      out.arg = String(html`<button data-onclick="f(${html.arg('O\'Brien "x"')})">`);
       out.crudo = String(html`<span>${html.crudo('<b>fijo</b>')}</span>`);
       out.enTexto = `<div>${html`<i>${'<x>'}</i>`}</div>`;
       // Vistas que usan html`…`: con una empresa y un equipo con nombre preparado.
@@ -2451,7 +2454,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     check('M-06: html`…` escapa cada valor (también en atributos), anida, une listas y no pinta null/undefined/false (el 0 sí); html.arg y html.crudo',
       r.valor === '<td title="&lt;img src=x onerror=&quot;window.__xss=1&quot;&gt;&quot;&#39;&amp;">&lt;img src=x onerror=&quot;window.__xss=1&quot;&gt;&quot;&#39;&amp;</td>'
       && r.anidado === '<ul><li>a&lt;b</li><li>c</li></ul>' && r.vacios === '[|||0|]'
-      && r.arg === '<button onclick="f(&quot;O&#39;Brien \\&quot;x\\&quot;&quot;)">' && r.crudo === '<span><b>fijo</b></span>'
+      && r.arg === '<button data-onclick="f(&quot;O&#39;Brien \\&quot;x\\&quot;&quot;)">' && r.crudo === '<span><b>fijo</b></span>'
       && r.enTexto === '<div><i>&lt;x&gt;</i></div>',
       r);
     check('M-06: las vistas que usan html`…` muestran un nombre preparado como texto (orden nueva, opciones, resumen, buscador) y no ejecutan nada',
@@ -2649,7 +2652,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       operacionActual = 'antioquia'; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.antioquia.spreadsheetId;
       document.getElementById('loginOverlay')?.remove();
       sidebarGrupoExpandido.herramientas = true; renderSidebarOperaciones();
-      const enMenu = [...document.querySelectorAll('[onclick="abrirEquiposEmpresas()"]')].length;
+      const enMenu = [...document.querySelectorAll('[data-onclick="abrirEquiposEmpresas()"]')].length;
       abrirEquiposEmpresas();
       return { libro: GOOGLE_CONFIG.spreadsheetId, enMenu, vacia: document.getElementById('eqEmpActual').textContent.trim() };
     });
@@ -2691,7 +2694,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       await hvdSeleccionarEquipo('Planta Uno - Norte · Secador KAESER KRD30');
       out.hvd = ['hvd_descripcion', 'hvd_marca', 'hvd_modelo', 'hvd_serie', 'hvd_datos'].map(id => document.getElementById(id)?.value);
       out.hvdLista = [...document.querySelectorAll('#hvdListaEquipos .hvd-grupo')].map(g => g.textContent);
-      out.hvdItems = [...document.querySelectorAll('#hvdListaEquipos [onclick^="hvdSeleccionarEquipo"]')].map(d => d.textContent.trim());
+      out.hvdItems = [...document.querySelectorAll('#hvdListaEquipos [data-onclick^="hvdSeleccionarEquipo"]')].map(d => d.textContent.trim());
       // Plan de Mantenimiento: los equipos de las empresas, no la lista de Zipaquirá.
       abrirPlanMantenimiento('antioquia'); await espera(300);
       const registro = () => document.getElementById('pmRegistroHorasContenido');
@@ -2730,7 +2733,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       usuarioRol = 'admin'; operacionActual = 'zipaquira';
       renderSidebarOperaciones(); showPanel('nueva'); inicializarCampoEquipo();
       out.zipaquira = { empresa: !!document.getElementById('f_empresa'), grupos: document.querySelectorAll('#f_equipo optgroup').length,
-        menu: document.querySelectorAll('[onclick="abrirEquiposEmpresas()"]').length };
+        menu: document.querySelectorAll('[data-onclick="abrirEquiposEmpresas()"]').length };
       return out;
     });
     const hoja = fake.hoja(r.libro, 'EquiposEmpresas');
@@ -2949,7 +2952,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       window.Chart = function (_c, cfg) { this.data = cfg.data; this.options = cfg.options; this.destroy = () => {}; this.resize = () => {}; };
       sidebarGrupoExpandido.variables = true; renderSidebarOperaciones();
       const out = {
-        menu: [...document.querySelectorAll('#sidebarOperaciones [onclick^="abrirVariables"]')].map(d => d.textContent.trim()).join(', '),
+        menu: [...document.querySelectorAll('#sidebarOperaciones [data-onclick^="abrirVariables"]')].map(d => d.textContent.trim()).join(', '),
       };
       abrirVariables('secadores');   // no lo tiene: abre el primero que sí
       const pestanas = () => [...document.querySelectorAll('#panel-variables .inv-subtab')].filter(x => x.offsetParent).map(x => x.dataset.vartab).join(',');
@@ -3692,7 +3695,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       toggleSidebarMovil(true); await espera(350);
       const cuenta = document.querySelector('#sidebarOperaciones .sidebar-cuenta');
       out.cuenta = cuenta.innerText.replace(/\s+/g, ' ').trim();
-      cuenta.querySelector('button[onclick="alternarTema()"]').click(); await espera(50);
+      cuenta.querySelector('button[data-onclick="alternarTema()"]').click(); await espera(50);
       out.temaTrasMenu = document.documentElement.getAttribute('data-theme');
       toggleSidebarMovil(true); await espera(350);
       out.cuentaOscuro = cuenta.isConnected ? document.querySelector('#sidebarOperaciones .sidebar-cuenta').innerText.replace(/\s+/g, ' ').trim() : '';
@@ -3763,17 +3766,17 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       const acciones = [...document.querySelectorAll('#pendientesContainer .item-actions .btn')];
       out.accionesPendiente = acciones.map(b => b.textContent.trim() + ':' + ['btn-primary', 'btn-success', 'btn-borde-ok', 'btn-ghost'].filter(c => b.classList.contains(c)).join('')).join(' | ');
       // Editor: "Guardar cambios" no es verde; la principal es "Marcar como Realizada".
-      const guardar = document.querySelector('#subpanel-pend-editor [onclick="guardarEdicion()"]');
+      const guardar = document.querySelector('#subpanel-pend-editor [data-onclick="guardarEdicion()"]');
       out.guardarAdmin = getComputedStyle(guardar).backgroundImage === 'none' && getComputedStyle(guardar).color !== getComputedStyle(document.documentElement).getPropertyValue('--accent2').trim()
-        && guardar.classList.contains('btn-ghost') && document.querySelector('#subpanel-pend-editor [onclick="guardarCierre()"]').classList.contains('btn-success');
+        && guardar.classList.contains('btn-ghost') && document.querySelector('#subpanel-pend-editor [data-onclick="guardarCierre()"]').classList.contains('btn-success');
       // Menú: las herramientas van plegadas al final.
       renderSidebarOperaciones();
       const menu = document.getElementById('sidebarOperaciones');
-      out.herramientasPlegadas = !menu.querySelector('[onclick="repararHoja()"]') && !menu.querySelector('[onclick="limpiarCacheLocal()"]');
+      out.herramientasPlegadas = !menu.querySelector('[data-onclick="repararHoja()"]') && !menu.querySelector('[data-onclick="limpiarCacheLocal()"]');
       const grupo = menu.querySelector('[data-grupo="herramientas"]');
       out.grupoAlFinal = !!grupo && [...menu.querySelectorAll('[data-grupo]')].pop() === grupo;
       grupo.click(); await espera(50);
-      out.herramientasAbiertas = ['repararHoja()', 'abrirCapacidadHojas()', 'limpiarCacheLocal()'].every(f => menu.querySelector(`[onclick="${f}"]`));
+      out.herramientasAbiertas = ['repararHoja()', 'abrirCapacidadHojas()', 'limpiarCacheLocal()'].every(f => menu.querySelector(`[data-onclick="${f}"]`));
       out.notificacionesArriba = menu.innerText.indexOf('Notificaciones') >= 0 && menu.innerText.indexOf('Notificaciones') < menu.innerText.indexOf('Nueva Orden');
       // El operario: sin "Marcar como Realizada", "Guardar cambios" es la principal.
       usuarioRol = 'operario'; _aplicarRolUI();
@@ -3824,8 +3827,8 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       toggleSidebarMovil(true); await espera(300);
       const sb = document.getElementById('sidebarOperaciones');
       sb.querySelector('[data-grupo="herramientas"]').click(); await espera(50);
-      out.menuSigueAbierto = sb.classList.contains('abierto') && !!sb.querySelector('[onclick="limpiarCacheLocal()"]');
-      sb.querySelector('[onclick="showPanel(\'pendientes\')"]')?.click(); await espera(50);
+      out.menuSigueAbierto = sb.classList.contains('abierto') && !!sb.querySelector('[data-onclick="limpiarCacheLocal()"]');
+      sb.querySelector('[data-onclick="showPanel(\'pendientes\')"]')?.click(); await espera(50);
       out.opcionCierra = !sb.classList.contains('abierto');
       // N-03: Inventario y Plan, igual que Reportes: una fila que se desliza,
       // con la elegida a la vista y el borde difuminado solo donde hay más.
@@ -4013,7 +4016,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       out.botonesViejos = /Ir a Órdenes Pendientes|Ver Dashboard/.test(panel.innerText);
       out.altoBanner = Math.round(panel.querySelector('.inicio-banner').getBoundingClientRect().height);
       usuarioRol = 'operario'; _aplicarRolUI();
-      out.nuevaOperario = vis(accesos.querySelector('[onclick="showPanel(\'nueva\')"]'));
+      out.nuevaOperario = vis(accesos.querySelector('[data-onclick="showPanel(\'nueva\')"]'));
       usuarioRol = 'admin'; _aplicarRolUI();
       // Encabezados claros: fondo suave, texto azul y línea de color.
       const cabeza = getComputedStyle(panel.querySelector('.card-head'));
@@ -4219,7 +4222,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       ['JOY 2', { n: 45366, estilo: 2 }, 'Preventivo', 'Cambio de filtros de aire y aceite', 42500, 'Contratista anterior'], // repetida
       ['Total'],
     ]);
-    const entrada = '#empFicha input[type="file"][onchange^="empLeerExcelMantenimientos"]';
+    const entrada = '#empFicha input[type="file"][data-onchange^="empLeerExcelMantenimientos"]';
     const subir = async (name, buffer) => {
       await p.setInputFiles(entrada, { name, mimeType: 'application/octet-stream', buffer });
       await p.waitForFunction(() => !/Leyendo/.test(document.getElementById('empf_mantImport').innerText), null, { timeout: 10000 });
@@ -4731,7 +4734,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
         const nombres = []; for (let e = g && g.nextElementSibling; e && !e.classList.contains('hvd-grupo'); e = e.nextElementSibling) nombres.push(e.textContent.trim());
         return nombres.length + ' ' + (nombres[0] || '');
       });
-      const item = p.locator('#hvdListaEquipos > div[onclick]', { hasText: 'Secador Kaeser 1' }).first();
+      const item = p.locator('#hvdListaEquipos > div[data-onclick]', { hasText: 'Secador Kaeser 1' }).first();
       await item.scrollIntoViewIfNeeded();
       await item.tap();
       await p.waitForTimeout(1500);
@@ -5454,6 +5457,121 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       SERVIDOR.anotar = false; SERVIDOR.caido = false; SERVIDOR.cambios = {}; SERVIDOR.pedidos = []; SERVIDOR.indiceEnCarpeta = false;
       await ctx.close();
     }
+  }
+  {
+    // Auditoría S-03: la CSP ya no permite código en línea. Los botones usan
+    // data-on…="…", que lee js/manejadores.js con su propio lector: solo
+    // llamadas a funciones de la app con valores fijos, nunca las del
+    // navegador. Un dato pintado sin escapar ya no ejecuta nada.
+    const htmlTexto = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    const scriptSrc = (htmlTexto.match(/http-equiv="Content-Security-Policy" content="[^"]*?script-src ([^;"]*)/) || [])[1] || '';
+    check('Auditoría S-03: la CSP no permite código en línea (script-src sin unsafe-inline, solo el sitio y 5 huellas)',
+      !/unsafe-inline|unsafe-eval/.test(scriptSrc) && /^'self'( 'sha256-[A-Za-z0-9+/=]{44}'){5}$/.test(scriptSrc), scriptSrc);
+
+    const { ctx, p, errs } = await nuevaPagina(b);
+    const csp = [];
+    p.on('console', m => { if (/Content Security Policy/.test(m.text())) csp.push(m.text().slice(0, 90)); });
+    await p.waitForTimeout(300);
+    const r = await p.evaluate(async () => {
+      const espera = ms => new Promise(x => setTimeout(x, ms));
+      const out = {};
+      // Ningún elemento de la app lleva on…= en el HTML.
+      out.enLinea = [...document.querySelectorAll('*')].flatMap(el => [...el.attributes].filter(a => /^on/i.test(a.name)).map(a => el.tagName + ' ' + a.name));
+      out.conDataOn = document.querySelectorAll('[data-onclick]').length;
+      // Un dato con código, pintado sin escapar: no corre.
+      window.__x = 0;
+      const caja = document.createElement('div');
+      caja.innerHTML = '<img src="nada.png" onerror="window.__x=1"><button id="pr_en_linea" onclick="window.__x=2">a</button>';
+      document.body.appendChild(caja);
+      const s = document.createElement('script'); s.textContent = 'window.__x = 3'; document.body.appendChild(s);
+      await espera(300);
+      document.getElementById('pr_en_linea').click();
+      out.inyectado = window.__x;
+      // El lector: las del navegador (también las que la app reemplaza:
+      // fetch, alert), leer variables, asignar o recorrer objetos, no.
+      const rechazo = t => { try { correrManejador(t, document.body, new Event('click')); return 'corrió'; } catch (e) { return /no válido|del navegador|no es una función/.test(e.message) ? 'rechazado' : e.message; } };
+      out.rechazos = ["fetch('/x')", "alert('x')", "eval('1')", "open('x')", 'setTimeout("1")', 'document.body.remove()', 'x = 1', "this.style.color = 'red'",
+        'window.location()', '_valorDe(this.innerHTML)', '_valorDe(event.view)', 'a[0]()', '(() => 1)()', '_valorDe(`x`)', '_valorDe(1 + 2)', 'noExiste()'].map(t => t + ' → ' + rechazo(t));
+      // Lo que sí: funciones de la app con valores fijos y this/event.
+      window.__llamadas = [];
+      window.__anotar = (...a) => { window.__llamadas.push(a.map(v => (v instanceof Element ? v.id : v))); };
+      window.__no = () => false;
+      const zona = document.createElement('div');
+      zona.innerHTML = `
+        <div id="pr_fondo" data-onclick="if (event.target === this) __anotar('fondo')"><span id="pr_hijo">x</span></div>
+        <div id="pr_padre" data-onclick="__anotar('padre')"><button id="pr_parar" data-onclick="event.stopPropagation(); __anotar('hijo', this, this.id)">b</button></div>
+        <input id="pr_campo" data-oninput="__anotar('input', this.value)" data-onkeydown="if (event.key === 'Enter') { event.preventDefault(); __anotar('enter', -2.5, true, null) }" data-onblur="__anotar('blur', this.dataset.clave)" data-clave="k1">
+        <a id="pr_enlace" href="#" data-onclick="return _enlaceConDestino(this)">e</a>
+        <a id="pr_enlace2" href="#pr" data-onclick="return __no()">e2</a>
+        <div id="pr_hover" data-onmouseover="_fondo(this, 'rgb(1, 2, 3)')" data-onmouseout="_fondo(this, '')" style="width:50px;height:20px">h</div>
+        <details id="pr_det" data-ontoggle="__anotar('toggle', this.id)"><summary>s</summary>d</details>
+        <button id="pr_cambia" data-onclick="__anotar('antes')">c</button>
+        <button id="pr_texto" data-onclick="__anotar(&quot;O'Brien \\&quot;x\\&quot;&quot;, 'a\\u00f1o', 'l\\x41')">t</button>`;
+      document.body.appendChild(zona);
+      const hash = location.hash;
+      document.getElementById('pr_hijo').click();
+      document.getElementById('pr_fondo').click();
+      document.getElementById('pr_parar').click();
+      const campo = document.getElementById('pr_campo');
+      campo.focus(); campo.value = 'abc'; campo.dispatchEvent(new Event('input', { bubbles: true }));
+      const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+      campo.dispatchEvent(enter);
+      campo.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
+      campo.blur();
+      document.getElementById('pr_enlace').click();
+      document.getElementById('pr_enlace2').click();
+      await espera(50);
+      out.hashIgual = location.hash === hash;
+      out.enterCancelado = enter.defaultPrevented;
+      const hover = document.getElementById('pr_hover');
+      hover.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+      out.hoverDentro = hover.style.background;
+      hover.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
+      out.hoverFuera = hover.style.background;
+      document.getElementById('pr_det').open = true;
+      await espera(50);
+      const cambia = document.getElementById('pr_cambia');
+      cambia.click();
+      cambia.setAttribute('data-onclick', "__anotar('después')");
+      cambia.click();
+      document.getElementById('pr_texto').click();
+      out.llamadas = JSON.stringify(window.__llamadas);
+      // Un botón de verdad de la app: el tema cambia con su data-onclick.
+      const tema = document.documentElement.getAttribute('data-theme');
+      document.querySelector('[data-onclick="alternarTema()"]').click();
+      out.tema = tema + ' → ' + document.documentElement.getAttribute('data-theme');
+      alternarTema();
+      zona.remove(); caja.remove();
+      return out;
+    });
+    check('Auditoría S-03: ningún elemento de la app lleva on…= y los botones usan data-onclick', !r.enLinea.length && r.conDataOn > 50, { enLinea: r.enLinea.slice(0, 3), conDataOn: r.conDataOn });
+    check('Auditoría S-03: código metido en un dato (onerror, onclick, <script>) no corre: la CSP lo bloquea',
+      r.inyectado === 0 && csp.length >= 2, { inyectado: r.inyectado, csp: csp.slice(0, 3) });
+    check('Auditoría S-03: el lector de data-on… rechaza funciones del navegador (aunque la app las reemplace), variables, asignaciones y expresiones',
+      r.rechazos.every(x => / → rechazado$/.test(x)), r.rechazos.filter(x => !/ → rechazado$/.test(x)));
+    check('Auditoría S-03: data-on… se comporta como el onclick de antes (fondo, stopPropagation, this.value, Enter, blur, return false, hover, toggle, cambio de texto)',
+      r.llamadas === JSON.stringify([['fondo'], ['hijo', 'pr_parar', 'pr_parar'], ['input', 'abc'], ['enter', -2.5, true, null], ['blur', 'k1'], ['toggle', 'pr_det'], ['antes'], ['después'], ['O\'Brien "x"', 'año', 'lA']])
+      && r.hashIgual && r.enterCancelado && r.hoverDentro === 'rgb(1, 2, 3)' && r.hoverFuera === '' && r.tema === 'light → dark', r);
+    // El documento para imprimir (en computador se abre en otra pestaña con
+    // la misma CSP): su <script> de imprimir corre porque su huella está en
+    // la CSP.
+    const [hoja] = await Promise.all([
+      ctx.waitForEvent('page'),
+      p.evaluate(() => {
+        const ventana = window.open('', '_blank');
+        _entregarDocumentoImprimible('<!DOCTYPE html><html><head><title>Prueba</title></head><body><p>Hola</p><script>window.onload=()=>window.print()<\/script></body></html>', ventana);
+      }),
+    ]);
+    await hoja.waitForURL(/^blob:/, { timeout: 10000 }).catch(() => {});
+    await hoja.waitForLoadState('load').catch(() => {});
+    await hoja.waitForTimeout(300);
+    const imprimir = await hoja.evaluate(() => ({ url: location.protocol, onload: typeof window.onload, texto: document.querySelector('p').textContent })).catch(e => ({ error: e.message }));
+    check('Auditoría S-03: el documento para imprimir sigue lanzando la impresión (su script está permitido por huella)',
+      imprimir.url === 'blob:' && imprimir.onload === 'function' && imprimir.texto === 'Hola', imprimir);
+    await hoja.close().catch(() => {});
+    const esperados = errs.filter(e => !/del navegador|no válido|no es una función|^CSP: /.test(e));
+    check('Auditoría S-03: sin errores de JS (fuera de los rechazos a propósito)', !esperados.length, esperados.slice(0, 2));
+    await ctx.close();
   }
   {
     // Auditoría (N-01 y N-02): cada pantalla tiene su dirección (#/…); el

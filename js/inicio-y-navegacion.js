@@ -461,7 +461,7 @@ function _cerrarVentanaOMenu() {
   if (v) {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
     if (v.isConnected && getComputedStyle(v).display !== 'none') {
-      const boton = [...v.querySelectorAll('[data-accion="cerrar"], [aria-label="Cerrar"], button, [onclick]')]
+      const boton = [...v.querySelectorAll('[data-accion="cerrar"], [aria-label="Cerrar"], button, [data-onclick]')]
         .find(b => b.matches('[data-accion="cerrar"]') || /^(Cancelar|Cerrar|✕|×|Volver)$/.test((b.getAttribute('aria-label') || b.textContent || '').trim()));
       if (boton) boton.click();
     }
@@ -673,7 +673,7 @@ function renderKpisInicio() {
   const iNota    = svg('<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4Z"></path>');
 
   const tarjeta = (num, label, icono, onclick, alerta) =>
-    `<button class="kpi-card${alerta ? ' kpi-alerta' : ''}" onclick="${onclick}">
+    `<button class="kpi-card${alerta ? ' kpi-alerta' : ''}" data-onclick="${onclick}">
        <div class="kpi-top">${icono}<span class="kpi-label">${label}</span></div>
        <div class="kpi-num">${num}</div>
      </button>`;
@@ -736,14 +736,14 @@ function _ajustarAccesosDeLaSede() {
   const boton = document.querySelector('#bottomNav button[data-panel="cronograma"]');
   if (boton) {
     boton.setAttribute('data-panel', 'empalme');
-    boton.setAttribute('onclick', "showPanel('empalme')");
+    boton.setAttribute('data-onclick', "showPanel('empalme')");
     boton.title = 'Empalme de entrega';
     boton.querySelector('svg').innerHTML = icono;
     boton.querySelector('span').textContent = 'Empalme';
   }
   const acceso = document.getElementById('accesoReporteBtn');
   if (acceso) {
-    acceso.setAttribute('onclick', "showPanel('empalme')");
+    acceso.setAttribute('data-onclick', "showPanel('empalme')");
     acceso.querySelector('.acceso-icono svg').innerHTML = icono;
     acceso.querySelector('.acceso-titulo').textContent = 'Empalme de entrega';
     document.getElementById('accesoReporte').textContent = 'Recepción de equipos, hallazgos y repuestos';
@@ -951,7 +951,7 @@ function _ejecutarBusquedaGlobal(qRaw) {
   if (!res.length) { cont.innerHTML = html`<div style="padding:18px;color:var(--text3);font-size:13px">Sin resultados para "${qRaw}".</div>`; return; }
   const top = res.slice(0, 40);
   cont.innerHTML = html`${top.map(r => html`
-    <button class="buscar-item" data-tipo="${r.tipo}" data-valor="${String(r.valor)}" onclick="_clicResultadoBusqueda(this.dataset.tipo, this.dataset.valor)">
+    <button class="buscar-item" data-tipo="${r.tipo}" data-valor="${String(r.valor)}" data-onclick="_clicResultadoBusqueda(this.dataset.tipo, this.dataset.valor)">
       <span class="buscar-chip" style="background:${r.color}1a;color:${r.color}">${r.chip}</span>
       <span style="min-width:0"><span style="font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r.titulo}</span>${r.sub ? html`<span style="color:var(--text3);font-size:12px">${r.sub}</span>` : ''}</span>
     </button>`)}${res.length > top.length ? html`<div style="padding:10px 14px;color:var(--text3);font-size:12px">Mostrando ${top.length} de ${res.length}. Escribe más para afinar.</div>` : ''}`;

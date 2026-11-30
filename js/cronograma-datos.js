@@ -557,7 +557,7 @@ function inicializarCampoEquipo() {
     const empresas = Object.keys(_gruposEquiposParaOrden(operacionActual));
     wrap.innerHTML = `
       <label for="f_empresa">Empresa *</label>
-      <select id="f_empresa" onchange="actualizarEquiposPorEmpresa()" style="margin-bottom:10px">
+      <select id="f_empresa" data-onchange="actualizarEquiposPorEmpresa()" style="margin-bottom:10px">
         <option value="">Seleccionar empresa...</option>
         ${html`${empresas.map(e => html`<option value="${e}">${e}</option>`)}`}
       </select>

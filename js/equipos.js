@@ -432,14 +432,14 @@ function abrirEquiposEmpresas() {
     <div role="dialog" aria-modal="true" aria-labelledby="eqEmpTitulo" style="background:var(--surface);border-radius:12px;max-width:640px;width:100%;margin:auto;box-shadow:0 12px 48px rgba(0,0,0,.3)">
       <div style="background:var(--brand);color:white;padding:14px 20px;font-weight:700;border-radius:12px 12px 0 0;display:flex;justify-content:space-between;align-items:center;gap:10px">
         <span id="eqEmpTitulo">Equipos de las empresas — ${esc(OPERACIONES[operacionActual]?.nombre || '')}</span>
-        <button type="button" onclick="document.getElementById('equiposEmpresasOverlay').remove()" aria-label="Cerrar" style="background:none;border:none;color:white;font-size:18px;cursor:pointer">✕</button>
+        <button type="button" data-onclick="_quitarElemento('equiposEmpresasOverlay')" aria-label="Cerrar" style="background:none;border:none;color:white;font-size:18px;cursor:pointer">✕</button>
       </div>
       <div style="padding:18px 20px">
         <p class="cap-sub" style="margin:0 0 12px">Las empresas y sus equipos para las órdenes, la Hoja de Vida y el Dashboard. Se cargan desde el Excel del inventario de equipos por planta; las tarifas no se cargan.</p>
         <div class="cap-titulo" style="margin-bottom:6px">Lista actual</div>
         <div id="eqEmpActual" style="margin-bottom:16px">${_htmlResumenEquiposEmpresas(EQUIPOS_POR_SEDE[operacionActual] || {})}</div>
         <div class="field"><label for="eqEmpArchivo">Cargar desde Excel (.xlsx o CSV)</label>
-          <input id="eqEmpArchivo" type="file" accept=".xlsx,.csv" onchange="previsualizarEquiposEmpresas(this)"></div>
+          <input id="eqEmpArchivo" type="file" accept=".xlsx,.csv" data-onchange="previsualizarEquiposEmpresas(this)"></div>
         <div id="eqEmpVista"></div>
       </div>
     </div>`;
@@ -463,7 +463,7 @@ async function previsualizarEquiposEmpresas(input) {
     vista.innerHTML = `<div class="cap-titulo" style="margin:4px 0 6px">En el archivo</div>
       ${_htmlResumenEquiposEmpresas(_gruposDeEquiposEmpresas(equipos))}
       ${repetidas ? `<div class="cap-sub" style="margin-top:6px">${repetidas} fila(s) repetida(s) igual en el archivo: se cargan una sola vez.</div>` : ''}
-      <button type="button" class="btn btn-primary" style="margin-top:12px" onclick="guardarEquiposEmpresas(this)">Guardar esta lista</button>`;
+      <button type="button" class="btn btn-primary" style="margin-top:12px" data-onclick="guardarEquiposEmpresas(this)">Guardar esta lista</button>`;
   } catch (e) {
     vista.innerHTML = `<div class="cap-sub" style="color:var(--danger)">No se pudo leer el archivo: ${esc(e.message)}</div>`;
   }
@@ -635,7 +635,7 @@ function renderEquiposAgregados() {
     ${admin ? html`
     <div class="rejilla-campos" style="margin-bottom:12px">
       <div class="field"><label for="eqAgrGrupo">${rotuloGrupo} *</label>
-        <select id="eqAgrGrupo" onchange="document.getElementById('eqAgrGrupoNuevoCampo').style.display = this.value === '__nuevo' ? '' : 'none'">
+        <select id="eqAgrGrupo" data-onchange="_mostrarSiValor(this, 'eqAgrGrupoNuevoCampo', '__nuevo')">
           <option value="">Seleccionar…</option>
           ${grupos.map(g => html`<option value="${g}">${g}</option>`)}
           <option value="__nuevo">Otro ${rotuloGrupo.toLowerCase()} (nuevo)…</option>
@@ -644,7 +644,7 @@ function renderEquiposAgregados() {
       <div class="field"><label for="eqAgrCodigo">${rotuloCodigo} *</label><input id="eqAgrCodigo" maxlength="60" placeholder="${formato === 'empresa' ? 'Compresor Kaeser SK25' : 'CD4'}"></div>
       ${formato === 'par' ? html`<div class="field"><label for="eqAgrModelo">Marca y modelo</label><input id="eqAgrModelo" maxlength="80" placeholder="FS Curtis V55A"></div>` : ''}
     </div>
-    <button type="button" class="btn btn-primary" id="eqAgrBoton" onclick="agregarEquipoOperacion()">Agregar a la operación</button>
+    <button type="button" class="btn btn-primary" id="eqAgrBoton" data-onclick="agregarEquipoOperacion()">Agregar a la operación</button>
     <div id="eqAgrMsg" class="cap-sub" style="margin-top:8px" role="status"></div>` : html`<div class="cap-sub">Solo un administrador puede agregar equipos.</div>`}
     <div class="cap-titulo" style="margin:18px 0 8px">Equipos agregados (${activas.length})</div>
     ${activas.length ? html`<div class="desplazable"><table class="tabla-datos" style="width:100%;border-collapse:collapse;font-size:13px">
@@ -652,7 +652,7 @@ function renderEquiposAgregados() {
       <tbody>${activas.map(f => html`<tr style="border-bottom:1px solid var(--border)">
         <td style="padding:7px 10px">${f.Grupo}</td><td style="padding:7px 10px;font-weight:600">${f.Codigo}</td>${formato === 'par' ? html`<td style="padding:7px 10px">${f.Modelo || '—'}</td>` : ''}
         <td style="padding:7px 10px">${f.AgregadoPor}</td><td style="padding:7px 10px">${fmtFecha(f.Fecha)}</td>
-        ${admin ? html`<td style="padding:7px 10px;text-align:right"><button type="button" class="btn btn-ghost btn-sm" onclick="quitarEquipoAgregado(${html.arg(f.Codigo)})">Quitar</button></td>` : ''}
+        ${admin ? html`<td style="padding:7px 10px;text-align:right"><button type="button" class="btn btn-ghost btn-sm" data-onclick="quitarEquipoAgregado(${html.arg(f.Codigo)})">Quitar</button></td>` : ''}
       </tr>`)}</tbody></table></div>` : html`<div class="cap-sub">Todavía no se ha agregado ningún equipo a esta operación.</div>`}`;
 }
 

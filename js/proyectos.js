@@ -629,7 +629,7 @@ function _proyCajaIndicadores(grupos, gruposTodos, totalGlobal) {
     if (proyFiltro === 'ALL') { badge.style.display = 'none'; badge.innerHTML = ''; }
     else {
       badge.style.display = 'inline-flex';
-      badge.innerHTML = `Filtrado: ${esc(proyFiltro)} <span class="cerrar" onclick="proyCambiarFiltro('ALL')">✕</span>`;
+      badge.innerHTML = `Filtrado: ${esc(proyFiltro)} <span class="cerrar" data-onclick="proyCambiarFiltro('ALL')">✕</span>`;
     }
   }
 
@@ -1088,7 +1088,7 @@ function proyRenderCaptura() {
     return `<tr>
       <td>${esc(a.nombre)}</td>
       <td class="num">${previo.toFixed(0)}%</td>
-      <td><input class="num" type="number" min="0" max="100" step="0.1" value="${valor}" data-proy-captura="${esc(a.nombre)}" oninput="proyPintarEstadoCaptura(this)"></td>
+      <td><input class="num" type="number" min="0" max="100" step="0.1" value="${valor}" data-proy-captura="${esc(a.nombre)}" data-oninput="proyPintarEstadoCaptura(this)"></td>
       <td><input type="text" placeholder="opcional" value="${esc(ya ? ya.obs : '')}" data-proy-captura-obs="${esc(a.nombre)}"></td>
       <td><span class="proy-estado ${estado}">${texto}</span></td>
     </tr>`;
@@ -1139,7 +1139,7 @@ function _proyRenderHistorialAvances() {
   const pie = document.getElementById('proyCortesPie');
   if (pie) {
     pie.innerHTML = semanas.length > PROY_CORTES_VISIBLES
-      ? `<button class="proy-btn-ghost" onclick="proyAlternarCortes()">${proyVerTodosLosCortes
+      ? `<button class="proy-btn-ghost" data-onclick="proyAlternarCortes()">${proyVerTodosLosCortes
           ? 'Mostrar solo los últimos ' + PROY_CORTES_VISIBLES + ' cortes'
           : 'Ver los ' + ocultos + ' cortes anteriores'}</button>`
       : '';
@@ -1157,11 +1157,11 @@ function _proyRenderHistorialAvances() {
     return `<tr>
       <td>${esc(proyFechaLarga(f.fecha))}</td>
       <td>${esc(f.alcance)}</td>
-      <td><input class="num" type="number" min="0" max="100" step="0.1" value="${f.pct}" onchange="proyEditarAvance(${f._row}, 'PctAvance', this.value)"></td>
-      <td><input type="text" value="${esc(f.obs)}" onchange="proyEditarAvance(${f._row}, 'Observacion', this.value)"></td>
+      <td><input class="num" type="number" min="0" max="100" step="0.1" value="${f.pct}" data-onchange="proyEditarAvance(${f._row}, 'PctAvance', this.value)"></td>
+      <td><input type="text" value="${esc(f.obs)}" data-onchange="proyEditarAvance(${f._row}, 'Observacion', this.value)"></td>
       <td>${esc(f.usuario || '—')}</td>
       <td><span class="proy-estado ${estado}">${texto}</span></td>
-      <td><button class="proy-borrar" title="Eliminar este registro" onclick="proyBorrarAvance(${f._row})">✕</button></td>
+      <td><button class="proy-borrar" title="Eliminar este registro" data-onclick="proyBorrarAvance(${f._row})">✕</button></td>
     </tr>`;
   }).join('') : _proySinDatos('Todavía no se ha digitado ningún corte de avance.'));
 }
@@ -1260,12 +1260,12 @@ function proyRenderAlcances() {
   _proyHtml('proyTablaProyectosBody', proyDatos.proyectos.length ? proyDatos.proyectos.map(p => `
     <tr${p.Codigo === proyActual ? ' style="background:rgba(184,137,43,.08)"' : ''}>
       <td>${esc(p.Codigo)}</td>
-      <td><input type="text" value="${esc(p.Nombre || '')}" onchange="proyEditarProyecto(${p._row}, 'Nombre', this.value)"></td>
-      <td><input type="text" value="${esc(p.Cliente || '')}" onchange="proyEditarProyecto(${p._row}, 'Cliente', this.value)"></td>
-      <td><input type="date" value="${esc(proyIso(p.FechaInicio))}" onchange="proyEditarProyecto(${p._row}, 'FechaInicio', this.value)"></td>
-      <td><input type="date" value="${esc(proyIso(p.FechaFin))}" onchange="proyEditarProyecto(${p._row}, 'FechaFin', this.value)"></td>
-      <td><input type="text" value="${esc(p.Estado || '')}" onchange="proyEditarProyecto(${p._row}, 'Estado', this.value)"></td>
-      <td>${p.Codigo === proyActual ? '<span class="proy-estado aldia">Activo</span>' : `<button class="proy-btn-ghost" onclick="proyCambiarProyecto(${_jsArg(p.Codigo)})">Ver</button>`}</td>
+      <td><input type="text" value="${esc(p.Nombre || '')}" data-onchange="proyEditarProyecto(${p._row}, 'Nombre', this.value)"></td>
+      <td><input type="text" value="${esc(p.Cliente || '')}" data-onchange="proyEditarProyecto(${p._row}, 'Cliente', this.value)"></td>
+      <td><input type="date" value="${esc(proyIso(p.FechaInicio))}" data-onchange="proyEditarProyecto(${p._row}, 'FechaInicio', this.value)"></td>
+      <td><input type="date" value="${esc(proyIso(p.FechaFin))}" data-onchange="proyEditarProyecto(${p._row}, 'FechaFin', this.value)"></td>
+      <td><input type="text" value="${esc(p.Estado || '')}" data-onchange="proyEditarProyecto(${p._row}, 'Estado', this.value)"></td>
+      <td>${p.Codigo === proyActual ? '<span class="proy-estado aldia">Activo</span>' : `<button class="proy-btn-ghost" data-onclick="proyCambiarProyecto(${_jsArg(p.Codigo)})">Ver</button>`}</td>
     </tr>`).join('') : _proySinDatos('Todavía no hay proyectos. Crea el primero con "+ Nuevo proyecto".'));
 
   const alcances = proyAlcances();
@@ -1274,12 +1274,12 @@ function proyRenderAlcances() {
   _proyHtml('proyTablaAlcancesBody', alcances.length ? alcances.map((a, i) => `
     <tr>
       <td class="num">${i + 1}</td>
-      <td><input type="text" value="${esc(a.nombre)}" onchange="proyEditarAlcance(${a._row}, 'Alcance', this.value)"></td>
-      <td><input class="num" type="number" step="0.01" min="0" value="${a.valor}" onchange="proyEditarAlcance(${a._row}, 'ValorContrato', this.value)"></td>
-      <td><input class="num" type="number" step="0.5" min="0" value="${a.horas}" onchange="proyEditarAlcance(${a._row}, 'HorasProgramadas', this.value)"></td>
+      <td><input type="text" value="${esc(a.nombre)}" data-onchange="proyEditarAlcance(${a._row}, 'Alcance', this.value)"></td>
+      <td><input class="num" type="number" step="0.01" min="0" value="${a.valor}" data-onchange="proyEditarAlcance(${a._row}, 'ValorContrato', this.value)"></td>
+      <td><input class="num" type="number" step="0.5" min="0" value="${a.horas}" data-onchange="proyEditarAlcance(${a._row}, 'HorasProgramadas', this.value)"></td>
       <td class="num">${sumaValor > 0 ? (a.valor / sumaValor * 100).toFixed(1) : '0.0'}%</td>
       <td class="num">${sumaHoras > 0 ? (a.horas / sumaHoras * 100).toFixed(1) : '—'}</td>
-      <td><button class="proy-borrar" title="Eliminar alcance" onclick="proyBorrarAlcance(${a._row})">✕</button></td>
+      <td><button class="proy-borrar" title="Eliminar alcance" data-onclick="proyBorrarAlcance(${a._row})">✕</button></td>
     </tr>`).join('') +
     `<tr style="font-weight:700;background:var(--proy-paper)">
       <td></td><td>Total</td>
@@ -1298,15 +1298,15 @@ function _proyRenderPagosEditables() {
 
   _proyHtml('proyTablaPagosEditBody', lineas.length ? lineas.map(l => `
     <tr>
-      <td><input type="date" value="${esc(l.fecha)}" onchange="proyEditarPago(${l._row}, 'Fecha', this.value)"></td>
-      <td><select onchange="proyEditarPago(${l._row}, 'Alcance', this.value)">${opciones(l.alcance)}</select></td>
-      <td><input class="num" type="number" step="0.01" min="0" value="${l.monto}" onchange="proyEditarPago(${l._row}, 'Monto', this.value)"></td>
-      <td><input class="num" type="number" step="0.1" min="0" max="100" value="${l.pctAlcance}" onchange="proyEditarPago(${l._row}, 'PctAlcance', this.value)"></td>
-      <td><select onchange="proyEditarPago(${l._row}, 'Estado', this.value)">
+      <td><input type="date" value="${esc(l.fecha)}" data-onchange="proyEditarPago(${l._row}, 'Fecha', this.value)"></td>
+      <td><select data-onchange="proyEditarPago(${l._row}, 'Alcance', this.value)">${opciones(l.alcance)}</select></td>
+      <td><input class="num" type="number" step="0.01" min="0" value="${l.monto}" data-onchange="proyEditarPago(${l._row}, 'Monto', this.value)"></td>
+      <td><input class="num" type="number" step="0.1" min="0" max="100" value="${l.pctAlcance}" data-onchange="proyEditarPago(${l._row}, 'PctAlcance', this.value)"></td>
+      <td><select data-onchange="proyEditarPago(${l._row}, 'Estado', this.value)">
         ${['Programado', 'Pagado'].map(e => `<option value="${e}" ${e === l.estado ? 'selected' : ''}>${e}</option>`).join('')}
       </select></td>
-      <td><input type="text" value="${esc(l.nota)}" onchange="proyEditarPago(${l._row}, 'Nota', this.value)"></td>
-      <td><button class="proy-borrar" title="Eliminar línea" onclick="proyBorrarPago(${l._row})">✕</button></td>
+      <td><input type="text" value="${esc(l.nota)}" data-onchange="proyEditarPago(${l._row}, 'Nota', this.value)"></td>
+      <td><button class="proy-borrar" title="Eliminar línea" data-onclick="proyBorrarPago(${l._row})">✕</button></td>
     </tr>`).join('') : _proySinDatos('Todavía no hay líneas de pago para este proyecto.'));
 }
 

@@ -145,7 +145,7 @@ async function abrirCapacidadHojas() {
     <div role="dialog" aria-modal="true" aria-labelledby="capacidadTitulo" style="background:var(--surface);border-radius:12px;max-width:760px;width:100%;margin:auto;box-shadow:0 12px 48px rgba(0,0,0,.3)">
       <div style="background:var(--brand);color:white;padding:14px 20px;font-weight:700;border-radius:12px 12px 0 0;display:flex;justify-content:space-between;align-items:center;gap:10px">
         <span id="capacidadTitulo">Capacidad de las hojas</span>
-        <button type="button" onclick="document.getElementById('capacidadOverlay').remove()" aria-label="Cerrar" style="background:none;border:none;color:white;font-size:18px;cursor:pointer">✕</button>
+        <button type="button" data-onclick="_quitarElemento('capacidadOverlay')" aria-label="Cerrar" style="background:none;border:none;color:white;font-size:18px;cursor:pointer">✕</button>
       </div>
       <div style="padding:18px 20px">
         <p class="cap-sub" style="margin:0 0 14px">Google admite hasta 10 millones de celdas por archivo y cuenta todas las celdas de cada pestaña, también las vacías. Cuando un archivo pase del 70%, conviene pasar los años cerrados a un archivo de histórico.</p>
@@ -206,7 +206,7 @@ function _htmlArchivoAnual() {
     <p class="cap-sub" style="margin:0 0 10px">Hoja de histórico: crea una hoja de Google vacía (por ejemplo "Histórico ${esc(OPERACIONES[operacionActual]?.nombre || 'sede')}"), compártela como Editor con la misma cuenta que las demás hojas del sistema y pega aquí su enlace.</p>
     <div class="field" style="margin-bottom:8px"><label for="archDestino">Enlace de la hoja de histórico</label>
       <input id="archDestino" type="url" autocomplete="off" placeholder="https://docs.google.com/spreadsheets/d/…"></div>
-    <button type="button" class="btn btn-ghost" id="archRevisar" onclick="revisarArchivoAnual()">Ver qué se puede archivar</button>
+    <button type="button" class="btn btn-ghost" id="archRevisar" data-onclick="revisarArchivoAnual()">Ver qué se puede archivar</button>
     <div id="archLista" style="margin-top:10px"></div>
   </div>`;
 }
@@ -393,7 +393,7 @@ async function revisarArchivoAnual() {
       <tbody>${filas.map(f => `<tr style="border-bottom:1px solid var(--border)">
         <td style="padding:7px 10px">${esc(f.nombre)}</td><td style="padding:7px 10px">${esc(f.anio)}</td>
         <td style="padding:7px 10px;text-align:right;font-variant-numeric:tabular-nums">${f.n.toLocaleString('es-CO')}</td>
-        <td style="padding:7px 10px;text-align:right"><button type="button" class="btn btn-ghost btn-sm" onclick="archivarAnioPestana(${_jsArg(f.pestana)}, ${_jsArg(f.nombre)}, ${Number(f.anio)}, this)">Archivar ${esc(f.anio)}</button></td>
+        <td style="padding:7px 10px;text-align:right"><button type="button" class="btn btn-ghost btn-sm" data-onclick="archivarAnioPestana(${_jsArg(f.pestana)}, ${_jsArg(f.nombre)}, ${Number(f.anio)}, this)">Archivar ${esc(f.anio)}</button></td>
       </tr>`).join('')}</tbody></table>`;
   } catch (e) {
     lista.innerHTML = `<div class="cap-sub" style="color:var(--danger)">No se pudo revisar: ${esc(e.message)}</div>`;

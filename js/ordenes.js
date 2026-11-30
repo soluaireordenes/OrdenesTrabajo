@@ -327,7 +327,7 @@ async function guardarOrden() {
 
     if (sheetsOk) {
       alert.className = 'alert alert-ok show';
-      alert.innerHTML = `<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:-2px"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg> Orden <strong>${numOrden}</strong> guardada en Google Sheets. <a href="#" onclick="verDetalle(${_jsArg(numOrden)});showPanel('detalle');return false" style="color:var(--accent2-tx);font-weight:700">Ver orden →</a>`;
+      alert.innerHTML = `<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:-2px"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg> Orden <strong>${numOrden}</strong> guardada en Google Sheets. <a href="#" data-onclick="verDetalle(${_jsArg(numOrden)});showPanel('detalle');return false" style="color:var(--accent2-tx);font-weight:700">Ver orden →</a>`;
       mostrarIndicadorStorage(true);
     } else if (esSinConexion) {
       // Sin internet: queda en cola y se sube SOLA cuando vuelva la señal — no hay que recrearla.
@@ -346,12 +346,12 @@ async function guardarOrden() {
         return;   // sin limpiar el formulario: los datos siguen a la vista
       }
       alert.className = 'alert alert-ok show';
-      alert.innerHTML = `<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:-2px"><path d="M22.61 16.95A5 5 0 0 0 18 10h-1.26a8 8 0 0 0-7.05-6M5 5a8 8 0 0 0 4 15h9a5 5 0 0 0 1.7-.3"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg> Sin conexión: la orden <strong>${numOrden}</strong> quedó guardada en este dispositivo y se subirá sola a Google Sheets apenas vuelva el internet (no necesitas crearla de nuevo). <a href="#" onclick="verDetalle(${_jsArg(numOrden)});showPanel('detalle');return false" style="color:var(--accent2-tx);font-weight:700">Ver orden →</a>`;
+      alert.innerHTML = `<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:-2px"><path d="M22.61 16.95A5 5 0 0 0 18 10h-1.26a8 8 0 0 0-7.05-6M5 5a8 8 0 0 0 4 15h9a5 5 0 0 0 1.7-.3"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg> Sin conexión: la orden <strong>${numOrden}</strong> quedó guardada en este dispositivo y se subirá sola a Google Sheets apenas vuelva el internet (no necesitas crearla de nuevo). <a href="#" data-onclick="verDetalle(${_jsArg(numOrden)});showPanel('detalle');return false" style="color:var(--accent2-tx);font-weight:700">Ver orden →</a>`;
       mostrarIndicadorStorage(false);
     } else {
       // Hubo internet, pero Google rechazó la solicitud por otra razón (permisos, etc.)
       alert.className = 'alert alert-err show';
-      alert.innerHTML = `<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:-2px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> La orden <strong>${numOrden}</strong> NO se pudo guardar en Google Sheets (${esc(sheetsError)}). Se guardó solo en este navegador como respaldo — vuelve a iniciar sesión y créala de nuevo para que quede en el Sheet. <a href="#" onclick="verDetalle(${_jsArg(numOrden)});showPanel('detalle');return false" style="color:var(--accent2-tx);font-weight:700">Ver orden →</a>`;
+      alert.innerHTML = `<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:-2px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> La orden <strong>${numOrden}</strong> NO se pudo guardar en Google Sheets (${esc(sheetsError)}). Se guardó solo en este navegador como respaldo — vuelve a iniciar sesión y créala de nuevo para que quede en el Sheet. <a href="#" data-onclick="verDetalle(${_jsArg(numOrden)});showPanel('detalle');return false" style="color:var(--accent2-tx);font-weight:700">Ver orden →</a>`;
       mostrarIndicadorStorage(false);
     }
     actualizarContadorTab && actualizarContadorTab();
@@ -499,7 +499,7 @@ function filtrarOrdenes() {
   }
 
   div.innerHTML = filtered.slice().reverse().map(o => `
-    <div class="order-item" onclick="verDetalle(${_jsArg(o.id||o.NumeroOrden)})">
+    <div class="order-item" data-onclick="verDetalle(${_jsArg(o.id||o.NumeroOrden)})">
       <div>
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px">
           <span class="order-num">${esc(o.NumeroOrden||'—')}</span>

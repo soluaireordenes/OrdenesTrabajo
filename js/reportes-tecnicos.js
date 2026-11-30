@@ -408,9 +408,9 @@ function _tablaReporteTecnico(def) {
       <td style="padding:7px 10px;font-family:'Courier New',monospace;font-weight:700;color:var(--brand)">${esc(r.Codigo)}</td>
       ${td(fmtFecha(r.Fecha))}${def.sinHora ? '' : td(_horaReporteParaMostrar(r))}${def.columnas.map(c => td(r[c.col], c.fuerte)).join('')}${td(_tecnicoDeReporte(r))}
       <td style="padding:7px 10px;text-align:center;white-space:nowrap">
-        <button aria-label="Ver ${esc(r.Codigo)}" title="Ver" class="btn btn-ghost btn-sm" onclick="_accionReporteTecnico('${p}','ver',${cod})">${i.ver}</button>
-        <button aria-label="PDF de ${esc(r.Codigo)}" title="Descargar PDF" class="btn btn-ghost btn-sm" onclick="_accionReporteTecnico('${p}','pdf',${cod})">${i.pdf}</button>
-        <button aria-label="Eliminar ${esc(r.Codigo)}" title="Eliminar" class="btn btn-ghost btn-sm solo-admin" onclick="_accionReporteTecnico('${p}','eliminar',${cod})" style="color:var(--danger)">${i.eliminar}</button>
+        <button aria-label="Ver ${esc(r.Codigo)}" title="Ver" class="btn btn-ghost btn-sm" data-onclick="_accionReporteTecnico('${p}','ver',${cod})">${i.ver}</button>
+        <button aria-label="PDF de ${esc(r.Codigo)}" title="Descargar PDF" class="btn btn-ghost btn-sm" data-onclick="_accionReporteTecnico('${p}','pdf',${cod})">${i.pdf}</button>
+        <button aria-label="Eliminar ${esc(r.Codigo)}" title="Eliminar" class="btn btn-ghost btn-sm solo-admin" data-onclick="_accionReporteTecnico('${p}','eliminar',${cod})" style="color:var(--danger)">${i.eliminar}</button>
       </td>
     </tr>`;
   });
@@ -505,7 +505,7 @@ function _verReporteTecnico(def, codigo) {
     <div style="background:var(--surface);border-radius:12px;max-width:640px;width:100%;max-height:92vh;overflow-y:auto;box-shadow:0 12px 48px rgba(0,0,0,.3)">
       <div style="background:var(--brand);color:white;padding:14px 20px;font-weight:700;border-radius:12px 12px 0 0;display:flex;justify-content:space-between;align-items:center">
         <span>${def.titulo} — ${esc(r.Codigo)}</span>
-        <span onclick="this.closest('div[style*=fixed]').remove()" style="cursor:pointer;font-size:18px">✕</span>
+        <span data-onclick="_quitarCercano(this, 'div[style*=fixed]')" style="cursor:pointer;font-size:18px">✕</span>
       </div>
       <div style="padding:20px">${def.documento(r)}</div>
     </div>`;
@@ -773,6 +773,14 @@ function _lecturasSharePointAReportes(filas) {
   return { lecturas, otros: [...otros].sort(), sinFecha, permitidos: [...permitidos], panel: esCentac ? 'Centac' : 'Hanwha' };
 }
 
+/** El campo de archivo de "Importar de SharePoint": importa y se vacía,
+ *  para poder elegir el mismo archivo otra vez. */
+function rcImportarSharePointDesdeCampo(input) {
+  const archivo = input.files[0];
+  input.value = '';
+  return rcImportarSharePoint(archivo);
+}
+
 async function rcImportarSharePoint(file) {
   if (!file) return;
   if (!esAdmin()) { alert('Solo un administrador puede importar lecturas.'); return; }
@@ -865,17 +873,17 @@ function _htmlCamposEntregaSala(previa) {
         <div class="es-fila-comp es-cab"><span>Compresor</span><span>Estado</span><span>Subestación</span></div>
         ${s.items.map(it => `<div class="es-fila-comp">
           <span class="es-nombre">${esc(it.nombre)}</span>
-          <select data-col="${esc(it.col)}" data-tipo="compresor" aria-label="Estado de ${esc(it.etiqueta)}" onchange="_esPintarEstado(this)">${_esOpciones(s.estados, previa?.[it.col], null, 'Estado...')}</select>
-          <select data-col="${esc(it.colSub)}" aria-label="Subestación de ${esc(it.etiqueta)}" onchange="this.classList.remove('es-falta')">${_esOpciones(SUBESTACIONES_ZIPAQUIRA2, previa?.[it.colSub], null, 'Subestación...')}</select>
+          <select data-col="${esc(it.col)}" data-tipo="compresor" aria-label="Estado de ${esc(it.etiqueta)}" data-onchange="_esPintarEstado(this)">${_esOpciones(s.estados, previa?.[it.col], null, 'Estado...')}</select>
+          <select data-col="${esc(it.colSub)}" aria-label="Subestación de ${esc(it.etiqueta)}" data-onchange="_quitarClase(this, 'es-falta')">${_esOpciones(SUBESTACIONES_ZIPAQUIRA2, previa?.[it.colSub], null, 'Subestación...')}</select>
         </div>`).join('')}
       </div>`;
     } else if (s.tipo === 'temperatura') {
       // Se escriben y cambian de un turno a otro: no se llenan con la entrega anterior.
       cuerpo = `<div class="es-rejilla">${s.items.map(it => `<div class="field"><label>${esc(it.nombre)} (°C)</label>
-        <input data-col="${esc(it.col)}" aria-label="${esc(it.etiqueta)}" inputmode="decimal" placeholder="Ej. 28" oninput="this.classList.remove('es-falta')"></div>`).join('')}</div>`;
+        <input data-col="${esc(it.col)}" aria-label="${esc(it.etiqueta)}" inputmode="decimal" placeholder="Ej. 28" data-oninput="_quitarClase(this, 'es-falta')"></div>`).join('')}</div>`;
     } else {
       cuerpo = `<div class="es-rejilla">${s.items.map(it => `<div class="field"><label>${esc(it.nombre)}</label>
-        <select data-col="${esc(it.col)}" aria-label="${esc(it.etiqueta)}" onchange="_esPintarEstado(this)">${_esOpciones(s.estados, previa?.[it.col])}</select></div>`).join('')}</div>`;
+        <select data-col="${esc(it.col)}" aria-label="${esc(it.etiqueta)}" data-onchange="_esPintarEstado(this)">${_esOpciones(s.estados, previa?.[it.col])}</select></div>`).join('')}</div>`;
     }
     return `<div class="es-seccion"><div class="es-titulo">${esc(s.titulo)}</div>${cuerpo}</div>`;
   }).join('');
@@ -1067,9 +1075,9 @@ function renderTablaEntregasSala() {
       <td style="padding:7px 10px">${esc(r.RecibidoPor || '—')}</td>
       <td style="padding:7px 10px;font-size:12px;color:var(--text2)">${esc(_esTextoConteo(estados))}</td>
       <td style="padding:7px 10px;text-align:center;white-space:nowrap">
-        <button aria-label="Ver ${esc(r.Codigo)}" class="btn btn-ghost btn-sm" title="Ver" onclick="verEntregaSala(${_jsArg(r.Codigo)})">${iconoVer}</button>
-        <button aria-label="PDF de ${esc(r.Codigo)}" class="btn btn-ghost btn-sm" title="PDF" onclick="exportarEntregaSalaPDF(${_jsArg(r.Codigo)})">${iconoPdf}</button>
-        <button aria-label="Eliminar ${esc(r.Codigo)}" class="btn btn-ghost btn-sm solo-admin" title="Eliminar" onclick="eliminarEntregaSala(${_jsArg(r.Codigo)})" style="color:var(--danger)">${iconoEliminar}</button>
+        <button aria-label="Ver ${esc(r.Codigo)}" class="btn btn-ghost btn-sm" title="Ver" data-onclick="verEntregaSala(${_jsArg(r.Codigo)})">${iconoVer}</button>
+        <button aria-label="PDF de ${esc(r.Codigo)}" class="btn btn-ghost btn-sm" title="PDF" data-onclick="exportarEntregaSalaPDF(${_jsArg(r.Codigo)})">${iconoPdf}</button>
+        <button aria-label="Eliminar ${esc(r.Codigo)}" class="btn btn-ghost btn-sm solo-admin" title="Eliminar" data-onclick="eliminarEntregaSala(${_jsArg(r.Codigo)})" style="color:var(--danger)">${iconoEliminar}</button>
       </td>
     </tr>`;
   });
@@ -1120,7 +1128,7 @@ function verEntregaSala(codigo) {
     <div style="background:var(--surface);border-radius:12px;max-width:720px;width:100%;max-height:92vh;overflow-y:auto;box-shadow:0 12px 48px rgba(0,0,0,.3)">
       <div style="background:var(--brand);color:white;padding:14px 20px;font-weight:700;border-radius:12px 12px 0 0;display:flex;justify-content:space-between;align-items:center">
         <span>Entrega de Turno — ${esc(r.Codigo)}</span>
-        <span onclick="this.closest('div[style*=fixed]').remove()" style="cursor:pointer;font-size:18px">✕</span>
+        <span data-onclick="_quitarCercano(this, 'div[style*=fixed]')" style="cursor:pointer;font-size:18px">✕</span>
       </div>
       <div style="padding:20px">${_construirHtmlEntregaSala(r, false)}</div>
     </div>`;
@@ -1230,6 +1238,11 @@ function _actualizarBloqueSecador() {
   document.getElementById('rs_modoCicloWrap').style.display = (secador && !esFriulair) ? '' : 'none';
   document.getElementById('rs_bloqueHOC').style.display = (secador && !esFriulair) ? '' : 'none';
   document.getElementById('rs_bloqueFriulair').innerHTML = (secador && esFriulair) ? _htmlCamposReporteSecadorFriulair(null) : '';
+}
+
+/** Al elegir el otro parámetro de la torre derecha, su campo dice cuál es. */
+function rsCambiarParametroTorreDerecha(select) {
+  document.getElementById('rs_torreDerechaValorSecundarioLabel').textContent = (select.value || 'Otro parámetro') + ' [min]';
 }
 
 async function inicializarReporteSecadores() {
@@ -2108,8 +2121,8 @@ async function inicializarReporteMaquinasFormacion() {
   // Sin lista de máquinas de la sede (Perú), la máquina se escribe.
   const maquinas = MAQUINAS_FORMACION_POR_SEDE[operacionActual];
   document.getElementById('rmf_maquinaWrap').innerHTML = maquinas
-    ? `<select id="rmf_maquina" onchange="_actualizarSeccionesMaquinaFormacion()">${opciones(maquinas)}</select>`
-    : '<input id="rmf_maquina" placeholder="Nombre de la máquina" oninput="_actualizarSeccionesMaquinaFormacion()">';
+    ? `<select id="rmf_maquina" data-onchange="_actualizarSeccionesMaquinaFormacion()">${opciones(maquinas)}</select>`
+    : '<input id="rmf_maquina" placeholder="Nombre de la máquina" data-oninput="_actualizarSeccionesMaquinaFormacion()">';
   document.getElementById('rmf_cavidades').innerHTML = opciones(CAVIDADES_MAQUINAS_FORMACION);
   const ahora = new Date();
   document.getElementById('rmf_fecha').value = _isoLocal(ahora);
@@ -2320,7 +2333,7 @@ function verEntregaTurno(codigo) {
     <div style="background:var(--surface);border-radius:12px;max-width:640px;width:100%;max-height:92vh;overflow-y:auto;box-shadow:0 12px 48px rgba(0,0,0,.3)">
       <div style="background:var(--brand);color:white;padding:14px 20px;font-weight:700;border-radius:12px 12px 0 0;display:flex;justify-content:space-between;align-items:center">
         <span>Entrega de Turno — ${esc(e.Codigo)}</span>
-        <span onclick="this.closest('div[style*=fixed]').remove()" style="cursor:pointer;font-size:18px">✕</span>
+        <span data-onclick="_quitarCercano(this, 'div[style*=fixed]')" style="cursor:pointer;font-size:18px">✕</span>
       </div>
       <div style="padding:20px">${_construirHtmlEntregaTurno(e)}</div>
     </div>`;

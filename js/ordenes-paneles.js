@@ -46,9 +46,9 @@ function renderPendientes() {
         </div>
       </div>
       <div class="item-actions">
-        <button class="btn btn-ghost btn-sm" onclick="verDetalle(${_jsArg(o.id||o.NumeroOrden)});showPanel('detalle')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg> Ver</button>
-        <button class="btn btn-borde-ok btn-sm solo-admin" onclick="marcarRealizada(${_jsArg(o.id||o.NumeroOrden)})"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg> Realizada</button>
-        <button class="btn btn-primary btn-sm" onclick="showPanel('pendientes');abrirModalCompletar(${_jsArg(o.id||o.NumeroOrden)})"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4Z"></path></svg> Completar</button>
+        <button class="btn btn-ghost btn-sm" data-onclick="verDetalle(${_jsArg(o.id||o.NumeroOrden)});showPanel('detalle')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg> Ver</button>
+        <button class="btn btn-borde-ok btn-sm solo-admin" data-onclick="marcarRealizada(${_jsArg(o.id||o.NumeroOrden)})"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg> Realizada</button>
+        <button class="btn btn-primary btn-sm" data-onclick="showPanel('pendientes');abrirModalCompletar(${_jsArg(o.id||o.NumeroOrden)})"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4Z"></path></svg> Completar</button>
       </div>
     </div>`;
   });
@@ -98,8 +98,8 @@ function renderRealizadas() {
         ${o.ObsCierre ? `<div style="margin-top:6px;font-size:12px;color:var(--text2);font-style:italic;display:flex;align-items:center;gap:5px"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;flex-shrink:0"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4Z"></path></svg> ${esc(o.ObsCierre.slice(0,120))}${o.ObsCierre.length>120?'…':''}</div>` : ''}
       </div>
       <div class="item-actions">
-        <button class="btn btn-ghost btn-sm" onclick="verDetalle(${_jsArg(o.id||o.NumeroOrden)});showPanel('detalle')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg> Ver</button>
-        <button class="btn btn-primary btn-sm" onclick="descargarOrdenPDF(${_jsArg(o.id||o.NumeroOrden)})"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg> Descargar PDF</button>
+        <button class="btn btn-ghost btn-sm" data-onclick="verDetalle(${_jsArg(o.id||o.NumeroOrden)});showPanel('detalle')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg> Ver</button>
+        <button class="btn btn-primary btn-sm" data-onclick="descargarOrdenPDF(${_jsArg(o.id||o.NumeroOrden)})"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg> Descargar PDF</button>
       </div>
     </div>`);
 }
@@ -179,16 +179,16 @@ function abrirModalCompletar(id) {
     tr.className = 'tr-tarea-principal';
     tr.innerHTML = `
       <td><input type="text" placeholder="Descripción de la tarea" value="${esc(t.descripcion||'')}"></td>
-      <td><input type="text" placeholder="Ej: 30m o 2h" value="${esc(t.tiempoReal||'')}" oninput="autocalcularCierre()"></td>
-      <td style="text-align:center"><input type="checkbox" style="width:auto;transform:scale(1.3)" ${t.ok?'checked':''} onchange="actualizarEstadoPorTareasEditor()"></td>
+      <td><input type="text" placeholder="Ej: 30m o 2h" value="${esc(t.tiempoReal||'')}" data-oninput="autocalcularCierre()"></td>
+      <td style="text-align:center"><input type="checkbox" style="width:auto;transform:scale(1.3)" ${t.ok?'checked':''} data-onchange="actualizarEstadoPorTareasEditor()"></td>
       <td><input type="text" placeholder="Técnico" value="${esc(t.responsable||'')}"></td>
       <td style="text-align:center">
         <label style="cursor:pointer;font-size:16px" title="Adjuntar foto a esta tarea">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg><input type="file" accept="image/*" style="display:none"
-            onchange="manejarSubidaFotoTarea(this)">
+            data-onchange="manejarSubidaFotoTarea(this)">
         </label>
       </td>
-      <td><button class="btn-del-row" onclick="this.closest('tr').nextElementSibling?.remove(); this.closest('tr').remove(); autocalcularCierre();">✕</button></td>`;
+      <td><button class="btn-del-row" data-onclick="_quitarFilaYSiguiente(this); autocalcularCierre()">✕</button></td>`;
     eTareas.appendChild(tr);
     eTareas.appendChild(_crearFilaObservacionFantasma(t.observacionFantasma || ''));
   });
@@ -200,16 +200,16 @@ function abrirModalCompletar(id) {
   repuestos.forEach(r => {
     const tr = document.createElement('tr');
     tr.innerHTML = `
-      <td><input type="text" placeholder="COD-001" value="${esc(r.codigo||'')}" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()" onblur="buscarProductoEnInventario(this,'codigo')"></td>
-      <td><input type="text" placeholder="Nombre" value="${esc(r.nombre||'')}" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()" onblur="buscarProductoEnInventario(this,'nombre')">
+      <td><input type="text" placeholder="COD-001" value="${esc(r.codigo||'')}" style="text-transform:uppercase" data-oninput="_aMayusculas(this)" data-onblur="buscarProductoEnInventario(this,'codigo')"></td>
+      <td><input type="text" placeholder="Nombre" value="${esc(r.nombre||'')}" style="text-transform:uppercase" data-oninput="_aMayusculas(this)" data-onblur="buscarProductoEnInventario(this,'nombre')">
         <div class="rep-ins-hint" style="display:none;font-size:10px;color:var(--estado-alerta-tx);margin-top:2px"></div>
       </td>
-      <td><input type="number" placeholder="0" min="0" step="any" value="${esc(r.cantidad||'')}" oninput="validarCantidadFIFO(this)"></td>
+      <td><input type="number" placeholder="0" min="0" step="any" value="${esc(r.cantidad||'')}" data-oninput="validarCantidadFIFO(this)"></td>
       <td><select>
         ${['und','m','Lt','kg','gl','Ft'].map(u=>`<option value="${u}" ${r.unidades===u?'selected':''}>${u}</option>`).join('')}
       </select></td>
-      <td><input type="number" placeholder="0.00" min="0" step="0.01" value="${esc(r.costoUnitario||r.costoUnit||'')}" oninput="autocalcularCierre()"></td>
-      <td><button class="btn-del-row" onclick="this.closest('tr').remove(); recalcularTodosLosFIFO();">✕</button></td>`;
+      <td><input type="number" placeholder="0.00" min="0" step="0.01" value="${esc(r.costoUnitario||r.costoUnit||'')}" data-oninput="autocalcularCierre()"></td>
+      <td><button class="btn-del-row" data-onclick="_quitarCercano(this, 'tr'); recalcularTodosLosFIFO()">✕</button></td>`;
     eRep.appendChild(tr);
   });
 
@@ -220,16 +220,16 @@ function abrirModalCompletar(id) {
   insumos.forEach(i => {
     const tr = document.createElement('tr');
     tr.innerHTML = `
-      <td><input type="text" placeholder="COD-001" value="${esc(i.codigo||'')}" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()" onblur="buscarProductoEnInventario(this,'codigo')"></td>
-      <td><input type="text" placeholder="Nombre" value="${esc(i.nombre||'')}" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()" onblur="buscarProductoEnInventario(this,'nombre')">
+      <td><input type="text" placeholder="COD-001" value="${esc(i.codigo||'')}" style="text-transform:uppercase" data-oninput="_aMayusculas(this)" data-onblur="buscarProductoEnInventario(this,'codigo')"></td>
+      <td><input type="text" placeholder="Nombre" value="${esc(i.nombre||'')}" style="text-transform:uppercase" data-oninput="_aMayusculas(this)" data-onblur="buscarProductoEnInventario(this,'nombre')">
         <div class="rep-ins-hint" style="display:none;font-size:10px;color:var(--estado-alerta-tx);margin-top:2px"></div>
       </td>
-      <td><input type="number" placeholder="0" min="0" step="any" value="${esc(i.cantidad||'')}" oninput="validarCantidadFIFO(this)"></td>
+      <td><input type="number" placeholder="0" min="0" step="any" value="${esc(i.cantidad||'')}" data-oninput="validarCantidadFIFO(this)"></td>
       <td><select>
         ${['und','m','Lt','kg','gl','Ft'].map(u=>`<option value="${u}" ${i.unidades===u?'selected':''}>${u}</option>`).join('')}
       </select></td>
-      <td><input type="number" placeholder="0.00" min="0" step="0.01" value="${esc(i.costoUnitario||i.costoUnit||'')}" oninput="autocalcularCierre()"></td>
-      <td><button class="btn-del-row" onclick="this.closest('tr').remove(); recalcularTodosLosFIFO();">✕</button></td>`;
+      <td><input type="number" placeholder="0.00" min="0" step="0.01" value="${esc(i.costoUnitario||i.costoUnit||'')}" data-oninput="autocalcularCierre()"></td>
+      <td><button class="btn-del-row" data-onclick="_quitarCercano(this, 'tr'); recalcularTodosLosFIFO()">✕</button></td>`;
     eIns.appendChild(tr);
   });
 
@@ -240,16 +240,16 @@ function abrirModalCompletar(id) {
   servicios.forEach(s => {
     const tr = document.createElement('tr');
     tr.innerHTML = `
-      <td><input type="text" placeholder="SERV-001" value="${esc(s.codigo||'')}" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()" onblur="buscarServicioEnInventario(this,'codigo')"></td>
-      <td><input type="text" placeholder="Nombre" value="${esc(s.nombre||'')}" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()" onblur="buscarServicioEnInventario(this,'nombre')">
+      <td><input type="text" placeholder="SERV-001" value="${esc(s.codigo||'')}" style="text-transform:uppercase" data-oninput="_aMayusculas(this)" data-onblur="buscarServicioEnInventario(this,'codigo')"></td>
+      <td><input type="text" placeholder="Nombre" value="${esc(s.nombre||'')}" style="text-transform:uppercase" data-oninput="_aMayusculas(this)" data-onblur="buscarServicioEnInventario(this,'nombre')">
         <div class="rep-ins-hint" style="display:none;font-size:10px;color:var(--estado-alerta-tx);margin-top:2px"></div>
       </td>
-      <td><input type="number" placeholder="0" min="0" step="any" value="${esc(s.cantidad||'')}" oninput="autocalcularCierre()"></td>
+      <td><input type="number" placeholder="0" min="0" step="any" value="${esc(s.cantidad||'')}" data-oninput="autocalcularCierre()"></td>
       <td><select>
         ${['und','horas','visita','m'].map(u=>`<option value="${u}" ${s.unidades===u?'selected':''}>${u}</option>`).join('')}
       </select></td>
-      <td><input type="number" placeholder="0.00" min="0" step="0.01" value="${esc(s.costoUnitario||s.costoUnit||'')}" oninput="autocalcularCierre()"></td>
-      <td><button class="btn-del-row" onclick="this.closest('tr').remove(); autocalcularCierre();">✕</button></td>`;
+      <td><input type="number" placeholder="0.00" min="0" step="0.01" value="${esc(s.costoUnitario||s.costoUnit||'')}" data-oninput="autocalcularCierre()"></td>
+      <td><button class="btn-del-row" data-onclick="_quitarCercano(this, 'tr'); autocalcularCierre()">✕</button></td>`;
     eServ.appendChild(tr);
   });
 
@@ -1081,16 +1081,16 @@ function addRow(tbodyId, tipo) {
     tr.className = 'tr-tarea-principal';
     tr.innerHTML = `
       <td><input type="text" placeholder="Descripción de la tarea"></td>
-      <td><input type="text" placeholder="Ej: 30m o 2h" ${tbodyId==='e_tbody_tareas' ? 'oninput="autocalcularCierre()"' : ''}></td>
-      <td style="text-align:center"><input type="checkbox" style="width:auto;transform:scale(1.3)" ${tbodyId==='e_tbody_tareas' ? 'onchange="actualizarEstadoPorTareasEditor()"' : ''}></td>
+      <td><input type="text" placeholder="Ej: 30m o 2h" ${tbodyId==='e_tbody_tareas' ? 'data-oninput="autocalcularCierre()"' : ''}></td>
+      <td style="text-align:center"><input type="checkbox" style="width:auto;transform:scale(1.3)" ${tbodyId==='e_tbody_tareas' ? 'data-onchange="actualizarEstadoPorTareasEditor()"' : ''}></td>
       <td><input type="text" placeholder="Técnico"></td>
       ${tbodyId==='e_tbody_tareas' ? `<td style="text-align:center">
         <label style="cursor:pointer;font-size:16px" title="Adjuntar foto a esta tarea">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg><input type="file" accept="image/*" style="display:none"
-            onchange="manejarSubidaFotoTarea(this)">
+            data-onchange="manejarSubidaFotoTarea(this)">
         </label>
       </td>` : ''}
-      <td><button class="btn-del-row" onclick="${tbodyId==='e_tbody_tareas' ? "this.closest('tr').nextElementSibling?.remove(); this.closest('tr').remove(); autocalcularCierre();" : "this.closest('tr').remove()"}">✕</button></td>`;
+      <td><button class="btn-del-row" data-onclick="${tbodyId === 'e_tbody_tareas' ? '_quitarFilaYSiguiente(this); autocalcularCierre()' : '_quitarCercano(this, &#39;tr&#39;)'}">✕</button></td>`;
     tbody.appendChild(tr);
     if (tbodyId === 'e_tbody_tareas') tbody.appendChild(_crearFilaObservacionFantasma(''));
     return;
@@ -1099,26 +1099,26 @@ function addRow(tbodyId, tipo) {
     // nombre (y el precio de referencia si está registrado), sin la
     // validación de disponibilidad FIFO que sí aplica a repuestos/insumos.
     tr.innerHTML = `
-      <td><input type="text" placeholder="SERV-001" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()" onblur="buscarServicioEnInventario(this,'codigo')"></td>
-      <td><input type="text" placeholder="Nombre" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()" onblur="buscarServicioEnInventario(this,'nombre')">
+      <td><input type="text" placeholder="SERV-001" style="text-transform:uppercase" data-oninput="_aMayusculas(this)" data-onblur="buscarServicioEnInventario(this,'codigo')"></td>
+      <td><input type="text" placeholder="Nombre" style="text-transform:uppercase" data-oninput="_aMayusculas(this)" data-onblur="buscarServicioEnInventario(this,'nombre')">
         <div class="rep-ins-hint" style="display:none;font-size:10px;color:var(--estado-alerta-tx);margin-top:2px"></div>
       </td>
-      <td><input type="number" placeholder="0" min="0" step="any" oninput="autocalcularCierre()"></td>
+      <td><input type="number" placeholder="0" min="0" step="any" data-oninput="autocalcularCierre()"></td>
       <td>
         <select>
           <option value="und">und</option><option value="horas">horas</option>
           <option value="visita">visita</option><option value="m">m</option>
         </select>
       </td>
-      <td><input type="number" placeholder="0.00" min="0" step="0.01" oninput="autocalcularCierre()"></td>
-      <td><button class="btn-del-row" onclick="this.closest('tr').remove(); autocalcularCierre();">✕</button></td>`;
+      <td><input type="number" placeholder="0.00" min="0" step="0.01" data-oninput="autocalcularCierre()"></td>
+      <td><button class="btn-del-row" data-onclick="_quitarCercano(this, 'tr'); autocalcularCierre()">✕</button></td>`;
   } else {
     tr.innerHTML = `
-      <td><input type="text" placeholder="COD-001" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()" onblur="buscarProductoEnInventario(this,'codigo')"></td>
-      <td><input type="text" placeholder="Nombre" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()" onblur="buscarProductoEnInventario(this,'nombre')">
+      <td><input type="text" placeholder="COD-001" style="text-transform:uppercase" data-oninput="_aMayusculas(this)" data-onblur="buscarProductoEnInventario(this,'codigo')"></td>
+      <td><input type="text" placeholder="Nombre" style="text-transform:uppercase" data-oninput="_aMayusculas(this)" data-onblur="buscarProductoEnInventario(this,'nombre')">
         <div class="rep-ins-hint" style="display:none;font-size:10px;color:var(--estado-alerta-tx);margin-top:2px"></div>
       </td>
-      <td><input type="number" placeholder="0" min="0" step="any" oninput="validarCantidadFIFO(this)"></td>
+      <td><input type="number" placeholder="0" min="0" step="any" data-oninput="validarCantidadFIFO(this)"></td>
       <td>
         <select>
           <option value="und">und</option><option value="m">m</option>
@@ -1126,8 +1126,8 @@ function addRow(tbodyId, tipo) {
           <option value="gl">gl</option><option value="Ft">Ft</option>
         </select>
       </td>
-      <td><input type="number" placeholder="0.00" min="0" step="0.01" oninput="autocalcularCierre()"></td>
-      <td><button class="btn-del-row" onclick="this.closest('tr').remove(); recalcularTodosLosFIFO();">✕</button></td>`;
+      <td><input type="number" placeholder="0.00" min="0" step="0.01" data-oninput="autocalcularCierre()"></td>
+      <td><button class="btn-del-row" data-onclick="_quitarCercano(this, 'tr'); recalcularTodosLosFIFO()">✕</button></td>`;
   }
   tbody.appendChild(tr);
 }
