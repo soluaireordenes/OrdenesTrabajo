@@ -55,6 +55,19 @@ lo entiende, si llama algo que no existe o si queda algún `on…="…"`.
 Un `<script>` nuevo escrito dentro de `index.html` o de un documento para
 imprimir necesita su huella en la CSP. La pone el mismo comando de abajo.
 
+## Gráficas: Chart.js se pide cuando hace falta
+
+`Chart` no existe al abrir la app: la librería se baja la primera vez que
+una pantalla dibuja una gráfica (auditoría R-02). Antes de `new Chart(…)`:
+
+- en una función `async`: `if (!(await _cargarGraficas())) return;`
+  (da `false` si no se pudo bajar: la vista muestra sus números sin gráfica);
+- en una que no espera: `if (!_graficasListas(() => miFuncion(args))) return;`
+  pide la librería y vuelve a llamar a la función cuando llega.
+
+Al llegar, la librería ya trae los colores del tema y el nombre accesible
+de cada gráfica (`_coloresGraficas`).
+
 ## Después de cambiar un archivo de css/ o js/
 
 ```
