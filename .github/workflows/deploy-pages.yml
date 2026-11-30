@@ -55,7 +55,10 @@ jobs:
         run: |
           mkdir _sitio
           cp index.html sw.js manifest.json privacidad.html favicon.png icon-192.png icon-512.png icon-512-maskable.png _sitio/
-          cp -r vendor _sitio/
+          # El estilo y el código de la app (auditoría R-02/M-01).
+          cp -r css js vendor _sitio/
+          # js/LEEME.md es para quien mantiene el código, no para el sitio.
+          rm -f _sitio/js/LEEME.md
 
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:

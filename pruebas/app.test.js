@@ -29,12 +29,24 @@ catch (e) {
 // Servidor local que sirve la raíz del repositorio (index.html, sw.js, íconos…).
 const RAIZ = path.resolve(__dirname, '..');
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.css': 'text/css', '.svg': 'image/svg+xml' };
+// Para las pruebas del service worker: anotar qué se pide, simular que el
+// servidor no responde, servir un archivo cambiado (ruta → texto → texto) y
+// responder la carpeta ("./") con index.html, como GitHub Pages. Esto último
+// solo cuando una prueba lo pide: sin eso el service worker no se instala
+// (su lista incluye "./") y las demás pruebas corren sin él, como siempre.
+const SERVIDOR = { anotar: false, pedidos: [], caido: false, cambios: {}, indiceEnCarpeta: false };
 function iniciarServidor() {
   return new Promise(resolve => {
     const srv = http.createServer((req, res) => {
-      const ruta = path.join(RAIZ, decodeURIComponent(req.url.split('?')[0]));
+      const rutaUrl = decodeURIComponent(req.url.split('?')[0]);
+      if (SERVIDOR.anotar) SERVIDOR.pedidos.push(req.url);
+      if (SERVIDOR.caido) return req.socket.destroy();
+      let ruta = path.join(RAIZ, rutaUrl);
+      if (SERVIDOR.indiceEnCarpeta && rutaUrl.endsWith('/')) ruta = path.join(ruta, 'index.html');
       if (!ruta.startsWith(RAIZ) || !fs.existsSync(ruta) || fs.statSync(ruta).isDirectory()) { res.writeHead(404); return res.end(); }
       res.writeHead(200, { 'Content-Type': TIPOS[path.extname(ruta)] || 'application/octet-stream' });
+      const cambio = SERVIDOR.cambios[rutaUrl.replace(/^\//, '')];
+      if (cambio) return res.end(cambio(fs.readFileSync(ruta, 'utf8')));
       fs.createReadStream(ruta).pipe(res);
     });
     srv.listen(0, '127.0.0.1', () => resolve(srv));
@@ -44,7 +56,7 @@ let BASE;
 const resultados = [];
 
 /** Cobertura (auditoría P-04): cada página que se abre guarda lo que
- *  ejecutó de index.html al cerrarse su contexto. No cambia ninguna prueba:
+ *  ejecutó de la app (index.html y js/) al cerrarse su contexto. No cambia ninguna prueba:
  *  envuelve newContext / newPage / close del navegador. */
 function medirCobertura(b, dir) {
   fs.mkdirSync(dir, { recursive: true });
@@ -64,7 +76,7 @@ function medirCobertura(b, dir) {
     ctx.close = async (...a) => {
       for (const p of paginas) {
         try {
-          const cob = (await p.coverage.stopJSCoverage()).filter(e => /\/index\.html(\?|#|$)/.test(e.url));
+          const cob = (await p.coverage.stopJSCoverage()).filter(e => /\/index\.html(\?|#|$)|\/js\/[\w.-]+\.js(\?|$)/.test(e.url));
           fs.writeFileSync(path.join(dir, `app-${process.pid}-${++n}.json`), JSON.stringify(cob));
         } catch (_) { /* página ya cerrada: sin datos de ella */ }
       }
@@ -5368,6 +5380,80 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       && graficas.dona === 'Gráfica: Órdenes por estado. Pendiente: 3, Cerrada: 6', graficas);
     check('Auditoría (mapa y relojes): sin errores de JS', !errs.length, errs.slice(0, 2));
     await ctx.close();
+  }
+  {
+    // Auditoría (R-02/M-01): el estilo y el código van en archivos aparte
+    // (css/ y js/), cada uno con su huella. El service worker los guarda y
+    // los usa sin preguntar a la red; la app abre sin señal; y una versión
+    // nueva copia del caché anterior los que no cambiaron (solo baja lo que
+    // cambió).
+    const htmlTexto = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    const enLinea = [...htmlTexto.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1].length);
+    const sellados = [...htmlTexto.matchAll(/(?:src|href)="((?:js|css)\/[\w.-]+\.(?:js|css))\?v=([0-9a-f]{10})"/g)];
+    const huellasOk = sellados.every(([, a, h]) => require('crypto').createHash('sha256').update(fs.readFileSync(path.join(__dirname, '..', a))).digest('hex').startsWith(h));
+    check('Auditoría R-02: index.html es solo la página (menos de 400 KB) y pide css/ y js/ con su huella',
+      Buffer.byteLength(htmlTexto) < 400 * 1024 && Math.max(...enLinea) < 2000 && sellados.length > 30 && huellasOk,
+      { kb: Math.round(Buffer.byteLength(htmlTexto) / 1024), scriptMayor: Math.max(...enLinea), sellados: sellados.length, huellasOk });
+
+    SERVIDOR.indiceEnCarpeta = true;
+    const ctx = await b.newContext();
+    await ctx.route('**/*.workers.dev/**', r => r.fulfill({ status: 404, contentType: 'application/json', body: '{"ok":false}' }));
+    const p = await ctx.newPage();
+    const errs = [];
+    p.on('pageerror', e => errs.push(String(e)));
+    try {
+      await p.goto(BASE, { waitUntil: 'load' });
+      const alMando = await p.evaluate(() => new Promise(listo => {
+        if (navigator.serviceWorker.controller) return listo(true);
+        navigator.serviceWorker.addEventListener('controllerchange', () => listo(true), { once: true });
+        setTimeout(() => listo(false), 20000);
+      }));
+      check('Auditoría R-02: el service worker se instala (con css/ y js/ en su lista) y toma el mando', alMando);
+      const deLaApp = u => /\/(js|css)\/[\w.-]+\.(js|css)\?v=/.test(u);
+      // Con el service worker al mando, abrir la app no le pide a la red
+      // ninguno de los archivos con huella.
+      SERVIDOR.pedidos = []; SERVIDOR.anotar = true;
+      await p.reload({ waitUntil: 'load' }); await p.waitForTimeout(300);
+      const pedidosAbrir = SERVIDOR.pedidos.filter(deLaApp);
+      const cargo = await p.evaluate(() => typeof showPanel === 'function' && typeof proyEditarAvance === 'function' && typeof renderEquiposAgregados === 'function');
+      check('Auditoría R-02: con el service worker, abrir la app no vuelve a pedir css/ ni js/ (los usa guardados)',
+        cargo && pedidosAbrir.length === 0, { cargo, pedidosAbrir: pedidosAbrir.slice(0, 3) });
+
+      // Sin servidor (sin señal): la app abre entera desde el caché.
+      SERVIDOR.caido = true;
+      await p.reload({ waitUntil: 'load' }); await p.waitForTimeout(500);
+      const sinRed = await p.evaluate(() => ({ app: typeof proyEditarAvance === 'function' && typeof showPanel === 'function', estilo: getComputedStyle(document.getElementById('pantallaCarga')).position, entrada: !!document.getElementById('loginPin') }));
+      SERVIDOR.caido = false;
+      check('Auditoría R-02: sin señal la app abre entera desde el caché (página, estilo y los 34 archivos de código)',
+        sinRed.app && sinRed.estilo === 'fixed' && sinRed.entrada, sinRed);
+
+      // Versión nueva del service worker: los archivos con huella se copian
+      // del caché anterior, no se vuelven a bajar.
+      SERVIDOR.cambios['sw.js'] = t => t.replace(/const CACHE_VERSION = '([^']+)'/, "const CACHE_VERSION = '$1-prueba'");
+      SERVIDOR.pedidos = [];
+      const nueva = await p.evaluate(async () => {
+        const reg = await navigator.serviceWorker.getRegistration();
+        await reg.update();
+        for (let i = 0; i < 100; i++) {
+          const nombres = await caches.keys();
+          if (nombres.some(n => n.endsWith('-prueba')) && nombres.length === 1) break;
+          await new Promise(x => setTimeout(x, 100));
+        }
+        const nombres = await caches.keys();
+        const cache = await caches.open(nombres[0]);
+        const guardados = (await cache.keys()).map(r => r.url).filter(u => /\/(js|css)\/.*\?v=/.test(u));
+        return { nombres, guardados: guardados.length };
+      });
+      const pedidosNueva = SERVIDOR.pedidos.filter(deLaApp);
+      check('Auditoría R-02: una versión nueva copia del caché anterior los archivos que no cambiaron (no los vuelve a bajar)',
+        nueva.nombres.length === 1 && nueva.nombres[0].endsWith('-prueba') && nueva.guardados === sellados.length && pedidosNueva.length === 0
+        && SERVIDOR.pedidos.some(u => /sw\.js/.test(u)),
+        { nueva, pedidosNueva: pedidosNueva.slice(0, 3), pedidos: SERVIDOR.pedidos.length });
+      check('Auditoría R-02: sin errores de JS', !errs.length, errs.slice(0, 2));
+    } finally {
+      SERVIDOR.anotar = false; SERVIDOR.caido = false; SERVIDOR.cambios = {}; SERVIDOR.pedidos = []; SERVIDOR.indiceEnCarpeta = false;
+      await ctx.close();
+    }
   }
   {
     // Auditoría (N-01 y N-02): cada pantalla tiene su dirección (#/…); el

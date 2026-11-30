@@ -6,7 +6,7 @@
 // la app a la carpeta del día, que no duplique copias si se corre dos veces,
 // que borre solo los respaldos de más de 30 días, que avise por correo si
 // una hoja no se pudo copiar (sin borrar los respaldos viejos ese día) y que
-// la lista de hojas del script tenga todas las que usa index.html.
+// la lista de hojas del script tenga todas las que usa la app (index.html y js/).
 //
 // Cómo correrlas:  node pruebas/respaldo-script.test.mjs   (Node 18 o más reciente)
 // ══════════════════════════════════════════════════════════════════════
@@ -66,7 +66,9 @@ const HOJAS = vm.runInContext('HOJAS_RESPALDO', nuevoGoogle().ctx).map(h => h.id
 
 // 1) Las hojas del script son todas las que usa la app.
 {
-  const html = fs.readFileSync(path.join(raizRepo, 'index.html'), 'utf8');
+  // El código de la app: index.html y los archivos de js/.
+  const html = ['index.html', ...fs.readdirSync(path.join(raizRepo, 'js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f)]
+    .map(f => fs.readFileSync(path.join(raizRepo, f), 'utf8')).join('\n');
   const bloque = nombre => (html.match(new RegExp('const ' + nombre + ' = \\{([\\s\\S]*?)\\n\\};')) || [])[1] || '';
   const ids = new Set([
     ...[...bloque('OPERACIONES').matchAll(/spreadsheetId: '([^']+)'/g)].map(m => m[1]),
