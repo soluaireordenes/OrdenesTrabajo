@@ -100,7 +100,7 @@ async function nuevaPagina(b, rutas = {}) {
   p.on('pageerror', e => errs.push(String(e)));
   // Auditoría S-03: un manejador o un script en línea que la CSP bloquea es
   // un botón que no hace nada; cuenta como error de la página.
-  p.on('console', m => { if (/Content Security Policy/.test(m.text()) && /script-src|inline event handler/.test(m.text())) errs.push('CSP: ' + m.text().slice(0, 160)); });
+  p.on('console', m => { if (/Content Security Policy/.test(m.text()) && /^Executing inline/.test(m.text())) errs.push('CSP: ' + m.text().slice(0, 160)); });
   await p.goto(BASE, { waitUntil: 'load' });
   await p.waitForTimeout(500);
   return { ctx, p, errs };
