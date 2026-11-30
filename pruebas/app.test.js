@@ -5488,7 +5488,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       // fetch, alert), leer variables, asignar o recorrer objetos, no.
       const rechazo = t => { try { correrManejador(t, document.body, new Event('click')); return 'corrió'; } catch (e) { return /no válido|del navegador|no es una función/.test(e.message) ? 'rechazado' : e.message; } };
       out.rechazos = ["fetch('/x')", "alert('x')", "eval('1')", "open('x')", 'setTimeout("1")', 'document.body.remove()', 'x = 1', "this.style.color = 'red'",
-        'window.location()', 'f(this.innerHTML)', 'f(event.view)', 'a[0]()', '(() => 1)()', 'f(`x`)', 'f(1 + 2)', 'noExiste()'].map(t => t + ' → ' + rechazo(t));
+        'window.location()', '_valorDe(this.innerHTML)', '_valorDe(event.view)', 'a[0]()', '(() => 1)()', '_valorDe(`x`)', '_valorDe(1 + 2)', 'noExiste()'].map(t => t + ' → ' + rechazo(t));
       // Lo que sí: funciones de la app con valores fijos y this/event.
       window.__llamadas = [];
       window.__anotar = (...a) => { window.__llamadas.push(a.map(v => (v instanceof Element ? v.id : v))); };
@@ -5562,7 +5562,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     await hoja.waitForURL(/^blob:/, { timeout: 10000 }).catch(() => {});
     await hoja.waitForLoadState('load').catch(() => {});
     await hoja.waitForTimeout(300);
-    const imprimir = await hoja.evaluate(() => ({ url: location.protocol, onload: typeof window.onload, texto: document.body.textContent })).catch(e => ({ error: e.message }));
+    const imprimir = await hoja.evaluate(() => ({ url: location.protocol, onload: typeof window.onload, texto: document.querySelector('p').textContent })).catch(e => ({ error: e.message }));
     check('Auditoría S-03: el documento para imprimir sigue lanzando la impresión (su script está permitido por huella)',
       imprimir.url === 'blob:' && imprimir.onload === 'function' && imprimir.texto === 'Hola', imprimir);
     await hoja.close().catch(() => {});

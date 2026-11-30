@@ -52,7 +52,7 @@ const APP_SHELL = [
   // scripts-despliegue/sellar-versiones.js: no se edita a mano.
   // <archivos-de-la-app>
   './css/app.css?v=1818b9ef31',
-  './js/manejadores.js?v=c9d1d8be44',
+  './js/manejadores.js?v=4f4e8c980d',
   './js/mapa.js?v=c1b9c8f495',
   './js/arranque.js?v=156e6ac447',
   './js/sedes.js?v=9f33383105',

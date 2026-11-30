@@ -166,13 +166,23 @@ function _leerManejador(texto) {
   return lista;
 }
 
+const _esFuncionNativa = f => /\{\s*\[native code\]\s*\}\s*$/.test(Function.prototype.toString.call(f));
+
 // Los nombres que ya tiene el navegador cuando carga este archivo (el
 // primero de la app): fetch, open, eval, alert, setTimeout… Ninguno se puede
 // llamar desde un data-on…, aunque la app lo reemplace después (como hace
-// con fetch y alert).
+// con fetch y alert). Las funciones de este mismo archivo ya existen en ese
+// momento (las declaraciones se crean antes de correr el archivo): no son
+// del navegador y se dejan por fuera.
 const _NOMBRES_DEL_NAVEGADOR = (() => {
   const nombres = new Set();
-  for (let o = window; o; o = Object.getPrototypeOf(o)) Object.getOwnPropertyNames(o).forEach(n => nombres.add(n));
+  for (let o = window; o; o = Object.getPrototypeOf(o)) {
+    for (const n of Object.getOwnPropertyNames(o)) {
+      const d = Object.getOwnPropertyDescriptor(o, n);
+      if (d && typeof d.value === 'function' && !_esFuncionNativa(d.value)) continue;
+      nombres.add(n);
+    }
+  }
   return nombres;
 })();
 
@@ -182,7 +192,7 @@ function _funcionDeLaApp(nombre) {
   if (_NOMBRES_DEL_NAVEGADOR.has(nombre)) throw delNavegador;
   const f = window[nombre];
   if (typeof f !== 'function') throw new Error(`"${nombre}" no es una función de la app`);
-  if (/\{\s*\[native code\]\s*\}\s*$/.test(Function.prototype.toString.call(f))) throw delNavegador;
+  if (_esFuncionNativa(f)) throw delNavegador;
   return f;
 }
 
