@@ -140,22 +140,29 @@ function _sidebarCuentaMovil() {
     </div>`;
 }
 
+/** Abre el módulo (Inventario o Plan de Mantenimiento) de la sede, desde
+ *  su fila del menú lateral. */
+function _abrirSedeDeModulo(modulo, key) {
+  if (modulo === 'inventario') return abrirInventario(key);
+  if (modulo === 'planmantenimiento') return abrirPlanMantenimiento(key);
+}
+
 /** Menú lateral: una fila por sede en un módulo de la sede (Inventario,
  *  Plan de Mantenimiento). Solo se abre la de la sede activa, ya con su
  *  clave; las demás salen con candado. */
-function _sidebarSedesDeModulo(modulo, abrir, prefijo, actual, panel) {
+function _sidebarSedesDeModulo(modulo, prefijo, actual, panel) {
   return _sidebarClavesVisibles(modulo).map(key => {
       const op = OPERACIONES[key];
     const habilitado = key === operacionActual && operacionAutenticada;
     const activo = key === actual && document.getElementById(panel)?.classList.contains('active');
     return `
-      <div ${habilitado ? `onclick="${abrir}('${key}')"` : ''}
+      <div ${habilitado ? `data-onclick="_abrirSedeDeModulo('${modulo}', '${key}')"` : ''}
         title="${habilitado ? '' : 'Primero entra a esa operación con su contraseña en la sección de arriba'}"
         style="display:flex;align-items:center;gap:10px;padding:11px 16px;font-size:13px;
                cursor:${habilitado ? 'pointer' : 'not-allowed'};
                color:${habilitado ? (activo ? 'var(--brand)' : 'var(--text2)') : 'var(--text3)'};
                background:${activo ? 'var(--brand-light)' : 'transparent'};font-weight:${activo ? '700' : '400'}"
-        ${habilitado ? `onmouseover="this.style.background='var(--brand-light)'" data-onmouseout="_fondo(this, '${activo ? 'var(--brand-light)' : 'transparent'}')"` : ''}>
+        ${habilitado ? `data-onmouseover="_fondo(this, 'var(--brand-light)')" data-onmouseout="_fondo(this, '${activo ? 'var(--brand-light)' : 'transparent'}')"` : ''}>
         ${_bandera(op.bandera)}
         <span style="flex:1;line-height:1.25">${prefijo} ${esc(op.nombre)}</span>
         ${habilitado ? '' : '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;flex-shrink:0"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>'}
@@ -170,13 +177,13 @@ function _sidebarVariables() {
       const habilitado = operacionAutenticada;
       const activo = ap.key === variablesApartadoActual && document.getElementById('panel-variables')?.classList.contains('active');
       return `
-        <div ${habilitado ? `onclick="abrirVariables('${ap.key}')"` : ''}
+        <div ${habilitado ? `data-onclick="abrirVariables('${ap.key}')"` : ''}
           title="${habilitado ? '' : 'Primero entra a una operación con su contraseña en la sección de arriba'}"
           style="display:flex;align-items:center;gap:10px;padding:11px 16px;font-size:13px;
                  cursor:${habilitado ? 'pointer' : 'not-allowed'};
                  color:${habilitado ? (activo ? 'var(--brand)' : 'var(--text2)') : 'var(--text3)'};
                  background:${activo ? 'var(--brand-light)' : 'transparent'};font-weight:${activo ? '700' : '400'}"
-          ${habilitado ? `onmouseover="this.style.background='var(--brand-light)'" data-onmouseout="_fondo(this, '${activo ? 'var(--brand-light)' : 'transparent'}')"` : ''}>
+          ${habilitado ? `data-onmouseover="_fondo(this, 'var(--brand-light)')" data-onmouseout="_fondo(this, '${activo ? 'var(--brand-light)' : 'transparent'}')"` : ''}>
           <span style="flex:1;line-height:1.25;padding-left:22px">${esc(ap.label)}</span>
         </div>`;
     }).join('')}
@@ -297,10 +304,10 @@ function renderSidebarOperaciones() {
     <div style="border-top:1px solid var(--border);margin:8px 0"></div>
     ${_sidebarVariables()}
     ${_sidebarEncabezadoGrupo('inventario', 'Inventario', '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>')}
-    ${_sidebarSedesDeModulo('inventario', 'abrirInventario', 'INV', inventarioOperacionActual, 'panel-inventario')}
+    ${_sidebarSedesDeModulo('inventario', 'INV', inventarioOperacionActual, 'panel-inventario')}
     <div style="border-top:1px solid var(--border);margin:8px 0"></div>
     ${_sidebarEncabezadoGrupo('planmantenimiento', 'Plan de Mantenimiento', '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>')}
-    ${_sidebarSedesDeModulo('planmantenimiento', 'abrirPlanMantenimiento', 'PLAN', planMantOperacionActual, 'panel-planmantenimiento')}
+    ${_sidebarSedesDeModulo('planmantenimiento', 'PLAN', planMantOperacionActual, 'panel-planmantenimiento')}
     <div style="border-top:1px solid var(--border);margin:8px 0"></div>
     ${_sidebarEncabezadoGrupo('herramientas', 'Herramientas', '<svg class="nav-icon" style="width:13px;height:13px" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>')}
     ${_sidebarHerramientas()}`;

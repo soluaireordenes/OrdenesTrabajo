@@ -135,12 +135,14 @@ for (const archivo of ['index.html', ...archivosJs]) {
   const lineas = texto.split('\n');
   const lineaDe = i => texto.slice(0, i).split('\n').length;
   const esComentario = linea => /^\s*(\*|\/\/|\/\*)/.test(lineas[linea - 1]) || (archivo === 'index.html' && /<!--(?:(?!-->)[\s\S])*$/.test(texto.slice(0, texto.split('\n').slice(0, linea - 1).join('\n').length + 1)));
-  for (const m of texto.matchAll(/\s(on[a-z]+)\s*=\s*\\?["']/g)) {
+  // Cualquier on…= que no sea parte de otra palabra: después de un espacio,
+  // de una comilla o de la ` de una plantilla.
+  for (const m of texto.matchAll(/(?<![\w-])(on[a-z]+)\s*=\s*\\?["'`]/g)) {
     const linea = lineaDe(m.index);
     if (esComentario(linea)) continue;
     mensajes.push({ archivo, line: linea, severity: 2, ruleId: 'manejador', message: `${m[1]}="…" es código en línea y la CSP lo bloquea: usa data-${m[1]}="…" (ver js/manejadores.js)` });
   }
-  for (const m of texto.matchAll(/\sdata-on([a-z]+)\s*=\s*(\\?["'])([\s\S]*?)\2/g)) {
+  for (const m of texto.matchAll(/(?<![\w-])data-on([a-z]+)\s*=\s*(\\?["'])([\s\S]*?)\2/g)) {
     const linea = lineaDe(m.index);
     if (esComentario(linea)) continue;
     if (!EVENTOS_MANEJADOR.includes(m[1])) {

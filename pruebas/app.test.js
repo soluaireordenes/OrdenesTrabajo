@@ -98,6 +98,9 @@ async function nuevaPagina(b, rutas = {}) {
   for (const [patron, fn] of Object.entries(rutas)) await ctx.route(patron, fn);
   const p = await ctx.newPage();
   p.on('pageerror', e => errs.push(String(e)));
+  // Auditoría S-03: un manejador o un script en línea que la CSP bloquea es
+  // un botón que no hace nada; cuenta como error de la página.
+  p.on('console', m => { if (/Content Security Policy/.test(m.text()) && /script-src|inline event handler/.test(m.text())) errs.push('CSP: ' + m.text().slice(0, 160)); });
   await p.goto(BASE, { waitUntil: 'load' });
   await p.waitForTimeout(500);
   return { ctx, p, errs };
@@ -5566,7 +5569,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     check('Auditoría S-03: el documento para imprimir sigue lanzando la impresión (su script está permitido por huella)',
       imprimir.url === 'blob:' && imprimir.onload === 'function' && imprimir.texto === 'Hola', imprimir);
     await hoja.close().catch(() => {});
-    const esperados = errs.filter(e => !/del navegador|no válido|no es una función/.test(e));
+    const esperados = errs.filter(e => !/del navegador|no válido|no es una función|^CSP: /.test(e));
     check('Auditoría S-03: sin errores de JS (fuera de los rechazos a propósito)', !esperados.length, esperados.slice(0, 2));
     await ctx.close();
   }

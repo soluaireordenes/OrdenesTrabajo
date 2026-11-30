@@ -1081,8 +1081,8 @@ function addRow(tbodyId, tipo) {
     tr.className = 'tr-tarea-principal';
     tr.innerHTML = `
       <td><input type="text" placeholder="Descripción de la tarea"></td>
-      <td><input type="text" placeholder="Ej: 30m o 2h" ${tbodyId==='e_tbody_tareas' ? 'oninput="autocalcularCierre()"' : ''}></td>
-      <td style="text-align:center"><input type="checkbox" style="width:auto;transform:scale(1.3)" ${tbodyId==='e_tbody_tareas' ? 'onchange="actualizarEstadoPorTareasEditor()"' : ''}></td>
+      <td><input type="text" placeholder="Ej: 30m o 2h" ${tbodyId==='e_tbody_tareas' ? 'data-oninput="autocalcularCierre()"' : ''}></td>
+      <td style="text-align:center"><input type="checkbox" style="width:auto;transform:scale(1.3)" ${tbodyId==='e_tbody_tareas' ? 'data-onchange="actualizarEstadoPorTareasEditor()"' : ''}></td>
       <td><input type="text" placeholder="Técnico"></td>
       ${tbodyId==='e_tbody_tareas' ? `<td style="text-align:center">
         <label style="cursor:pointer;font-size:16px" title="Adjuntar foto a esta tarea">
