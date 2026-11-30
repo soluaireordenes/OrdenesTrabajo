@@ -2216,6 +2216,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       ['EMP-1', '2026-03-01', 'SALIDA', '1', 'u', 't', 'OT-9', 'CB1', 'Salida automática por cierre de orden de trabajo', '6', '', '', '']]);
     fake.crear(invId, 'Config', [['clave'], ['']]);
     const r = await p.evaluate(async hoy => {
+      await _cargarGraficas(); // Chart.js se pide bajo demanda (auditoría R-02): aquí se revisan las gráficas
       const espera = ms => new Promise(x => setTimeout(x, ms));
       window.alert = () => {};
       googleAccessToken = 'SESS.x'; usuarioRol = 'admin'; operacionActual = 'zipaquira'; operacionAutenticada = true;
@@ -2667,6 +2668,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     await p.click('#eqEmpVista button');
     await p.waitForFunction(() => !document.querySelector('#eqEmpVista button'));
     const r = await p.evaluate(async () => {
+      await _cargarGraficas(); // Chart.js se pide bajo demanda (auditoría R-02): aquí se revisan las gráficas
       const espera = ms => new Promise(x => setTimeout(x, ms));
       const out = { libro: GOOGLE_CONFIG.spreadsheetId, actual: document.getElementById('eqEmpActual').textContent.replace(/\s+/g, ' ').trim() };
       document.getElementById('equiposEmpresasOverlay').remove();
@@ -2945,6 +2947,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     });
     fake.crear(id, 'ReporteCompresores', preparar.filasRc);
     const r = await p.evaluate(async ({ filasEntrega }) => {
+      await _cargarGraficas(); // Chart.js se pide bajo demanda (auditoría R-02): aquí se revisan las gráficas
       const espera = ms => new Promise(x => setTimeout(x, ms));
       const avisos = []; window.alert = m => avisos.push(String(m));
       googleAccessToken = 'SESS.x'; usuarioRol = 'admin'; currentUser = { name: 'Ana Prueba', email: 'ana@x', initials: 'AP' };
@@ -2996,6 +2999,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     }, preparar);
     fake.crear(id, 'EntregaTurnoSala', preparar.filasEntrega);
     const r2 = await p.evaluate(async () => {
+      await _cargarGraficas(); // Chart.js se pide bajo demanda (auditoría R-02): aquí se revisan las gráficas
       const espera = ms => new Promise(x => setTimeout(x, ms));
       _invalidarCacheHoja(SH.entregaTurnoSala);
       const c = () => document.getElementById('varGraficas-entregasala');
