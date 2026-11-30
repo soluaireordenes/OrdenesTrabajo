@@ -10,8 +10,8 @@
 // Cómo se mide, sin herramientas extra:
 //   • Pruebas de Node (proxy, bot, scripts de fotos y respaldo): con la
 //     variable NODE_V8_COVERAGE, que hace que Node guarde lo que ejecutó.
-//   • La app (index.html) en Chromium: pruebas/app.test.js guarda lo que
-//     ejecutó cada página cuando existe COBERTURA_DIR.
+//   • La app (index.html y js/) en Chromium: pruebas/app.test.js guarda lo
+//     que ejecutó cada página cuando existe COBERTURA_DIR.
 //   • Las funciones se cuentan leyendo el código con acorn, porque V8 no
 //     reporta las que están dentro de otra función que nunca corrió.
 //
@@ -111,15 +111,26 @@ if (fs.existsSync(dirNode)) {
   }
 }
 
-// La app: cada <script> de index.html es un trozo; Chromium da su texto y
-// aquí se ubica dentro del archivo.
+// La app: los archivos de js/ que carga index.html, cada uno entero, y los
+// <script> cortos de index.html, cada uno un trozo (Chromium da su texto y
+// aquí se ubica dentro del archivo).
 const html = fs.readFileSync(path.join(raiz, 'index.html'), 'utf8');
 const scriptsHtml = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => ({ base: m.index + '<script>'.length, fuente: m[1] }));
+const ARCHIVOS_APP = ['index.html', ...[...html.matchAll(/<script src="(js\/[^"?]+)/g)].map(m => m[1])];
 if (conApp && fs.existsSync(dirApp)) {
   const u = unidad('index.html', html);
   u.trozos = scriptsHtml;
   for (const f of fs.readdirSync(dirApp)) {
     for (const e of JSON.parse(fs.readFileSync(path.join(dirApp, f), 'utf8'))) {
+      const js = (e.url.match(/\/(js\/[\w.-]+\.js)(?:\?|$)/) || [])[1];
+      if (js && ARCHIVOS_APP.includes(js)) {
+        const texto = fs.readFileSync(path.join(raiz, js), 'utf8');
+        if (e.source !== texto) continue;
+        const uj = unidad(js, texto);
+        if (!uj.trozos.length) uj.trozos.push({ base: 0, fuente: texto });
+        sumar(uj, e.functions, 0, texto.length);
+        continue;
+      }
       const trozo = scriptsHtml.find(t => t.fuente === e.source);
       if (trozo) sumar(u, e.functions, trozo.base, trozo.fuente.length);
     }
@@ -174,19 +185,30 @@ function medir(archivo, u) {
 const pct = (a, b) => (b ? (100 * a / b).toFixed(1) : '—') + ' %';
 const filas = [];
 let sinProbar = [];
-for (const archivo of [...Object.keys(ARCHIVOS), 'index.html']) {
+for (const archivo of Object.keys(ARCHIVOS)) {
   const u = unidades[archivo];
-  if (!u) { if (archivo !== 'index.html' || conApp) filas.push([archivo, 'sin datos', '', '']); continue; }
+  if (!u) { filas.push([archivo, 'sin datos', '', '']); continue; }
   const m = medir(archivo, u);
   const corridas = m.funciones.filter(f => f.corrio).length;
   filas.push([archivo, `${corridas} de ${m.funciones.length}`, pct(corridas, m.funciones.length), pct(m.cubiertas, m.lineas)]);
-  if (archivo === 'index.html') {
-    sinProbar = m.funciones.filter(f => !f.corrio && f.nombre !== '(anónima)')
-      .map(f => ({ nombre: f.nombre, linea: m.linea(f.ini), largo: m.linea(f.fin) - m.linea(f.ini) + 1 }))
+}
+// La app va en un solo renglón (index.html y los archivos de js/ sumados);
+// las funciones sin probar dicen en qué archivo están.
+if (conApp) {
+  let fns = 0, corridas = 0, lineas = 0, cubiertas = 0;
+  for (const archivo of ARCHIVOS_APP) {
+    const u = unidades[archivo];
+    if (!u) continue;
+    const m = medir(archivo, u);
+    fns += m.funciones.length; corridas += m.funciones.filter(f => f.corrio).length;
+    lineas += m.lineas; cubiertas += m.cubiertas;
+    sinProbar.push(...m.funciones.filter(f => !f.corrio && f.nombre !== '(anónima)')
+      .map(f => ({ nombre: f.nombre, archivo, linea: m.linea(f.ini), largo: m.linea(f.fin) - m.linea(f.ini) + 1 }))
       // Solo las de más afuera: si una función nunca corrió, las de adentro tampoco.
-      .filter((f, _i, todas) => !todas.some(o => o !== f && o.linea <= f.linea && o.linea + o.largo >= f.linea + f.largo && (o.linea < f.linea || o.largo > f.largo)))
-      .sort((a, b) => b.largo - a.largo).slice(0, 20);
+      .filter((f, _i, todas) => !todas.some(o => o !== f && o.linea <= f.linea && o.linea + o.largo >= f.linea + f.largo && (o.linea < f.linea || o.largo > f.largo))));
   }
+  filas.push(fns ? ['App (index.html y js/)', `${corridas} de ${fns}`, pct(corridas, fns), pct(cubiertas, lineas)] : ['App (index.html y js/)', 'sin datos', '', '']);
+  sinProbar = sinProbar.sort((a, b) => b.largo - a.largo).slice(0, 20);
 }
 
 // ── 4. Informe ────────────────────────────────────────────────────────────
@@ -197,14 +219,14 @@ console.log(fila(['Archivo', 'Funciones usadas', '%', 'Líneas']));
 filas.forEach(f => console.log(fila(f)));
 if (sinProbar.length) {
   console.log('\nFunciones más grandes de la app que ninguna prueba ejecuta:');
-  sinProbar.forEach(f => console.log(`  ${f.nombre} (index.html:${f.linea}, ${f.largo} líneas)`));
+  sinProbar.forEach(f => console.log(`  ${f.nombre} (${f.archivo}:${f.linea}, ${f.largo} líneas)`));
 }
 if (fallidas.length) console.log('\nOJO: fallaron ' + fallidas.join(', ') + '. La cobertura de esas pruebas queda incompleta.');
 
 if (process.env.GITHUB_STEP_SUMMARY) {
   const md = ['## Cobertura de las pruebas', '', '| Archivo | Funciones usadas | % | Líneas |', '|---|---|---|---|',
     ...filas.map(f => '| ' + f.join(' | ') + ' |'),
-    ...(sinProbar.length ? ['', '### Funciones más grandes de la app sin ninguna prueba', '', ...sinProbar.map(f => `- \`${f.nombre}\` (index.html:${f.linea}, ${f.largo} líneas)`)] : []),
+    ...(sinProbar.length ? ['', '### Funciones más grandes de la app sin ninguna prueba', '', ...sinProbar.map(f => `- \`${f.nombre}\` (${f.archivo}:${f.linea}, ${f.largo} líneas)`)] : []),
     ...(fallidas.length ? ['', '**Fallaron:** ' + fallidas.join(', ')] : [])];
   fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md.join('\n') + '\n');
 }

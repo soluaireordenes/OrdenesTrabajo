@@ -19,7 +19,7 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Sintaxis de index.html y sw.js
+      - name: Sintaxis de la app (index.html y js/), sw.js y huellas de css/ y js/
         run: node pruebas/sintaxis.js
 
       - name: Análisis del código (nombres que no existen, duplicados, onclick)

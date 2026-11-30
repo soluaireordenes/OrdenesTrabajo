@@ -328,9 +328,10 @@ check('Sede: el pase no sirve con otra persona, alterado, ni como pase de sesió
   (await conPase(ORD_ZIPA, op.session)) === 403 && (await conPase(ORD_ZIPA, opSede.session, paseAlterado)) === 403
   && (await req(`/sheets/v4/spreadsheets/${ORD_ZIPA}/values/A1`, { headers: { Authorization: 'Bearer ' + paseZipa } })).status === 401);
 check('Sede: el admin abre cualquier sede sin pase', (await conPase(ORD_ZIPA2, ad.session, null)) === 200);
-// La tabla de sedes del proxy es la misma de la app (index.html).
+// La tabla de sedes del proxy es la misma de la app (js/sedes.js e inventario-sheets.js).
 {
-  const app = fs.readFileSync(path.join(aqui, '..', 'index.html'), 'utf8');
+  const app = ['index.html', ...fs.readdirSync(path.join(aqui, '..', 'js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f)]
+    .map(f => fs.readFileSync(path.join(aqui, '..', f), 'utf8')).join('\n');
   const proxy = fs.readFileSync(path.join(aqui, '..', 'proxy-seguridad', 'cloudflare-proxy.js'), 'utf8');
   const bloque = (txt, nombre) => txt.slice(txt.indexOf(nombre), txt.indexOf('};', txt.indexOf(nombre)));
   const ordenes = Object.fromEntries([...bloque(app, 'const OPERACIONES').matchAll(/(\w+)\s*:\s*\{[^}]*spreadsheetId:\s*'([^']+)'/g)].map(m => [m[1], m[2]]));

@@ -19,11 +19,16 @@
 
 // Sube este número cada vez que publiques una actualización del sistema,
 // así los navegadores descartan el caché viejo y traen la versión nueva.
-const CACHE_VERSION = 'v198';
+const CACHE_VERSION = 'v199';
 const CACHE_NAME = 'solucionaire-shell-' + CACHE_VERSION;
 
 // Cuánto se espera a la red antes de resignarse a mostrar el caché.
 const TOPE_RED_MS = 2500;
+
+// Un archivo de la app pedido con su huella (css/app.css?v=…, js/…?v=…, ver
+// scripts-despliegue/sellar-versiones.js): esa dirección siempre trae el
+// mismo contenido, porque si el archivo cambia, cambia la huella.
+const CON_HUELLA = /\/(?:js|css)\/[\w.-]+\.(?:js|css)\?v=[0-9a-f]{10}$/;
 
 const APP_SHELL = [
   './',
@@ -43,15 +48,71 @@ const APP_SHELL = [
   // El mapa de Inicio: se carga cuando se ve, y queda aquí para verlo sin señal.
   './vendor/jsvectormap.min.js',
   './vendor/jsvectormap-mundo.js',
+  // El estilo y el código de la app, con su huella. Esta parte la escribe
+  // scripts-despliegue/sellar-versiones.js: no se edita a mano.
+  // <archivos-de-la-app>
+  './css/app.css?v=1818b9ef31',
+  './js/mapa.js?v=c1b9c8f495',
+  './js/arranque.js?v=156e6ac447',
+  './js/sedes.js?v=9f33383105',
+  './js/inventario-sheets.js?v=059a29f716',
+  './js/servicios.js?v=31ed227c99',
+  './js/fotos.js?v=60bca40914',
+  './js/repuestos.js?v=98a23d3335',
+  './js/descuentos.js?v=eda6403688',
+  './js/menu-lateral.js?v=cb26ef91c4',
+  './js/inicio-y-navegacion.js?v=50041c5c6b',
+  './js/ordenes-paneles.js?v=76ea4d86d5',
+  './js/equipos.js?v=475dadd86f',
+  './js/cronograma-datos.js?v=bee97e427c',
+  './js/sheets-ordenes.js?v=9e67cf9039',
+  './js/capacidad-y-archivo.js?v=f17cea6de2',
+  './js/registro-fotografico.js?v=915db6f492',
+  './js/ordenes.js?v=275b6b1b55',
+  './js/dashboard.js?v=50b357d65e',
+  './js/utilidades.js?v=07f4f9ee8b',
+  './js/inventario.js?v=e2f9c23387',
+  './js/informes-por-horas.js?v=7bfc798b49',
+  './js/lotes.js?v=bf7d01bd2b',
+  './js/novedades.js?v=e734770f8d',
+  './js/cronograma.js?v=73243325eb',
+  './js/herramienta.js?v=380eb9bedd',
+  './js/entrega-turno.js?v=c837b49746',
+  './js/reportes-tecnicos.js?v=744814b16f',
+  './js/historico.js?v=f4a5202775',
+  './js/hoja-de-vida.js?v=177807b016',
+  './js/lector-excel.js?v=24023f901c',
+  './js/empalme.js?v=488247daac',
+  './js/plan-mantenimiento.js?v=88aa2ce2dd',
+  './js/extintores.js?v=f19d6b8c8c',
+  './js/proyectos.js?v=6b23fd8b60',
+  // </archivos-de-la-app>
 ];
 
 // ── Instalación: guarda en caché la interfaz de la app ──
+// Los archivos con huella que ya estaban en el caché de la versión anterior
+// se copian de ahí (misma huella, mismo contenido): una versión nueva solo
+// baja lo que cambió, no la app entera.
+async function llenarCache() {
+  const cache = await caches.open(CACHE_NAME);
+  const anteriores = (await caches.keys()).filter((n) => n.startsWith('solucionaire-shell-') && n !== CACHE_NAME);
+  const porBajar = [];
+  for (const url of APP_SHELL) {
+    let copia = null;
+    if (CON_HUELLA.test(new URL(url, self.location.href).href)) {
+      for (const n of anteriores) {
+        copia = await (await caches.open(n)).match(url);
+        if (copia) break;
+      }
+    }
+    if (copia) await cache.put(url, copia);
+    else porBajar.push(url);
+  }
+  await cache.addAll(porBajar);
+}
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL))
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil(llenarCache().then(() => self.skipWaiting()));
 });
 
 // ── Activación: borra cachés de versiones viejas ──
@@ -93,6 +154,23 @@ self.addEventListener('fetch', (event) => {
 
   // Solo nos interesa cachear peticiones del mismo sitio (la app en sí)
   if (event.request.method !== 'GET' || !url.startsWith(self.location.origin)) {
+    return;
+  }
+
+  // Archivo con huella: si ya está guardado se usa de una vez, sin preguntar
+  // a la red (su contenido no cambia). Así abrir la app no hace una consulta
+  // por cada uno de los archivos de css/ y js/.
+  if (CON_HUELLA.test(url)) {
+    event.respondWith((async () => {
+      const guardada = await caches.match(event.request);
+      if (guardada) return guardada;
+      const respuesta = await fetch(event.request);
+      if (respuesta.ok) {
+        const copia = respuesta.clone();
+        event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copia)));
+      }
+      return respuesta;
+    })());
     return;
   }
 

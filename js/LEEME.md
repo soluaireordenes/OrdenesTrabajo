@@ -1,0 +1,73 @@
+# Código de la app
+
+Hasta noviembre de 2026 toda la app iba en un solo `index.html` de 2 MB. Ahora
+`index.html` lleva solo la página (el HTML), el estilo está en `css/app.css` y
+el código en los archivos de esta carpeta (auditoría R-02/M-01).
+
+## Cómo se cargan
+
+- `index.html` los pide en `<head>` con `defer`. El navegador los baja en
+  paralelo sin frenar el pintado, y los **ejecuta en el orden de index.html**
+  cuando terminó de leer la página.
+- Son scripts normales (no módulos). Todos comparten las mismas variables
+  globales, igual que cuando eran un solo bloque. Por eso los `onclick="…"` del
+  HTML y de las plantillas siguen llamando a las funciones por su nombre.
+- Lo que un archivo **ejecuta al cargar** solo puede usar funciones y `var`
+  de archivos **anteriores**. Lo que corre después (un clic, el arranque en
+  `load`, `DOMContentLoaded`) puede usar cualquier cosa. Ejemplo:
+  `menu-lateral.js` pinta el menú en `DOMContentLoaded`, porque usa `esc()`
+  de `utilidades.js`, que viene después.
+
+## Después de cambiar un archivo de css/ o js/
+
+```
+node scripts-despliegue/sellar-versiones.js
+```
+
+Ese comando pone en `index.html` y en `sw.js` la huella de cada archivo
+(`js/inventario.js?v=…`). Un archivo que no cambió conserva su dirección, así
+que el navegador y el service worker siguen usando la copia que ya tienen. Una
+versión nueva solo baja lo que cambió. `pruebas/sintaxis.js` revisa las
+huellas: si falta correrlo, no se publica.
+
+Un archivo nuevo de js/ se agrega en `index.html` (en su lugar del orden) y
+después se corre el mismo comando.
+
+## Qué hay en cada archivo
+
+| Archivo | Contenido |
+|---|---|
+| `mapa.js` | Mapa "Dónde Operamos" de Inicio |
+| `arranque.js` | Íconos, indicador de versión, service worker, instalar la app, configuración de Google |
+| `sedes.js` | Operaciones (sedes) y catálogo de variables del bot |
+| `inventario-sheets.js` | Inventario por operación: lectura y escritura en Google Sheets |
+| `servicios.js` | Catálogo de servicios (mano de obra) |
+| `fotos.js` | Fotos de órdenes y novedades, y reducción antes de subir |
+| `repuestos.js` | Autocompletado de repuestos e insumos en la orden |
+| `descuentos.js` | Descuentos pendientes (solo admin) |
+| `menu-lateral.js` | Menú lateral, cambio de sede y clave de la sede |
+| `inicio-y-navegacion.js` | Estado global, arranque (`load`), navegación, Inicio, modo oscuro, listas largas |
+| `ordenes-paneles.js` | Pendientes y realizadas, editor de orden, PDF y CSV |
+| `equipos.js` | Equipos por sede, equipos de las empresas y equipos agregados |
+| `cronograma-datos.js` | Cronograma de actividades diarias y cronograma temporal |
+| `sheets-ordenes.js` | Firma digital y guardar órdenes en Google Sheets |
+| `capacidad-y-archivo.js` | Capacidad de las hojas y archivo anual |
+| `registro-fotografico.js` | Registro fotográfico |
+| `ordenes.js` | Sincronización sin conexión, copia local, guardar, cargar, ver detalle, cerrar |
+| `dashboard.js` | Dashboard, impresión y limpiar caché |
+| `utilidades.js` | Avisos, confirmaciones, `esc()`, plantilla `html` y moneda |
+| `inventario.js` | Módulo de inventario |
+| `informes-por-horas.js` | Configuración de los informes por horas |
+| `lotes.js` | Lotes de inventario |
+| `novedades.js` | Novedades operativas y códigos de reporte |
+| `cronograma.js` | Módulo de cronograma y condiciones inseguras |
+| `herramienta.js` | Inventario de herramienta por turno |
+| `entrega-turno.js` | Entrega de turno y observaciones por operario |
+| `reportes-tecnicos.js` | Reportes técnicos (motor común y cada reporte) |
+| `historico.js` | Histórico por equipo y lectura del final de una hoja |
+| `hoja-de-vida.js` | Hoja de vida de equipos (HVD) |
+| `lector-excel.js` | Lector de Excel y CSV |
+| `empalme.js` | Empalme de entrega |
+| `plan-mantenimiento.js` | Planes de mantenimiento, notificaciones y horas de operación |
+| `extintores.js` | Recargas de extintores |
+| `proyectos.js` | Proyectos (flujo de caja y avance) |
