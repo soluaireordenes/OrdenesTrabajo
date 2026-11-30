@@ -696,6 +696,7 @@ async function _cargarYRenderCumplimientoReporte(sheetName, cols, horas, resumen
     // Solo el tramo de fechas que se está mirando (ver _leerReportesDelRango):
     // antes se bajaba la hoja entera y se filtraba después.
     const filas = (await _leerReportesDelRango(sheetName, desde, hasta)).filter(f => f.Estado !== 'Eliminada');
+    await _cargarGraficas();
     _renderCumplimientoReporteTecnico(filas, horas, resumenId, canvasId, chartVar, desde, hasta, colEquipo);
   } catch (e) {
     const resumenEl = document.getElementById(resumenId);
@@ -777,6 +778,7 @@ async function renderDashboardCronograma() {
   const canvas = document.getElementById('chartCumplimientoTurnos');
   const resumenEl = document.getElementById('cronDashResumen');
   if (!canvas) return;
+  await _cargarGraficas(); // Chart.js bajo demanda: _avisoSinGrafica ya sabe si hay con qué dibujar
   const cfg = CRONOGRAMA_POR_SEDE[operacionActual];
   if (window._chartCumplimientoTurnos) { window._chartCumplimientoTurnos.destroy(); window._chartCumplimientoTurnos = null; }
   if (!cfg) {

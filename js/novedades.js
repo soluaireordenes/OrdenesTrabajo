@@ -283,7 +283,7 @@ async function renderDiasSinNovedades() {
 async function renderGraficaRachaDiasSinNovedades() {
   const canvas = document.getElementById('chartRachaDiasSinNovedades');
   const leyenda = document.getElementById('rachaLeyendaEventos');
-  if (!canvas || typeof Chart === 'undefined') return;
+  if (!canvas || !(await _cargarGraficas())) return;
 
   // Cuentan como "novedad" los tres tipos nuevos (INF-OI/SA/EXT) y el
   // histórico INF-N; se excluye el histórico INF-E (Energía), que es otro
@@ -1013,7 +1013,7 @@ async function eliminarNovedad(codigo) {
  *  puesto, muestra ese año. Se excluye INF-E (Energía). */
 function renderGraficaNovedadesPorMes() {
   const canvas = document.getElementById('chartNovPorMes');
-  if (!canvas || typeof Chart === 'undefined') return;
+  if (!canvas || !_graficasListas(renderGraficaNovedadesPorMes)) return;
   const resumen = document.getElementById('novPorMesResumen');
   const MESES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
   const conteo = new Array(12).fill(0);
@@ -1052,9 +1052,10 @@ function renderGraficaNovedadesPorMes() {
 
 /* ── Gráficas del dashboard: SOLO tiempos (dona + barras) ── */
 function renderGraficasNovedades() {
-  // Si el CDN de Chart.js no cargó, no se dibujan gráficas — pero el resto
-  // del panel (tablas, totales) sí tiene que seguir funcionando.
-  if (typeof Chart === 'undefined') return;
+  // Chart.js se pide la primera vez (ver _graficasListas); si no cargó, no
+  // se dibujan gráficas — pero el resto del panel (tablas, totales) sí tiene
+  // que seguir funcionando.
+  if (!_graficasListas(renderGraficasNovedades)) return;
   // Estas dos siguen el mismo filtro que el resto del dashboard.
   renderGraficaRachaDiasSinNovedades().catch(() => {});
   renderGraficaNovedadesPorMes();

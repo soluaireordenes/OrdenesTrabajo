@@ -604,7 +604,7 @@ function _auxCambiarModo(modo) {
 
 function _auxDibujarPromedio() {
   const canvas = document.getElementById('auxChartPorHora');
-  if (!canvas || typeof Chart === 'undefined' || !_auxPuntosConsumo) return;
+  if (!canvas || !_auxPuntosConsumo || !_graficasListas(_auxDibujarPromedio)) return;
   const modo = _auxModoForzado || _auxModoDetectado(_auxPuntosConsumo);
   const serie = _auxConsumoPorHora(_auxPuntosConsumo, modo).filter(p => p.porHora !== null && isFinite(p.porHora));
   if (!serie.length) return;
@@ -801,7 +801,7 @@ function _variablesDibujar(contId, bloques) {
   });
 
   cont.innerHTML = htmlTexto;
-  if (typeof Chart === 'undefined') return;
+  if (!_graficasListas(() => _variablesDibujar(contId, bloques))) return;
 
   porDibujar.forEach(({ canvasId, valores, rango, etiquetas, campo }) => {
     const canvas = document.getElementById(canvasId);
