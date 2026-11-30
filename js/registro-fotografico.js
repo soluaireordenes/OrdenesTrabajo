@@ -52,6 +52,11 @@ async function subirFotoOrden(file, numeroOrden, tareaDescripcion) {
   return { driveFileId: data.driveFileId, urlVer: data.urlVer, urlDescarga: data.urlVer, tareaDescripcion: tareaDescripcion||'', subidoPor, fecha };
 }
 
+/** La foto que se sube desde el editor de la orden abierta (modalOrdenId). */
+function subirFotoOrdenEnEdicion(inputEl) {
+  return manejarSubidaFoto(inputEl, modalOrdenId, '', 'e_galeria-fotos-orden');
+}
+
 /**
  * Maneja el input de archivo del checklist de tareas: sube la foto,
  * actualiza el array local de fotos de la orden y refresca la vista.
@@ -314,10 +319,10 @@ function renderFotosOrden(orden, contId, readonly) {
     const aId   = `foto-a-${contId}-${i}`;
     htmlTexto += `
       <div style="position:relative;border:1px solid var(--border);border-radius:6px;overflow:hidden;page-break-inside:avoid">
-        <a id="${aId}" href="#" target="_blank" rel="noopener" onclick="return this.href!=='#'">
+        <a id="${aId}" href="#" target="_blank" rel="noopener" data-onclick="return _enlaceConDestino(this)">
           <img id="${imgId}" alt="Foto evidencia" style="width:100%;height:${imgH}px;object-fit:${fit};display:block;background:${bg}">
         </a>
-        ${readonly ? '' : `<button onclick="eliminarFotoOrden(${_jsArg(orden.id||orden.NumeroOrden)},${_jsArg(f.driveFileId)},${_jsArg(contId)})"
+        ${readonly ? '' : `<button data-onclick="eliminarFotoOrden(${_jsArg(orden.id||orden.NumeroOrden)},${_jsArg(f.driveFileId)},${_jsArg(contId)})"
           title="Eliminar foto"
           style="position:absolute;top:3px;right:3px;background:rgba(180,30,30,.85);color:white;border:none;border-radius:50%;width:20px;height:20px;font-size:11px;cursor:pointer;line-height:1">✕</button>`}
         ${f.tareaDescripcion ? `<div style="font-size:10px;color:var(--text3);padding:3px 5px;background:var(--surface2);border-top:1px solid var(--border);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(f.tareaDescripcion)}</div>` : ''}
@@ -994,7 +999,7 @@ function mostrarLoginOverlay() {
         <input id="loginPin" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password" placeholder="6 a 8 números" style="background:var(--surface);color:var(--text);width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:16px;box-sizing:border-box">
       </div>
       <div id="loginError" style="min-height:18px;font-size:13px;color:var(--danger);margin-bottom:6px;text-align:left"></div>
-      <button id="loginBtn" onclick="loginConDocumentoPinClick()" class="btn btn-primary btn-block">Ingresar</button>
+      <button id="loginBtn" data-onclick="loginConDocumentoPinClick()" class="btn btn-primary btn-block">Ingresar</button>
     </div>`;
   document.body.appendChild(overlay);
 
@@ -1124,12 +1129,12 @@ function mostrarIndicadorStorage(sheetsOk) {
   const pendientes = allOrdenes.filter(o => o._pendienteSync).length;
 
   if (pendientes > 0) {
-    el.innerHTML = `<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px"><path d="M22.61 16.95A5 5 0 0 0 18 10h-1.26a8 8 0 0 0-7.05-6M5 5a8 8 0 0 0 4 15h9a5 5 0 0 0 1.7-.3"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg> ${pendientes} orden(es) pendiente(s) de subir · <button onclick="intentarSincronizarPendientes()" style="background:none;border:none;color:var(--accent-tx);cursor:pointer;font-size:10px;text-decoration:underline;font-family:inherit">Sincronizar ahora</button>`;
+    el.innerHTML = `<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px"><path d="M22.61 16.95A5 5 0 0 0 18 10h-1.26a8 8 0 0 0-7.05-6M5 5a8 8 0 0 0 4 15h9a5 5 0 0 0 1.7-.3"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg> ${pendientes} orden(es) pendiente(s) de subir · <button data-onclick="intentarSincronizarPendientes()" style="background:none;border:none;color:var(--accent-tx);cursor:pointer;font-size:10px;text-decoration:underline;font-family:inherit">Sincronizar ahora</button>`;
   } else if (sheetsOk) {
     el.innerHTML = '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e"></span> Google Sheets conectado';
   } else {
     const n = cargarLocal().length;
-    el.innerHTML = `<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg> Local (${n} órdenes) · <button onclick="borrarDatosLocales()" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:10px;text-decoration:underline;font-family:inherit">Limpiar</button>`;
+    el.innerHTML = `<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg> Local (${n} órdenes) · <button data-onclick="borrarDatosLocales()" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:10px;text-decoration:underline;font-family:inherit">Limpiar</button>`;
   }
   // En celular solo se ve el punto o el ícono: el texto queda al tocarlo/pasar el mouse.
   el.title = el.textContent.trim();

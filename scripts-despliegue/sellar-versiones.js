@@ -11,7 +11,8 @@
 //     nuevo tiene otra dirección).
 // También escribe esos archivos, con su huella, en la lista APP_SHELL de
 // sw.js (entre <archivos-de-la-app> y </archivos-de-la-app>), para que la
-// app abra sin señal.
+// app abra sin señal; y en la CSP de index.html (script-src), la huella de
+// cada <script> que sigue escrito dentro del HTML (auditoría S-03).
 //
 // Cómo usarlo, después de cambiar cualquier archivo de css/ o js/:
 //   node scripts-despliegue/sellar-versiones.js            (actualiza)
@@ -30,15 +31,36 @@ const FIN_SW = '// </archivos-de-la-app>';
 
 const huella = archivo => crypto.createHash('sha256').update(fs.readFileSync(path.join(RAIZ, archivo))).digest('hex').slice(0, 10);
 
+/** Los <script> que siguen escritos dentro de un HTML, cada uno con su
+ *  huella para la CSP (auditoría S-03): los cortos de index.html (corren
+ *  antes de pintar) y el de los documentos para imprimir, que se abren en
+ *  otra pestaña con la misma CSP de la app. Cualquier otro código en línea
+ *  queda bloqueado. */
+function scriptsEnLinea(htmlTexto) {
+  const textos = [...htmlTexto.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+  const archivosJs = [...htmlTexto.matchAll(/<script src="(js\/[^"?]+)/g)].map(m => m[1]);
+  for (const a of archivosJs) {
+    const codigo = fs.readFileSync(path.join(RAIZ, a), 'utf8');
+    for (const m of codigo.matchAll(/<script>([^<`$]*)<\\\/script>/g)) textos.push(m[1]);
+  }
+  return [...new Set(textos)];
+}
+const huellaCsp = texto => `'sha256-${crypto.createHash('sha256').update(texto, 'utf8').digest('base64')}'`;
+
 /** Lo que deberían decir index.html y sw.js con las huellas de hoy. */
 function sellar(htmlTexto, swTexto) {
   const urls = [];
-  const html = htmlTexto.replace(REF, (_, antes, archivo, despues) => {
+  let html = htmlTexto.replace(REF, (_, antes, archivo, despues) => {
     if (!fs.existsSync(path.join(RAIZ, archivo))) throw new Error(`index.html pide ${archivo}, que no existe`);
     const url = `${archivo}?v=${huella(archivo)}`;
     urls.push(url);
     return antes + url + despues;
   });
+  // script-src de la CSP: el propio sitio y las huellas de los <script> en línea.
+  const csp = /(<meta http-equiv="Content-Security-Policy" content="[^"]*?script-src )([^;"]*)/;
+  if (!csp.test(html)) throw new Error('index.html no tiene la CSP con script-src');
+  const fuentes = ["'self'", ...scriptsEnLinea(html).map(huellaCsp)].join(' ');
+  html = html.replace(csp, (_, antes) => antes + fuentes);
   const ini = swTexto.indexOf(INI_SW), fin = swTexto.indexOf(FIN_SW);
   if (ini < 0 || fin < ini) throw new Error(`sw.js no tiene las marcas ${INI_SW} … ${FIN_SW}`);
   const sangria = swTexto.slice(swTexto.lastIndexOf('\n', ini) + 1, ini);
@@ -77,4 +99,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { sellar, revisar };
+module.exports = { sellar, revisar, scriptsEnLinea };

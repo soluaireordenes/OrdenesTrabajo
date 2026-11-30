@@ -249,7 +249,7 @@ function renderHistorialRacha(racha) {
     [...racha].reverse().map(r =>
       `<span style="display:inline-flex;align-items:center;gap:5px;background:var(--brand-light);color:var(--brand);border-radius:12px;padding:3px 6px 3px 10px;margin:2px 5px 2px 0;font-size:12px">
         ${fmtFecha(r.fecha)}${r.registradoPor ? ' · ' + esc(r.registradoPor) : ''}
-        <button class="solo-admin" onclick="eliminarFechaRacha(${_jsArg(r.fecha)})" title="Eliminar este registro" style="background:none;border:none;color:var(--warn-tx);cursor:pointer;font-weight:800;padding:0 2px;line-height:1;font-size:14px">×</button>
+        <button class="solo-admin" data-onclick="eliminarFechaRacha(${_jsArg(r.fecha)})" title="Eliminar este registro" style="background:none;border:none;color:var(--warn-tx);cursor:pointer;font-weight:800;padding:0 2px;line-height:1;font-size:14px">×</button>
       </span>`
     ).join('');
 }
@@ -596,9 +596,9 @@ function filtrarNovedadesUI() {
       <td style="padding:7px 10px">${esc(n.ElaboradoNombre || n.Correo || '')}</td>
       <td style="padding:7px 10px;text-align:center">${n.InformeDriveFileId ? _icono('documento') : '—'}</td>
       <td style="padding:7px 10px;text-align:center;white-space:nowrap">
-        <button aria-label="Editar ${esc(n.Codigo)}" title="Editar" class="btn btn-ghost btn-sm solo-admin" onclick="abrirModalNovedad(${_jsArg(n.Codigo)})">${iconoEditar}</button>
-        <button aria-label="PDF del informe ${esc(n.Codigo)}" class="btn btn-ghost btn-sm" onclick="verInformePdf(${_jsArg(n.Codigo)})" title="Ver PDF del informe">${iconoExportar}</button>
-        <button aria-label="Eliminar ${esc(n.Codigo)}" title="Eliminar" class="btn btn-ghost btn-sm solo-admin" onclick="eliminarNovedad(${_jsArg(n.Codigo)})" style="color:var(--danger)">${iconoEliminar}</button>
+        <button aria-label="Editar ${esc(n.Codigo)}" title="Editar" class="btn btn-ghost btn-sm solo-admin" data-onclick="abrirModalNovedad(${_jsArg(n.Codigo)})">${iconoEditar}</button>
+        <button aria-label="PDF del informe ${esc(n.Codigo)}" class="btn btn-ghost btn-sm" data-onclick="verInformePdf(${_jsArg(n.Codigo)})" title="Ver PDF del informe">${iconoExportar}</button>
+        <button aria-label="Eliminar ${esc(n.Codigo)}" title="Eliminar" class="btn btn-ghost btn-sm solo-admin" data-onclick="eliminarNovedad(${_jsArg(n.Codigo)})" style="color:var(--danger)">${iconoEliminar}</button>
       </td>
     </tr>`;
 
@@ -649,12 +649,12 @@ function _htmlCamposTiempoNovedad(tipo, existente) {
     const horaEstab  = esc(existente?.HoraEstabilizacion || '');
     return `
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:6px">
-        <div class="field"><label for="nov_fechaEvento">Fecha inicio de evento *</label><input id="nov_fechaEvento" type="date" value="${fechaInicio}" onchange="actualizarTiemposNovedad()"></div>
-        <div class="field"><label for="nov_horaInicio">Hora inicio de evento *</label><input id="nov_horaInicio" type="time" value="${horaInicio}" onchange="actualizarTiemposNovedad()"></div>
-        <div class="field"><label for="nov_fechaFin">Fecha de finalización *</label><input id="nov_fechaFin" type="date" value="${fechaFin}" onchange="actualizarTiemposNovedad()"></div>
-        <div class="field"><label for="nov_horaFin">Hora de finalización *</label><input id="nov_horaFin" type="time" value="${horaFin}" onchange="actualizarTiemposNovedad()"></div>
-        <div class="field"><label for="nov_fechaEstabilizacion">Fecha de estabilización *</label><input id="nov_fechaEstabilizacion" type="date" value="${fechaEstab}" onchange="actualizarTiemposNovedad()"></div>
-        <div class="field"><label for="nov_horaEstabilizacion">Hora de estabilización *</label><input id="nov_horaEstabilizacion" type="time" value="${horaEstab}" onchange="actualizarTiemposNovedad()"></div>
+        <div class="field"><label for="nov_fechaEvento">Fecha inicio de evento *</label><input id="nov_fechaEvento" type="date" value="${fechaInicio}" data-onchange="actualizarTiemposNovedad()"></div>
+        <div class="field"><label for="nov_horaInicio">Hora inicio de evento *</label><input id="nov_horaInicio" type="time" value="${horaInicio}" data-onchange="actualizarTiemposNovedad()"></div>
+        <div class="field"><label for="nov_fechaFin">Fecha de finalización *</label><input id="nov_fechaFin" type="date" value="${fechaFin}" data-onchange="actualizarTiemposNovedad()"></div>
+        <div class="field"><label for="nov_horaFin">Hora de finalización *</label><input id="nov_horaFin" type="time" value="${horaFin}" data-onchange="actualizarTiemposNovedad()"></div>
+        <div class="field"><label for="nov_fechaEstabilizacion">Fecha de estabilización *</label><input id="nov_fechaEstabilizacion" type="date" value="${fechaEstab}" data-onchange="actualizarTiemposNovedad()"></div>
+        <div class="field"><label for="nov_horaEstabilizacion">Hora de estabilización *</label><input id="nov_horaEstabilizacion" type="time" value="${horaEstab}" data-onchange="actualizarTiemposNovedad()"></div>
       </div>
       <div class="grid-3" style="gap:10px;margin-bottom:14px">
         <div class="field"><label for="nov_tiempoIF">Tiempo inicio → finalización (min)</label><input id="nov_tiempoIF" type="number" readonly style="background:var(--surface2)" value="${esc(existente?.TiempoInicioFinMin||'')}"></div>
@@ -666,10 +666,10 @@ function _htmlCamposTiempoNovedad(tipo, existente) {
   // bloquea de raíz los años absurdos por dedazo (31212) en el calendario.
   return `
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:6px">
-      <div class="field"><label for="nov_fechaEvento">Fecha inicio de evento *</label><input id="nov_fechaEvento" type="date" max="${hoy}" value="${fechaInicio}" onchange="actualizarTiemposNovedad()"></div>
-      <div class="field"><label for="nov_horaInicio">Hora inicio de evento *</label><input id="nov_horaInicio" type="time" value="${horaInicio}" onchange="actualizarTiemposNovedad()"></div>
-      <div class="field"><label for="nov_fechaFin">Fecha final del evento *</label><input id="nov_fechaFin" type="date" max="${hoy}" value="${fechaFin}" onchange="actualizarTiemposNovedad()"></div>
-      <div class="field"><label for="nov_horaFin">Hora final del evento *</label><input id="nov_horaFin" type="time" value="${horaFin}" onchange="actualizarTiemposNovedad()"></div>
+      <div class="field"><label for="nov_fechaEvento">Fecha inicio de evento *</label><input id="nov_fechaEvento" type="date" max="${hoy}" value="${fechaInicio}" data-onchange="actualizarTiemposNovedad()"></div>
+      <div class="field"><label for="nov_horaInicio">Hora inicio de evento *</label><input id="nov_horaInicio" type="time" value="${horaInicio}" data-onchange="actualizarTiemposNovedad()"></div>
+      <div class="field"><label for="nov_fechaFin">Fecha final del evento *</label><input id="nov_fechaFin" type="date" max="${hoy}" value="${fechaFin}" data-onchange="actualizarTiemposNovedad()"></div>
+      <div class="field"><label for="nov_horaFin">Hora final del evento *</label><input id="nov_horaFin" type="time" value="${horaFin}" data-onchange="actualizarTiemposNovedad()"></div>
     </div>
     <div class="field" style="margin-bottom:4px;max-width:220px"><label for="nov_tiempoTotal">Tiempo total (min)</label>
       <input id="nov_tiempoTotal" type="number" readonly style="background:var(--surface2)" value="${esc(existente?.TiempoTotalMin||'')}"></div>
@@ -705,24 +705,24 @@ function abrirModalNovedad(codigo) {
     <div style="background:var(--surface);border-radius:12px;max-width:680px;width:100%;max-height:92vh;overflow-y:auto;box-shadow:0 12px 48px rgba(0,0,0,.3)">
       <div style="background:var(--brand);color:white;padding:14px 20px;font-weight:700;border-radius:12px 12px 0 0;display:flex;justify-content:space-between;align-items:center">
         <span style="display:flex;align-items:center;gap:8px"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4Z"></path></svg> ${existente ? 'Editar' : 'Nuevo'} Informe — <span id="nov_codigoDisplay">${esc(codigoNuevo)}</span></span>
-        <span onclick="document.getElementById('modalNovedadOverlay').remove()" style="cursor:pointer;font-size:18px">✕</span>
+        <span data-onclick="_quitarElemento('modalNovedadOverlay')" style="cursor:pointer;font-size:18px">✕</span>
       </div>
       <div style="padding:20px">
 
         ${!existente ? `
         <div style="display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:10px;margin-bottom:14px">
           <div class="field"><label for="nov_tipoInforme">Tipo de Informe *</label>
-            <select id="nov_tipoInforme" onchange="actualizarCodigoNovedadManual()">
+            <select id="nov_tipoInforme" data-onchange="actualizarCodigoNovedadManual()">
               ${NOVEDADES_TIPOS.map(t => `<option value="${t.prefijo}">${esc(t.label)}</option>`).join('')}
             </select>
           </div>
           <div class="field"><label for="nov_anio">Año *</label>
-            <select id="nov_anio" onchange="actualizarCodigoNovedadManual()">
+            <select id="nov_anio" data-onchange="actualizarCodigoNovedadManual()">
               ${anios.map(a => `<option value="${a}"${a === anioActual ? ' selected' : ''}>${a}</option>`).join('')}
             </select>
           </div>
           <div class="field"><label for="nov_numero">N.º de informe *</label>
-            <input id="nov_numero" type="number" min="1" placeholder="Ej: 5" oninput="actualizarCodigoNovedadManual()"></div>
+            <input id="nov_numero" type="number" min="1" placeholder="Ej: 5" data-oninput="actualizarCodigoNovedadManual()"></div>
         </div>` : `
         <div style="font-size:12px;color:var(--text3);margin-bottom:14px">
           Tipo: <b>${esc(tipoInicial)}</b> · Año: <b>${esc(anioExistente)}</b> · N.º: <b>${esc(numeroExistente || '—')}</b>
@@ -741,13 +741,13 @@ function abrirModalNovedad(codigo) {
           <div style="font-size:11px;color:var(--text3);margin-bottom:10px">Adjunta el PDF del informe (opcional). Es el archivo que se abrirá al dar "ver".</div>
           <label style="display:inline-flex;align-items:center;gap:6px;background:var(--brand);color:white;padding:8px 16px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer">
             <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="stroke:white"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg> Elegir PDF
-            <input type="file" accept="application/pdf" style="display:none" onchange="seleccionarPdfNovedad(this)">
+            <input type="file" accept="application/pdf" style="display:none" data-onchange="seleccionarPdfNovedad(this)">
           </label>
           <div id="nov_pdf_nombre" style="font-size:12px;color:var(--text2);margin-top:8px">${pdfExistente ? _icono('documento') + ' ' + esc(pdfExistente.nombre) + ' (ya adjunto)' : 'Ningún archivo seleccionado.'}</div>
         </div>
 
         <div id="nov_msg" style="font-size:12px;color:var(--danger);margin-bottom:10px"></div>
-        <button class="btn btn-primary" style="width:100%" onclick="guardarNovedad()"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg> Guardar Informe</button>
+        <button class="btn btn-primary" style="width:100%" data-onclick="guardarNovedad()"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg> Guardar Informe</button>
       </div>
     </div>`;
   document.body.appendChild(overlay);

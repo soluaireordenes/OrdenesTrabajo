@@ -2188,7 +2188,7 @@ async function mostrarModalSesionExpirada() {
         Por seguridad, el acceso se cierra después de un tiempo de inactividad.
         Vuelve a iniciar sesión con tu documento y PIN para continuar donde estabas.
       </div>
-      <button class="btn btn-primary" style="width:100%" onclick="cerrarSesion()"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg> Volver a iniciar sesión</button>
+      <button class="btn btn-primary" style="width:100%" data-onclick="cerrarSesion()"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg> Volver a iniciar sesión</button>
     </div>`;
   document.body.appendChild(overlay);
 }

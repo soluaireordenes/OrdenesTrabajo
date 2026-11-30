@@ -21,7 +21,7 @@ function _estadoVacio({ icono = 'lista', titulo, detalle = '', boton = null, com
     <div class="vacio-icono"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONOS_VACIO[icono] || ICONOS_VACIO.lista}</svg></div>
     <div class="vacio-titulo">${esc(titulo)}</div>
     ${detalle ? `<div class="vacio-detalle">${esc(detalle)}</div>` : ''}
-    ${boton ? `<button type="button" class="btn btn-ghost btn-sm" onclick="${boton.onclick}">${esc(boton.texto)}</button>` : ''}
+    ${boton ? `<button type="button" class="btn btn-ghost btn-sm" data-onclick="${boton.onclick}">${esc(boton.texto)}</button>` : ''}
   </div>`;
 }
 
@@ -305,13 +305,13 @@ function _srcFirma(valor) {
   return /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=\s]+$/.test(v) ? v : '';
 }
 
-/** Un dato como argumento de un onclick="fn(...)" armado en HTML. esc()
- *  sola no basta ahí: el navegador deshace los &#39; antes de ejecutar el
- *  código, así que un dato con una comilla simple (un código de reporte,
+/** Un dato como argumento de un data-onclick="fn(...)" armado en HTML. esc()
+ *  sola no basta ahí: el navegador deshace los &#39; antes de que se lea el
+ *  manejador, así que un dato con una comilla simple (un código de reporte,
  *  un número de orden traído de la hoja) cerraba el texto y lo que venía
- *  después se ejecutaba. Aquí el dato va como texto de JavaScript con sus
- *  comillas (JSON) y luego escapado para el atributo:
- *    onclick="verDetalle(${_jsArg(id)})"  →  verDetalle("OT-1") */
+ *  después se leía como parte del manejador. Aquí el dato va como texto con
+ *  sus comillas (JSON) y luego escapado para el atributo:
+ *    data-onclick="verDetalle(${_jsArg(id)})"  →  verDetalle("OT-1") */
 function _jsArg(valor) {
   return esc(JSON.stringify(valor === null || valor === undefined ? '' : String(valor)));
 }
@@ -324,7 +324,7 @@ function _jsArg(valor) {
    • Una lista entra unida, cada elemento con la misma regla:
        html`<tbody>${filas.map(f => html`<tr><td>${f.nombre}</td></tr>`)}</tbody>`
    • null, undefined, false y NaN no pintan nada; 0 sí.
-   • El argumento de un onclick va con html.arg(valor) (es _jsArg).
+   • El argumento de un data-onclick va con html.arg(valor) (es _jsArg).
    • HTML fijo de la propia app (un ícono SVG, una constante) va con
      html.crudo(texto). Nunca con datos que vengan de una hoja o de alguien.
    El resultado se puede asignar directo a innerHTML o meter en otra

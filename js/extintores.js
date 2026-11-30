@@ -64,7 +64,7 @@ async function _renderRecargasExtintor(equipo) {
         ${admin ? `<div class="hvd-recargas-form">
           <div class="field" style="margin:0"><label for="hvdRecargaFecha">Fecha de recarga</label><input type="date" id="hvdRecargaFecha" value="${_isoLocal(new Date())}" max="${_isoLocal(new Date())}" style="margin:0"></div>
           <div class="field" style="margin:0;flex:1;min-width:180px"><label for="hvdRecargaObs">Observación (opcional)</label><input type="text" id="hvdRecargaObs" maxlength="200" placeholder="Ej: recargado por el proveedor" style="margin:0"></div>
-          <button type="button" class="btn btn-primary" onclick="agregarRecargaExtintor()">Agregar recarga</button>
+          <button type="button" class="btn btn-primary" data-onclick="agregarRecargaExtintor()">Agregar recarga</button>
         </div>
         <div id="hvdRecargaMsg" style="font-size:12px;margin:-4px 0 10px"></div>` : ''}
         ${filas.length ? `<table class="ie-table" style="min-width:0">
@@ -73,7 +73,7 @@ async function _renderRecargasExtintor(equipo) {
             <td>${esc(fmtFecha(String(f.FechaRecarga).slice(0, 10)))}</td>
             <td style="white-space:pre-wrap;word-break:break-word">${esc(f.Observacion) || '—'}</td>
             <td>${esc(f.RegistradoPor) || '—'}</td>
-            ${admin ? `<td style="text-align:center"><button type="button" class="btn btn-ghost btn-sm" style="color:var(--danger)" title="Eliminar esta recarga" aria-label="Eliminar esta recarga" onclick="eliminarRecargaExtintor(${_jsArg(f.Codigo)})">✕</button></td>` : ''}
+            ${admin ? `<td style="text-align:center"><button type="button" class="btn btn-ghost btn-sm" style="color:var(--danger)" title="Eliminar esta recarga" aria-label="Eliminar esta recarga" data-onclick="eliminarRecargaExtintor(${_jsArg(f.Codigo)})">✕</button></td>` : ''}
           </tr>`).join('')}</tbody></table>`
           : _estadoVacio({ icono: 'calendario', titulo: 'Este extintor todavía no tiene recargas', detalle: admin ? 'Agrega la fecha de la última recarga arriba.' : '', compacto: true })}
       </div>
@@ -171,12 +171,12 @@ function renderListaEquiposHistorico() {
     const totalOrdenes = allOrdenes.filter(o => (o.Equipo || '').trim() === eq).length;
     const activo = eq === equipoHistoricoSeleccionado;
     return `
-      <div onclick="seleccionarEquipoHistorico(${_jsArg(eq)})"
+      <div data-onclick="seleccionarEquipoHistorico(${_jsArg(eq)})"
         style="display:flex;align-items:center;gap:8px;padding:11px 14px;cursor:pointer;font-size:13px;
                background:${activo ? 'var(--brand-light)' : 'var(--surface)'};font-weight:${activo ? '700' : '400'};
                border-left:3px solid ${activo ? 'var(--accent)' : 'transparent'};border-bottom:1px solid var(--border)"
-        onmouseover="this.style.background='var(--brand-light)'"
-        onmouseout="this.style.background='${activo ? 'var(--brand-light)' : 'var(--surface)'}'">
+        data-onmouseover="_fondo(this, 'var(--brand-light)')"
+        data-onmouseout="_fondo(this, '${activo ? 'var(--brand-light)' : 'var(--surface)'}')">
         <span style="flex:1;color:var(--brand);line-height:1.3">${esc(eq)}</span>
         <span class="badge" style="background:var(--surface2);color:var(--text3)">${totalOrdenes}</span>
       </div>`;
@@ -198,12 +198,12 @@ function filtrarListaEquiposHistorico() {
     const totalOrdenes = allOrdenes.filter(o => (o.Equipo || '').trim() === eq).length;
     const activo = eq === equipoHistoricoSeleccionado;
     return `
-      <div onclick="seleccionarEquipoHistorico(${_jsArg(eq)})"
+      <div data-onclick="seleccionarEquipoHistorico(${_jsArg(eq)})"
         style="display:flex;align-items:center;gap:8px;padding:11px 14px;cursor:pointer;font-size:13px;
                background:${activo ? 'var(--brand-light)' : 'var(--surface)'};font-weight:${activo ? '700' : '400'};
                border-left:3px solid ${activo ? 'var(--accent)' : 'transparent'};border-bottom:1px solid var(--border)"
-        onmouseover="this.style.background='var(--brand-light)'"
-        onmouseout="this.style.background='${activo ? 'var(--brand-light)' : 'var(--surface)'}'">
+        data-onmouseover="_fondo(this, 'var(--brand-light)')"
+        data-onmouseout="_fondo(this, '${activo ? 'var(--brand-light)' : 'var(--surface)'}')">
         <span style="flex:1;color:var(--brand);line-height:1.3">${esc(eq)}</span>
         <span class="badge" style="background:var(--surface2);color:var(--text3)">${totalOrdenes}</span>
       </div>`;
@@ -291,7 +291,7 @@ function _pintarHistoricoEquipo(directosEquipo) {
       <td style="padding:7px 10px">${fmtFecha(o.FechaInicio || o.FechaCreacion)}</td>
       <td style="padding:7px 10px;text-align:center"><span class="badge" style="${estilo}">${esc(o.Estado)}</span></td>
       <td style="padding:7px 10px;text-align:center">${costo ? fmtCOP(costo) : '—'}</td>
-      <td style="padding:7px 10px;text-align:center"><button class="btn btn-ghost btn-sm" onclick="verDetalle(${_jsArg(o.id||o.NumeroOrden)});showPanel('detalle')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg> Ver</button></td>
+      <td style="padding:7px 10px;text-align:center"><button class="btn btn-ghost btn-sm" data-onclick="verDetalle(${_jsArg(o.id||o.NumeroOrden)});showPanel('detalle')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg> Ver</button></td>
     </tr>`;
   });
 

@@ -105,7 +105,7 @@ async function pmRenderHoraBase() {
       </table>
     </div>
     <div style="display:flex;gap:10px;align-items:center;margin-top:14px">
-      <button class="btn btn-primary" onclick="pmGuardarHoraBase()">Guardar horas base</button>
+      <button class="btn btn-primary" data-onclick="pmGuardarHoraBase()">Guardar horas base</button>
       <span id="pmHoraBaseMsg" style="font-size:12px"></span>
     </div>`;
 }
@@ -205,13 +205,13 @@ async function pmRenderActividadesInforme(frecuencia, tipo) {
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px">
       <div style="min-width:170px">
         <label for="pmActFrecuencia" style="display:block;font-size:11px;color:var(--text3);margin-bottom:4px">Frecuencia</label>
-        <select id="pmActFrecuencia" class="form-control" onchange="pmRenderActividadesInforme(this.value, document.getElementById('pmActTipo').value)">
+        <select id="pmActFrecuencia" class="form-control" data-onchange="pmRenderActividadesInforme(this.value, _valorDe('pmActTipo'))">
           ${INFORME_FRECUENCIAS.map(f => `<option value="${f.key}"${f.key === frecuencia ? ' selected' : ''}>${esc(f.label)}</option>`).join('')}
         </select>
       </div>
       <div style="min-width:210px">
         <label for="pmActTipo" style="display:block;font-size:11px;color:var(--text3);margin-bottom:4px">Tipo de equipo</label>
-        <select id="pmActTipo" class="form-control" onchange="pmRenderActividadesInforme(document.getElementById('pmActFrecuencia').value, this.value)">
+        <select id="pmActTipo" class="form-control" data-onchange="pmRenderActividadesInforme(_valorDe('pmActFrecuencia'), this.value)">
           ${INFORME_TIPOS_EQUIPO.map(t => `<option value="${t.tipo}"${t.tipo === tipo ? ' selected' : ''}>${esc(t.nombreTipo)}</option>`).join('')}
         </select>
       </div>
@@ -225,9 +225,9 @@ async function pmRenderActividadesInforme(frecuencia, tipo) {
 
     <div id="pmActLista"></div>
     <div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap">
-      <button class="btn btn-ghost" onclick="pmAgregarActividad()">+ Agregar actividad</button>
-      <button class="btn btn-primary" onclick="pmGuardarActividades()">Guardar actividades</button>
-      ${usandoDefecto ? '' : '<button class="btn btn-ghost" onclick="pmRestaurarActividadesPorDefecto()">Volver al checklist por defecto</button>'}
+      <button class="btn btn-ghost" data-onclick="pmAgregarActividad()">+ Agregar actividad</button>
+      <button class="btn btn-primary" data-onclick="pmGuardarActividades()">Guardar actividades</button>
+      ${usandoDefecto ? '' : '<button class="btn btn-ghost" data-onclick="pmRestaurarActividadesPorDefecto()">Volver al checklist por defecto</button>'}
       <span id="pmActMsg" style="font-size:12px"></span>
     </div>`;
 
@@ -238,7 +238,7 @@ function _pmFilaActividadHtml(a) {
   return `<div class="pm-act-fila" style="display:grid;grid-template-columns:minmax(140px,1fr) minmax(220px,2fr) auto;gap:8px;align-items:start;margin-bottom:8px">
       <input class="form-control pm-act-nombre" placeholder="Actividad" value="${esc(a.actividad || '')}">
       <textarea class="form-control pm-act-desc" rows="2" placeholder="Descripción (opcional)">${esc(a.descripcion || '')}</textarea>
-      <button class="btn btn-ghost btn-sm" title="Quitar" onclick="this.closest('.pm-act-fila').remove()">✕</button>
+      <button class="btn btn-ghost btn-sm" title="Quitar" data-onclick="_quitarCercano(this, '.pm-act-fila')">✕</button>
     </div>`;
 }
 
@@ -675,7 +675,7 @@ async function _pmRenderInformePeriodico(contId, informeId, { nombreCorto, frecu
   cont.innerHTML = `
     <div style="margin-bottom:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
       <label style="font-size:12px;color:var(--text3);font-weight:600">Tipo de equipo:</label>
-      <select onchange="pmCambiarTipoInforme(${_jsArg(informeId)}, this.value)" style="padding:5px 10px;border-radius:6px;border:1px solid var(--border);font-size:13px">
+      <select data-onchange="pmCambiarTipoInforme(${_jsArg(informeId)}, this.value)" style="padding:5px 10px;border-radius:6px;border:1px solid var(--border);font-size:13px">
         ${opcionesTipo}
       </select>
       ${tipoSel !== 'compresores' ? '<span style="font-size:11px;color:var(--text3)">Checklist provisional (copia del de Compresores) — horas en 0 hasta tener una fuente de datos real.</span>' : ''}

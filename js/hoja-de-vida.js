@@ -153,13 +153,13 @@ async function hvdRenderListaEquipos() {
 
 function _htmlItemListaHVD(clave, etiquetaHtml) {
   const activo = clave === hvdEquipoActual;
-  return `<div onclick="hvdSeleccionarEquipo(${_jsArg(clave)})"
+  return `<div data-onclick="hvdSeleccionarEquipo(${_jsArg(clave)})"
       style="padding:11px 16px;cursor:pointer;font-size:13px;border-bottom:1px solid var(--border);
              font-weight:${activo ? '700' : '400'};
              background:${activo ? 'var(--surface2)' : 'transparent'};
              color:${activo ? 'var(--brand)' : 'inherit'}"
-      onmouseover="this.style.background='var(--surface2)'"
-      onmouseout="this.style.background='${activo ? 'var(--surface2)' : 'transparent'}'">
+      data-onmouseover="_fondo(this, 'var(--surface2)')"
+      data-onmouseout="_fondo(this, '${activo ? 'var(--surface2)' : 'transparent'}')">
       ${etiquetaHtml}
     </div>`;
 }
@@ -219,7 +219,7 @@ async function hvdSeleccionarEquipo(equipo) {
         ${fotoHtml}
         ${soloLectura ? '' : `<label class="btn btn-ghost" style="display:inline-flex;margin-top:8px;font-size:12px;cursor:pointer">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg> ${specs.FotoDriveFileId ? 'Cambiar foto' : 'Agregar foto'}
-          <input type="file" accept="image/*" style="display:none" onchange="hvdSubirFoto(this)">
+          <input type="file" accept="image/*" style="display:none" data-onchange="hvdSubirFoto(this)">
         </label>`}
         <div id="hvdFotoMsg" style="font-size:12px;margin-top:4px"></div>
       </div>
@@ -235,12 +235,12 @@ async function hvdSeleccionarEquipo(equipo) {
       </div>
       <div style="padding:14px 16px">
         ${_htmlTablaRepuestos('hvd_tbody_repuestos', repuestosHVD)}
-        ${soloLectura ? '' : `<button class="btn-add-row" onclick="hvdAgregarFilaRepuesto()" style="margin-top:10px">+ Agregar repuesto</button>`}
+        ${soloLectura ? '' : `<button class="btn-add-row" data-onclick="hvdAgregarFilaRepuesto()" style="margin-top:10px">+ Agregar repuesto</button>`}
       </div>
     </div>`}
     ${soloLectura
       ? `<div style="display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--text3);background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:6px 14px"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg> Solo lectura — un administrador puede editar la hoja de vida</div>`
-      : `<button class="btn btn-primary" onclick="hvdGuardarSpecs()"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg> Guardar especificaciones</button>`}
+      : `<button class="btn btn-primary" data-onclick="hvdGuardarSpecs()"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg> Guardar especificaciones</button>`}
     <div id="hvdSpecsMsg" style="margin-top:8px;font-size:13px"></div>
     ${fijo && fijo.extintor ? '<div id="hvdRecargas" style="margin-top:28px"></div>' : ''}
 
@@ -328,7 +328,7 @@ function _htmlFilaRepuestoHVD(r) {
   const dis = !esAdmin() ? ' disabled' : '';
   const td = 'style="padding:3px 4px"';
   return `<tr>
-    <td ${td}><input type="text" data-campo="codigo" value="${esc(r.codigo||'')}" placeholder="COD-001" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()"${ro}></td>
+    <td ${td}><input type="text" data-campo="codigo" value="${esc(r.codigo||'')}" placeholder="COD-001" style="text-transform:uppercase" data-oninput="_aMayusculas(this)"${ro}></td>
     <td ${td}><input type="text" data-campo="nombre" value="${esc(r.nombre||'')}" placeholder="Nombre del repuesto"${ro}></td>
     <td ${td}><input type="text" data-campo="numeroParte" value="${esc(r.numeroParte||'')}" placeholder="Del fabricante"${ro}></td>
     <td ${td}><input type="text" data-campo="cantidad" value="${esc(r.cantidad||'')}" placeholder="Ej: 2" style="max-width:80px"${ro}></td>
@@ -336,7 +336,7 @@ function _htmlFilaRepuestoHVD(r) {
     <td ${td}><select data-campo="bodega" style="min-width:120px"${dis}><option value="">Por confirmar</option>${REPUESTO_BODEGA_OPCIONES.map(o => `<option${o === r.bodega ? ' selected' : ''}>${o}</option>`).join('')}</select></td>
     <td ${td}><input type="text" data-campo="proveedor" value="${esc(r.proveedor||'')}" placeholder="Opcional"${ro}></td>
     <td ${td}><input type="text" data-campo="observacion" value="${esc(r.observacion||'')}" placeholder="Opcional"${ro}></td>
-    <td style="padding:3px 4px;text-align:center">${!esAdmin() ? '' : `<button class="btn-del-row" onclick="this.closest('tr').remove()">✕</button>`}</td>
+    <td style="padding:3px 4px;text-align:center">${!esAdmin() ? '' : `<button class="btn-del-row" data-onclick="_quitarCercano(this, 'tr')">✕</button>`}</td>
   </tr>`;
 }
 

@@ -79,7 +79,7 @@ function _variablesRenderApartado(key) {
             <label for="varHasta-${key}" style="display:block;font-size:11px;color:var(--text3);margin-bottom:4px">Hasta</label>
             <input type="date" id="varHasta-${key}" class="form-control">
           </div>
-          <button class="btn btn-primary" onclick="variablesGraficar('${key}')">Ver comportamiento</button>
+          <button class="btn btn-primary" data-onclick="variablesGraficar('${key}')">Ver comportamiento</button>
         </div>
         <div id="varMsg-${key}" style="font-size:12px;min-height:16px;margin-bottom:6px"></div>
         <div id="varGraficas-${key}" style="color:var(--text3);font-size:13px;text-align:center;padding:26px 0">
@@ -450,7 +450,7 @@ function _auxHtmlPromedio() {
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
       <div style="font-size:13px;font-weight:700;color:var(--brand);flex:1">Consumo de agua por hora (m³/h)</div>
       <label style="font-size:11px;color:var(--text3)">El operario anota</label>
-      <select class="form-control" style="max-width:230px;font-size:13px" onchange="_auxCambiarModo(this.value)">
+      <select class="form-control" style="max-width:230px;font-size:13px" data-onchange="_auxCambiarModo(this.value)">
         <option value="turno" ${modo === 'turno' ? 'selected' : ''}>El consumo de ese turno</option>
         <option value="contador" ${modo === 'contador' ? 'selected' : ''}>La lectura del contador</option>
       </select>
@@ -717,7 +717,7 @@ function _variablesDibujar(contId, bloques) {
   let htmlTexto = gruposTodos.length > 1 ? `
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
       <label for="varFiltroGrupo" style="font-size:12px;color:var(--text3)">Grupo</label>
-      <select id="varFiltroGrupo" onchange="_variablesFiltrarGrupo(this.value)" class="form-control" style="max-width:280px">
+      <select id="varFiltroGrupo" data-onchange="_variablesFiltrarGrupo(this.value)" class="form-control" style="max-width:280px">
         <option value="">Todos los grupos</option>
         ${gruposTodos.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join('')}
       </select>

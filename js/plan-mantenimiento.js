@@ -799,8 +799,8 @@ async function _renderDropdownNotificaciones() {
     <div style="padding:20px 26px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--surface);z-index:1;border-radius:12px 12px 0 0">
       <div style="font-weight:800;font-size:18px;color:var(--brand)">Notificaciones</div>
       <div style="display:flex;align-items:center;gap:18px">
-        <span onclick="marcarTodasNotificacionesLeidasClick()" style="font-weight:600;font-size:13px;color:var(--accent2-tx);cursor:pointer">Marcar todas como leídas</span>
-        <button onclick="toggleDropdownNotificaciones()" title="Cerrar" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:24px;line-height:1;padding:0">×</button>
+        <span data-onclick="marcarTodasNotificacionesLeidasClick()" style="font-weight:600;font-size:13px;color:var(--accent2-tx);cursor:pointer">Marcar todas como leídas</span>
+        <button data-onclick="toggleDropdownNotificaciones()" title="Cerrar" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:24px;line-height:1;padding:0">×</button>
       </div>
     </div>`;
 
@@ -811,7 +811,7 @@ async function _renderDropdownNotificaciones() {
 
   panel.innerHTML = cabecera + notifs.map(n => {
     const noLeida = !leidas.has(n.ID);
-    return `<div onclick="marcarNotificacionLeida(${_jsArg(n.ID)});actualizarBadgeNotificaciones();this.style.background='transparent';this.querySelector('.notif-dot')?.remove();"
+    return `<div data-onclick="marcarNotificacionLeida(${_jsArg(n.ID)}); actualizarBadgeNotificaciones(); _fondo(this, 'transparent'); _quitarDentro(this, '.notif-dot')"
       style="padding:16px 26px;border-bottom:1px solid var(--border);font-size:14px;cursor:pointer;background:${noLeida ? 'var(--brand-light)' : 'transparent'};display:flex;gap:10px;align-items:flex-start">
       ${noLeida ? '<span class="notif-dot" style="width:8px;height:8px;border-radius:50%;background:var(--accent2);margin-top:5px;flex-shrink:0"></span>' : '<span style="width:8px;flex-shrink:0"></span>'}
       <div>
@@ -899,7 +899,7 @@ async function _renderHistorialOrdenesEquipo(equipo) {
           <td>${esc(o.Title || '')}${o.ObsCierre ? ' — ' + esc(o.ObsCierre) : ''}</td>
           <td>${esc(o.HorasEquipo || '')}</td>
           <td>${fmtCOP(costoTotal)}</td>
-          <td><button class="btn btn-ghost btn-sm" onclick="verDetalle(${_jsArg(o.id||o.NumeroOrden)});showPanel('detalle')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg> Ver orden</button></td>
+          <td><button class="btn btn-ghost btn-sm" data-onclick="verDetalle(${_jsArg(o.id||o.NumeroOrden)});showPanel('detalle')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg> Ver orden</button></td>
         </tr>`;
       }).join('') + `</tbody></table>`;
   };

@@ -58,7 +58,7 @@ function _sidebarChevron(expandido) {
  *  desplegar ese grupo. */
 function _sidebarEncabezadoGrupo(grupo, titulo, iconoSvg) {
   const expandido = sidebarGrupoExpandido[grupo];
-  return `<div onclick="sidebarToggleGrupo('${grupo}')" data-grupo="${grupo}" aria-expanded="${expandido}"
+  return `<div data-onclick="sidebarToggleGrupo('${grupo}')" data-grupo="${grupo}" aria-expanded="${expandido}"
       style="padding:10px 16px 6px;font-size:11px;font-weight:700;letter-spacing:1px;color:var(--text3);
              text-transform:uppercase;display:flex;align-items:center;gap:6px;cursor:pointer;justify-content:space-between">
       <span style="display:flex;align-items:center;gap:6px">${iconoSvg} ${titulo}</span>
@@ -99,12 +99,12 @@ function _sidebarSeccionesOperacion() {
     && (s.key !== 'empalme' || _empalmeDisponible(operacionActual))).map(s => {
     const activo = document.getElementById('panel-' + s.key)?.classList.contains('active');
     return `
-      <div onclick="showPanel('${s.key}')"
+      <div data-onclick="showPanel('${s.key}')"
         style="display:flex;align-items:center;gap:9px;padding:9px 16px 9px 38px;cursor:pointer;font-size:13px;
                color:${activo ? 'var(--brand)' : 'var(--text2)'};background:${activo ? 'var(--brand-light)' : 'transparent'};font-weight:${activo ? '700' : '400'};
                border-left:3px solid ${activo ? 'var(--accent)' : 'transparent'}"
-        onmouseover="this.style.background='var(--brand-light)'"
-        onmouseout="this.style.background='${activo ? 'var(--brand-light)' : 'transparent'}'">
+        data-onmouseover="_fondo(this, 'var(--brand-light)')"
+        data-onmouseout="_fondo(this, '${activo ? 'var(--brand-light)' : 'transparent'}')">
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;flex-shrink:0">${s.icon}</svg>
         <span style="flex:1;line-height:1.25">${s.label}</span>
       </div>`;
@@ -131,11 +131,11 @@ function _sidebarCuentaMovil() {
         </div>
       </div>
       <div class="sc-acciones">
-        <button type="button" onclick="alternarTema()">
+        <button type="button" data-onclick="alternarTema()">
           <span class="sc-tema-oscuro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>Modo oscuro</span>
           <span class="sc-tema-claro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>Modo claro</span>
         </button>
-        <button type="button" onclick="salirDelSistema()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>Salir</button>
+        <button type="button" data-onclick="salirDelSistema()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>Salir</button>
       </div>
     </div>`;
 }
@@ -155,7 +155,7 @@ function _sidebarSedesDeModulo(modulo, abrir, prefijo, actual, panel) {
                cursor:${habilitado ? 'pointer' : 'not-allowed'};
                color:${habilitado ? (activo ? 'var(--brand)' : 'var(--text2)') : 'var(--text3)'};
                background:${activo ? 'var(--brand-light)' : 'transparent'};font-weight:${activo ? '700' : '400'}"
-        ${habilitado ? `onmouseover="this.style.background='var(--brand-light)'" onmouseout="this.style.background='${activo ? 'var(--brand-light)' : 'transparent'}'"` : ''}>
+        ${habilitado ? `onmouseover="this.style.background='var(--brand-light)'" data-onmouseout="_fondo(this, '${activo ? 'var(--brand-light)' : 'transparent'}')"` : ''}>
         ${_bandera(op.bandera)}
         <span style="flex:1;line-height:1.25">${prefijo} ${esc(op.nombre)}</span>
         ${habilitado ? '' : '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;flex-shrink:0"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>'}
@@ -176,7 +176,7 @@ function _sidebarVariables() {
                  cursor:${habilitado ? 'pointer' : 'not-allowed'};
                  color:${habilitado ? (activo ? 'var(--brand)' : 'var(--text2)') : 'var(--text3)'};
                  background:${activo ? 'var(--brand-light)' : 'transparent'};font-weight:${activo ? '700' : '400'}"
-          ${habilitado ? `onmouseover="this.style.background='var(--brand-light)'" onmouseout="this.style.background='${activo ? 'var(--brand-light)' : 'transparent'}'"` : ''}>
+          ${habilitado ? `onmouseover="this.style.background='var(--brand-light)'" data-onmouseout="_fondo(this, '${activo ? 'var(--brand-light)' : 'transparent'}')"` : ''}>
           <span style="flex:1;line-height:1.25;padding-left:22px">${esc(ap.label)}</span>
         </div>`;
     }).join('')}
@@ -186,31 +186,31 @@ function _sidebarVariables() {
 /** Menú lateral: lo que hay dentro de Herramientas (si está desplegado). */
 function _sidebarHerramientas() {
   return sidebarGrupoExpandido.herramientas ? `
-      <div onclick="repararHoja()" class="solo-admin"
+      <div data-onclick="repararHoja()" class="solo-admin"
         style="display:flex;align-items:center;gap:10px;padding:10px 16px 10px 24px;cursor:pointer;font-size:13px;color:var(--text2)"
-        onmouseover="this.style.background='var(--brand-light)'"
-        onmouseout="this.style.background='transparent'">
+        data-onmouseover="_fondo(this, 'var(--brand-light)')"
+        data-onmouseout="_fondo(this, 'transparent')">
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex-shrink:0"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>
         <span style="flex:1;line-height:1.25">Reparar hoja</span>
       </div>
-      ${SEDES_CON_EMPRESAS.includes(operacionActual) ? `<div onclick="abrirEquiposEmpresas()" class="solo-admin"
+      ${SEDES_CON_EMPRESAS.includes(operacionActual) ? `<div data-onclick="abrirEquiposEmpresas()" class="solo-admin"
         style="display:flex;align-items:center;gap:10px;padding:10px 16px 10px 24px;cursor:pointer;font-size:13px;color:var(--text2)"
-        onmouseover="this.style.background='var(--brand-light)'"
-        onmouseout="this.style.background='transparent'">
+        data-onmouseover="_fondo(this, 'var(--brand-light)')"
+        data-onmouseout="_fondo(this, 'transparent')">
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex-shrink:0"><rect x="3" y="4" width="18" height="16" rx="2"></rect><line x1="3" y1="10" x2="21" y2="10"></line><line x1="9" y1="10" x2="9" y2="20"></line></svg>
         <span style="flex:1;line-height:1.25">Equipos de las empresas</span>
       </div>` : ''}
-      <div onclick="abrirCapacidadHojas()" class="solo-admin"
+      <div data-onclick="abrirCapacidadHojas()" class="solo-admin"
         style="display:flex;align-items:center;gap:10px;padding:10px 16px 10px 24px;cursor:pointer;font-size:13px;color:var(--text2)"
-        onmouseover="this.style.background='var(--brand-light)'"
-        onmouseout="this.style.background='transparent'">
+        data-onmouseover="_fondo(this, 'var(--brand-light)')"
+        data-onmouseout="_fondo(this, 'transparent')">
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex-shrink:0"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
         <span style="flex:1;line-height:1.25">Capacidad de las hojas</span>
       </div>
-      <div onclick="limpiarCacheLocal()"
+      <div data-onclick="limpiarCacheLocal()"
         style="display:flex;align-items:center;gap:10px;padding:10px 16px 10px 24px;cursor:pointer;font-size:13px;color:var(--text2)"
-        onmouseover="this.style.background='var(--brand-light)'"
-        onmouseout="this.style.background='transparent'">
+        data-onmouseover="_fondo(this, 'var(--brand-light)')"
+        data-onmouseout="_fondo(this, 'transparent')">
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex-shrink:0"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
         <span style="flex:1;line-height:1.25">Limpiar caché</span>
       </div>
@@ -226,12 +226,12 @@ function renderSidebarOperaciones() {
     // "Activa/desbloqueada" solo si es la sede actual Y ya se autenticó en ESTA sesión del navegador
     const activo = key === operacionActual && operacionAutenticada;
     return `
-      <div onclick="seleccionarOperacion('${key}')"
+      <div data-onclick="seleccionarOperacion('${key}')"
         style="display:flex;align-items:center;gap:10px;padding:11px 16px;cursor:pointer;font-size:13px;
                color:${activo ? 'var(--brand)' : 'var(--text2)'};background:${activo ? 'var(--brand-light)' : 'transparent'};font-weight:${activo ? '700' : '400'};
                border-left:3px solid ${activo ? 'var(--accent)' : 'transparent'}"
-        onmouseover="this.style.background='var(--brand-light)'"
-        onmouseout="this.style.background='${activo ? 'var(--brand-light)' : 'transparent'}'">
+        data-onmouseover="_fondo(this, 'var(--brand-light)')"
+        data-onmouseout="_fondo(this, '${activo ? 'var(--brand-light)' : 'transparent'}')">
         ${_bandera(op.bandera)}
         <span style="flex:1;line-height:1.25">${esc(op.nombre)}</span>
         ${activo ? '' : '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;flex-shrink:0"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>'}
@@ -243,29 +243,29 @@ function renderSidebarOperaciones() {
   // Este renglón despliega la lista.
   const otrasSedes = Object.keys(OPERACIONES).length - 1;
   const cambiarSede = (operacionAutenticada && !sidebarGrupoExpandido.operaciones && otrasSedes > 0) ? `
-      <div onclick="sidebarToggleGrupo('operaciones')" data-grupo="operaciones" title="Ver las demás sedes para entrar a otra"
+      <div data-onclick="sidebarToggleGrupo('operaciones')" data-grupo="operaciones" title="Ver las demás sedes para entrar a otra"
         style="display:flex;align-items:center;gap:8px;padding:10px 16px;cursor:pointer;font-size:13px;font-weight:600;color:var(--brand)"
-        onmouseover="this.style.background='var(--brand-light)'"
-        onmouseout="this.style.background='transparent'">
+        data-onmouseover="_fondo(this, 'var(--brand-light)')"
+        data-onmouseout="_fondo(this, 'transparent')">
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;flex-shrink:0;stroke:var(--accent)"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>
         <span style="flex:1;line-height:1.25;white-space:nowrap">Cambiar de sede</span>
         <span title="${otrasSedes} sedes más" style="font-size:11px;font-weight:700;background:var(--brand-light);color:var(--brand);border-radius:12px;padding:1px 7px">+${otrasSedes}</span>
       </div>` : '';
 
   sidebar.innerHTML = `${_sidebarCuentaMovil()}
-    <div onclick="showPanel('inicio')"
+    <div data-onclick="showPanel('inicio')"
       style="display:flex;align-items:center;gap:10px;padding:13px 16px;cursor:pointer;font-size:13px;font-weight:700;
              color:${document.getElementById('panel-inicio')?.classList.contains('active') ? 'var(--brand)' : 'var(--text2)'};background:${document.getElementById('panel-inicio')?.classList.contains('active') ? 'var(--brand-light)' : 'transparent'};
              border-left:3px solid ${document.getElementById('panel-inicio')?.classList.contains('active') ? 'var(--accent)' : 'transparent'}"
-      onmouseover="this.style.background='var(--brand-light)'"
-      onmouseout="this.style.background='${document.getElementById('panel-inicio')?.classList.contains('active') ? 'var(--brand-light)' : 'transparent'}'">
+      data-onmouseover="_fondo(this, 'var(--brand-light)')"
+      data-onmouseout="_fondo(this, '${document.getElementById('panel-inicio')?.classList.contains('active') ? 'var(--brand-light)' : 'transparent'}')">
       <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;flex-shrink:0"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
       <span style="flex:1;line-height:1.25">Sistema Optimizado</span>
     </div>
-    <div onclick="toggleDropdownNotificaciones()"
+    <div data-onclick="toggleDropdownNotificaciones()"
       style="display:flex;align-items:center;gap:10px;padding:10px 16px;cursor:pointer;font-size:13px;color:var(--text2);position:relative"
-      onmouseover="this.style.background='var(--brand-light)'"
-      onmouseout="this.style.background='transparent'">
+      data-onmouseover="_fondo(this, 'var(--brand-light)')"
+      data-onmouseout="_fondo(this, 'transparent')">
       <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex-shrink:0"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
       <span style="flex:1;line-height:1.25">Notificaciones</span>
       <span id="notifBadge" style="display:${_notifBadgeEstado.visible ? 'flex' : 'none'};background:#dc2626;color:white;border-radius:50%;min-width:16px;height:16px;font-size:10px;font-weight:800;align-items:center;justify-content:center;padding:0 3px;line-height:1;flex-shrink:0">${esc(_notifBadgeEstado.texto)}</span>
@@ -274,7 +274,7 @@ function renderSidebarOperaciones() {
     <div class="solo-admin">
     ${_sidebarEncabezadoGrupo('proyectos', 'Proyectos', '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px"><path d="M2 20h20"></path><path d="M5 20V9l5-4 5 4v11"></path><path d="M15 20v-6h4v6"></path><line x1="9" y1="12" x2="11" y2="12"></line><line x1="9" y1="16" x2="11" y2="16"></line></svg>')}
     ${sidebarGrupoExpandido.proyectos ? `
-      <div onclick="abrirProyectos()"
+      <div data-onclick="abrirProyectos()"
         title="Flujo de caja y avance de obra — hoja de Google independiente de las sedes"
         style="display:flex;align-items:center;gap:10px;padding:11px 16px;font-size:13px;cursor:pointer;
                color:${document.getElementById('panel-proyectos')?.classList.contains('active') ? 'var(--brand)' : 'var(--text2)'};
@@ -286,11 +286,11 @@ function renderSidebarOperaciones() {
     </div>
     ${_sidebarEncabezadoGrupo('operaciones', 'Operaciones', '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>')}
     ${items}${cambiarSede}
-    <div onclick="abrirPoliticaPrivacidad()"
+    <div data-onclick="abrirPoliticaPrivacidad()"
       title="Qué datos guarda el sistema, para qué se usan y dónde quedan"
       style="display:flex;align-items:center;gap:10px;padding:10px 16px;cursor:pointer;font-size:13px;color:var(--text3)"
-      onmouseover="this.style.background='var(--brand-light)'"
-      onmouseout="this.style.background='transparent'">
+      data-onmouseover="_fondo(this, 'var(--brand-light)')"
+      data-onmouseout="_fondo(this, 'transparent')">
       <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;flex-shrink:0"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
       <span style="flex:1;line-height:1.25">Política de privacidad</span>
     </div>

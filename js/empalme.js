@@ -528,7 +528,7 @@ function _empRenderKpis() {
 function empRenderListaEquipos() {
   document.getElementById('empListaEquipos').innerHTML = _empGruposEquipos(operacionActual).map(g => `
     <div class="emp-grupo">${esc(g.grupo)}</div>
-    ${g.equipos.map(e => `<button type="button" class="emp-equipo${e === _empEquipoActual ? ' activo' : ''}" onclick="empSeleccionarEquipo(${_jsArg(e)})">
+    ${g.equipos.map(e => `<button type="button" class="emp-equipo${e === _empEquipoActual ? ' activo' : ''}" data-onclick="empSeleccionarEquipo(${_jsArg(e)})">
       <span>${esc(e)}</span>${_empChipEstado(_empFicha(e)?.Estado)}</button>`).join('')}`).join('');
 }
 
@@ -544,8 +544,8 @@ function empSeleccionarEquipo(equipo) {
 
 function _empHtmlFoto(foto) {
   const id = foto.DriveFileId;
-  return `<span class="emp-foto"><a id="empFotoA_${esc(id)}" href="#" target="_blank" rel="noopener" title="Ver la foto en tamaño completo" onclick="return this.getAttribute('href')!=='#'"><img id="empFotoImg_${esc(id)}" alt="Foto de ${esc(foto.Equipo)}"></a>${
-    esAdmin() ? `<button type="button" title="Quitar foto" aria-label="Quitar foto" onclick="empEliminarFoto(${_jsArg(id)})">✕</button>` : ''}</span>`;
+  return `<span class="emp-foto"><a id="empFotoA_${esc(id)}" href="#" target="_blank" rel="noopener" title="Ver la foto en tamaño completo" data-onclick="return _enlaceConDestino(this)"><img id="empFotoImg_${esc(id)}" alt="Foto de ${esc(foto.Equipo)}"></a>${
+    esAdmin() ? `<button type="button" title="Quitar foto" aria-label="Quitar foto" data-onclick="empEliminarFoto(${_jsArg(id)})">✕</button>` : ''}</span>`;
 }
 
 async function _empCargarMiniaturas(fotos) {
@@ -602,7 +602,7 @@ function empRenderFicha() {
       <div style="grid-column:1/-1">
         <div class="emp-fotos" id="empf_fotos">${fotos.map(_empHtmlFoto).join('')}</div>
         <label class="btn btn-ghost emp-foto-agregar"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg> Agregar foto
-          <input type="file" accept="image/*" style="display:none" onchange="empSubirFoto(this)"></label>
+          <input type="file" accept="image/*" style="display:none" data-onchange="empSubirFoto(this)"></label>
         <div id="empf_fotoMsg" style="font-size:12px;margin-top:4px"></div>
       </div>`)}
     ${seccion('Recepción', `
@@ -630,8 +630,8 @@ function empRenderFicha() {
         <textarea id="empf_obs" class="emp-texto" rows="3" placeholder="Fugas, ruidos, presiones o temperaturas que marcaba, lo que se vea">${esc(String(f.Observaciones || '').trim() ? f.Observaciones : fijos.Observaciones || '')}</textarea></div>`)}
     ${_pmCompresores(operacionActual).includes(equipo) ? _empHtmlEvaluacion(equipo) : ''}
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px">
-      <button class="btn btn-primary" id="empfBtnGuardar" onclick="empGuardarFicha()">Guardar ficha</button>
-      <button class="btn btn-ghost" onclick="empNuevoHallazgoDe(${_jsArg(equipo)})">Registrar un hallazgo de este equipo</button>
+      <button class="btn btn-primary" id="empfBtnGuardar" data-onclick="empGuardarFicha()">Guardar ficha</button>
+      <button class="btn btn-ghost" data-onclick="empNuevoHallazgoDe(${_jsArg(equipo)})">Registrar un hallazgo de este equipo</button>
       <span id="empfMsg" style="font-size:13px"></span>
     </div>
     ${f.RecibidoPor ? `<div style="font-size:12px;color:var(--text3);margin-top:10px">Última actualización: ${esc(f.RecibidoPor)} · ${esc(_empFechaLegible(f.FechaRegistro))}</div>` : ''}`;
@@ -932,8 +932,8 @@ function _empHtmlBloqueMantenimientos(equipo) {
     <div id="empf_mantLista">${_empHtmlListaMantenimientos(equipo)}</div>
     <div class="emp-mant-acciones solo-admin">
       <label class="btn btn-ghost"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg> Subir Excel de mantenimientos
-        <input type="file" accept=".xlsx,.csv,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" style="display:none" onchange="empLeerExcelMantenimientos(this)"></label>
-      <button type="button" class="btn btn-ghost" onclick="empFormatoMantenimientos()"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg> Formato de ejemplo</button>
+        <input type="file" accept=".xlsx,.csv,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" style="display:none" data-onchange="empLeerExcelMantenimientos(this)"></label>
+      <button type="button" class="btn btn-ghost" data-onclick="empFormatoMantenimientos()"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg> Formato de ejemplo</button>
     </div>
     <div class="emp-mant-ayuda solo-admin">Excel (.xlsx) o CSV con una fila de títulos: <b>EQUIPOS</b>, <b>FECHA</b>, <b>AÑO</b>, <b>ACTIVIDADES REALIZADAS</b>, <b>HORÓMETRO</b> y <b>OBSERVACIONES</b>. Horómetro y observaciones pueden ir vacíos. El año sale de la columna AÑO; si la FECHA ya lo trae, AÑO puede faltar. Sin la columna EQUIPOS, todo queda en ${esc(equipo)}. Antes de registrar se ve qué entra.</div>
     <div id="empf_mantImport"></div>
@@ -952,7 +952,7 @@ function _empTablaMantenimientos(lista, { conEquipo = false, quitar = false } = 
     hay('Horometro') && { titulo: 'Horómetro', celda: m => `<td class="num">${m.Horometro ? esc(_empFmtHorometro(m.Horometro)) : '—'}</td>` },
     hay('Responsable') && { titulo: 'Responsable', celda: m => `<td>${esc(m.Responsable || '—')}</td>` },
     hay('Observaciones') && { titulo: 'Observaciones', celda: m => `<td>${esc(m.Observaciones || '—')}</td>` },
-    quitar && { titulo: '', celda: m => `<td><button type="button" class="emp-mant-quitar" title="Quitar" aria-label="Quitar el mantenimiento del ${esc(fmtFecha(m.Fecha))}" onclick="empEliminarMantenimiento(${_jsArg(m.ID)})">✕</button></td>` },
+    quitar && { titulo: '', celda: m => `<td><button type="button" class="emp-mant-quitar" title="Quitar" aria-label="Quitar el mantenimiento del ${esc(fmtFecha(m.Fecha))}" data-onclick="empEliminarMantenimiento(${_jsArg(m.ID)})">✕</button></td>` },
   ].filter(Boolean);
   return `<table class="emp-tabla"><thead><tr>${cols.map(c => c.titulo ? `<th>${c.titulo}</th>` : '<th aria-label="Quitar"></th>').join('')}</tr></thead>
     <tbody>${lista.map(m => `<tr>${cols.map(c => c.celda(m)).join('')}</tr>`).join('')}</tbody></table>`;
@@ -1018,8 +1018,8 @@ function _empHtmlVistaPreviaMantenimientos(imp) {
     </ul>
     ${n ? `<div style="overflow-x:auto">${_empTablaMantenimientos(muestra, { conEquipo: true })}</div>${n > muestra.length ? `<div class="mut">… y ${n - muestra.length} más.</div>` : ''}` : ''}
     <div class="emp-import-acciones">
-      ${n ? `<button type="button" class="btn btn-primary" id="empMantBtnRegistrar" onclick="empRegistrarMantenimientosImportados()">Registrar ${n} ${n === 1 ? 'mantenimiento' : 'mantenimientos'}</button>` : ''}
-      <button type="button" class="btn btn-ghost" onclick="empCancelarImportacionMantenimientos()">${n ? 'Cancelar' : 'Cerrar'}</button>
+      ${n ? `<button type="button" class="btn btn-primary" id="empMantBtnRegistrar" data-onclick="empRegistrarMantenimientosImportados()">Registrar ${n} ${n === 1 ? 'mantenimiento' : 'mantenimientos'}</button>` : ''}
+      <button type="button" class="btn btn-ghost" data-onclick="empCancelarImportacionMantenimientos()">${n ? 'Cancelar' : 'Cerrar'}</button>
       <span id="empMantMsg" style="font-size:13px"></span>
     </div>
   </div>`;
@@ -1057,7 +1057,7 @@ async function empRegistrarMantenimientosImportados() {
     document.getElementById('empf_mantImport').innerHTML = `<div class="emp-import ok">
       <div><b>${nuevos.length}</b> ${nuevos.length === 1 ? 'mantenimiento registrado' : 'mantenimientos registrados'}${porEquipo > 1 ? ` en ${porEquipo} equipos` : ''}${
         fichas ? `; el último mantenimiento quedó en la ficha de ${fichas === 1 ? '1 equipo' : fichas + ' equipos'}` : ''}.</div>
-      ${nuevos.length ? `<div class="emp-import-acciones"><button type="button" class="btn btn-ghost" onclick="empDeshacerCargaMantenimientos(${_jsArg(carga)})">Deshacer esta carga</button></div>` : ''}
+      ${nuevos.length ? `<div class="emp-import-acciones"><button type="button" class="btn btn-ghost" data-onclick="empDeshacerCargaMantenimientos(${_jsArg(carga)})">Deshacer esta carga</button></div>` : ''}
     </div>`;
     _empRefrescarMantenimientos();
   } catch (e) {
@@ -1246,12 +1246,12 @@ function empRenderHallazgos() {
       <td style="white-space:nowrap;font-weight:600">${esc(h.Equipo || '—')}</td>
       <td style="min-width:220px;white-space:pre-line">${esc(h.Descripcion)}</td>
       <td><span class="emp-chip ${_empClaseHallazgo(h.Estado)}">${esc(h.Estado || 'Abierto')}</span>${h.OrdenNumero
-        ? `<div style="margin-top:4px"><a href="#" onclick="verDetalle(${_jsArg(h.OrdenNumero)});showPanel('detalle');return false" style="font-size:12px;color:var(--accent-tx);font-weight:600">${esc(h.OrdenNumero)}</a></div>` : ''}</td>
+        ? `<div style="margin-top:4px"><a href="#" data-onclick="verDetalle(${_jsArg(h.OrdenNumero)});showPanel('detalle');return false" style="font-size:12px;color:var(--accent-tx);font-weight:600">${esc(h.OrdenNumero)}</a></div>` : ''}</td>
       <td style="font-size:12px;color:var(--text3);white-space:nowrap">${esc(h.RegistradoPor || '—')}<br>${esc(_empFechaLegible(h.FechaRegistro))}</td>
       ${admin ? `<td><div class="emp-acciones">${h._creandoOrden
         ? '<button class="btn btn-ghost btn-sm" disabled>Creando orden…</button>'
-        : `${(h.Estado || 'Abierto') === 'Abierto' ? `<button class="btn btn-ghost btn-sm" onclick="empCrearOrdenDeHallazgo(${_jsArg(h.ID)})">Crear orden</button>` : ''}
-        ${h.Estado !== 'Resuelto' ? `<button class="btn btn-ghost btn-sm" onclick="empMarcarHallazgoResuelto(${_jsArg(h.ID)})">Resuelto</button>` : ''}`}
+        : `${(h.Estado || 'Abierto') === 'Abierto' ? `<button class="btn btn-ghost btn-sm" data-onclick="empCrearOrdenDeHallazgo(${_jsArg(h.ID)})">Crear orden</button>` : ''}
+        ${h.Estado !== 'Resuelto' ? `<button class="btn btn-ghost btn-sm" data-onclick="empMarcarHallazgoResuelto(${_jsArg(h.ID)})">Resuelto</button>` : ''}`}
       </div></td>` : ''}
     </tr>`).join('')}</tbody></table>`;
 }
@@ -1372,8 +1372,8 @@ function empCargarRepuestosEquipo() {
     .sort((a, b) => (Number(a['#']) || 0) - (Number(b['#']) || 0)).map(_repuestoDeFila);
   cont.innerHTML = _htmlTablaRepuestos('empr_tbody', repuestos) + (esAdmin()
     ? `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px">
-        <button class="btn-add-row" onclick="hvdAgregarFilaRepuesto('empr_tbody')">+ Agregar repuesto</button>
-        <button class="btn btn-primary" id="emprBtnGuardar" onclick="empGuardarRepuestos()">Guardar repuestos</button>
+        <button class="btn-add-row" data-onclick="hvdAgregarFilaRepuesto('empr_tbody')">+ Agregar repuesto</button>
+        <button class="btn btn-primary" id="emprBtnGuardar" data-onclick="empGuardarRepuestos()">Guardar repuestos</button>
         <span id="emprMsg" style="font-size:13px"></span>
       </div>`
     : '<div style="font-size:13px;color:var(--text3);margin-top:10px">Solo lectura — un administrador puede editar los repuestos.</div>');
@@ -1442,14 +1442,14 @@ function _empHtmlFilaBodega(p) {
   p = p || {};
   const td = 'style="padding:4px 6px"';
   return `<tr>
-    <td ${td}><input data-campo="codigo" aria-label="Código" value="${esc(p.codigo || '')}" placeholder="FA-001" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()"></td>
+    <td ${td}><input data-campo="codigo" aria-label="Código" value="${esc(p.codigo || '')}" placeholder="FA-001" style="text-transform:uppercase" data-oninput="_aMayusculas(this)"></td>
     <td ${td}><input data-campo="nombre" aria-label="Nombre del producto" value="${esc(p.nombre || '')}" placeholder="Nombre del producto"></td>
     <td ${td}><input data-campo="cantidad" aria-label="Cantidad" type="number" min="0" step="any" inputmode="decimal" value="${esc(p.cantidad || '')}"></td>
     <td ${td}><input data-campo="unidad" aria-label="Unidad" value="${esc(p.unidad || 'Unidades')}"></td>
     <td ${td}><input data-campo="precio" aria-label="Precio" type="number" min="0" step="any" inputmode="decimal" value="${esc(p.precio || '')}" placeholder="Opcional"></td>
     <td ${td}><input data-campo="ubicacion" aria-label="Ubicación" value="${esc(p.ubicacion || '')}" placeholder="Opcional"></td>
     <td ${td}><select data-campo="tipo" aria-label="Tipo de producto">${EMPALME_TIPOS_PRODUCTO.map(t => `<option${t === (p.tipo || 'Repuestos') ? ' selected' : ''}>${t}</option>`).join('')}</select></td>
-    <td style="padding:4px 6px;text-align:center"><button class="btn-del-row" title="Quitar fila" aria-label="Quitar fila" onclick="this.closest('tr').remove()">✕</button></td>
+    <td style="padding:4px 6px;text-align:center"><button class="btn-del-row" title="Quitar fila" aria-label="Quitar fila" data-onclick="_quitarCercano(this, 'tr')">✕</button></td>
   </tr>`;
 }
 

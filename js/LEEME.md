@@ -18,6 +18,43 @@ el código en los archivos de esta carpeta (auditoría R-02/M-01).
   `menu-lateral.js` pinta el menú en `DOMContentLoaded`, porque usa `esc()`
   de `utilidades.js`, que viene después.
 
+## Botones y campos: `data-onclick`, nunca `onclick`
+
+La política de contenido (CSP) de `index.html` no deja correr código escrito
+dentro del HTML (auditoría S-03). Un `onclick="…"`, `onchange="…"`, etc. no
+hace nada. Se escribe igual, pero con `data-`:
+
+```html
+<button data-onclick="showPanel('nueva')">Nueva orden</button>
+<input data-oninput="filtrar(this.value)" data-onkeydown="if (event.key === 'Enter') buscar()">
+<a href="${url}" data-onclick="return _enlaceConDestino(this)">Ver</a>
+<button data-onclick="verDetalle(${html.arg(o.id)}); showPanel('detalle')">Ver</button>
+```
+
+`js/manejadores.js` lo lee con su propio lector (no lo ejecuta como
+JavaScript), que solo entiende:
+
+- llamadas a **funciones de la app** declaradas con `function`. Las del
+  navegador (`fetch`, `open`, `alert`, `setTimeout`…) no se pueden llamar;
+- valores fijos (`'texto'`, `"texto"`, números, `true`, `false`, `null`) y
+  `this`, `this.value`, `this.checked`, `this.files`, `this.id`,
+  `this.dataset.algo`, `event`, `event.key`, `event.target`;
+- varias llamadas separadas por `;`, `event.preventDefault()`,
+  `event.stopPropagation()`, `if (a === b) …`, `if (fn()) …` y
+  `return …` (si devuelve `false`, cancela el evento).
+
+No se puede asignar (`this.value = …`), leer variables ni recorrer objetos.
+Para eso se escribe una función y se llama: ya hay ayudas como
+`_fondo(this, color)`, `_aMayusculas(this)`, `_quitarCercano(this, 'tr')`,
+`_mostrarSiValor(this, 'id', 'valor')` o `_valorDe('id')` (al final de
+`manejadores.js`). Los eventos atendidos están en `MANEJADOR_EVENTOS`.
+
+`pruebas/analisis.js` lee cada `data-on…` con el mismo lector y avisa si no
+lo entiende, si llama algo que no existe o si queda algún `on…="…"`.
+
+Un `<script>` nuevo escrito dentro de `index.html` o de un documento para
+imprimir necesita su huella en la CSP. La pone el mismo comando de abajo.
+
 ## Después de cambiar un archivo de css/ o js/
 
 ```
@@ -25,7 +62,7 @@ node scripts-despliegue/sellar-versiones.js
 ```
 
 Ese comando pone en `index.html` y en `sw.js` la huella de cada archivo
-(`js/inventario.js?v=…`). Un archivo que no cambió conserva su dirección, así
+(`js/inventario.js?v=…`), y en la CSP la de cada `<script>` escrito en el HTML. Un archivo que no cambió conserva su dirección, así
 que el navegador y el service worker siguen usando la copia que ya tienen. Una
 versión nueva solo baja lo que cambió. `pruebas/sintaxis.js` revisa las
 huellas: si falta correrlo, no se publica.
@@ -37,6 +74,7 @@ después se corre el mismo comando.
 
 | Archivo | Contenido |
 |---|---|
+| `manejadores.js` | Lector de los `data-on…` de botones y campos (va primero) y sus ayudas |
 | `mapa.js` | Mapa "Dónde Operamos" de Inicio |
 | `arranque.js` | Íconos, indicador de versión, service worker, instalar la app, configuración de Google |
 | `sedes.js` | Operaciones (sedes) y catálogo de variables del bot |

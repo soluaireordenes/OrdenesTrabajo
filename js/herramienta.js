@@ -54,7 +54,7 @@ async function inicializarInventarioHerramienta() {
 function renderInventarioHerramienta() {
   const cont = document.getElementById('invh_lista');
   if (!cont) return;
-  cont.innerHTML = INVENTARIO_HERRAMIENTA.map((grupo, i) => `<details class="card invh-grupo" name="invhGrupos" data-grupo="${i}" ontoggle="_invhAlAbrirGrupo(this)" style="margin-bottom:12px">
+  cont.innerHTML = INVENTARIO_HERRAMIENTA.map((grupo, i) => `<details class="card invh-grupo" name="invhGrupos" data-grupo="${i}" data-ontoggle="_invhAlAbrirGrupo(this)" style="margin-bottom:12px">
     <summary class="card-head" style="font-size:13px">
       <span>${esc(grupo.cat)} <span style="font-weight:400;color:var(--text3)">(${grupo.items.length})</span></span>
       <span id="invh_nov_${i}"></span>
@@ -95,11 +95,11 @@ function _invhPintarGrupo(i) {
         <div style="font-size:11px;color:var(--text3)">${sub ? esc(sub) + ' · ' : ''}Esperadas: ${it.cant}</div>
       </div>
       <div style="display:flex;gap:6px;white-space:nowrap">
-        <button type="button" id="invh_btnC_${it.n}" class="btn btn-sm" onclick="_invhMarcarCompleta(${it.n})" style="white-space:nowrap">✓ Completa</button>
-        <button type="button" id="invh_btnI_${it.n}" class="btn btn-sm" onclick="_invhMarcarIncompleta(${it.n})" style="white-space:nowrap">✗ Incompleta</button>
+        <button type="button" id="invh_btnC_${it.n}" class="btn btn-sm" data-onclick="_invhMarcarCompleta(${it.n})" style="white-space:nowrap">✓ Completa</button>
+        <button type="button" id="invh_btnI_${it.n}" class="btn btn-sm" data-onclick="_invhMarcarIncompleta(${it.n})" style="white-space:nowrap">✗ Incompleta</button>
       </div>
       <div id="invh_falta_${it.n}" style="display:none;flex-basis:100%;gap:8px;align-items:center;flex-wrap:wrap;padding-top:6px">
-        <label style="font-size:11px;color:var(--text2)">Faltan: <input type="number" id="invh_faltan_${it.n}" min="1" max="${it.cant}" value="${it.cant}" style="width:70px;margin:0" oninput="_recalcularResumenInvh()"></label>
+        <label style="font-size:11px;color:var(--text2)">Faltan: <input type="number" id="invh_faltan_${it.n}" min="1" max="${it.cant}" value="${it.cant}" style="width:70px;margin:0" data-oninput="_recalcularResumenInvh()"></label>
         <span style="font-size:11px;color:var(--text3)">de ${it.cant}</span>
         <input type="text" id="invh_prob_${it.n}" placeholder="¿Qué pasa? (dañada, perdida…)" style="flex:1;min-width:160px;margin:0">
       </div>
@@ -248,7 +248,7 @@ function renderHistorialInvh() {
       <td style="padding:7px 10px">${esc(f.Turno)}</td>
       <td style="padding:7px 10px">${esc(f.RegistradoPor || '')}</td>
       <td style="padding:7px 10px;text-align:center">${completo ? '<span style="color:var(--estado-ok-tx);font-weight:700">' + _icono('ok') + ' Completo</span>' : `<span style="color:var(--estado-peligro-tx);font-weight:700">${_icono('alerta')} ${n} novedad${n === 1 ? '' : 'es'}</span>`}</td>
-      <td style="padding:7px 10px;text-align:center"><button type="button" class="btn btn-ghost btn-sm" onclick="verInventarioInvh(${_jsArg(f.FechaHora)})" style="white-space:nowrap">${_icono('ojo')} Ver</button></td>
+      <td style="padding:7px 10px;text-align:center"><button type="button" class="btn btn-ghost btn-sm" data-onclick="verInventarioInvh(${_jsArg(f.FechaHora)})" style="white-space:nowrap">${_icono('ojo')} Ver</button></td>
     </tr>`;
   });
   htmlTexto += '</tbody></table>';
@@ -310,7 +310,7 @@ function verInventarioInvh(fechaHora) {
           <div style="font-size:16px;font-weight:800;color:var(--brand)">Inspección de inventario</div>
           <div style="font-size:13px;color:var(--text3);margin-top:2px">${esc(resumen.Fecha)} · ${esc(resumen.Turno)} · ${esc(resumen.RegistradoPor || '')} · ${estado}</div>
         </div>
-        <button type="button" class="btn btn-ghost btn-sm" onclick="this.closest('.invh-modal-ov').remove()" style="white-space:nowrap">✕ Cerrar</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-onclick="_quitarCercano(this, '.invh-modal-ov')" style="white-space:nowrap">✕ Cerrar</button>
       </div>
       <div style="padding:10px 14px 16px">${cuerpo}</div>
     </div>`;

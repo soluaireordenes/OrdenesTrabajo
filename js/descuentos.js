@@ -35,7 +35,7 @@ async function invRevisarDescuentosPendientes() {
   }
   cont.innerHTML = `<table class="tabla-datos" style="width:100%;border-collapse:collapse;font-size:13px">
       <thead><tr style="background:var(--surface2)">
-        <th style="padding:7px 8px;text-align:center"><input type="checkbox" checked onchange="document.querySelectorAll('.invdp-check').forEach(c => c.checked = this.checked)" aria-label="Marcar todas"></th>
+        <th style="padding:7px 8px;text-align:center"><input type="checkbox" checked data-onchange="_marcarTodos('.invdp-check', this.checked)" aria-label="Marcar todas"></th>
         <th style="padding:7px 8px;text-align:left">Orden</th><th style="padding:7px 8px;text-align:left">Cerrada</th>
         <th style="padding:7px 8px;text-align:left">Producto</th><th style="padding:7px 8px;text-align:right">Falta descontar</th>
       </tr></thead><tbody>
@@ -47,7 +47,7 @@ async function invRevisarDescuentosPendientes() {
         <td style="padding:6px 8px;text-align:right;font-weight:700">${esc(String(p.faltante))}</td>
       </tr>`).join('')}
       </tbody></table>
-    <button class="btn btn-primary" style="margin-top:12px" onclick="invRegistrarDescuentosPendientes()">Registrar las salidas marcadas</button>
+    <button class="btn btn-primary" style="margin-top:12px" data-onclick="invRegistrarDescuentosPendientes()">Registrar las salidas marcadas</button>
     <div id="invdp_msg" style="margin-top:8px;font-size:13px"></div>`;
 }
 
