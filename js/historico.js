@@ -74,16 +74,7 @@ async function leerHojaGenerica(nombre) {
   const d = await resp.json();
   if (!d.values || d.values.length < 2) return [];
   const cols = d.values[0];
-  return d.values.slice(1).map(row => {
-    const obj = {};
-    // Una columna con el mismo nombre repetida más a la derecha (sobrante
-    // de una versión vieja de la hoja) no borra lo leído en la primera.
-    cols.forEach((c, j) => {
-      const val = row[j] || '';
-      if (obj[c] === undefined || val) obj[c] = val;
-    });
-    return obj;
-  });
+  return d.values.slice(1).map(row => _filaComoObjeto(cols, row));
 }
 
 // Caché en memoria (unos segundos) para lecturas que se repiten mucho al
@@ -137,14 +128,7 @@ async function _precargarHojasEnCache(nombres, colsPorHoja) {
     let data = [];
     if (filas.length >= 2) {
       const cols = filas[0];
-      data = filas.slice(1).map((row, i) => {
-        const obj = { _row: i + 2 };
-        cols.forEach((c, j) => {
-          const val = row[j] || '';
-          if (obj[c] === undefined || val) obj[c] = val;
-        });
-        return obj;
-      });
+      data = filas.slice(1).map((row, i) => _filaComoObjeto(cols, row, { _row: i + 2 }));
     }
     _cacheLecturasHojas[nombre] = { data, timestamp: Date.now() };
   });
@@ -238,14 +222,7 @@ async function _leerColaDeHoja(nombre, cuantas) {
   const cuerpo = ((d.valueRanges || [])[1] || {}).values || [];
   if (!cols.length) return { filas: [], completa: true };
 
-  const filas = cuerpo.map((row, i) => {
-    const obj = { _row: inicio + i };
-    cols.forEach((c, j) => {
-      const val = row[j] || '';
-      if (obj[c] === undefined || val) obj[c] = val;
-    });
-    return obj;
-  }).filter(o => Object.keys(o).some(k => k !== '_row' && o[k]));
+  const filas = cuerpo.map((row, i) => _filaComoObjeto(cols, row, { _row: inicio + i })).filter(o => Object.keys(o).some(k => k !== '_row' && o[k]));
   return { filas, completa: false };
 }
 

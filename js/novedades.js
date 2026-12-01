@@ -402,17 +402,7 @@ async function _leerHojaGenerica(nombre) {
   const d = await r.json();
   if (!d.values || d.values.length < 2) return [];
   const cols = d.values[0];
-  return d.values.slice(1).map((row, i) => {
-    const obj = { _row: i + 2 };
-    // Si hay columnas con el mismo nombre repetidas (sobrantes de versiones
-    // viejas de la hoja), que NO borren el valor ya leído de la primera
-    // ocurrencia con una posterior vacía.
-    cols.forEach((c, j) => {
-      const val = row[j] || '';
-      if (obj[c] === undefined || val) obj[c] = val;
-    });
-    return obj;
-  });
+  return d.values.slice(1).map((row, i) => _filaComoObjeto(cols, row, { _row: i + 2 }));
 }
 
 /** Carga todos los informes de novedad (con sus fotos) desde la hoja de la

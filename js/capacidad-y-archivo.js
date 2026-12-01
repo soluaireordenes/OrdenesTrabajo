@@ -539,6 +539,21 @@ async function _asegurarHojaReal(nombre, cols) {
   return existing;
 }
 
+/** Una fila leída de la hoja como objeto { columna: valor }. Si la hoja
+ *  tiene una columna con el mismo nombre repetida (sobrante de una versión
+ *  vieja de la hoja), la copia vacía no borra el valor de la otra: antes
+ *  dejaba, por ejemplo, todos los reportes sin compresor y Variables no
+ *  encontraba ninguno. Las columnas sin nombre no se leen. Todas las
+ *  lecturas de hojas usan esta función, para que no vuelvan a diferir. */
+function _filaComoObjeto(cols, fila, obj = {}) {
+  cols.forEach((c, j) => {
+    if (!c) return;
+    const val = fila && fila[j] !== undefined && fila[j] !== null ? fila[j] : '';
+    if (obj[c] === undefined || val !== '') obj[c] = val;
+  });
+  return obj;
+}
+
 /** Una fila en el orden REAL de las columnas de la hoja (el que devuelve
  *  asegurarHoja), a partir de { columna: valor }. Anexar por posición
  *  descuadra los datos si alguien movió o agregó una columna en la hoja. */

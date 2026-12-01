@@ -19,7 +19,7 @@
 
 // Sube este número cada vez que publiques una actualización del sistema,
 // así los navegadores descartan el caché viejo y traen la versión nueva.
-const CACHE_VERSION = 'v204';
+const CACHE_VERSION = 'v205';
 const CACHE_NAME = 'solucionaire-shell-' + CACHE_VERSION;
 
 // Cuánto se espera a la red antes de resignarse a mostrar el caché.
@@ -68,26 +68,26 @@ const APP_SHELL = [
   './js/equipos.js?v=0cfaa8191e',
   './js/cronograma-datos.js?v=6071ec3c78',
   './js/sheets-ordenes.js?v=19646234e3',
-  './js/capacidad-y-archivo.js?v=c0e137917d',
-  './js/registro-fotografico.js?v=53760bd0a9',
+  './js/capacidad-y-archivo.js?v=b7030fce0f',
+  './js/registro-fotografico.js?v=5b618c5bd3',
   './js/ordenes.js?v=9c6c4c9552',
   './js/dashboard.js?v=4a2af4e1c7',
   './js/utilidades.js?v=df97b0cbb2',
-  './js/inventario.js?v=4362125f45',
-  './js/informes-por-horas.js?v=af9ef56de6',
+  './js/inventario.js?v=f98a0664f5',
+  './js/informes-por-horas.js?v=b3ef3cbb32',
   './js/lotes.js?v=eac5581db7',
-  './js/novedades.js?v=e826bae9dd',
+  './js/novedades.js?v=e66f54be01',
   './js/cronograma.js?v=0c462e0d22',
   './js/herramienta.js?v=b82d1626b4',
   './js/entrega-turno.js?v=0e15828b6c',
   './js/reportes-tecnicos.js?v=cc749c70f2',
-  './js/historico.js?v=a899b5109f',
+  './js/historico.js?v=5cf2cd41f1',
   './js/hoja-de-vida.js?v=18b5e5437d',
   './js/lector-excel.js?v=24023f901c',
   './js/empalme.js?v=ef8a74b4ca',
   './js/plan-mantenimiento.js?v=109a3ea64f',
   './js/extintores.js?v=dd8b8a37b5',
-  './js/proyectos.js?v=a74a9ccd48',
+  './js/proyectos.js?v=2c3b753db3',
   // </archivos-de-la-app>
 ];
 

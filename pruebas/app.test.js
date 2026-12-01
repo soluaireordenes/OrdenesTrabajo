@@ -1705,6 +1705,40 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     await ctx.close();
   }
   {
+    // Columna repetida en las demás lecturas de hojas (_filaComoObjeto): una
+    // copia vacía más a la derecha, sobrante de una versión vieja de la hoja,
+    // no borra el valor de la primera. Antes solo Variables y Novedades lo
+    // tenían en cuenta: las órdenes perdían el equipo y sus tareas, y los
+    // repuestos comprometidos de Inventario salían vacíos.
+    const fake = sheetsEnMemoria();
+    const { ctx, p, errs } = await nuevaPagina(b, { '**/sheets/v4/**': fake.route });
+    const id = await p.evaluate(() => OPERACIONES.zipaquira.spreadsheetId);
+    fake.crear(id, 'Ordenes', [['NumeroOrden', 'Title', 'Equipo', 'Estado', 'Equipo', 'NumeroOrden'], ['OT-1', 'Cambio de aceite', 'CA1', 'Pendiente', '', '']]);
+    fake.crear(id, 'Tareas', [['NumeroOrden', 'Descripcion', 'NumeroOrden'], ['OT-1', 'Revisar nivel', '']]);
+    fake.crear(id, 'Repuestos', [['NumeroOrden', 'Codigo', 'Nombre', 'Cantidad', 'Cantidad', 'NumeroOrden'], ['OT-1', 'F-1', 'Filtro de aceite', '2', '', '']]);
+    const r = await p.evaluate(async () => {
+      googleAccessToken = 'SESS.x'; usuarioRol = 'admin'; operacionActual = 'zipaquira'; operacionAutenticada = true;
+      GOOGLE_CONFIG.spreadsheetId = OPERACIONES.zipaquira.spreadsheetId;
+      const o = (await cargarOrdenesDeSheets()).find(x => x.NumeroOrden === 'OT-1') || {};
+      const vistas = [];
+      await eliminarFilasDondeCumple(SH.tareas, f => { vistas.push(f.NumeroOrden); return false; });
+      return {
+        orden: { equipo: o.Equipo, tareas: (o.tareas || []).map(t => t.descripcion) },
+        comprometidos: (await _leerRepuestosComprometidos('zipaquira')).map(c => c.codigo + ' x' + c.cantidad),
+        vistas,
+        proyectos: _proyFilasAObjetos([['Nombre', 'Monto', 'Nombre', ''], ['Bodega', 5, '', 'nota'], ['', '', '', '']], []),
+        sueltos: _filaComoObjeto(['A', 'B', 'A', '', 'B'], ['1', '', '', 'x', '2']),
+      };
+    });
+    check('Columna repetida vacía: no borra el equipo ni las tareas de una orden, ni los repuestos comprometidos',
+      r.orden.equipo === 'CA1' && r.orden.tareas.join() === 'Revisar nivel' && r.comprometidos.join() === 'F-1 x2', r);
+    check('Columna repetida vacía: el borrado de filas y Proyectos leen el primer valor (y las columnas sin nombre no se leen)',
+      r.vistas.join() === 'OT-1' && r.proyectos.length === 1 && r.proyectos[0].Nombre === 'Bodega' && r.proyectos[0].Monto === 5 && !('' in r.proyectos[0])
+      && JSON.stringify(r.sueltos) === '{"A":"1","B":"2"}', r);
+    check('Columna repetida vacía: sin errores de JS', !errs.length, errs.slice(0, 2));
+    await ctx.close();
+  }
+  {
     // Reporte de compresores de Zipaquirá 2: su pestaña, junto a la de Máquinas de Formación,
     // sus 18 compresores sin los IR (Baja y Alta con los campos de Zipaquirá),
     // sin franja horaria; las horas pasan al Plan y Zipaquirá 1 sigue igual.
