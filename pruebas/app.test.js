@@ -1660,6 +1660,51 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     await ctx.close();
   }
   {
+    // Variables sin lecturas: en vez de solo "no hay reportes", dice qué hay
+    // en la hoja (fechas de ese equipo, un nombre parecido, fechas en otro
+    // formato, la pestaña que no existe). Y una columna repetida vacía más a
+    // la derecha ya no borra el equipo leído en la primera.
+    const fake = sheetsEnMemoria();
+    const { ctx, p, errs } = await nuevaPagina(b, { '**/sheets/v4/**': fake.route });
+    const { id, cols } = await p.evaluate(() => ({ id: OPERACIONES.zipaquira.spreadsheetId, cols: REPORTE_COMPRESORES_COLS }));
+    const fila = (Fecha, Compresor, extra = {}) => cols.map(c => ({ Codigo: 'RC-1', Fecha, Hora: '6:00 a.m.', Tecnico: 'T', Compresor, Estado: 'Activo', ...extra })[c] ?? '7');
+    const ver = () => p.evaluate(async () => {
+      const espera = ms => new Promise(x => setTimeout(x, ms));
+      googleAccessToken = 'SESS.x'; usuarioRol = 'admin'; operacionActual = 'zipaquira'; operacionAutenticada = true;
+      GOOGLE_CONFIG.spreadsheetId = OPERACIONES.zipaquira.spreadsheetId;
+      delete _cacheLecturasHojas[SH.reporteCompresores];
+      if (!document.getElementById('varEquipo-compresores')) { abrirVariables('compresores'); await espera(300); }
+      document.getElementById('varEquipo-compresores').value = 'Compresor de Alta Presión #1';
+      document.getElementById('varDesde-compresores').value = '2026-10-01';
+      document.getElementById('varHasta-compresores').value = '2026-11-30';
+      const cont = document.getElementById('varGraficas-compresores');
+      cont.innerHTML = '';
+      document.querySelector('[data-onclick="variablesGraficar(\'compresores\')"]').click();
+      for (let i = 0; i < 40 && !cont.textContent.trim(); i++) await espera(100);
+      await espera(300);
+      return { texto: cont.textContent.replace(/\s+/g, ' ').trim().slice(0, 300), graficas: !!cont.querySelector('canvas') || /lecturas ·/.test(cont.textContent) };
+    });
+    const r = {};
+    r.sinPestana = await ver();
+    fake.crear(id, 'ReporteCompresores', [cols, fila('2026-09-03', 'Compresor de Alta Presión #1'), fila('2026-09-20', 'Compresor de Alta Presión #1'), fila('2026-11-01', 'Compresor de Baja Presión #1')]);
+    r.fueraDeRango = await ver();
+    fake.crear(id, 'ReporteCompresores', [cols, fila('2026-11-01', 'Compresor de Alta Presion #1'), fila('2026-11-02', 'Compresor de Alta Presion #1')]);
+    r.parecido = await ver();
+    fake.crear(id, 'ReporteCompresores', [cols, fila('1/11/2026', 'Compresor de Alta Presión #1')]);
+    r.otroFormato = await ver();
+    // Una columna "Compresor" repetida al final, vacía: no borra la primera.
+    fake.crear(id, 'ReporteCompresores', [[...cols, 'Compresor'], [...fila('2026-11-01', 'Compresor de Alta Presión #1'), ''], [...fila('2026-11-02', 'Compresor de Alta Presión #1'), '']]);
+    r.repetida = await ver();
+    check('Variables sin lecturas: dice qué hay en la hoja (pestaña que no existe, fechas del equipo, nombre parecido, fechas en otro formato)',
+      /Todavía no existe la pestaña «ReporteCompresores»/.test(r.sinPestana.texto)
+      && /Hay 2 reportes de «Compresor de Alta Presión #1», del 03\/09\/2026 al 20\/09\/2026; ninguno entre el 01\/10\/2026 y el 30\/11\/2026/.test(r.fueraDeRango.texto)
+      && /Hay 2 reportes de «Compresor de Alta Presion #1», que se parece pero no es igual/.test(r.parecido.texto)
+      && /no vienen como AAAA-MM-DD \(por ejemplo «1\/11\/2026»\)/.test(r.otroFormato.texto), r);
+    check('Variables: una columna repetida vacía más a la derecha ya no borra el equipo (se grafica)', r.repetida.graficas && !/reportes/.test(r.repetida.texto.slice(0, 40)), r.repetida);
+    check('Variables sin lecturas: sin errores de JS', !errs.length, errs.slice(0, 2));
+    await ctx.close();
+  }
+  {
     // Reporte de compresores de Zipaquirá 2: su pestaña, junto a la de Máquinas de Formación,
     // sus 18 compresores sin los IR (Baja y Alta con los campos de Zipaquirá),
     // sin franja horaria; las horas pasan al Plan y Zipaquirá 1 sigue igual.
