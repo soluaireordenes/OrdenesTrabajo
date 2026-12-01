@@ -105,228 +105,129 @@ const EMPALME_CAMPOS_SECADOR = {
     { col: 'ServicioTecnicoLocal', label: 'Servicio técnico local', ayuda: 'Empresa, teléfono y horario', largo: true },
   ],
 };
-// Datos ya conocidos de algunos equipos, tomados de su hoja de vida (placa,
-// kits, contactos). Llenan los campos de la ficha que aún no tienen nada
-// guardado; quedan registrados al tocar "Guardar ficha".
-const _SERVICIO_NEUMAIR = 'Neumair S.A.S. – 310 699 1911 – servicio 24/7, 365 días';
-// Lo común de los secadores de 2500 SCFM HCWC: los Hankison HES2500 (#1 y #2)
-// y el Kaeser KES2500 (Kaeser 1) tienen la misma placa.
-const _SECADOR_2500_HCWC = {
-  TipoEquipo: 'Secador de aire comprimido refrigerado',
-  Fabricante: 'SPX Flow – Hankison',
-  Modelo: 'HES2500 HCWC',
-  LugarFabricacion: 'Newport, NC – Made in USA',
-  Ubicacion: 'Sala de compresores – Planta Zipaquirá (por confirmar)',
-  PresionOperacion: '50 PSI',
-  CapacidadNominal: '2500 SCFM @ 100 PSIG y 100 °F',
-  CapacidadMetrica: '4250 m³/h @ 6,9 bar y 38 °C',
-  PresionMaxima: '232 PSIG (16 bar)',
-  TempMaxEntrada: '130 °F (54 °C)',
-  PresionPrueba: '254 / 175 PSIG (18 / 12 bar)',
-  Certificacion: 'ETL Intertek 3160742 – ANSI/UL STD 1995 – CAN/CSA STD C22.2 No. 236',
-  Tension: '460 V / 3 / 60 Hz',
-  AmpacidadMinima: '22 A',
-  ProteccionMaxima: '40 A – breaker tipo HACR según NEC',
-  CompresorRLA: '17,9 A',
-  CompresorLRA: '125 A',
-  VentiladorCondensador: '460 V / 0,20 A / 90 W (cantidad no indicada en placa)',
-  CalentadorCarter: '460 V / 0,2 A / 90 W',
-  RefrigeranteTipo: 'R-404a',
-  RefrigeranteCarga: '31 lb (14,1 kg)',
-  ContactoFabricante: 'SPX Flow – 4647 SW 40th Ave, Ocala FL 34474, USA\nwww.spx.com · hankison.americas@spx.com\nTeléfono: 724-745-1555',
-  ServicioTecnicoLocal: _SERVICIO_NEUMAIR,
-};
-// Lo común de los Hankison de la serie H (H-22, H-45): modelos más antiguos
-// cuya placa trae otros datos (potencia y FLA del compresor, succión,
-// temperatura ambiente), que van en el campo más cercano con su nombre.
-const _REFRIGERANTE_R22 = 'R-22 (en eliminación progresiva por el Protocolo de Montreal: prever su disponibilidad o un refrigerante sustituto para recargas)';
-const _SECADOR_HANKISON_SERIE_H = {
-  TipoEquipo: 'Secador de aire comprimido refrigerado',
-  Fabricante: 'Hankison',
-  LugarFabricacion: 'Made in U.S.A.',
-  Ubicacion: 'Sala de compresores – Planta Zipaquirá (por confirmar)',
-  PresionMaxima: '175 PSIG (M.W.P.)',
-  TempMaxEntrada: 'No indicada en placa. Temperatura ambiente mínima / máxima: 35 °F (2 °C) / 130 °F (54 °C)',
-  PresionPrueba: 'Lado refrigerante: 300 PSIG (presión máxima de prueba)',
-  Tension: '460 V / 3 / 60 Hz',
-  RefrigeranteTipo: _REFRIGERANTE_R22,
-  ServicioTecnicoLocal: _SERVICIO_NEUMAIR,
-};
-const _kitSegunPlaca = (marca, modelo) => `La placa no indica kit: pedir la referencia del kit de mantenimiento y del kit de servicio del dren a ${marca} o Neumair con el modelo ${modelo} y el número de serie.`;
-const EMPALME_DATOS_FIJOS = {
-  'Secador #1 - Hankinson': {
-    ..._SECADOR_2500_HCWC,
-    IdentificacionPlanta: 'Secador Hankinson #1 (según etiqueta del tablero)',
-    NumeroSerie: '1000003283414-1',
-    KitsMantenimiento: 'Kit de mantenimiento: MKHES5000D2\nKit de servicio del dren: 7428278',
-  },
-  'Secador #2 - Hankinson': {
-    ..._SECADOR_2500_HCWC,
-    IdentificacionPlanta: 'Secador Hankinson #2 (según etiqueta del tablero)',
-    NumeroSerie: '1000003283413-2',
-    KitsMantenimiento: 'Kit de mantenimiento: MKHES7500D2 (distinto al del secador #1 aunque es el mismo modelo: confirmar con Neumair o Hankison antes de comprar)\nKit de servicio del dren: 7428278',
-  },
-  'Secador Kaeser 1': {
-    ..._SECADOR_2500_HCWC,
-    IdentificacionPlanta: 'Secador Kaeser #1 (según etiqueta del tablero)',
-    Fabricante: 'Kaeser',
-    Modelo: 'KES2500 HCWC',
-    NumeroSerie: '1000003074311 (KID 5248907; EMR S/N: NA)',
-    PresionOperacion: '100 PSI (línea de alta presión)',
-    KitsMantenimiento: 'En las fotos no aparece etiqueta de kit: pedir la referencia del kit de mantenimiento y del kit de servicio del dren a Kaeser o Neumair con el KID 5248907.',
-    ContactoFabricante: 'Kaeser – www.kaeser.com',
-  },
-  // Placa rayada y partida: lo dudoso queda marcado para verificar en sitio.
-  'Secador General Pneumatics': {
-    TipoEquipo: 'Secador de aire comprimido refrigerado (condensador enfriado por aire)',
-    IdentificacionPlanta: 'Secador General Pneumatics (según etiqueta del tablero) · caja inferior marcada "SEC 1" (por confirmar)',
-    Fabricante: 'General Pneumatics',
-    Modelo: 'TK2500A',
-    NumeroSerie: '96FTK1229 · código de placa 47DE15A',
-    LugarFabricacion: 'No indicado en placa · fabricado en junio de 1996',
-    Ubicacion: 'Planta Zipaquirá (por confirmar)',
-    PresionOperacion: '50 PSI',
-    CapacidadNominal: 'No indicada en placa (por el modelo, probablemente 2500 SCFM; confirmar)',
-    PresionMaxima: '150 PSIG (presión máxima de aire de entrada)',
-    TempMaxEntrada: '130 °F (54 °C) · temperatura ambiente mínima / máxima: 40 / 120 °F (4 / 49 °C)',
-    PresionPrueba: 'No indicada · presión de diseño del lado refrigerante (bajo / alto): 150 / 150 PSIG',
-    Tension: '460 V / 60 Hz / 3 · corriente nominal de la unidad (RLA): 24,9 A',
-    AmpacidadMinima: '30,0 A',
-    ProteccionMaxima: 'Fusible de alimentación 25 A, tipo UL-RK5 (verificar en sitio)',
-    CompresorRLA: '21,0 A · compresor de 16,0 HP',
-    CompresorLRA: '130 A',
-    VentiladorCondensador: '0,5 HP / 0,9 A RLA · cantidad: 2 (verificar en sitio)',
-    RefrigeranteTipo: _REFRIGERANTE_R22,
-    RefrigeranteCarga: '23 lb 0 oz (carga de fábrica)',
-    KitsMantenimiento: 'La placa no indica kit: pedir a Neumair las referencias del kit de mantenimiento, del kit de servicio del dren y de los fusibles de alimentación (25 A UL-RK5) con el modelo TK2500A y el número de serie.',
-    ServicioTecnicoLocal: _SERVICIO_NEUMAIR,
-    Observaciones: 'La placa está rayada y partida: verificar en sitio los valores del ventilador y del fusible.',
-  },
-  // De adsorción (desecante, dos torres): no lleva refrigerante; sus
-  // consumibles van en Kits de mantenimiento.
-  'Secador Pneumatic Products': {
-    TipoEquipo: 'Secador de aire comprimido por adsorción (dos torres con desecante)',
-    IdentificacionPlanta: 'Número en el controlador: #24 (por confirmar)',
-    Fabricante: 'Pneumatic Products',
-    Modelo: '400DHASP-AA4B1S-F01-P4 · línea DHA, control AMLOC Energy Saver',
-    NumeroSerie: '1050328-1 (Customer I.D. en blanco en la placa)',
-    Ubicacion: 'Planta Zipaquirá (por confirmar)',
-    PresionOperacion: '100 PSI (línea de alta presión; no se ve etiqueta, confirmar)',
-    CodigoActivo: '"PLACA 1600380" y "1000483" marcados en el tablero (por confirmar cuál es el código de activo)',
-    CapacidadNominal: 'No indicada en placa (el "400" del modelo sugiere 400 SCFM; confirmar)',
-    PresionMaxima: '150 PSIG (presión de diseño del sistema)',
-    TempMaxEntrada: '150 °F (66 °C) (temperatura de diseño del sistema)',
-    Tension: '120 V / 60 Hz / 1 fase (control) · 0,16 A',
-    RefrigeranteTipo: 'No aplica: secador por adsorción (desecante)',
-    KitsMantenimiento: 'La placa no indica referencias: pedirlas al fabricante o a Neumair con el modelo y el número de serie. Consumibles: desecante (carga para las dos torres), silenciadores de purga, elemento del prefiltro, elemento del posfiltro y kit de válvulas / sellos.',
-    ContactoFabricante: 'Pneumatic Products',
-    ServicioTecnicoLocal: _SERVICIO_NEUMAIR + ' (confirmar si atiende este equipo)',
-    Observaciones: 'Instrumentos en el tablero: manómetros de presión de entrada, de salida, de torre izquierda y de torre derecha, e indicador de humedad.',
-  },
-  'Secador Kaeser 2': {
-    TipoEquipo: 'Secador de aire comprimido refrigerado',
-    IdentificacionPlanta: 'Secador Kaeser #2 (según etiqueta del tablero)',
-    Fabricante: 'Kaeser',
-    Modelo: 'TL2120 HC WC',
-    NumeroSerie: '1000002982420-3 (KID 4702907; EMR S/N: NA)',
-    LugarFabricacion: 'Newport, NC – Made in USA',
-    Ubicacion: 'Sala de compresores – Planta Zipaquirá (por confirmar)',
-    PresionOperacion: '100 PSI (línea de alta presión)',
-    CodigoActivo: '1002777 (número pintado en el gabinete; por confirmar si es el código de activo)',
-    CapacidadNominal: '2500 SCFM @ 100 PSIG y 100 °F',
-    CapacidadMetrica: '4295 m³/h @ 6,9 bar y 38 °C',
-    PresionMaxima: '232 PSIG (16 bar)',
-    TempMaxEntrada: '120 °F (49 °C)',
-    PresionPrueba: '333 / 175 PSIG (23 / 12,1 bar)',
-    Certificacion: 'ETL Intertek 3160742 – ANSI/UL STD 1995 – CAN/CSA STD C22.2 No. 236',
-    Tension: '460 V / 3 / 60 Hz',
-    AmpacidadMinima: '26 A',
-    ProteccionMaxima: '40 A – breaker tipo HACR según NEC',
-    CompresorRLA: '9 / 9,1 A (dos compresores de refrigeración)',
-    CompresorLRA: '70 / 70 A (dos compresores de refrigeración)',
-    VentiladorCondensador: 'No aplica en placa',
-    CalentadorCarter: '460 V / 0,2 A / 70 W',
-    RefrigeranteTipo: 'R-404a',
-    RefrigeranteCarga: '64 lb (29 kg)',
-    KitsMantenimiento: 'En las fotos no aparece etiqueta de kit: pedir la referencia del kit de mantenimiento y del kit de servicio del dren a Kaeser o Neumair con el KID 4702907.',
-    ContactoFabricante: 'Kaeser – www.kaeser.com',
-    ServicioTecnicoLocal: _SERVICIO_NEUMAIR,
-  },
-  'Secador #3 - Hankinson': {
-    ..._SECADOR_HANKISON_SERIE_H,
-    IdentificacionPlanta: 'Secador Hankinson #3 (según etiqueta del tablero)',
-    Modelo: 'H-55',
-    NumeroSerie: 'HI525268002001 · código de placa 506.10',
-    PresionOperacion: '100 PSI (etiqueta poco legible en la foto, confirmar)',
-    CodigoActivo: '1000808 (número pintado en el tablero; por confirmar si es el código de activo) · 1000135 en el panel de manómetros (por confirmar)',
-    CapacidadNominal: '5000 SCFM @ 100 PSIG y 100 °F de aire de entrada',
-    CompresorRLA: '42,9 A (FLA, corriente a plena carga) · compresor de 25 HP',
-    CompresorLRA: '214 A',
-    RefrigeranteCarga: '100 lb · presión de succión 52 PSIG',
-    KitsMantenimiento: _kitSegunPlaca('Hankison', 'H-55'),
-    Observaciones: 'En la foto: la tapa de un intercambiador está retirada (haz de tubos a la vista) y el panel de manómetros está desmontado. Confirmar si el equipo está fuera de servicio o en reparación.',
-  },
-  'Secador #4 - Hankinson': {
-    ..._SECADOR_HANKISON_SERIE_H,
-    IdentificacionPlanta: 'Secador Hankinson #4 (según etiqueta del tablero)',
-    Modelo: 'H-45',
-    NumeroSerie: 'HI530528002001 · código de placa 506.10',
-    PresionOperacion: '100 PSI',
-    CodigoActivo: '1262880-F (número pintado en el tablero; por confirmar si es el código de activo)',
-    CapacidadNominal: '4500 SCFM @ 100 PSIG y 100 °F de aire de entrada',
-    CompresorRLA: '42,9 A (FLA, corriente a plena carga) · compresor de 25 HP',
-    CompresorLRA: '214,0 A',
-    RefrigeranteCarga: '100 lb · presión de succión 52 PSIG',
-    KitsMantenimiento: _kitSegunPlaca('Hankison', 'H-45'),
-  },
-  'Secador #5 - Hankinson': {
-    ..._SECADOR_HANKISON_SERIE_H,
-    IdentificacionPlanta: 'Secador Hankinson #5 (según etiqueta del tablero)',
-    Modelo: 'H-22',
-    NumeroSerie: 'HI525268001001-1 (placa desgastada, verificar) · código de placa 506.10',
-    PresionOperacion: '50 PSI',
-    CodigoActivo: '1000305 (número pintado en el tablero; por confirmar si es el código de activo)',
-    CapacidadNominal: '1350 SCFM @ 60 PSIG y 100 °F de aire de entrada',
-    CompresorRLA: '14,1 A (FLA, corriente a plena carga) · compresor de 7-1/2 HP',
-    CompresorLRA: '85 A',
-    RefrigeranteCarga: '50 lb · presión de succión 52 PSIG',
-    KitsMantenimiento: _kitSegunPlaca('Hankison', 'H-22'),
-  },
-};
-// Datos de placa de los compresores de Zipaquirá 2, del listado de equipos
-// a recibir del informe de empalme (tal como vienen en el cuadro; lo que
-// el cuadro trae en blanco queda vacío para llenarlo en sitio):
-// equipo, marca, modelo, serial, tipo de control, año de manufactura,
-// número de etapas, presión (psig) y capacidad teórica (cfm).
-const _EMPALME_PLACA_COMPRESORES_Z2 = [
-  // Alta presión
-  ['IR 12',  'IR',      'SSR-XF100',    'CK1077U98212', 'Intellisys', '',     '1', '100',  '453'],
-  ['IR 15',  'IR',      'SSR-XF150',    'F35663U97307', 'Intellisys', '1997', '1', '100',  '739'],
-  ['IR 16',  'IR',      'SSR-XF150',    'F36007U98106', 'Intellisys', '1998', '1', '100',  '739'],
-  ['IR 20',  'IR',      'SSR-XFE300S',  'E1831U02197',  'Intellisys', '2002', '1', '100',  '1506'],
-  ['JOY 23', 'Cameron', 'TA2000',       '',             'Maestro',    '',     '',  '',     '1600'],
-  ['JOY 14', 'Joy',     'TA2000',       'X10365',       'Quad 2000',  '1995', '3', '',     '2000'],
-  ['JOY 21', 'Joy',     'TA3000',       'P13412',       'Vantage',    '2003', '3', '125',  '3000'],
-  ['JOY 22', 'Cameron', 'TA6000',       'CB18565',      'Maestro',    '2013', '3', '81.4', '5800'],
-  ['JOY 6',  'Cameron', 'TA6000',       'CB14996',      'Vantage',    '2004', '3', '',     '5800'],
-  ['CA3',    'IR',      'TA6000',       'CB20162',      'Quad 2000',  '',     '3', '100',  '5800'],
-  ['CA2',    'Joy',     'TA6000',       'X12496',       'Quad 2000',  '1996', '3', '100',  '5800'],
-  ['CA1',    'IR',      'TA6000',       '20156',        'Maestro',    '2018', '3', '81.6', '5800'],
-  // Baja presión
-  ['JOY 4',  'Cameron', 'Turbo Air 18', 'X0-8370',      'Quad 2000',  '',     '3', '60',   '2200'],
-  ['JOY 3',  'Cameron', 'TA48',         'X0-8166',      'Quad 3',     '1997', '2', '48',   '5000'],
-  ['JOY 7',  'Cameron', 'TA48',         'x115305',      'Quad 2000',  '1998', '2', '47',   '5000'],
-  ['JOY 5',  'Cameron', 'TA48',         'X09474',       'Quad 3',     '',     '2', '',     '5000'],
-  ['CB3',    'Joy',     'TA48',         'XD12496',      'Quad 3',     '',     '2', '53',   '5000'],
-  ['CB1',    'Joy',     'TA48',         'X10367',       'Quad 2000',  '1996', '2', '',     '5000'],
-  ['JOY 2',  'Cameron', 'TA50HH',       'BF6273',       'Quad 2000',  '',     '3', '60',   '5000'],
-  ['CB2',    'Cameron', 'TA-50HH',      'X12496',       'Maestro',    '1978', '3', '60',   '5000'],
-  ['CB4',    'IR',      'TA6000',       'CB20161',      'Quad 2000',  '',     '2', '50',   '5000'],
-  ['TA 18',  '',        '',             '',             'Quad 3',     '',     '',  '',     '2200'],
-];
-_EMPALME_PLACA_COMPRESORES_Z2.forEach(([equipo, Marca, Modelo, NumeroSerie, TipoControl, AnioFabricacion, NumeroEtapas, PresionTrabajo, CapacidadCfm]) => {
-  EMPALME_DATOS_FIJOS[equipo] = { ...EMPALME_DATOS_FIJOS[equipo], Marca, Modelo, NumeroSerie, TipoControl, AnioFabricacion, NumeroEtapas, PresionTrabajo, CapacidadCfm };
-});
+/* ── Datos de placa ya conocidos (auditoría S-10) ──
+   Lo que se sabe de cada equipo por su hoja de vida (placa, kits,
+   contactos) o por el listado de equipos a recibir llena los campos de la
+   ficha que aún no tienen nada guardado; queda registrado al tocar
+   "Guardar ficha". Antes iba escrito aquí, en el código, que es público
+   (seriales, datos de placa y contactos). Ahora vive en la pestaña
+   DatosPlacaEquipos de la hoja de la sede, y un admin lo carga desde un
+   archivo (Recepción de equipos → "Datos de placa de los equipos"). */
+const DATOS_PLACA_COLS = (() => {
+  const campos = new Set([...Object.values(EMPALME_CAMPOS_FICHA), ...Object.values(EMPALME_CAMPOS_SECADOR)].flat().map(c => c.col));
+  return ['Equipo', ...EMPALME_RECEPCION_COLS.filter(c => campos.has(c) || c === 'Observaciones')];
+})();
+
+/** Los datos de placa cargados de un equipo: solo los campos que traen algo. */
+function _empDatosPlaca(equipo) {
+  const fila = (_emp.placa || {})[equipo];
+  const out = {};
+  if (fila) DATOS_PLACA_COLS.slice(1).forEach(c => { if (String(fila[c] ?? '').trim()) out[c] = String(fila[c]); });
+  return out;
+}
+
+const _tituloComparable = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+/** Título de columna del archivo → columna de la ficha. Vale el nombre de
+ *  la columna (NumeroSerie) o el rótulo de la ficha (Número de serie). */
+function _empColumnasDatosPlaca() {
+  const mapa = {};
+  DATOS_PLACA_COLS.forEach(c => { mapa[_tituloComparable(c)] = c; });
+  [...Object.values(EMPALME_CAMPOS_FICHA), ...Object.values(EMPALME_CAMPOS_SECADOR)].flat().forEach(c => {
+    if (!mapa[_tituloComparable(c.label)]) mapa[_tituloComparable(c.label)] = c.col;
+  });
+  return mapa;
+}
+
+/** Las hojas del archivo → { filas: [{ Equipo, columna: valor… }], repetidos },
+ *  o null si ninguna trae la fila de títulos (Equipo y al menos otra). Un
+ *  equipo que viene dos veces junta sus datos. */
+function _empInterpretarDatosPlaca(hojas) {
+  const mapa = _empColumnasDatosPlaca();
+  for (const hoja of hojas) {
+    for (let i = 0; i < Math.min(hoja.filas.length, 10); i++) {
+      const cols = hoja.filas[i].map(t => mapa[_tituloComparable(t)] || null);
+      if (!cols.includes('Equipo') || !cols.some(c => c && c !== 'Equipo')) continue;
+      const porEquipo = new Map();
+      const repetidos = new Set();
+      hoja.filas.slice(i + 1).forEach(f => {
+        const fila = {};
+        cols.forEach((c, j) => { if (c && String(f[j] ?? '').trim()) fila[c] = String(f[j]).trim(); });
+        if (!fila.Equipo) return;
+        if (porEquipo.has(fila.Equipo)) { repetidos.add(fila.Equipo); Object.assign(porEquipo.get(fila.Equipo), fila); }
+        else porEquipo.set(fila.Equipo, fila);
+      });
+      return { filas: [...porEquipo.values()], repetidos: [...repetidos] };
+    }
+  }
+  return null;
+}
+
+function _empRenderDatosPlaca() {
+  const el = document.getElementById('empdpResumen');
+  if (!el) return;
+  const n = Object.keys(_emp.placa || {}).length;
+  el.textContent = n ? `${n} equipo(s) con datos de placa cargados.` : 'Todavía no hay datos de placa cargados.';
+}
+
+/** Recepción de equipos → "Cargar archivo": reemplaza los datos de placa de
+ *  la sede por los del archivo (.xlsx o .csv). Solo admin. */
+async function empCargarDatosPlaca(input) {
+  const file = input.files && input.files[0];
+  input.value = '';
+  if (!file) return;
+  if (!esAdmin()) { alert('Solo un administrador puede cargar los datos de placa.'); return; }
+  _empMensaje('empdpMsg', 'Leyendo el archivo…');
+  let datos;
+  try { datos = _empInterpretarDatosPlaca(await _leerHojasDeArchivo(file)); }
+  catch (e) { _empMensaje('empdpMsg', `No se pudo leer "${file.name}": ${e.message}`, 'error'); return; }
+  if (!datos || !datos.filas.length) {
+    _empMensaje('empdpMsg', `No se encontraron datos en "${file.name}". Necesita una fila de títulos con la columna Equipo y al menos otra de la ficha (por ejemplo Modelo o NumeroSerie): descarga el formato.`, 'error');
+    return;
+  }
+  const deLaSede = new Set(_empEquiposSede(operacionActual));
+  const fuera = datos.filas.filter(f => !deLaSede.has(f.Equipo)).map(f => f.Equipo);
+  const filas = datos.filas.filter(f => deLaSede.has(f.Equipo));
+  if (!filas.length) {
+    _empMensaje('empdpMsg', `Ningún equipo del archivo está en la lista de la sede (por ejemplo "${fuera[0]}"). El nombre tiene que ser igual al de la lista.`, 'error');
+    return;
+  }
+  const antes = Object.keys(_emp.placa || {}).length;
+  if (!(await confirmarAccion({
+    titulo: `¿Cargar los datos de placa de ${filas.length} equipo(s)?`,
+    texto: `Reemplazan los que había cargados${antes ? ` (${antes} equipos)` : ''}. Lo guardado en cada ficha no cambia: estos datos solo llenan lo que la ficha tiene vacío.`
+      + (fuera.length ? `\n\nNo están en la lista de equipos de la sede y no se cargan: ${fuera.join(', ')}.` : ''),
+    aceptar: 'Cargar datos' }))) { _empMensaje('empdpMsg', ''); return; }
+  _empMensaje('empdpMsg', 'Guardando…');
+  try {
+    await asegurarHoja(SH.datosPlacaEquipos, DATOS_PLACA_COLS);
+    await _reescribirHoja(SH.datosPlacaEquipos, DATOS_PLACA_COLS, filas);
+  } catch (e) {
+    _empMensaje('empdpMsg', 'No se pudieron guardar: ' + e.message, 'error');
+    return;
+  }
+  _emp.placa = Object.fromEntries(filas.map(f => [f.Equipo, f]));
+  _empRenderDatosPlaca();
+  if (_empEquipoActual) empRenderFicha();
+  _empMensaje('empdpMsg', `Listo: datos de placa de ${filas.length} equipo(s).`
+    + (fuera.length ? ` ${fuera.length} no se cargaron (no están en la lista).` : '')
+    + (datos.repetidos.length ? ` Venían repetidos (se juntaron): ${datos.repetidos.join(', ')}.` : ''), 'ok');
+}
+
+/** El formato para llenar en Excel: una fila por equipo de la sede, con lo
+ *  que ya está cargado (sirve también para corregir y volver a cargar). */
+function empFormatoDatosPlaca() {
+  const filas = [DATOS_PLACA_COLS, ..._empEquiposSede(operacionActual).map(e => {
+    const d = _empDatosPlaca(e);
+    return DATOS_PLACA_COLS.map(c => (c === 'Equipo' ? e : d[c] || ''));
+  })];
+  const celda = v => (/[;"\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v);
+  const blob = new Blob(['﻿' + filas.map(f => f.map(celda).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'datos-de-placa-' + operacionActual + '.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 function _empEsSecador(equipo) { return /^secador/i.test(String(equipo || '').trim()); }
 /** Los datos de placa de Recepción de un equipo: solo los compresores los
  *  llevan (los secadores traen los suyos en su ficha; las bombas de vacío
@@ -381,7 +282,7 @@ const EMPALME_EQUIPO_GENERAL = 'Planta (general)';
 const EMPALME_OBS_BODEGA = 'Inventario inicial — empalme de entrega';
 const EMPALME_TIPOS_PRODUCTO = ['Repuestos', 'Insumos', 'Herramienta', 'Seguridad'];
 
-let _emp = { recepcion: [], hallazgos: [], fotos: [], repuestos: [], evaluacion: [], mantenimientos: [] };
+let _emp = { recepcion: [], hallazgos: [], fotos: [], repuestos: [], evaluacion: [], mantenimientos: [], placa: {} };
 let _empEquipoActual = null;
 
 function _empalmeDisponible(sede) { return EMPALME_SEDES.includes(sede); }
@@ -420,11 +321,13 @@ async function _empCargarDatos() {
     asegurarHoja(SH.hvdRepuestos, HVD_REPUESTOS_COLS),
     asegurarHoja(SH.empalmeEvaluacion, EMPALME_EVALUACION_COLS),
     asegurarHoja(SH.empalmeMantenimientos, EMPALME_MANTENIMIENTOS_COLS),
+    asegurarHoja(SH.datosPlacaEquipos, DATOS_PLACA_COLS),
   ]);
-  const [recepcion, hallazgos, fotos, repuestos, evaluacion, mantenimientos] = await Promise.all([
+  const [recepcion, hallazgos, fotos, repuestos, evaluacion, mantenimientos, placa] = await Promise.all([
     leerHojaGenericaCacheada(SH.empalmeRecepcion), leerHojaGenericaCacheada(SH.empalmeHallazgos),
     leerHojaGenericaCacheada(SH.empalmeFotos), leerHojaGenericaCacheada(SH.hvdRepuestos),
     leerHojaGenericaCacheada(SH.empalmeEvaluacion), leerHojaGenericaCacheada(SH.empalmeMantenimientos),
+    leerHojaGenericaCacheada(SH.datosPlacaEquipos),
   ]);
   const equipos = new Set(_empEquiposSede(operacionActual));
   _emp = {
@@ -432,6 +335,7 @@ async function _empCargarDatos() {
     fotos: fotos.map(f => ({ ...f })), repuestos: repuestos.filter(r => equipos.has(r.Equipo)).map(r => ({ ...r })),
     evaluacion: evaluacion.map(f => ({ ...f })),
     mantenimientos: mantenimientos.filter(m => m.Equipo).map(m => ({ ...m })),
+    placa: Object.fromEntries(placa.filter(f => String(f.Equipo || '').trim()).map(f => [String(f.Equipo).trim(), { ...f }])),
   };
 }
 
@@ -465,6 +369,7 @@ async function inicializarPanelEmpalme() {
   if (_empEquipoActual && !_empEquiposSede(operacionActual).includes(_empEquipoActual)) _empEquipoActual = null;
   _empLlenarSelectsEquipos();
   _empRenderKpis();
+  _empRenderDatosPlaca();
   empMostrarSubTab(document.querySelector('#panel-empalme .inv-subtab.active')?.dataset.emptab || 'recepcion');
 }
 
@@ -572,8 +477,8 @@ function empRenderFicha() {
   const fotos = _emp.fotos.filter(x => x.Equipo === equipo);
   // Todos son cuadros de texto que crecen con lo que tienen: los cortos
   // arrancan de una línea y, si el texto no cabe, bajan en vez de cortarse.
-  // Lo que se sabe del equipo (EMPALME_DATOS_FIJOS) llena lo que no se ha guardado.
-  const fijos = EMPALME_DATOS_FIJOS[equipo] || {};
+  // Lo que se sabe del equipo (datos de placa cargados) llena lo que no se ha guardado.
+  const fijos = _empDatosPlaca(equipo);
   const precargados = Object.keys(fijos).filter(col => fijos[col] && !String(f[col] || '').trim()).length;
   const campo = c => `<div class="field" style="margin:0${c.largo ? ';grid-column:1/-1' : ''}"><label for="empf_${c.col}">${esc(c.label)}</label><textarea id="empf_${c.col}" class="empf-campo emp-texto" data-col="${c.col}" rows="${c.filas || (c.largo ? 3 : 1)}" placeholder="${esc(c.ayuda || '')}">${esc(String(f[c.col] || '').trim() ? f[c.col] : fijos[c.col] || '')}</textarea></div>`;
   const seccion = (titulo, contenido) => `<div class="emp-seccion">${esc(titulo)}</div><div class="emp-campos">${contenido}</div>`;

@@ -968,6 +968,7 @@ const SH = {
   empalmeFotos: 'EmpalmeFotos',
   empalmeEvaluacion: 'EmpalmeEvaluacion',
   empalmeMantenimientos: 'EmpalmeMantenimientos',
+  datosPlacaEquipos: 'DatosPlacaEquipos',
   alertas: 'Alertas',
   rachaNovedades: 'RachaNovedades',
   cronogramaRegistros: 'CronogramaRegistros',

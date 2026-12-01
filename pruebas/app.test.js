@@ -1295,6 +1295,19 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     const { ctx, p, errs } = await nuevaPagina(b, { '**/sheets/v4/**': fake.route });
     const ids = await p.evaluate(() => ({ ord: OPERACIONES.zipaquira2.spreadsheetId, inv: INVENTARIO_SHEETS.zipaquira2 }));
     fake.crear(ids.inv, 'Config', [['hash']]);
+    // Datos de placa de prueba (inventados). Los de verdad viven en la hoja
+    // de la sede, no en el código ni en las pruebas (auditoría S-10).
+    const COLS_PLACA = ['Equipo', 'Fabricante', 'Modelo', 'NumeroSerie', 'PresionOperacion', 'CapacidadNominal', 'Certificacion', 'CompresorLRA',
+      'RefrigeranteTipo', 'KitsMantenimiento', 'ServicioTecnicoLocal', 'Observaciones', 'Marca', 'TipoControl', 'AnioFabricacion', 'NumeroEtapas', 'PresionTrabajo', 'CapacidadCfm'];
+    const placa = o => COLS_PLACA.map(c => o[c] || '');
+    fake.crear(ids.ord, 'DatosPlacaEquipos', [COLS_PLACA,
+      placa({ Equipo: 'Secador #1 - Hankinson', Fabricante: 'Fábrica Uno', Modelo: 'MOD-S1', NumeroSerie: 'SER-S1', PresionOperacion: '50 PSI', CapacidadNominal: '1000 SCFM @ 100 PSIG',
+        Certificacion: 'CERT-PRUEBA 1', CompresorLRA: '50 A', RefrigeranteTipo: 'R-000', KitsMantenimiento: 'Kit de mantenimiento: KIT-1\nKit de servicio del dren: DREN-1', ServicioTecnicoLocal: 'Servicio de prueba' }),
+      placa({ Equipo: 'Secador #2 - Hankinson', Modelo: 'MOD-S1', NumeroSerie: 'SER-S2', KitsMantenimiento: 'Kit de mantenimiento: KIT-2 (confirmar)' }),
+      placa({ Equipo: 'Secador General Pneumatics', Modelo: 'MOD-GP', CompresorLRA: '70 A', Observaciones: 'Placa de prueba rayada' }),
+      placa({ Equipo: 'JOY 3', Marca: 'Marca P', Modelo: 'MOD-J3', NumeroSerie: 'SER-J3', TipoControl: 'Control P', AnioFabricacion: '2001', NumeroEtapas: '2', PresionTrabajo: '48', CapacidadCfm: '5000' }),
+      placa({ Equipo: 'JOY 2', Marca: 'Marca Q', Modelo: 'MOD-J2', NumeroSerie: 'SER-J2', TipoControl: 'Control Q', CapacidadCfm: '5000' }),
+    ]);
     const r = await p.evaluate(async () => {
       const espera = ms => new Promise(x => setTimeout(x, ms));
       const hasta = async cond => { for (let i = 0; i < 80 && !cond(); i++) await espera(100); };
@@ -1369,31 +1382,18 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       empSeleccionarEquipo('Secador #2 - Hankinson');
       out.secador2 = [document.getElementById('empf_Modelo').value, document.getElementById('empf_NumeroSerie').value,
         document.getElementById('empf_KitsMantenimiento').value.split(' (')[0]].join(' | ');
+      // Un secador sin datos de placa cargados: la ficha va vacía y sin aviso.
       empSeleccionarEquipo('Secador Kaeser 2');
-      out.kaeser2 = [document.getElementById('empf_Modelo').value, document.getElementById('empf_PresionOperacion').value.split(' (')[0],
-        document.getElementById('empf_RefrigeranteCarga').value, !!document.getElementById('empfPrecargados')].join(' | ');
-      empSeleccionarEquipo('Secador #5 - Hankinson');
-      out.hankison5 = [document.getElementById('empf_Modelo').value, document.getElementById('empf_RefrigeranteTipo').value.split(' (')[0],
-        document.getElementById('empf_CapacidadNominal').value.split(' @')[0], document.getElementById('empf_Certificacion').value].join(' | ');
-      empSeleccionarEquipo('Secador Kaeser 1');
-      out.kaeser1 = [document.getElementById('empf_Fabricante').value, document.getElementById('empf_Modelo').value,
-        document.getElementById('empf_CompresorLRA').value, /KID 5248907/.test(document.getElementById('empf_KitsMantenimiento').value)].join(' | ');
+      out.kaeser2 = [document.getElementById('empf_Modelo').value, document.getElementById('empf_NumeroSerie').value, !!document.getElementById('empfPrecargados')].join(' | ');
       // Los Hankinson #1, #2 y #5 (50 PSI) van con los secadores de baja presión y el #4 (100 PSI) con los de alta.
       out.gruposSecadores = _empGruposEquipos('zipaquira2').filter(g => /Secadores/.test(g.grupo)).map(g => g.grupo + ': ' + g.equipos.filter(e => /Hankinson/.test(e)).map(e => e.match(/#\d/)[0]).join(',')).join(' | ');
       // Los SPX salieron de la lista; el General Pneumatics (50 PSI) va en baja y ya viene lleno.
       out.generalNeumatics = _empGruposEquipos('zipaquira2').filter(g => /Secadores/.test(g.grupo)).map(g => g.grupo + ': ' + g.equipos.filter(e => /SPX|General/.test(e)).join(',')).join(' | ');
-      empSeleccionarEquipo('Secador Pneumatic Products');
-      out.adsorcion = [_empGruposEquipos('zipaquira2').find(g => g.equipos.includes('Secador Pneumatic Products'))?.grupo,
-        document.getElementById('empf_RefrigeranteTipo').value.split(':')[0], /desecante/.test(document.getElementById('empf_KitsMantenimiento').value)].join(' | ');
+      out.adsorcion = _empGruposEquipos('zipaquira2').find(g => g.equipos.includes('Secador Pneumatic Products'))?.grupo;
+      // Las observaciones también se llenan con los datos de placa.
       empSeleccionarEquipo('Secador General Pneumatics');
       out.generalPneumatics = [document.getElementById('empf_Modelo').value, document.getElementById('empf_CompresorLRA').value,
         /rayada/.test(document.getElementById('empf_obs').value)].join(' | ');
-      empSeleccionarEquipo('Secador #3 - Hankinson');
-      out.hankison3 = [document.getElementById('empf_Modelo').value, document.getElementById('empf_CapacidadNominal').value.split(' @')[0],
-        /desmontado/.test(document.getElementById('empf_obs').value)].join(' | ');
-      empSeleccionarEquipo('Secador #4 - Hankinson');
-      out.hankison4 = [document.getElementById('empf_Modelo').value, document.getElementById('empf_PresionOperacion').value,
-        document.getElementById('empf_CompresorLRA').value, /H-45/.test(document.getElementById('empf_KitsMantenimiento').value)].join(' | ');
       empSeleccionarEquipo('Secador #1 - Hankinson');
       out.secadorSecciones = [...document.querySelectorAll('#empFicha .emp-seccion')].map(s => s.textContent.trim()).join(' | ');
       out.secadorSinCamposCompresor = !document.getElementById('empf_Arrancador') && !document.getElementById('empf_CapacidadTipo');
@@ -1402,9 +1402,9 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
         document.getElementById('empf_RefrigeranteTipo').value, document.getElementById('empf_KitsMantenimiento').value.split('\n')[0],
         !!document.getElementById('empfPrecargados')].join(' | ');
       document.getElementById('empf_estado').value = 'Operativo';
-      Object.entries({ Fabricante: 'SPX Flow – Hankison', Modelo: 'HES2500 HCWC', NumeroSerie: '1000003283414-1', PresionOperacion: '50 PSI',
-        CapacidadNominal: '2500 SCFM @ 100 PSIG y 100 °F', Tension: '460 V / 3 / 60 Hz', CompresorRLA: '17,9 A', RefrigeranteTipo: 'R-404a',
-        RefrigeranteCarga: '31 lb (14,1 kg)', KitsMantenimiento: 'Kit de mantenimiento MKHES5000D2', ServicioTecnicoLocal: 'Neumair S.A.S. – servicio 24/7' })
+      Object.entries({ Fabricante: 'Fábrica Uno', Modelo: 'MOD-S1', NumeroSerie: 'SER-S1', PresionOperacion: '50 PSI',
+        CapacidadNominal: '1000 SCFM @ 100 PSIG', Tension: '460 V', CompresorRLA: '10 A', RefrigeranteTipo: 'R-000',
+        RefrigeranteCarga: '10 lb', KitsMantenimiento: 'Kit de mantenimiento KIT-1', ServicioTecnicoLocal: 'Servicio de prueba' })
         .forEach(([c, v]) => { document.getElementById('empf_' + c).value = v; });
       await empGuardarFicha();
       out.secadorMsg = document.getElementById('empfMsg').textContent;
@@ -1486,31 +1486,27 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       r.fotosFicha.primera === 'Fotos (placa y estado general)' && r.fotosFicha.ancho >= 250 && r.fotosFicha.alto >= 300
       && r.fotosFicha.ajuste === 'contain' && r.fotosFicha.agregar, r.fotosFicha);
     check('Empalme: los compresores traen en Recepción marca, modelo, serial, tipo de control, año, etapas, presión y capacidad del listado de equipos a recibir (las bombas todavía no); se guardan y salen en el acta',
-      r.placaCompresor === 'Cameron | TA48 | X0-8166 | Quad 3 | 1997 | 2 | 48 | 5000 | Recepción'
+      r.placaCompresor === 'Marca P | MOD-J3 | SER-J3 | Control P | 2001 | 2 | 48 | 5000 | Recepción'
       && r.bombaSinPlaca
-      && ficha[1][col(ficha, 'Marca')] === 'Cameron' && ficha[1][col(ficha, 'Modelo')] === 'TA50HH' && ficha[1][col(ficha, 'NumeroSerie')] === 'BF6273'
-      && ficha[1][col(ficha, 'CapacidadCfm')] === '5000' && /Tipo de control<\/th><td[^>]*>Quad 2000/.test(r.acta) && /Capacidad teórica \(cfm\)<\/th><td[^>]*>5000/.test(r.acta),
+      && ficha[1][col(ficha, 'Marca')] === 'Marca Q' && ficha[1][col(ficha, 'Modelo')] === 'MOD-J2' && ficha[1][col(ficha, 'NumeroSerie')] === 'SER-J2'
+      && ficha[1][col(ficha, 'CapacidadCfm')] === '5000' && /Tipo de control<\/th><td[^>]*>Control Q/.test(r.acta) && /Capacidad teórica \(cfm\)<\/th><td[^>]*>5000/.test(r.acta),
       { compresor: r.placaCompresor, bomba: r.bombaSinPlaca, ficha: ficha[1] });
     const filaSecador = ficha.find(f => f[0] === 'Secador #1 - Hankinson') || [];
-    check('Empalme: la ficha de los secadores trae los datos de su hoja de vida (placa, eléctricos y de refrigeración, kits y contactos); los Hankinson #1 a #5, los Kaeser 1 y 2, el General Pneumatics y el de adsorción Pneumatic Products ya vienen llenos (#3, #4 y Pneumatic Products en alta presión; #1, #2, #5 y General Pneumatics en baja; sin los SPX), se guarda y sale en el acta',
+    check('Empalme: la ficha de los secadores trae los campos de su hoja de vida (placa, eléctricos y de refrigeración, kits y contactos), llenos con los datos de placa cargados en la hoja (sin datos, vacía y sin aviso); #3, #4 y Pneumatic Products en alta presión, #1, #2, #5 y General Pneumatics en baja, sin los SPX; se guarda y sale en el acta',
       r.secadorSecciones === 'Fotos (placa y estado general) | Recepción | Identificación del equipo | Datos técnicos de placa | Datos eléctricos y de refrigeración | Historial y documentos | Repuestos | Contactos de fabricante y servicio | Operación'
-      && r.secadorSinCamposCompresor && /Ficha guardada/.test(r.secadorMsg) && r.secadorReabre === 'HES2500 HCWC | R-404a | aviso: false'
-      && r.secadorPrecargado === 'HES2500 HCWC | 125 A | R-404a | Kit de mantenimiento: MKHES5000D2 | true' && r.otroSecadorVacio
-      && r.secador2 === 'HES2500 HCWC | 1000003283413-2 | Kit de mantenimiento: MKHES7500D2'
-      && r.kaeser2 === 'TL2120 HC WC | 100 PSI | 64 lb (29 kg) | true'
-      && r.hankison5 === 'H-22 | R-22 | 1350 SCFM | '
-      && r.hankison4 === 'H-45 | 100 PSI | 214,0 A | true'
-      && r.hankison3 === 'H-55 | 5000 SCFM | true'
+      && r.secadorSinCamposCompresor && /Ficha guardada/.test(r.secadorMsg) && r.secadorReabre === 'MOD-S1 | R-000 | aviso: false'
+      && r.secadorPrecargado === 'MOD-S1 | 50 A | R-000 | Kit de mantenimiento: KIT-1 | true' && r.otroSecadorVacio
+      && r.secador2 === 'MOD-S1 | SER-S2 | Kit de mantenimiento: KIT-2'
+      && r.kaeser2 === ' |  | false'
       && r.generalNeumatics === 'Alta Presión Secadores:  | Baja Presión Secadores: Secador General Pneumatics'
-      && r.generalPneumatics === 'TK2500A | 130 A | true'
-      && r.adsorcion === 'Alta Presión Secadores | No aplica | true'
-      && r.kaeser1 === 'Kaeser | KES2500 HCWC | 125 A | true'
+      && r.generalPneumatics === 'MOD-GP | 70 A | true'
+      && r.adsorcion === 'Alta Presión Secadores'
       && r.gruposSecadores === 'Alta Presión Secadores: #3,#4 | Baja Presión Secadores: #1,#2,#5'
-      && filaSecador[col(ficha, 'CompresorLRA')] === '125 A' && /^ETL Intertek 3160742/.test(filaSecador[col(ficha, 'Certificacion')])
-      && filaSecador[col(ficha, 'Modelo')] === 'HES2500 HCWC' && filaSecador[col(ficha, 'NumeroSerie')] === '1000003283414-1'
-      && filaSecador[col(ficha, 'CompresorRLA')] === '17,9 A' && filaSecador[col(ficha, 'KitsMantenimiento')] === 'Kit de mantenimiento MKHES5000D2'
-      && /Refrigerante: tipo<\/th><td[^>]*>R-404a/.test(r.acta) && /Servicio técnico local/.test(r.acta) && /2500 SCFM @ 100 PSIG/.test(r.acta),
-      { secciones: r.secadorSecciones, sinCompresor: r.secadorSinCamposCompresor, msg: r.secadorMsg, reabre: r.secadorReabre, precargado: r.secadorPrecargado, otro: r.otroSecadorVacio, secador2: r.secador2, kaeser2: r.kaeser2, hankison5: r.hankison5, hankison4: r.hankison4, hankison3: r.hankison3, generalNeumatics: r.generalNeumatics, generalPneumatics: r.generalPneumatics, adsorcion: r.adsorcion, kaeser1: r.kaeser1, grupos: r.gruposSecadores, fila: filaSecador });
+      && filaSecador[col(ficha, 'CompresorLRA')] === '50 A' && filaSecador[col(ficha, 'Certificacion')] === 'CERT-PRUEBA 1'
+      && filaSecador[col(ficha, 'Modelo')] === 'MOD-S1' && filaSecador[col(ficha, 'NumeroSerie')] === 'SER-S1'
+      && filaSecador[col(ficha, 'CompresorRLA')] === '10 A' && filaSecador[col(ficha, 'KitsMantenimiento')] === 'Kit de mantenimiento KIT-1'
+      && /Refrigerante: tipo<\/th><td[^>]*>R-000/.test(r.acta) && /Servicio técnico local/.test(r.acta) && /1000 SCFM @ 100 PSIG/.test(r.acta),
+      { secciones: r.secadorSecciones, sinCompresor: r.secadorSinCamposCompresor, msg: r.secadorMsg, reabre: r.secadorReabre, precargado: r.secadorPrecargado, otro: r.otroSecadorVacio, secador2: r.secador2, kaeser2: r.kaeser2, generalNeumatics: r.generalNeumatics, generalPneumatics: r.generalPneumatics, adsorcion: r.adsorcion, grupos: r.gruposSecadores, fila: filaSecador });
     const evaluacion = fake.hoja(ids.ord, 'EmpalmeEvaluacion');
     const filaVib = evaluacion.find(f => f[0] === 'JOY 2|vibraciones') || [];
     check('Empalme: la evaluación técnica (11 ítems) va solo en los compresores y guarda estado y observaciones',
@@ -1539,6 +1535,76 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       r.acta.length);
     check('Empalme: el operario no crea órdenes ni edita repuestos', !r.operarioCreaOrden && r.operarioRepuestosRO, r);
     check('Empalme: sin errores de JS ni avisos de error', errs.length === 0 && r.avisos.length === 0, { errs: errs.slice(0, 2), avisos: r.avisos });
+    await ctx.close();
+  }
+  {
+    // Auditoría S-10: los datos de placa (seriales, kits, contactos) ya no
+    // van en el código: viven en la pestaña DatosPlacaEquipos de la hoja de
+    // la sede, y un admin los carga desde un archivo. Cargar reemplaza lo que
+    // había; un equipo repetido junta sus datos; uno que no está en la lista
+    // no se carga. Todo con datos inventados.
+    const fake = sheetsEnMemoria();
+    const { ctx, p, errs } = await nuevaPagina(b, { '**/sheets/v4/**': fake.route });
+    const ids = await p.evaluate(() => ({ ord: OPERACIONES.zipaquira2.spreadsheetId, inv: INVENTARIO_SHEETS.zipaquira2 }));
+    fake.crear(ids.inv, 'Config', [['hash']]);
+    fake.crear(ids.ord, 'DatosPlacaEquipos', [['Equipo', 'Modelo'], ['Secador #1 - Hankinson', 'MOD-VIEJO']]);
+    const r = await p.evaluate(async () => {
+      const espera = ms => new Promise(x => setTimeout(x, ms));
+      const hasta = async cond => { for (let i = 0; i < 80 && !cond(); i++) await espera(100); };
+      const avisos = []; window.alert = m => avisos.push(String(m));
+      const preguntas = []; window.confirmarAccion = async o => { preguntas.push(o.titulo + ' ' + o.texto); return true; };
+      googleAccessToken = 'SESS.x'; usuarioRol = 'admin'; currentUser = { name: 'Ana Prueba', email: 'ana@x', initials: 'AP' };
+      operacionActual = 'zipaquira2'; operacionAutenticada = true; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.zipaquira2.spreadsheetId;
+      await showPanel('empalme'); await hasta(() => document.querySelector('#empListaEquipos .emp-equipo'));
+      const out = { sinDatosEnCodigo: typeof EMPALME_DATOS_FIJOS === 'undefined', resumenAntes: document.getElementById('empdpResumen').textContent };
+      empSeleccionarEquipo('Secador #1 - Hankinson');
+      out.viejo = document.getElementById('empf_Modelo').value;
+      const cargar = async (texto, nombre = 'placa.csv') => { await empCargarDatosPlaca({ files: [new File([texto], nombre)], value: 'x' }); return document.getElementById('empdpMsg').textContent; };
+      // Títulos como en la ficha (con tildes y paréntesis), un valor de varias
+      // líneas, un equipo repetido y uno que no existe.
+      out.msg = await cargar('Equipo;Modelo;Número de serie;Kits de mantenimiento (referencia del fabricante)\r\n'
+        + 'Secador Kaeser 2;MOD-K2;SER-K2;\r\nEquipo Inventado;X;Y;\r\nSecador Kaeser 2;;;"Kit A\nKit B"\r\nJOY 3;MOD-J3;;\r\n');
+      out.pregunta = preguntas[0] || '';
+      out.resumen = document.getElementById('empdpResumen').textContent;
+      empSeleccionarEquipo('Secador Kaeser 2');
+      out.kaeser2 = [document.getElementById('empf_Modelo').value, document.getElementById('empf_NumeroSerie').value,
+        document.getElementById('empf_KitsMantenimiento').value, !!document.getElementById('empfPrecargados')].join(' | ');
+      empSeleccionarEquipo('Secador #1 - Hankinson');
+      out.reemplazado = document.getElementById('empf_Modelo').value;
+      // El formato trae una fila por equipo de la sede, con lo cargado.
+      let csv = '';
+      const crear = URL.createObjectURL;
+      URL.createObjectURL = blob => { blob.text().then(t => { csv = t; }); return 'blob:prueba'; };
+      empFormatoDatosPlaca();
+      await espera(100);
+      URL.createObjectURL = crear;
+      const lineas = csv.split('\r\n');
+      out.formato = { titulos: lineas[0], filas: lineas.length - 1, equipos: _empEquiposSede('zipaquira2').length,
+        kaeser2: csv.slice(csv.indexOf('Secador Kaeser 2;'), csv.indexOf('Secador Kaeser 2;') + 400) };
+      // Sin la columna Equipo, no carga nada.
+      out.sinTitulos = await cargar('Modelo;Serie\r\nMOD;SER\r\n');
+      // Un operario no puede cargar.
+      usuarioRol = 'operario';
+      out.operario = await cargar('Equipo;Modelo\r\nJOY 3;OTRO\r\n');
+      out.avisos = avisos.join(' | ');
+      usuarioRol = 'admin';
+      return out;
+    });
+    const hoja = fake.hoja(ids.ord, 'DatosPlacaEquipos');
+    const col = n => hoja[0].indexOf(n);
+    const k2 = hoja.find(f => f[0] === 'Secador Kaeser 2') || [];
+    check('Auditoría S-10: los datos de placa ya no están en el código; la ficha se llena con los de la hoja de la sede',
+      r.sinDatosEnCodigo && r.viejo === 'MOD-VIEJO' && /1 equipo/.test(r.resumenAntes), { sin: r.sinDatosEnCodigo, viejo: r.viejo, resumen: r.resumenAntes });
+    check('Auditoría S-10: un admin carga los datos de placa desde un archivo (títulos como en la ficha, varias líneas, repetidos juntos, los que no están en la lista no entran) y reemplazan los anteriores',
+      /2 equipo/.test(r.msg) && /1 no se cargaron/.test(r.msg) && /repetidos.*Secador Kaeser 2/.test(r.msg) && /Equipo Inventado/.test(r.pregunta) && /\(1 equipos\)/.test(r.pregunta)
+      && r.kaeser2 === 'MOD-K2 | SER-K2 | Kit A\nKit B | true' && r.reemplazado === '' && /2 equipo/.test(r.resumen)
+      && hoja.length === 3 && hoja[0][0] === 'Equipo' && k2[col('NumeroSerie')] === 'SER-K2' && k2[col('KitsMantenimiento')] === 'Kit A\nKit B'
+      && !hoja.some(f => f[0] === 'Secador #1 - Hankinson' || f[0] === 'Equipo Inventado'), { r, hoja });
+    check('Auditoría S-10: el formato trae una fila por equipo de la sede con lo cargado; sin la columna Equipo no carga y un operario no puede',
+      /^\uFEFF?Equipo;/.test(r.formato.titulos) && r.formato.filas >= r.formato.equipos && /;MOD-K2;/.test(r.formato.kaeser2) && /"Kit A\nKit B"/.test(r.formato.kaeser2)
+      && /No se encontraron datos/.test(r.sinTitulos) && /Solo un administrador/.test(r.avisos) && fake.hoja(ids.ord, 'DatosPlacaEquipos').length === 3,
+      { formato: r.formato, sinTitulos: r.sinTitulos, avisos: r.avisos });
+    check('Auditoría S-10: sin errores de JS', !errs.length, errs.slice(0, 2));
     await ctx.close();
   }
   {
