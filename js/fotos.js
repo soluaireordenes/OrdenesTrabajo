@@ -64,6 +64,89 @@ async function _paseFotos(renovar) {
   }
 }
 
+/* ── Revisar los scripts de fotos de todas las sedes (solo admin) ──
+   Cada sede tiene su propio Apps Script de fotos (fotos-apps-script.gs, con
+   los pasos para instalarlo o actualizarlo al principio). Aquí se le hacen a
+   cada uno dos consultas de lectura con un archivo que no existe, una sin
+   pase y otra con el pase del proxy, y se dice en qué está. No se sube, no
+   se lee ni se borra ninguna foto. */
+const ESTADOS_SCRIPT_FOTOS = {
+  listo: { texto: 'Actualizado y funcionando', tono: 'ok',
+    que: 'Nada. Si quieres confirmar la carpeta, corre una vez probarConfiguracion en el script.' },
+  viejo: { texto: 'Versión vieja: no pide el pase', tono: 'alerta',
+    que: 'Pégale el código nuevo (fotos-apps-script.gs), ponle CARPETA_ID y FOTOS_SECRETO en Propiedades del script y publica una nueva versión de la implementación que ya existe.' },
+  clave: { texto: 'La frase FOTOS_SECRETO no es la del proxy', tono: 'peligro',
+    que: 'En Propiedades del script, pon en FOTOS_SECRETO exactamente la misma frase que tiene el proxy en Cloudflare. Mientras tanto, las fotos de esta sede no cargan.' },
+  propiedad: { texto: 'Le falta una propiedad del script', tono: 'peligro', que: '' }, // el qué hacer lo dice el script
+  sinPase: { texto: 'No se pudo revisar: el proxy no dio el pase', tono: 'alerta',
+    que: 'Vuelve a iniciar sesión y revisa otra vez. Si sigue, el proxy no tiene FOTOS_SECRETO.' },
+  noResponde: { texto: 'No responde', tono: 'peligro',
+    que: 'Puede ser la versión vieja con un error, o la implementación: debe ser "Aplicación web", ejecutarse como el dueño, con acceso "Cualquier usuario", y la dirección /exec debe ser la que está en la app.' },
+  sinScript: { texto: 'Sin script configurado', tono: 'alerta', que: 'Crea el proyecto con fotos-apps-script.gs y pon su dirección /exec en la app (FOTOS_CONFIG).' },
+};
+
+/** En qué está el script de fotos de esa dirección: { estado, detalle }. */
+async function _estadoScriptFotos(url, pase) {
+  if (!url || url.startsWith('PEGA_AQUI')) return { estado: 'sinScript' };
+  const consultar = async conPase => {
+    const q = new URLSearchParams({ id: 'revision-de-la-app' });
+    if (conPase) q.set('pase', conPase);
+    const resp = await fetch(url + '?' + q.toString());
+    return resp.json();
+  };
+  const faltaPropiedad = r => /Falta la propiedad/.test(String(r && r.mensaje || ''));
+  let sinPase, conPase;
+  try { sinPase = await consultar(''); } catch (e) { return { estado: 'noResponde', detalle: e.message }; }
+  if (faltaPropiedad(sinPase)) return { estado: 'propiedad', detalle: sinPase.mensaje };
+  if (!sinPase || !sinPase.paseInvalido) return { estado: 'viejo' };
+  if (!pase) return { estado: 'sinPase' };
+  try { conPase = await consultar(pase); } catch (e) { return { estado: 'noResponde', detalle: e.message }; }
+  if (conPase && conPase.paseInvalido) return { estado: 'clave' };
+  if (faltaPropiedad(conPase)) return { estado: 'propiedad', detalle: conPase.mensaje };
+  return { estado: 'listo' };
+}
+
+function _htmlEstadoScriptFotos(sede, r) {
+  const e = ESTADOS_SCRIPT_FOTOS[r.estado];
+  const que = r.estado === 'propiedad' ? r.detalle : e.que;
+  return html`<div class="cap-archivo" data-sede="${sede}" data-estado="${r.estado}">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <span class="cap-titulo" style="flex:1">${OPERACIONES[sede]?.nombre || sede}</span>
+      <span style="font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--estado-${e.tono}-bg);color:var(--estado-${e.tono}-tx)">${e.texto}</span>
+    </div>
+    ${que ? html`<div class="cap-sub" style="margin-top:6px">${que}</div>` : ''}
+  </div>`;
+}
+
+/** Herramientas → "Scripts de fotos": el estado del de cada sede. */
+async function revisarScriptsFotos() {
+  if (!esAdmin()) { alert('Solo un administrador puede revisar los scripts de fotos.'); return; }
+  if (!googleAccessToken) { alert('Debes iniciar sesión primero.'); return; }
+  const sedes = Object.keys(OPERACIONES);
+  document.getElementById('fotosScriptsOverlay')?.remove();
+  const overlay = document.createElement('div');
+  overlay.id = 'fotosScriptsOverlay';
+  overlay.style = 'position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-start;justify-content:center;z-index:3000;padding:16px;overflow-y:auto';
+  overlay.innerHTML = html`
+    <div role="dialog" aria-modal="true" aria-labelledby="fotosScriptsTitulo" style="background:var(--surface);border-radius:12px;max-width:760px;width:100%;margin:auto;box-shadow:0 12px 48px rgba(0,0,0,.3)">
+      <div style="background:var(--brand);color:white;padding:14px 20px;font-weight:700;border-radius:12px 12px 0 0;display:flex;justify-content:space-between;align-items:center;gap:10px">
+        <span id="fotosScriptsTitulo">Scripts de fotos de las sedes</span>
+        <button type="button" data-onclick="_quitarElemento('fotosScriptsOverlay')" aria-label="Cerrar" style="background:none;border:none;color:white;font-size:18px;cursor:pointer">✕</button>
+      </div>
+      <div style="padding:18px 20px">
+        <p class="cap-sub" style="margin:0 0 14px">Cada sede guarda sus fotos con su propio script de Google. La versión nueva solo atiende a quien trae el pase del sistema. Esta revisión no sube, no lee ni borra fotos. Los pasos para actualizar un script están al principio de fotos-apps-script.gs.</p>
+        <div id="fotosScriptsLista">${sedes.map(s => html`<div class="cap-archivo"><div class="cap-titulo">${OPERACIONES[s].nombre}</div><div class="cap-sub" style="margin-top:6px">Revisando…</div></div>`)}</div>
+        <button type="button" class="btn btn-ghost" style="margin-top:6px" data-onclick="revisarScriptsFotos()">Revisar otra vez</button>
+      </div>
+    </div>`;
+  overlay.addEventListener('click', ev => { if (ev.target === overlay) overlay.remove(); });
+  document.body.appendChild(overlay);
+  const pase = await _paseFotos(true);
+  const estados = await Promise.all(sedes.map(s => _estadoScriptFotos(FOTOS_CONFIG[s], pase)));
+  const lista = document.getElementById('fotosScriptsLista');
+  if (lista) lista.innerHTML = html`${sedes.map((s, i) => _htmlEstadoScriptFotos(s, estados[i]))}`;
+}
+
 /** Dirección del script de fotos con sus parámetros y el pase (para leer). */
 async function _urlScriptFotos(params, renovarPase) {
   const q = new URLSearchParams(params);

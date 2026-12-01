@@ -214,6 +214,13 @@ function _sidebarHerramientas() {
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex-shrink:0"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
         <span style="flex:1;line-height:1.25">Capacidad de las hojas</span>
       </div>
+      <div data-onclick="revisarScriptsFotos()" class="solo-admin"
+        style="display:flex;align-items:center;gap:10px;padding:10px 16px 10px 24px;cursor:pointer;font-size:13px;color:var(--text2)"
+        data-onmouseover="_fondo(this, 'var(--brand-light)')"
+        data-onmouseout="_fondo(this, 'transparent')">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex-shrink:0"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+        <span style="flex:1;line-height:1.25">Scripts de fotos</span>
+      </div>
       <div data-onclick="limpiarCacheLocal()"
         style="display:flex;align-items:center;gap:10px;padding:10px 16px 10px 24px;cursor:pointer;font-size:13px;color:var(--text2)"
         data-onmouseover="_fondo(this, 'var(--brand-light)')"

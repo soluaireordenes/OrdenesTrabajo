@@ -1608,6 +1608,58 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     await ctx.close();
   }
   {
+    // Herramientas → "Scripts de fotos": dice en qué está el script de fotos
+    // de cada sede (actualizado, versión vieja, frase distinta a la del
+    // proxy, le falta una propiedad, no responde) con solo consultas de
+    // lectura de un archivo que no existe.
+    const pedidos = [];
+    const comportamiento = {}; // id del script → cómo responde
+    const json = (r, cuerpo) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(cuerpo) });
+    const { ctx, p, errs } = await nuevaPagina(b, { '**/macros/s/**': r => {
+      const u = new URL(r.request().url());
+      const id = u.pathname.split('/')[3];
+      pedidos.push(r.request().method() + ' ' + (u.searchParams.get('id') || '') + (u.searchParams.get('pase') ? ' con pase' : ''));
+      const modo = comportamiento[id];
+      if (modo === 'cae') return r.abort();
+      if (modo === 'viejo') return json(r, { ok: false, mensaje: 'Archivo no encontrado' });
+      if (modo === 'otraClave') return json(r, { ok: false, paseInvalido: true, mensaje: 'Pase de fotos inválido o vencido.' });
+      if (modo === 'sinPropiedad') return json(r, { ok: false, mensaje: 'Falta la propiedad "FOTOS_SECRETO" en Configuración del proyecto → Propiedades del script.' });
+      return u.searchParams.get('pase') === 'PASE.prueba.firma'
+        ? json(r, { ok: false, mensaje: 'No se encontró el archivo.' })
+        : json(r, { ok: false, paseInvalido: true, mensaje: 'Pase de fotos inválido o vencido.' });
+    } });
+    const urls = await p.evaluate(() => FOTOS_CONFIG);
+    const idDe = sede => new URL(urls[sede]).pathname.split('/')[3];
+    Object.assign(comportamiento, { [idDe('zipaquira2')]: 'viejo', [idDe('soacha')]: 'otraClave', [idDe('antioquia')]: 'sinPropiedad', [idDe('mexico')]: 'cae' });
+    const r = await p.evaluate(async () => {
+      const espera = ms => new Promise(x => setTimeout(x, ms));
+      const avisos = []; window.alert = m => avisos.push(String(m));
+      googleAccessToken = 'SESS.x'; currentUser = { name: 'Ana Prueba', email: 'ana@x', initials: 'AP' };
+      usuarioRol = 'operario';
+      await revisarScriptsFotos();
+      const out = { operario: avisos.join(' | '), abiertaOperario: !!document.getElementById('fotosScriptsOverlay') };
+      usuarioRol = 'admin'; operacionAutenticada = true;
+      sidebarGrupoExpandido.herramientas = true; renderSidebarOperaciones();
+      out.enMenu = !!document.querySelector('#sidebarOperaciones [data-onclick="revisarScriptsFotos()"]');
+      document.querySelector('#sidebarOperaciones [data-onclick="revisarScriptsFotos()"]').click();
+      for (let i = 0; i < 50 && !document.querySelector('#fotosScriptsLista [data-estado]'); i++) await espera(100);
+      out.estados = Object.fromEntries([...document.querySelectorAll('#fotosScriptsLista [data-estado]')].map(d => [d.dataset.sede, d.dataset.estado]));
+      out.textoAntioquia = document.querySelector('#fotosScriptsLista [data-sede="antioquia"]')?.textContent.replace(/\s+/g, ' ').trim();
+      out.textoSoacha = document.querySelector('#fotosScriptsLista [data-sede="soacha"]')?.textContent.replace(/\s+/g, ' ').trim();
+      document.getElementById('fotosScriptsOverlay').querySelector('[aria-label="Cerrar"]').click();
+      out.cerrada = !document.getElementById('fotosScriptsOverlay');
+      return out;
+    });
+    check('Scripts de fotos: dice en qué está el de cada sede (actualizado, viejo, frase distinta, falta propiedad, no responde)',
+      JSON.stringify(r.estados) === JSON.stringify({ zipaquira: 'listo', zipaquira2: 'viejo', soacha: 'clave', antioquia: 'propiedad', mexico: 'noResponde', peru: 'listo' })
+      && /Falta la propiedad "FOTOS_SECRETO"/.test(r.textoAntioquia) && /misma frase que tiene el proxy/.test(r.textoSoacha) && r.enMenu && r.cerrada, r);
+    check('Scripts de fotos: solo consulta (GET de un archivo que no existe, sin subir ni borrar) y un operario no la abre',
+      pedidos.length > 0 && pedidos.every(x => /^GET revision-de-la-app( con pase)?$/.test(x)) && /Solo un administrador/.test(r.operario) && !r.abiertaOperario,
+      { pedidos: [...new Set(pedidos)], operario: r.operario });
+    check('Scripts de fotos: sin errores de JS', !errs.length, errs.slice(0, 2));
+    await ctx.close();
+  }
+  {
     // Reporte de compresores de Zipaquirá 2: su pestaña, junto a la de Máquinas de Formación,
     // sus 18 compresores sin los IR (Baja y Alta con los campos de Zipaquirá),
     // sin franja horaria; las horas pasan al Plan y Zipaquirá 1 sigue igual.
