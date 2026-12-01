@@ -55,6 +55,15 @@ lo entiende, si llama algo que no existe o si queda algún `on…="…"`.
 Un `<script>` nuevo escrito dentro de `index.html` o de un documento para
 imprimir necesita su huella en la CSP. La pone el mismo comando de abajo.
 
+## Leer filas de una hoja: `_filaComoObjeto`
+
+Para convertir las filas que devuelve Sheets (primera fila = encabezados) en
+objetos `{ columna: valor }` se usa `_filaComoObjeto(cols, fila, base)`
+(en `capacidad-y-archivo.js`), nunca un `cols.forEach(…)` propio. Si la hoja
+tiene una columna repetida con el mismo nombre (sobrante de una versión vieja
+de la hoja), la copia vacía no borra el valor de la primera. Una lectura que
+no lo tenía en cuenta dejó a Variables sin ningún compresor.
+
 ## Gráficas: Chart.js se pide cuando hace falta
 
 `Chart` no existe al abrir la app: la librería se baja la primera vez que

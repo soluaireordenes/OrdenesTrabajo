@@ -647,19 +647,14 @@ async function cargarOrdenesDeSheets() {
   const aObjetos = (filas) => {
     if (!filas || filas.length < 2) return [];
     const cols = filas[0];
-    return filas.slice(1).map(row => {
-      const obj = {};
-      cols.forEach((c, j) => { obj[c] = row[j] || ''; });
-      return obj;
-    });
+    return filas.slice(1).map(row => _filaComoObjeto(cols, row));
   };
 
   const filasOrden = crudo[SH.ordenes] || [];
   if (filasOrden.length < 2) return [];
   const ordenCols = filasOrden[0];
   const ordenes = filasOrden.slice(1).map((row, i) => {
-    const obj = { _row: i + 2 };
-    ordenCols.forEach((c, j) => { obj[c] = row[j] || ''; });
+    const obj = _filaComoObjeto(ordenCols, row, { _row: i + 2 });
     obj.id = obj.NumeroOrden || ('local-' + i);
     if (obj.Prioridad === 'Normal') obj.Prioridad = 'Media'; // compatibilidad con órdenes guardadas antes del cambio de nombre
     obj.tareas    = [];

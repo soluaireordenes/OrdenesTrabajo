@@ -82,11 +82,7 @@ function _proyFilasAObjetos(valores, cols) {
   const filas = valores || [];
   const enc = (filas[0] || []).map(c => String(c || '').trim());
   const encabezados = enc.length ? enc : cols;
-  return filas.slice(1).map((fila, i) => {
-    const obj = { _row: i + 2 };
-    encabezados.forEach((col, j) => { if (col) obj[col] = fila[j] !== undefined ? fila[j] : ''; });
-    return obj;
-  }).filter(o => encabezados.some(c => c && String(o[c] || '').trim() !== ''));
+  return filas.slice(1).map((fila, i) => _filaComoObjeto(encabezados, fila, { _row: i + 2 })).filter(o => encabezados.some(c => c && String(o[c] || '').trim() !== ''));
 }
 
 /** Trae las cuatro pestañas en UNA sola petición (values:batchGet). */

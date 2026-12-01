@@ -1249,8 +1249,7 @@ async function eliminarFilasDondeCumple(hoja, predicado) {
   const cols = valores[0];
   const filasABorrar = [];
   for (let i = 1; i < valores.length; i++) {
-    const obj = {};
-    cols.forEach((c, j) => { obj[c] = valores[i][j] || ''; });
+    const obj = _filaComoObjeto(cols, valores[i]);
     if (predicado(obj)) filasABorrar.push(i + 1); // número de fila real en la hoja (1-based)
   }
   if (!filasABorrar.length) return 0;

@@ -787,11 +787,7 @@ async function _leerRepuestosComprometidos(sede) {
     const d = await r.json();
     if (!d.values || d.values.length < 2) return [];
     const cols = d.values[0];
-    return d.values.slice(1).map(row => {
-      const obj = {};
-      cols.forEach((c, j) => { obj[c] = row[j] || ''; });
-      return obj;
-    });
+    return d.values.slice(1).map(row => _filaComoObjeto(cols, row));
   }
 
   const [ordenes, repuestos, insumos] = await Promise.all([
