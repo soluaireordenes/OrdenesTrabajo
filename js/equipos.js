@@ -484,17 +484,7 @@ async function guardarEquiposEmpresas(boton) {
   if (boton) { boton.disabled = true; boton.textContent = 'Guardando…'; }
   try {
     await asegurarHoja(SH.equiposEmpresas, EQUIPOS_EMPRESAS_COLS);
-    const valores = [EQUIPOS_EMPRESAS_COLS, ...equipos.map(e => EQUIPOS_EMPRESAS_COLS.map(c => e[c] ?? ''))];
-    const base = SHEETS_API + '/v4/spreadsheets/' + GOOGLE_CONFIG.spreadsheetId + '/values/';
-    const hdrs = { Authorization: 'Bearer ' + googleAccessToken, 'Content-Type': 'application/json' };
-    const fin = numToCol(EQUIPOS_EMPRESAS_COLS.length - 1);
-    const r = await fetch(base + encodeURIComponent(SH.equiposEmpresas + '!A1:' + fin + valores.length) + '?valueInputOption=RAW',
-      { method: 'PUT', headers: hdrs, body: JSON.stringify({ values: valores }) });
-    if (r.status === 401) { mostrarModalSesionExpirada(); throw new Error('Token expirado'); }
-    if (!r.ok) throw new Error('Google respondió ' + r.status);
-    const sobra = await fetch(base + encodeURIComponent(SH.equiposEmpresas + '!A' + (valores.length + 1) + ':' + fin) + ':clear', { method: 'POST', headers: hdrs, body: '{}' });
-    if (!sobra.ok) console.warn('No se pudieron borrar las filas sobrantes de la lista anterior (HTTP ' + sobra.status + ')');
-    _invalidarCacheHoja(SH.equiposEmpresas);
+    await _reescribirHoja(SH.equiposEmpresas, EQUIPOS_EMPRESAS_COLS, equipos);
     _aplicarEquiposEmpresas(operacionActual, equipos);
     try { localStorage.setItem(_LS_EQUIPOS_EMPRESAS + operacionActual, JSON.stringify(equipos)); } catch (_) { /* sin almacenamiento */ }
     _repintarConEquiposEmpresas();

@@ -62,10 +62,10 @@
 <script src="js/menu-lateral.js?v=34cb9581b5" defer></script>
 <script src="js/inicio-y-navegacion.js?v=ed04e367ed" defer></script>
 <script src="js/ordenes-paneles.js?v=095ff648f0" defer></script>
-<script src="js/equipos.js?v=3dde8f3dce" defer></script>
+<script src="js/equipos.js?v=0cfaa8191e" defer></script>
 <script src="js/cronograma-datos.js?v=6071ec3c78" defer></script>
-<script src="js/sheets-ordenes.js?v=3827cdbe58" defer></script>
-<script src="js/capacidad-y-archivo.js?v=45fa63f8d7" defer></script>
+<script src="js/sheets-ordenes.js?v=19646234e3" defer></script>
+<script src="js/capacidad-y-archivo.js?v=c0e137917d" defer></script>
 <script src="js/registro-fotografico.js?v=53760bd0a9" defer></script>
 <script src="js/ordenes.js?v=9c6c4c9552" defer></script>
 <script src="js/dashboard.js?v=4a2af4e1c7" defer></script>
@@ -81,7 +81,7 @@
 <script src="js/historico.js?v=f4a5202775" defer></script>
 <script src="js/hoja-de-vida.js?v=18b5e5437d" defer></script>
 <script src="js/lector-excel.js?v=24023f901c" defer></script>
-<script src="js/empalme.js?v=f6cc0f11d4" defer></script>
+<script src="js/empalme.js?v=ef8a74b4ca" defer></script>
 <script src="js/plan-mantenimiento.js?v=109a3ea64f" defer></script>
 <script src="js/extintores.js?v=dd8b8a37b5" defer></script>
 <script src="js/proyectos.js?v=a74a9ccd48" defer></script>
@@ -2615,6 +2615,20 @@
         <div class="grid-lista-detalle" style="--lista-w:280px">
           <div class="card" style="overflow:hidden"><div id="empListaEquipos"></div></div>
           <div class="card" id="empFichaCard"><div class="card-body relleno-18" id="empFicha"></div></div>
+        </div>
+        <!-- Datos de placa (seriales, kits, contactos): viven en la hoja de la
+             sede, no en el código (auditoría S-10). -->
+        <div class="card solo-admin" style="margin-top:14px">
+          <div class="card-head">Datos de placa de los equipos</div>
+          <div class="card-body" style="padding:16px 18px">
+            <div style="font-size:13px;color:var(--text2);margin-bottom:10px;max-width:75ch">Llenan los campos de la ficha que todavía están vacíos (placa, kits y contactos). Se cargan desde un archivo de Excel o CSV con una fila de títulos: <b>Equipo</b> y las columnas de la ficha (Modelo, NumeroSerie…). Cargar un archivo reemplaza lo que había; lo ya guardado en cada ficha no cambia.</div>
+            <div id="empdpResumen" style="font-size:13px;margin-bottom:10px"></div>
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+              <label class="btn btn-primary" style="cursor:pointer">Cargar archivo<input type="file" id="empdpArchivo" accept=".xlsx,.csv,.txt" style="display:none" data-onchange="empCargarDatosPlaca(this)"></label>
+              <button type="button" class="btn btn-ghost" data-onclick="empFormatoDatosPlaca()">Descargar formato (con lo cargado)</button>
+              <span id="empdpMsg" role="status" style="font-size:13px"></span>
+            </div>
+          </div>
         </div>
       </div>
 

@@ -546,6 +546,23 @@ function _filaSegunEncabezados(cols, valores) {
   return cols.map(c => (Object.prototype.hasOwnProperty.call(valores, c) ? valores[c] : ''));
 }
 
+/** Reemplaza todo el contenido de una pestaña: encabezados (cols) y una
+ *  fila por objeto. Lo que había debajo se borra. Para listas que se cargan
+ *  enteras desde un archivo (equipos de las empresas, datos de placa). */
+async function _reescribirHoja(nombre, cols, objetos) {
+  const valores = [cols, ...objetos.map(o => cols.map(c => o[c] ?? ''))];
+  const base = SHEETS_API + '/v4/spreadsheets/' + GOOGLE_CONFIG.spreadsheetId + '/values/';
+  const hdrs = { Authorization: 'Bearer ' + googleAccessToken, 'Content-Type': 'application/json' };
+  const fin = numToCol(cols.length - 1);
+  const r = await fetch(base + encodeURIComponent(nombre + '!A1:' + fin + valores.length) + '?valueInputOption=RAW',
+    { method: 'PUT', headers: hdrs, body: JSON.stringify({ values: valores }) });
+  if (r.status === 401) { mostrarModalSesionExpirada(); throw new Error('Token expirado'); }
+  if (!r.ok) throw new Error('Google respondió ' + r.status);
+  const sobra = await fetch(base + encodeURIComponent(nombre + '!A' + (valores.length + 1) + ':' + fin) + ':clear', { method: 'POST', headers: hdrs, body: '{}' });
+  if (!sobra.ok) console.warn('No se pudieron borrar las filas sobrantes de ' + nombre + ' (HTTP ' + sobra.status + ')');
+  _invalidarCacheHoja(nombre);
+}
+
 // ── Helper: append filas a una hoja ──
 async function appendHoja(nombre, rows) {
   if (!rows || rows.length === 0) return;

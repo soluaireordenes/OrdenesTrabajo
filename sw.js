@@ -19,7 +19,7 @@
 
 // Sube este número cada vez que publiques una actualización del sistema,
 // así los navegadores descartan el caché viejo y traen la versión nueva.
-const CACHE_VERSION = 'v201';
+const CACHE_VERSION = 'v202';
 const CACHE_NAME = 'solucionaire-shell-' + CACHE_VERSION;
 
 // Cuánto se espera a la red antes de resignarse a mostrar el caché.
@@ -65,10 +65,10 @@ const APP_SHELL = [
   './js/menu-lateral.js?v=34cb9581b5',
   './js/inicio-y-navegacion.js?v=ed04e367ed',
   './js/ordenes-paneles.js?v=095ff648f0',
-  './js/equipos.js?v=3dde8f3dce',
+  './js/equipos.js?v=0cfaa8191e',
   './js/cronograma-datos.js?v=6071ec3c78',
-  './js/sheets-ordenes.js?v=3827cdbe58',
-  './js/capacidad-y-archivo.js?v=45fa63f8d7',
+  './js/sheets-ordenes.js?v=19646234e3',
+  './js/capacidad-y-archivo.js?v=c0e137917d',
   './js/registro-fotografico.js?v=53760bd0a9',
   './js/ordenes.js?v=9c6c4c9552',
   './js/dashboard.js?v=4a2af4e1c7',
@@ -84,7 +84,7 @@ const APP_SHELL = [
   './js/historico.js?v=f4a5202775',
   './js/hoja-de-vida.js?v=18b5e5437d',
   './js/lector-excel.js?v=24023f901c',
-  './js/empalme.js?v=f6cc0f11d4',
+  './js/empalme.js?v=ef8a74b4ca',
   './js/plan-mantenimiento.js?v=109a3ea64f',
   './js/extintores.js?v=dd8b8a37b5',
   './js/proyectos.js?v=a74a9ccd48',
