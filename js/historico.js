@@ -76,7 +76,12 @@ async function leerHojaGenerica(nombre) {
   const cols = d.values[0];
   return d.values.slice(1).map(row => {
     const obj = {};
-    cols.forEach((c, j) => { obj[c] = row[j] || ''; });
+    // Una columna con el mismo nombre repetida más a la derecha (sobrante
+    // de una versión vieja de la hoja) no borra lo leído en la primera.
+    cols.forEach((c, j) => {
+      const val = row[j] || '';
+      if (obj[c] === undefined || val) obj[c] = val;
+    });
     return obj;
   });
 }

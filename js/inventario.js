@@ -696,6 +696,34 @@ function _variablesOrdenarLecturas(filas, horas) {
   });
 }
 
+/** Por qué un equipo no tiene lecturas en el rango elegido: qué hay en la
+ *  hoja, para que se vea si es el nombre del equipo, las fechas o la hoja. */
+function _variablesPorQueSinDatos({ hoja, noExiste, filas, col, equipo, desde, hasta }) {
+  const n = x => x.toLocaleString('es-CO');
+  if (noExiste) return `Todavía no existe la pestaña «${hoja}» en la hoja de la sede: se crea con el primer reporte que se guarde.`;
+  if (!filas.length) return `La pestaña «${hoja}» de la hoja de la sede no tiene reportes.`;
+  const comparable = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const delEquipo = col ? filas.filter(f => String(f[col] || '').trim() === equipo) : filas;
+  if (!delEquipo.length) {
+    const parecidos = filas.filter(f => comparable(f[col]) === comparable(equipo));
+    if (parecidos.length) {
+      return `Hay ${n(parecidos.length)} reportes de «${String(parecidos[0][col]).trim()}», que se parece pero no es igual a «${equipo}» (tildes, mayúsculas o espacios).`;
+    }
+    if (!filas.some(f => col in f)) return `La pestaña «${hoja}» tiene ${n(filas.length)} reportes, pero no tiene la columna «${col}».`;
+    const ultimos = [...new Set(filas.slice(-300).map(f => String(f[col] || '').trim()).filter(Boolean))].slice(0, 4);
+    return `La pestaña «${hoja}» tiene ${n(filas.length)} reportes, pero ninguno de «${equipo}»`
+      + (ultimos.length ? ` (los últimos son de: ${ultimos.join(', ')}).` : `: la columna «${col}» viene vacía.`);
+  }
+  const activos = delEquipo.filter(f => f.Estado !== 'Eliminada');
+  if (!activos.length) return `Los ${n(delEquipo.length)} reportes de «${equipo}» están eliminados.`;
+  const fechas = activos.map(f => String(f.Fecha || '').trim()).filter(Boolean);
+  const iso = fechas.filter(x => /^\d{4}-\d{2}-\d{2}/.test(x)).sort();
+  if (!fechas.length) return `Hay ${n(activos.length)} reportes de «${equipo}», pero sin fecha: la columna «Fecha» viene vacía.`;
+  if (!iso.length) return `Hay ${n(activos.length)} reportes de «${equipo}», pero sus fechas no vienen como AAAA-MM-DD (por ejemplo «${fechas[0]}»): revisa el formato de la columna «Fecha» de la hoja.`;
+  return `Hay ${n(activos.length)} reportes de «${equipo}», del ${fmtFecha(iso[0])} al ${fmtFecha(iso[iso.length - 1])}; ninguno entre el ${fmtFecha(desde)} y el ${fmtFecha(hasta)}.`
+    + (iso.length < fechas.length ? ` ${n(fechas.length - iso.length)} tienen la fecha en otro formato (por ejemplo «${fechas.find(x => !/^\d{4}-\d{2}-\d{2}/.test(x))}»).` : '');
+}
+
 /** Dibuja una gráfica de línea por cada variable del equipo elegido, con
  *  su rango normal sombreado y los puntos fuera de rango en rojo. */
 function _variablesDibujar(contId, bloques) {
@@ -914,8 +942,9 @@ async function variablesGraficar(key) {
     const bloques = await Promise.all(ap.fuentes.map(async fuente => {
       // La hoja de un formulario se crea con su primer registro: si todavía
       // no existe (nadie ha guardado ese reporte en la sede), no hay lecturas.
+      let noExiste = false;
       let filas = await leerHojaGenericaCacheada(fuente.hoja()).catch(e => {
-        if (/Unable to parse range/i.test(e.message)) return [];
+        if (/Unable to parse range/i.test(e.message)) { noExiste = true; return []; }
         throw e;
       });
       // Algunas fuentes necesitan acomodar sus filas antes de graficar (la
@@ -930,7 +959,12 @@ async function variablesGraficar(key) {
           f.Estado !== 'Eliminada' &&
           f.Fecha >= desde && f.Fecha <= hasta),
         fuente.horas());
-      return { titulo: fuente.titulo, lecturas, campos: fuente.campos(equipo), horas: fuente.horas(), sinDatos: fuente.sinDatos };
+      // Sin lecturas: se dice qué hay en la hoja (nombre del equipo, fechas)
+      // en vez de un "no hay reportes" que no deja ver la causa.
+      const sinDatos = lecturas.length ? fuente.sinDatos
+        : (!filas.length && fuente.sinDatos) ? fuente.sinDatos
+          : _variablesPorQueSinDatos({ hoja: fuente.hoja(), noExiste, filas: filas || [], col, equipo, desde, hasta });
+      return { titulo: fuente.titulo, lecturas, campos: fuente.campos(equipo), horas: fuente.horas(), sinDatos };
     }));
     _variablesDibujar('varGraficas-' + key, bloques);
     // Un apartado puede agregar sus propios bloques debajo de las gráficas
