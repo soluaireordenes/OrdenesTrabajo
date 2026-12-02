@@ -6226,6 +6226,45 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     check('Enlace directo: con sesión, #/orden/OT-0007 abre esa orden y "atrás" lleva a Inicio',
       directo.hash === '#/orden/OT-0007' && directo.panel === 'panel-detalle' && directo.numero === 'OT-0007' && directo.pendiente === null
       && trasDirecto.panel === 'panel-inicio' && trasDirecto.hash === '#/inicio' && !errs3.length, { directo, trasDirecto, errs: errs3.slice(0, 2) });
+    {
+      // El enlace del correo de nivel de aceite (avisos-aceite-apps-script.gs)
+      // abre "Nueva orden" de Perú con el equipo, la descripción, la tarea y
+      // la prioridad de llenado de aceite ya puestos.
+      const ctx4 = await b.newContext();
+      await ctx4.route('**/*.workers.dev/**', r => r.fulfill({ status: 404, contentType: 'application/json', body: '{"ok":false}' }));
+      await ctx4.route('**/sheets/v4/**', fake.route);
+      await ctx4.addInitScript(() => {
+        sessionStorage.setItem('gUser', JSON.stringify({ name: 'Prueba', email: 'p@x', initials: 'PR' }));
+        sessionStorage.setItem('gToken', 'SESS.x'); sessionStorage.setItem('gRol', 'admin');
+        sessionStorage.setItem('operacionAutenticada', 'peru');
+        try { localStorage.setItem('operacionActual', 'peru'); } catch (e) {}
+      });
+      const p4 = await ctx4.newPage();
+      const errs4 = []; p4.on('pageerror', e => errs4.push(String(e)));
+      await p4.goto(BASE + '#/nueva?sede=peru&equipo=CB3&aceite=Medio%20bajo&lectura=RC-0001&fecha=2026-12-03', { waitUntil: 'load' }); await p4.waitForTimeout(2000);
+      await p4.evaluate(() => {
+        window.__forma = () => ({ panel: document.querySelector('.panel.active')?.id, hash: location.hash, equipo: document.getElementById('f_equipo').value,
+          descripcion: document.getElementById('f_descripcion').value, tipo: document.getElementById('f_tipo').value, prioridad: document.getElementById('f_prioridad').value,
+          observaciones: document.getElementById('f_observaciones').value,
+          tareas: [...document.querySelectorAll('#tbody_tareas tr input[type="text"]:first-child')].map(i => i.value).filter(Boolean).join(' | '),
+          pendiente: sessionStorage.getItem('rutaPendiente') });
+      });
+      const aceite = await p4.evaluate(() => window.__forma());
+      const bajo = await p4.evaluate(async () => { await _irARuta('nueva?sede=peru&equipo=CB4&aceite=Bajo&lectura=RC-0009'); await new Promise(x => setTimeout(x, 200)); return window.__forma(); });
+      const otraSede = await p4.evaluate(async () => { await _irARuta('nueva?sede=zipaquira&equipo=CB3&aceite=Bajo'); await new Promise(x => setTimeout(x, 200));
+        return { panel: document.querySelector('.panel.active')?.id, aviso: [...document.querySelectorAll('#avisos .aviso-texto')].map(a => a.textContent).join(' | ') }; });
+      const operario = await p4.evaluate(async () => { window.alert = () => {}; usuarioRol = 'operario'; showPanel('inicio'); await _irARuta('nueva?sede=peru&equipo=CB3&aceite=Bajo'); await new Promise(x => setTimeout(x, 200));
+        return document.querySelector('.panel.active')?.id; });
+      check('Enlace del aviso de aceite: abre "Nueva orden" de Perú con el equipo, "Llenado de aceite", la tarea, la lectura en observaciones y prioridad Media (Alta si quedó en Bajo)',
+        aceite.panel === 'panel-nueva' && aceite.hash === '#/nueva' && aceite.equipo === 'CB3' && aceite.descripcion === 'Llenado de aceite — CB3'
+        && aceite.tipo === 'Preventivo' && aceite.prioridad === 'Media' && aceite.observaciones === 'Nivel de aceite en "Medio bajo" en la lectura RC-0001 del 03/12/2026.'
+        && aceite.tareas === 'Llenado de aceite de CB3' && aceite.pendiente === null
+        && bajo.equipo === 'CB4' && bajo.prioridad === 'Alta' && bajo.tareas === 'Llenado de aceite de CB4', { aceite, bajo });
+      check('Enlace del aviso de aceite: de otra sede lo dice y no abre la orden; un operario no la abre; sin errores de JS',
+        otraSede.panel === 'panel-inicio' && /Este enlace es de O-I ZIPAQUIRA/.test(otraSede.aviso) && operario !== 'panel-nueva' && !errs4.length,
+        { otraSede, operario, errs: errs4.slice(0, 2) });
+      await ctx4.close();
+    }
     await ctx3.close();
   }
 
