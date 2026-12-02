@@ -421,10 +421,12 @@ function _rutaSubpestana(panel, sub) {
 /** Lleva a la pantalla de una dirección. Con "atrás" no suma pasos al
  *  historial; al abrir la app con un enlace, sí (para poder volver a Inicio). */
 function _irARuta(ruta, { empujar = false } = {}) {
-  const [panel, sub] = String(ruta || '').split('/');
+  const [camino, consulta] = String(ruta || '').split('?');
+  const [panel, sub] = camino.split('/');
   _rutaPorHistorial = !empujar;
   try {
-    if (panel === 'orden' && sub) {
+    if (panel === 'nueva' && consulta) _abrirOrdenDesdeEnlace(new URLSearchParams(consulta));
+    else if (panel === 'orden' && sub) {
       if (allOrdenes.some(o => o.NumeroOrden === sub || String(o.id) === sub)) verDetalle(sub);
       else { aviso('La orden ' + sub + ' no está en esta sede o todavía no ha cargado.', 'info'); showPanel('lista'); }
     } else if (panel === 'inventario') { abrirInventario(operacionActual); if (sub) invMostrarSubTab(sub); }
@@ -437,6 +439,45 @@ function _irARuta(ruta, { empujar = false } = {}) {
       if (sub && panel === 'empalme') empMostrarSubTab(sub);
     } else showPanel('inicio');
   } finally { _rutaPorHistorial = false; }
+}
+
+/** El enlace del correo de nivel de aceite (avisos-aceite-apps-script.gs):
+ *  #/nueva?sede=peru&equipo=CB3&aceite=Medio bajo&lectura=RC-0012&fecha=…
+ *  abre "Nueva orden" con el equipo, la descripción y la tarea de llenado de
+ *  aceite ya escritos, para revisarla y guardarla. Prioridad Alta si el nivel
+ *  quedó en "Bajo". Es solo para admin, como "Nueva orden", y de su sede. */
+async function _abrirOrdenDesdeEnlace(params) {
+  const sede = params.get('sede') || '';
+  if (sede && sede !== operacionActual) {
+    aviso(`Este enlace es de ${OPERACIONES[sede]?.nombre || sede}. Entra a esa operación y vuelve a abrirlo.`, 'info');
+    showPanel('inicio');
+    return;
+  }
+  await showPanel('nueva');
+  if (!document.getElementById('panel-nueva')?.classList.contains('active')) return; // operario o sin sede
+  const equipo = (params.get('equipo') || '').trim();
+  const nivel = (params.get('aceite') || '').trim();
+  const lectura = (params.get('lectura') || '').trim();
+  const fecha = (params.get('fecha') || '').trim();
+  const sel = document.getElementById('f_equipo');
+  if (sel && equipo) {
+    if (![...sel.options].some(o => o.value === equipo)) aviso(`El equipo ${equipo} no está en la lista de esta operación: elígelo a mano.`, 'info');
+    else { sel.value = equipo; sel.dispatchEvent(new Event('change')); }
+  }
+  document.getElementById('f_descripcion').value = 'Llenado de aceite' + (equipo ? ' — ' + equipo : '');
+  document.getElementById('f_tipo').value = 'Preventivo';
+  document.getElementById('f_prioridad').value = /^bajo$/i.test(nivel) ? 'Alta' : 'Media';
+  const obs = document.getElementById('f_observaciones');
+  if (obs && nivel) obs.value = `Nivel de aceite en "${nivel}"` + (lectura ? ` en la lectura ${lectura}` : '') + (fecha ? ` del ${fmtFecha(fecha)}` : '') + '.';
+  // La tarea: si ya hay una de llenado de aceite (otro enlace abierto antes
+  // sin guardar), se cambia a este equipo en vez de sumar otra.
+  const tareas = document.getElementById('tbody_tareas');
+  if (tareas) {
+    let celda = [...tareas.querySelectorAll('tr > td:first-child input[type="text"]')].find(i => /^llenado de aceite/i.test(i.value));
+    if (!celda) { addRow('tbody_tareas', 'tarea'); celda = tareas.lastElementChild.querySelector('input[type="text"]'); }
+    celda.value = 'Llenado de aceite' + (equipo ? ' de ' + equipo : '');
+  }
+  aviso('La orden de llenado de aceite quedó lista para revisar y guardar.', 'info');
 }
 
 /** La ventana de la app que está encima de todo (fija y a pantalla
