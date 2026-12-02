@@ -71,8 +71,10 @@ const EQUIPOS_PERU = {
   'Compresores de Emergencia': [
     ['CE1', 'Kaishan KRSP2-300 VSD, 300 HP'], ['CE2', 'FS Curtis NxD220A, 220 kW'],
   ],
+  // CD2 es el FS Curtis que llegó en noviembre de 2026; el Ingersoll Rand,
+  // que era CD2, pasó a CD3 (así lo numera la planta y sus formatos).
   'Compresores de Decorado': [
-    ['CD1', 'FS Curtis NxV55A, 55 kW'], ['CD2', 'Ingersoll Rand R751-A125'], ['CD3', 'FS Curtis V55A'],
+    ['CD1', 'FS Curtis NxV55A, 55 kW'], ['CD2', 'FS Curtis V55A'], ['CD3', 'Ingersoll Rand R751-A125'],
   ],
   'Secadores de Alta': [
     ['SCA1', 'Fusheng FR1200WP'], ['SCA2', 'Fusheng FR1200WP'],
