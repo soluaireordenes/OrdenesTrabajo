@@ -77,7 +77,7 @@
 <script src="js/cronograma.js?v=0c462e0d22" defer></script>
 <script src="js/herramienta.js?v=b82d1626b4" defer></script>
 <script src="js/entrega-turno.js?v=0e15828b6c" defer></script>
-<script src="js/reportes-tecnicos.js?v=cc749c70f2" defer></script>
+<script src="js/reportes-tecnicos.js?v=a4337e6cbc" defer></script>
 <script src="js/historico.js?v=5cf2cd41f1" defer></script>
 <script src="js/hoja-de-vida.js?v=18b5e5437d" defer></script>
 <script src="js/lector-excel.js?v=24023f901c" defer></script>
@@ -1424,8 +1424,10 @@
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:10px;margin-bottom:12px">
             <div class="field"><label for="es_fecha">Fecha del turno *</label><input type="date" id="es_fecha" data-onchange="_marcarDato(this, 'manual', '1')"></div>
             <div class="field"><label for="es_turno">Turno *</label><select id="es_turno" data-onchange="_marcarDato(this, 'manual', '1')"></select></div>
-            <div class="field"><label for="es_entregadoPor">Entregado por *</label><input id="es_entregadoPor" aria-label="Entregado por" placeholder="Nombre de quien entrega" data-oninput="_quitarClase(this, 'es-falta')"></div>
-            <div class="field"><label for="es_recibidoPor">Recibido por</label><input id="es_recibidoPor" aria-label="Recibido por" placeholder="Nombre de quien recibe"></div>
+            <div class="field"><label for="es_entregadoPor">Entregado por *</label><select id="es_entregadoPor" data-onchange="_quitarClase(this, 'es-falta'); _mostrarSiValor(this, 'es_entregadoPorOtroWrap', 'Otras')"></select></div>
+            <div class="field" id="es_entregadoPorOtroWrap" style="display:none"><label for="es_entregadoPorOtro">Nombre de quien entrega *</label><input id="es_entregadoPorOtro" placeholder="Nombre completo" data-oninput="_quitarClase(this, 'es-falta')"></div>
+            <div class="field"><label for="es_recibidoPor">Recibido por</label><select id="es_recibidoPor" data-onchange="_mostrarSiValor(this, 'es_recibidoPorOtroWrap', 'Otras')"></select></div>
+            <div class="field" id="es_recibidoPorOtroWrap" style="display:none"><label for="es_recibidoPorOtro">Nombre de quien recibe</label><input id="es_recibidoPorOtro" placeholder="Nombre completo"></div>
           </div>
           <div id="es_avisoPrevio" style="display:none;margin-bottom:12px;padding:8px 12px;border-radius:6px;background:var(--nota-bg);border:1px solid var(--nota-borde);color:var(--nota-tx);font-size:12px"></div>
           <div id="es_campos"></div>

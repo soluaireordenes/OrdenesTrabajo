@@ -1779,16 +1779,17 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       out.sinEstator = ['A', 'B', 'C'].every(l => !document.getElementById('rc_tempEstator' + l)) && !/estator/i.test(document.getElementById('rc_camposMediciones').textContent);
       await guardarReporteCompresor();
       out.msgBaja = document.getElementById('rc_msg').textContent;
-      // Alta: CA1, ya con el técnico en la lista
-      out.tecnicoEnLista = [...document.getElementById('rc_tecnico').options].some(o => o.value === 'Técnico Uno');
-      document.getElementById('rc_tecnico').value = 'Técnico Uno';
+      // Alta: CA1, con un operario de la lista. Quien entró por "Otras" no
+      // se suma: la lista de Zipaquirá 2 es solo la de sus operarios.
+      out.tecnicos = [...document.getElementById('rc_tecnico').options].map(o => o.textContent).join('|');
+      document.getElementById('rc_tecnico').value = 'Carlos Peña';
       out.camposAlta = llenar('CA1', '20', '30100');
       await guardarReporteCompresor();
       out.msgAlta = document.getElementById('rc_msg').textContent;
       document.getElementById('rc_filtroDesde').value = _isoLocal(new Date()); renderTablaReportesCompresores();
       out.tabla = [...document.querySelectorAll('#rc_tablaWrap tbody tr')].map(tr => [...tr.cells].slice(2, 5).map(c => c.textContent.trim()).join('/')).join(' | ');
       // Un horómetro que baja pregunta antes de guardar (y aquí se cancela)
-      document.getElementById('rc_tecnico').value = 'Técnico Uno';
+      document.getElementById('rc_tecnico').value = 'Carlos Peña';
       llenar('JOY 2', '12.5', '45000');
       await guardarReporteCompresor();
       out.preguntaHorometro = preguntas.join(' | ');
@@ -1800,7 +1801,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       out.futura = document.getElementById('rc_msg').textContent;
       // En Zipaquirá 2 se guarda aunque falten mediciones; lo que se escribe tiene que ser un número
       document.getElementById('rc_fecha').value = _isoLocal(new Date()); document.getElementById('rc_fecha').dispatchEvent(new Event('change'));
-      document.getElementById('rc_tecnico').value = 'Técnico Uno';
+      document.getElementById('rc_tecnico').value = 'Carlos Peña';
       document.getElementById('rc_compresor').value = 'JOY 4'; _actualizarCamposMedicionesCompresor();
       document.getElementById('rc_presionSistema').value = 'abc';
       await guardarReporteCompresor();
@@ -1841,9 +1842,11 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       r.camposBaja === 35 && r.camposAlta === 34 && r.sinPdt && r.sinEstator && filaJoy[col(rep, 'EstadoHoraFecha')] === '' && filaJoy[col(rep, 'BPDTFiltroAire')] === ''
       && filaJoy[col(rep, 'BTempEstatorA')] === '' && filaJoy[col(rep, 'BTempEstatorC')] === '' && /Horas de JOY 2 actualizadas/.test(r.msgBaja) && /Horas de CA1 actualizadas/.test(r.msgAlta)
       && rep.length === 4 && filaJoy[col(rep, 'Hora')] === '' && filaJoy[col(rep, 'BHorasUso')] === '45300' && filaJoy[col(rep, 'TecnicoOtro')] === 'Técnico Uno'
-      && filaCa[col(rep, 'HorasUso')] === '30100' && filaCa[col(rep, 'Tecnico')] === 'Técnico Uno' && filaCa[col(rep, 'BHorasUso')] === ''
-      && horasDe('JOY 2') === '45300' && horasDe('CA1') === '30100' && r.tecnicoEnLista,
+      && filaCa[col(rep, 'HorasUso')] === '30100' && filaCa[col(rep, 'Tecnico')] === 'Carlos Peña' && filaCa[col(rep, 'BHorasUso')] === ''
+      && horasDe('JOY 2') === '45300' && horasDe('CA1') === '30100',
       { msgBaja: r.msgBaja, msgAlta: r.msgAlta, campos: [r.camposBaja, r.camposAlta], filaJoy, filaCa, horas });
+    check('Reporte de compresores Zipaquirá 2: el técnico se elige de sus 5 operarios (o "Otras"), aunque haya reportes con otros nombres',
+      r.tecnicos === 'Seleccionar...|Arlins Vela|Carlos Peña|Cristian Rozo|Jefry Gomez|Yesid Ulloa|Otras', r.tecnicos);
     check('Reporte de compresores Zipaquirá 2: la tabla y el reporte muestran la hora en que se guardó y la sede; horómetro que baja pregunta; sin fechas futuras',
       /^\d{1,2}:\d{2}/.test(r.tabla.split('/')[0]) && !/undefined|NaN/.test(r.tabla) && /CO O-I ZIPAQUIRA 2/.test(r.verReporte)
       && /El horómetro de JOY 2 no debería bajar/.test(r.preguntaHorometro) && /no puede ser posterior a hoy/.test(r.futura),
@@ -2093,11 +2096,18 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       const activa = () => document.querySelector('#panel-cronograma .inv-subtab.active')?.dataset.crontab;
       const msg = () => document.getElementById('es_msg').textContent;
       const entregaEl = document.getElementById('es_entregadoPor'), recibeEl = document.getElementById('es_recibidoPor');
+      // Quién entrega o recibe: de la lista o, si no está, "Otra persona" y el nombre escrito.
+      const persona = (sel, nombre) => {
+        sel.value = [...sel.options].some(o => o.value === nombre) ? nombre : 'Otras';
+        sel.dispatchEvent(new Event('change'));
+        if (sel.value === 'Otras') document.getElementById(sel.id + 'Otro').value = nombre;
+      };
       const out = {
         abreEn: activa(),
         listas: sels().length,
         temperaturas: ['TemperaturaSala', 'TemperaturaAmbiente'].map(c => de(c).tagName).join(','),
         personas: [entregaEl.tagName, recibeEl.tagName, entregaEl.value, recibeEl.value].join(','),
+        opcionesPersonas: [entregaEl, recibeEl].map(s => [...s.options].map(o => o.textContent).join('|')),
         estadosComp: opciones(de('JOY 2 · Estado')).join(','),
         subestaciones: opciones(de('JOY 2 · Subestación')).join(','),
         conIR12: !!de('IR 12 · Estado') && !!de('TA 18 · Subestación'),
@@ -2111,13 +2121,20 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       await guardarEntregaTurnoSala();
       out.falta = msg();
       out.marcados = document.querySelectorAll('#cronSub-entregasala .es-falta').length;
+      out.marcadaLista = entregaEl.classList.contains('es-falta');
+      // "Otra persona" sin escribir el nombre tampoco
+      entregaEl.value = 'Otras'; entregaEl.dispatchEvent(new Event('change'));
+      out.otroVisible = document.getElementById('es_entregadoPorOtroWrap').style.display !== 'none';
+      await guardarEntregaTurnoSala();
+      out.faltaNombre = msg();
+      out.marcadoNombre = document.getElementById('es_entregadoPorOtro').classList.contains('es-falta') && !entregaEl.classList.contains('es-falta');
       // Los equipos elegidos de sus listas
       sels().forEach((s, i) => { const o = opciones(s); s.value = o[i % o.length]; s.dispatchEvent(new Event('change')); });
       const elegir = (c, v) => { const s = de(c); s.value = v; s.dispatchEvent(new Event('change')); };
       elegir('JOY 2 · Estado', 'Operando'); elegir('JOY 2 · Subestación', 'SUB 4A'); elegir('CB1 · Estado', 'Respaldo');
       out.colores = [de('JOY 2 · Estado').dataset.estado, de('CB1 · Estado').dataset.estado].join(',');
       out.resumen = document.getElementById('es_resumenCompresores').textContent;
-      entregaEl.value = 'Ana Prueba'; recibeEl.value = 'Técnico Dos';
+      persona(entregaEl, 'Ana Prueba'); persona(recibeEl, 'Carlos Peña');
       // Una temperatura que no es un número no se acepta
       de('TemperaturaSala').value = 'treinta'; de('TemperaturaAmbiente').value = '14';
       await guardarEntregaTurnoSala();
@@ -2130,14 +2147,15 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       // La siguiente arranca con los equipos de la última; nombres y temperaturas van vacíos
       out.previa = { joy2: de('JOY 2 · Estado').value, sub: de('JOY 2 · Subestación').value, cb1: de('CB1 · Estado').value,
         temp: de('TemperaturaSala').value, aviso: document.getElementById('es_avisoPrevio').textContent,
-        personas: entregaEl.value + '|' + recibeEl.value };
+        personas: entregaEl.value + '|' + recibeEl.value,
+        otrosOcultos: ['es_entregadoPorOtroWrap', 'es_recibidoPorOtroWrap'].every(id => document.getElementById(id).style.display === 'none') && !document.getElementById('es_entregadoPorOtro').value };
       out.tabla = [...document.querySelectorAll('#es_tablaWrap tbody tr')].map(tr => [...tr.cells].slice(2, 6).map(c => c.textContent.trim()).join('/')).join(' | ');
       out.vista = _construirHtmlEntregaSala(allEntregasSala[0]);
       // Otra entrega del mismo turno pregunta antes (y aquí se cancela)
       // (escogidos a mano, como lo haría la persona)
       document.getElementById('es_turno').value = allEntregasSala[0].TurnoId; document.getElementById('es_turno').dispatchEvent(new Event('change'));
       document.getElementById('es_fecha').value = allEntregasSala[0].Fecha; document.getElementById('es_fecha').dispatchEvent(new Event('change'));
-      entregaEl.value = 'Ana Prueba'; de('TemperaturaSala').value = '29'; de('TemperaturaAmbiente').value = '15';
+      persona(entregaEl, 'Ana Prueba'); de('TemperaturaSala').value = '29'; de('TemperaturaAmbiente').value = '15';
       await guardarEntregaTurnoSala();
       out.preguntas = preguntas.join(' | ');
       // Se guarda aunque falten equipos o temperaturas (y lo dice): otro turno,
@@ -2147,7 +2165,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       const antier = new Date(); antier.setDate(antier.getDate() - 2);
       document.getElementById('es_fecha').value = _isoLocal(antier); document.getElementById('es_turno').value = 'noche';
       ['es_fecha', 'es_turno'].forEach(id => document.getElementById(id).dispatchEvent(new Event('change')));
-      entregaEl.value = 'Técnico Tres'; de('TemperaturaSala').value = ''; de('TemperaturaAmbiente').value = '';
+      persona(entregaEl, 'Yesid Ulloa'); de('TemperaturaSala').value = ''; de('TemperaturaAmbiente').value = '';
       de('JOY 3 · Estado').value = ''; de('JOY 3 · Subestación').value = ''; de('Línea verde · Bomba 1').value = '';
       await guardarEntregaTurnoSala();
       out.msgParcial = msg();
@@ -2164,34 +2182,36 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     const col = n => hoja[0] ? hoja[0].indexOf(n) : -1;
     const fila = hoja[1] || [];
     const v = n => fila[col(n)];
-    check('Entrega de turno Zipaquirá 2: Reportes arranca en ella; los equipos del sistema en listas (22 compresores, bombas 1 a 3 de la línea verde y Worthington 8 a 11 de la roja, 14 bombas de vacío y 9 secadores); quién entrega y recibe y las temperaturas, para escribir',
-      r.abreEn === 'entregasala' && r.listas === 74 && r.temperaturas === 'INPUT,INPUT' && r.personas === 'INPUT,INPUT,,'
+    check('Entrega de turno Zipaquirá 2: Reportes arranca en ella; los equipos del sistema en listas (22 compresores, bombas 1 a 3 de la línea verde y Worthington 8 a 11 de la roja, 14 bombas de vacío y 9 secadores); quién entrega y recibe, de la lista de operarios de la sala; las temperaturas, para escribir',
+      r.abreEn === 'entregasala' && r.listas === 74 && r.temperaturas === 'INPUT,INPUT' && r.personas === 'SELECT,SELECT,,'
+      && r.opcionesPersonas.every(o => o === 'Seleccionar...|Arlins Vela|Carlos Peña|Cristian Rozo|Jefry Gomez|Yesid Ulloa|Otra persona')
       && r.estadosComp === 'Operando,Respaldo,Fuera de servicio'
       && r.subestaciones === 'SUB 1,SUB 2,SUB 3,SUB 4A,SUB 4B,SUB 5,SUB 6,SUB 7,SUB 8,SUB 9,Diésel,Térmica,115 kV,34,5 kV,Trafo Y,Trafo Z'
       && r.conIR12 && r.bombaVerde === 'Habilitada,No habilitada,Fuera de servicio'
       && r.bombas === 'Bomba 1,Bomba 2,Bomba 3 | Bomba Worthington 8,Bomba Worthington 9,Bomba Worthington 10,Bomba Worthington 11'
       && r.vacio === 'En funcionamiento,Detenido,Fuera de servicio' && r.secadores
       && r.turnos === 'Mañana (6:00–14:00) | Tarde (14:00–22:00) | Noche (22:00–6:00)', r);
-    check('Entrega de turno Zipaquirá 2: sin quién entrega no se guarda (y se marca solo ese campo); una temperatura que no es número no se acepta; los colores y el conteo siguen lo elegido',
-      /Escribe quién entrega el turno/.test(r.falta) && r.marcados === 1
+    check('Entrega de turno Zipaquirá 2: sin quién entrega no se guarda (y se marca solo ese campo, o el nombre si eligió "Otra persona"); una temperatura que no es número no se acepta; los colores y el conteo siguen lo elegido',
+      /Elige quién entrega el turno/.test(r.falta) && r.marcados === 1 && r.marcadaLista
+      && r.otroVisible && /Escribe el nombre de quien entrega el turno/.test(r.faltaNombre) && r.marcadoNombre
       && /Temperatura de sala: escribe solo el número/.test(r.tempMala)
       && r.colores === 'ok,respaldo' && /^Operando: \d+ · Respaldo: \d+ · Fuera de servicio: \d+$/.test(r.resumen), r);
     check('Entrega de turno Zipaquirá 2: se guarda una fila con una columna por equipo, los nombres escritos y la temperatura con coma queda con punto',
       /Entrega de turno ET-001.* guardada\.$/.test(r.msg) && hoja.length === 3 && hoja[0].length === 86
       && v('JOY 2 · Estado') === 'Operando' && v('JOY 2 · Subestación') === 'SUB 4A' && v('CB1 · Estado') === 'Respaldo'
       && v('TemperaturaSala') === '30.5' && v('TemperaturaAmbiente') === '14' && !!v('Línea roja · Bomba Worthington 11') && !!v('Línea verde · Bomba 3') && !!v('BOMBA DE VACIO IR 6')
-      && !!v('Secador General Pneumatics') && v('EntregadoPor') === 'Ana Prueba' && v('RecibidoPor') === 'Técnico Dos'
+      && !!v('Secador General Pneumatics') && v('EntregadoPor') === 'Ana Prueba' && v('RecibidoPor') === 'Carlos Peña'
       && ['Mañana', 'Tarde', 'Noche'].includes(v('TurnoNombre')) && v('Novedades') === 'Sin novedad' && v('Estado') === 'Activo',
       { msg: r.msg, filas: hoja.length, columnas: hoja[0] && hoja[0].length, fila: fila.slice(0, 12) });
     check('Entrega de turno Zipaquirá 2: la siguiente arranca con los equipos de la última (nombres y temperaturas vacíos), se ve en la lista y en la vista con la sede, y repetir el turno pregunta',
-      r.previa.joy2 === 'Operando' && r.previa.sub === 'SUB 4A' && r.previa.cb1 === 'Respaldo' && r.previa.temp === '' && r.previa.personas === '|'
+      r.previa.joy2 === 'Operando' && r.previa.sub === 'SUB 4A' && r.previa.cb1 === 'Respaldo' && r.previa.temp === '' && r.previa.personas === '|' && r.previa.otrosOcultos
       && /Se llenó con la última entrega/.test(r.previa.aviso)
-      && /Ana Prueba\/Técnico Dos\/Operando: \d+/.test(r.tabla) && /CO O-I ZIPAQUIRA 2/.test(r.vista) && /SUB 4A/.test(r.vista) && /30\.5 °C/.test(r.vista)
+      && /Ana Prueba\/Carlos Peña\/Operando: \d+/.test(r.tabla) && /CO O-I ZIPAQUIRA 2/.test(r.vista) && /SUB 4A/.test(r.vista) && /30\.5 °C/.test(r.vista)
       && /Ese turno ya tiene entrega/.test(r.preguntas), { previa: r.previa, tabla: r.tabla, preguntas: r.preguntas });
     const fila2 = hoja[2] || [];
     const v2 = n => fila2[col(n)];
     check('Entrega de turno Zipaquirá 2: se guarda aunque falten equipos o temperaturas, y dice cuántos quedaron vacíos',
-      /Entrega de turno ET-002.* guardada\. Quedaron 5 datos vacíos\./.test(r.msgParcial) && v2('EntregadoPor') === 'Técnico Tres' && v2('TurnoNombre') === 'Noche'
+      /Entrega de turno ET-002.* guardada\. Quedaron 5 datos vacíos\./.test(r.msgParcial) && v2('EntregadoPor') === 'Yesid Ulloa' && v2('TurnoNombre') === 'Noche'
       && v2('TemperaturaSala') === '' && v2('JOY 3 · Estado') === '' && v2('Línea verde · Bomba 1') === '' && !!v2('JOY 2 · Estado'),
       { msg: r.msgParcial, fila: fila2.slice(0, 10) });
     check('Entrega de turno Zipaquirá 2: Zipaquirá 1 no la ve ni la abre; sin errores de JS ni avisos',
@@ -2241,7 +2261,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       const out = { preguntas };
       const form = () => document.getElementById('es_turno').value + ' ' + document.getElementById('es_fecha').value.slice(8);
       out.abre = form();
-      document.getElementById('es_entregadoPor').value = 'Operario Mañana';
+      document.getElementById('es_entregadoPor').value = 'Otras'; document.getElementById('es_entregadoPorOtro').value = 'Operario Mañana';
       await guardarEntregaTurnoSala();
       out.msg1 = document.getElementById('es_msg').textContent;
       out.trasGuardar = form();
@@ -2260,7 +2280,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     await p.clock.fastForward(3 * 60 * 1000);
     const manual = await p.evaluate(async () => {
       const antes = _form();
-      document.getElementById('es_entregadoPor').value = 'Operario Noche';
+      document.getElementById('es_entregadoPor').value = 'Otras'; document.getElementById('es_entregadoPorOtro').value = 'Operario Noche';
       await guardarEntregaTurnoSala();
       return { antes, msg: document.getElementById('es_msg').textContent, despues: _form() };
     });
@@ -2268,7 +2288,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     await p.clock.setSystemTime(D(10, 22, 30));
     const alGuardar = await p.evaluate(async () => {
       const antes = _form();
-      document.getElementById('es_entregadoPor').value = 'Operario Tarde';
+      document.getElementById('es_entregadoPor').value = 'Otras'; document.getElementById('es_entregadoPorOtro').value = 'Operario Tarde';
       await guardarEntregaTurnoSala();
       return { antes, msg: document.getElementById('es_msg').textContent };
     });
@@ -3100,8 +3120,8 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       await inicializarPanelCronograma(); cronMostrarSubTab('compresores'); await espera(400);
       return { faltan, sobran, zipa2: [...document.querySelectorAll('#rc_tecnico option')].map(o => o.value).join(',') };
     });
-    check('Técnicos de Zipaquirá 1: Cristofer Ardila, Carlos Peña, Jhonatan Jimenez, Daniel Alarcon y Yesid Ulloa en la lista de los 7 reportes técnicos (Presión Drycooler incluido), George Mazuera y Sebastián Rodríguez ya no; Zipaquirá 2 sigue con la suya',
-      Object.keys(r.faltan).length === 0 && Object.keys(r.sobran).length === 0 && r.zipa2 === ',Otras' && errs.length === 0, { r, errs: errs.slice(0, 2) });
+    check('Técnicos de Zipaquirá 1: Cristofer Ardila, Carlos Peña, Jhonatan Jimenez, Daniel Alarcon y Yesid Ulloa en la lista de los 7 reportes técnicos (Presión Drycooler incluido), George Mazuera y Sebastián Rodríguez ya no; Zipaquirá 2 sigue con la suya (sus 5 operarios)',
+      Object.keys(r.faltan).length === 0 && Object.keys(r.sobran).length === 0 && r.zipa2 === ',Arlins Vela,Carlos Peña,Cristian Rozo,Jefry Gomez,Yesid Ulloa,Otras' && errs.length === 0, { r, errs: errs.slice(0, 2) });
     await ctx.close();
   }
   {
