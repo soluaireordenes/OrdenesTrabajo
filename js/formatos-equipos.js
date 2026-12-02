@@ -252,6 +252,25 @@ const PESTANAS_FORMATOS_POR_SEDE = {
 
 let _lecturasFormato = {}; // pestaña → lecturas leídas de su hoja
 
+// Variables: cada pestaña es también un apartado de Variables de su sede,
+// con sus equipos por formato y las variables numéricas del formato de
+// cada uno (el estado, las listas de Sí/No y los textos no se grafican).
+// Las lecturas no llevan franja: cada una se ubica a la hora en que se
+// guardó. Van en el catálogo de variables del bot como las demás.
+Object.entries(PESTANAS_FORMATOS_POR_SEDE).forEach(([sede, pestanas]) => pestanas.forEach(p => {
+  const formatos = () => _formatosDePestana(p);
+  VARIABLES_APARTADOS.push({
+    key: p.key, label: p.label, sedes: [sede],
+    lista: () => formatos().flatMap(f => f.equipos),
+    gruposLista: () => formatos().map(f => ({ grupo: f.titulo, equipos: f.equipos })),
+    fuentes: [{
+      titulo: p.titulo, hoja: () => p.hoja, colEquipo: 'Equipo', horas: () => [],
+      preparar: filas => _variablesHoraDeRegistro(filas),
+      campos: equipo => ((_formatoDeLectura(p, equipo) || {}).campos || []).filter(c => !c.opciones && !c.texto),
+    }],
+  });
+}));
+
 function _pestanasFormatosDe(sede) { return PESTANAS_FORMATOS_POR_SEDE[sede] || []; }
 function _pestanaFormato(key) { return _pestanasFormatosDe(operacionActual).find(p => p.key === key) || null; }
 function _formatosDePestana(p) { return p.formatos.map(id => Object.assign({ id }, FORMATOS_EQUIPOS[id])); }
@@ -283,14 +302,31 @@ function _defLecturasFormato(p) {
 }
 
 /** Crea (una vez) los botones y paneles de las pestañas de la sede activa
- *  en Reportes, y quita los de otra sede. */
+ *  en Reportes, y sus tarjetas de cumplimiento en el Dashboard; quita los
+ *  de otra sede. */
 function _formatosPrepararPestanas() {
   const fila = document.querySelector('#cronGrupoTecnicos .cron-grupo-tabs');
   let cursor = document.getElementById('cronSub-formacion');
   if (!fila || !cursor) return;
   const propias = _pestanasFormatosDe(operacionActual);
-  document.querySelectorAll('[data-pestana-formato]').forEach(el => {
-    if (!propias.some(p => p.key === el.dataset.pestanaFormato)) el.remove();
+  document.querySelectorAll('[data-pestana-formato], [data-cumplimiento-formato]').forEach(el => {
+    const k = el.dataset.pestanaFormato || el.dataset.cumplimientoFormato;
+    if (!propias.some(p => p.key === k)) el.remove();
+  });
+  const dashboard = document.getElementById('cronDashReportesWrap');
+  propias.forEach(p => {
+    if (dashboard && !document.getElementById(p.key + '_cumpResumen')) {
+      const tarjeta = document.createElement('div');
+      tarjeta.className = 'card mb-16';
+      tarjeta.dataset.cumplimientoFormato = p.key;
+      tarjeta.innerHTML = String(html`
+        <div class="card-head fila-centrada">${html.crudo(_ICONO_LECTURA)} Cumplimiento — ${p.label}</div>
+        <div class="card-body relleno-14">
+          <div id="${p.key}_cumpResumen" style="margin-bottom:8px;text-align:center"></div>
+          <div style="position:relative;height:200px"><canvas id="chartCumplimiento_${p.key}"></canvas></div>
+        </div>`);
+      dashboard.appendChild(tarjeta);
+    }
   });
   propias.forEach(p => {
     if (!document.getElementById('cronTab-' + p.key)) {
@@ -311,6 +347,54 @@ function _formatosPrepararPestanas() {
       panel.className = 'inv-subpanel';
       panel.dataset.pestanaFormato = p.key;
       panel.innerHTML = String(_htmlPanelLecturasFormato(p));
+      cursor.insertAdjacentElement('afterend', panel);
+    }
+    cursor = panel;
+  });
+}
+
+/** El cumplimiento de cada pestaña en el Dashboard de Reportes: por día,
+ *  qué parte de sus equipos se reportó (los que tienen alguna lectura en el
+ *  rango), igual que los demás reportes técnicos de una sede sin franjas. */
+function _renderCumplimientoLecturasFormato(desde, hasta) {
+  _pestanasFormatosDe(operacionActual).forEach(p => {
+    _cargarYRenderCumplimientoReporte(p.hoja, _colsHojaLecturas(p), null, p.key + '_cumpResumen',
+      'chartCumplimiento_' + p.key, '_chartCumplimiento_' + p.key, desde, hasta, 'Equipo');
+  });
+}
+
+/** Crea (una vez) las pestañas de Variables de la sede activa y quita las
+ *  de otra sede: el contenido lo arma _variablesRenderApartado. */
+function _formatosPrepararVariables() {
+  const primera = document.querySelector('#panel-variables .inv-subtab[data-vartab]');
+  let cursor = document.getElementById('varSub-entregasala');
+  if (!primera || !cursor) return;
+  const propias = _pestanasFormatosDe(operacionActual);
+  document.querySelectorAll('[data-variables-formato]').forEach(el => {
+    if (!propias.some(p => p.key === el.dataset.variablesFormato)) el.remove();
+  });
+  propias.forEach(p => {
+    if (!document.querySelector(`#panel-variables .inv-subtab[data-vartab="${p.key}"]`)) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'inv-subtab';
+      b.dataset.vartab = p.key;
+      b.dataset.variablesFormato = p.key;
+      b.setAttribute('data-onclick', `variablesMostrarSubTab('${p.key}')`);
+      b.innerHTML = _ICONO_LECTURA + ' ' + esc(p.label);
+      primera.parentElement.appendChild(b);
+    }
+    let panel = document.getElementById('varSub-' + p.key);
+    if (!panel) {
+      panel = document.createElement('div');
+      panel.id = 'varSub-' + p.key;
+      panel.className = 'inv-subpanel';
+      panel.dataset.variablesFormato = p.key;
+      panel.innerHTML = String(html`
+        <div class="card">
+          <div class="card-head fila-centrada">${html.crudo(_ICONO_LECTURA)} ${p.label}</div>
+          <div class="card-body relleno-18"><div id="varContenido-${p.key}" class="vacio-centrado"></div></div>
+        </div>`);
       cursor.insertAdjacentElement('afterend', panel);
     }
     cursor = panel;
