@@ -223,11 +223,12 @@ const FORMATOS_EQUIPOS = {
     ]) },
 
   // ── Sistema de recirculación ──
+  // Cada bomba se anota encendida o apagada (ON/OFF). En Variables se
+  // grafica como escalón, para ver cuándo cambió.
   bombasDrycoolers: { titulo: 'Bombas de los drycoolers', lista: 'Bombas Drycoolers', equipos: ['Sistema de Recirculación'],
     campos: _camposLectura('Bdr', [
       ['Presiones', 'PresionSalida', 'Presión de salida'], ['Presiones', 'PresionEntrada', 'Presión de entrada'],
-      ['Bombas', 'Bomba1', 'Bomba 1'], ['Bombas', 'Bomba2', 'Bomba 2'], ['Bombas', 'Bomba3', 'Bomba 3'],
-      ['Bombas', 'Bomba4', 'Bomba 4'], ['Bombas', 'Bomba5', 'Bomba 5'],
+      ...[1, 2, 3, 4, 5].map(n => ['Bombas', 'Bomba' + n, 'Bomba ' + n, { opciones: ['ON', 'OFF'], escala: ['OFF', 'ON'], escalon: true }]),
     ]) },
   variadores: { titulo: 'Variador de la bomba', lista: 'LECT_VARIADORES', equipos: ['B1', 'B2', 'B4', 'B5'],
     campos: _camposLectura('Var', [
@@ -254,7 +255,8 @@ let _lecturasFormato = {}; // pestaña → lecturas leídas de su hoja
 
 // Variables: cada pestaña es también un apartado de Variables de su sede,
 // con sus equipos por formato y las variables numéricas del formato de
-// cada uno (el estado, las listas de Sí/No y los textos no se grafican).
+// cada uno, más las de lista con `escala` (ON/OFF de las bombas, como
+// escalón). El estado, las listas de Sí/No y los textos no se grafican.
 // Las lecturas no llevan franja: cada una se ubica a la hora en que se
 // guardó. Van en el catálogo de variables del bot como las demás.
 Object.entries(PESTANAS_FORMATOS_POR_SEDE).forEach(([sede, pestanas]) => pestanas.forEach(p => {
@@ -266,7 +268,7 @@ Object.entries(PESTANAS_FORMATOS_POR_SEDE).forEach(([sede, pestanas]) => pestana
     fuentes: [{
       titulo: p.titulo, hoja: () => p.hoja, colEquipo: 'Equipo', horas: () => [],
       preparar: filas => _variablesHoraDeRegistro(filas),
-      campos: equipo => ((_formatoDeLectura(p, equipo) || {}).campos || []).filter(c => !c.opciones && !c.texto),
+      campos: equipo => ((_formatoDeLectura(p, equipo) || {}).campos || []).filter(c => (c.escala || !c.opciones) && !c.texto),
     }],
   });
 }));
