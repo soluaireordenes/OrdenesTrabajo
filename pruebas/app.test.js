@@ -5263,6 +5263,10 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       out.arrancadores = await pestana('larr', ['CA1']);
       out.drycoolers = await pestana('ldry', ['D1']);
       out.recirculacion = await pestana('lrec', ['Sistema de Recirculación', 'B1']);
+      await elegir('lrec_equipo', 'Sistema de Recirculación');
+      out.recirculacion.bomba = document.getElementById('lrec_BdrBomba3').tagName + ':' + opciones('lrec_BdrBomba3');
+      out.recirculacion.variables = _apartadosVariablesDe('peru').find(a => a.key === 'lrec').fuentes[0].campos('Sistema de Recirculación')
+        .map(c => c.col.replace('Bdr', '') + (c.escala ? '(' + c.escala.join('/') + ')' : '')).join(',');
       out.decorado = await pestana('ldec', ['CD1', 'CD3']);
       out.emergencia = await pestana('leme', ['CE1', 'CE2']);
       out.vacio = await pestana('lvac', ['BVP1', 'BVS2']);
@@ -5342,10 +5346,12 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       && /Formato:<\/b> Secador Fusheng/.test(r.secadores.vista) && !/Voltímetro/.test(r.secadores.vista)
       && /Horas de SCB1A actualizadas/.test(r.secadores.kaeserMsg) && horasDe('SCB1A') === '1200',
       { msg: r.secadores.msg, fila: sec, tabla: r.secadores.tabla, kaeser: r.secadores.kaeserMsg, horas: horasDe('SCB1A') });
-    check('Perú: Arrancadores, Drycoolers, Recirculación, Decorado, Emergencia y Bombas de Vacío con los equipos y las variables de cada formato',
+    check('Perú: Arrancadores, Drycoolers, Recirculación (bombas ON/OFF, graficadas como escalón), Decorado, Emergencia y Bombas de Vacío con los equipos y las variables de cada formato',
       r.arrancadores.grupos === 'Arrancador Altronics:3' && r.arrancadores.CA1 === 6
       && r.drycoolers.grupos === 'Drycooler Güntner:4' && r.drycoolers.D1 === 14
       && r.recirculacion.grupos === 'Bombas de los drycoolers:1 | Variador de la bomba:4' && r.recirculacion['Sistema de Recirculación'] === 7 && r.recirculacion.B1 === 2
+      && r.recirculacion.bomba === 'SELECT:ON,OFF'
+      && r.recirculacion.variables === 'PresionSalida,PresionEntrada,Bomba1(OFF/ON),Bomba2(OFF/ON),Bomba3(OFF/ON),Bomba4(OFF/ON),Bomba5(OFF/ON)'
       && r.decorado.grupos === 'Compresor FS Curtis (CD1 y CD2):2 | Compresor Ingersoll Rand (CD3):1' && r.decorado.CD1 === 29 && r.decorado.CD3 === 14
       && r.emergencia.grupos === 'Compresor Kaishan (CE1):1 | Compresor FS Curtis (CE2):1' && r.emergencia.CE1 === 31 && r.emergencia.CE2 === 31
       && r.vacio.grupos === 'Bomba de vacío Pneumofore:2 | Bomba de vacío Sullair:3' && r.vacio.BVP1 === 16 && r.vacio.BVS2 === 11 && r.vacio.id1 === 'INPUT',
