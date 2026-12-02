@@ -123,6 +123,7 @@ después se corre el mismo comando.
 | `cronograma.js` | Módulo de cronograma y condiciones inseguras |
 | `herramienta.js` | Inventario de herramienta por turno |
 | `entrega-turno.js` | Entrega de turno y observaciones por operario |
+| `formatos-equipos.js` | Lecturas por formato de equipo de Perú (sus listas de SharePoint) |
 | `reportes-tecnicos.js` | Reportes técnicos (motor común y cada reporte) |
 | `historico.js` | Histórico por equipo y lectura del final de una hoja |
 | `hoja-de-vida.js` | Hoja de vida de equipos (HVD) |

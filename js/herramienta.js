@@ -371,6 +371,9 @@ function cronMostrarSubTab(nombre) {
   if (nombre === 'observaciones' && !esAdmin()) nombre = 'temporal';
   if (nombre === 'actividades' && operacionActual !== 'zipaquira') nombre = 'temporal';
   if (nombre === 'entregasala' && !_entregaSalaDisponible(operacionActual)) nombre = 'temporal';
+  // Una pestaña de lecturas por formato (Perú): solo la de la sede activa.
+  if (!document.getElementById('cronSub-' + nombre)) _formatosPrepararPestanas();
+  if (!document.getElementById('cronSub-' + nombre)) nombre = 'temporal';
   _rutaSubpestana('cronograma', nombre);
   const panel = document.getElementById('panel-cronograma');
   panel.querySelectorAll('.inv-subpanel').forEach(p => p.classList.remove('active'));
@@ -391,6 +394,7 @@ function cronMostrarSubTab(nombre) {
   if (nombre === 'decorado') inicializarReporteDecorado();
   if (nombre === 'emergencia') inicializarReporteEmergencia();
   if (nombre === 'presiondrycooler') inicializarReportePresionDrycooler();
+  if (_pestanaFormato(nombre)) inicializarLecturaFormato(nombre);
 }
 
 /* ── Cronómetro de los reportes de equipos ──
@@ -571,8 +575,10 @@ async function inicializarPanelCronograma() {
   if (tabObservaciones) tabObservaciones.style.display = conObservaciones ? '' : 'none';
   if (tabCondiciones) tabCondiciones.style.display = conObservaciones ? '' : 'none';
   if (tabHerramienta) tabHerramienta.style.display = mostrarEntrega ? '' : 'none';
-  // Los reportes técnicos, los que tenga la sede (REPORTES_TECNICOS_POR_SEDE).
-  const tecnicos = _reportesTecnicosDe(operacionActual).pestanas;
+  // Los reportes técnicos, los que tenga la sede (REPORTES_TECNICOS_POR_SEDE),
+  // y sus lecturas por formato (Perú), que se crean aquí.
+  _formatosPrepararPestanas();
+  const tecnicos = _reportesTecnicosDe(operacionActual).pestanas.concat(_pestanasFormatosDe(operacionActual).map(p => p.key));
   const pestanasTecnicas = { compresores: tabCompresores, secadores: tabSecadores, drycoolers: tabDrycoolers, decorado: tabDecorado,
     emergencia: tabEmergencia, presiondrycooler: tabPresionDrycooler, formacion: tabFormacion };
   Object.entries(pestanasTecnicas).forEach(([nombre, tab]) => { if (tab) tab.style.display = tecnicos.includes(nombre) ? '' : 'none'; });

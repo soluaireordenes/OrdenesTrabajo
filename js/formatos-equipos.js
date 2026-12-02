@@ -1,0 +1,477 @@
+/* ══════════════════════════════════════════════
+   LECTURAS POR FORMATO DE EQUIPO (Perú)
+
+   Perú anotaba las lecturas de sus equipos en listas de SharePoint, una
+   por tipo de equipo, cada una con las variables de su panel. Aquí está
+   cada lista como un formato (FORMATOS_EQUIPOS): qué equipos lo usan y qué
+   variables lleva. Las pestañas de Reportes de la sede
+   (PESTANAS_FORMATOS_POR_SEDE) juntan los formatos de un mismo tipo de
+   equipo: se elige el equipo y el formulario muestra las variables de su
+   formato. Cada pestaña guarda en su propia pestaña de la hoja de la sede
+   (LecturasSecadores, LecturasDrycoolers…), con una columna por variable.
+
+   Las variables van con los nombres de las listas (corregidas las tildes),
+   sin rango normal, y se pueden dejar vacías: solo el estado del equipo es
+   obligatorio. Lo que se escribe en una variable numérica tiene que ser un
+   número. El horómetro de cada formato (horometro: true) pasa a "Horas de
+   Operación" del Plan, como en el reporte de compresores.
+
+   Los compresores de Alta y de Baja (Hanwha y Centac) siguen en su propio
+   reporte (REPORTE_COMPRESORES_CAMPOS_PERU y _CENTAC), que ya tenía el
+   formato de sus listas.
+══════════════════════════════════════════════ */
+const ESTADOS_EQUIPO_LECTURA = ['Operando', 'No operando', 'En espera'];
+const SI_NO_LECTURA = ['Sí', 'No'];
+
+/** Un campo de un formato. La columna (y el id) llevan el prefijo del
+ *  formato: "Estado" o "Nivel de aceite" de un secador Fusheng no se
+ *  mezclan con los de un Kaeser, y "Estado" a secas es la columna de si la
+ *  fila está activa o eliminada. */
+function _campoLectura(prefijo, grupo, nombre, label, extra) {
+  return Object.assign({ grupo, id: prefijo + nombre, col: prefijo + nombre, label }, extra || {});
+}
+function _camposLectura(prefijo, filas) {
+  return filas.map(([grupo, nombre, label, extra]) => _campoLectura(prefijo, grupo, nombre, label, extra));
+}
+const _ESTADO_LECTURA = ['Estado', 'Estado', 'Estado del equipo', { opciones: ESTADOS_EQUIPO_LECTURA, requerido: true }];
+const _NIVEL_ACEITE_LECTURA = ['Aceite', 'NivelAceite', 'Nivel de aceite', { opciones: NIVELES_ACEITE_PERU }];
+const _INFO_LECTURA = ['Observaciones', 'InfoComplementaria', 'Información complementaria', { texto: true }];
+
+const FORMATOS_EQUIPOS = {
+  // ── Arrancadores (Altronics) de los compresores de Alta ──
+  arrancadores: { titulo: 'Arrancador Altronics', lista: 'LECTURA_ARRANCADORES', equipos: ['CA1', 'CA2', 'CA3'],
+    campos: _camposLectura('Arr', [
+      ['Amperaje', 'AmperajeL1', 'Amperaje L1 [A]'], ['Amperaje', 'AmperajeL2', 'Amperaje L2 [A]'], ['Amperaje', 'AmperajeL3', 'Amperaje L3 [A]'],
+      ['Voltaje', 'VoltajeL1L2', 'Voltaje L1-L2 [V]'], ['Voltaje', 'VoltajeL2L3', 'Voltaje L2-L3 [V]'], ['Voltaje', 'VoltajeL3L1', 'Voltaje L3-L1 [V]'],
+    ]) },
+
+  // ── Secadores ──
+  fusheng: { titulo: 'Secador Fusheng', lista: 'LECT_FUSHENG', equipos: ['SCA1', 'SCA2', 'SCB3', 'SCB4'],
+    campos: _camposLectura('Fus', [
+      _ESTADO_LECTURA,
+      ['Eléctrico', 'Amperimetro', 'Amperímetro [A]'], ['Eléctrico', 'Voltimetro', 'Voltímetro [V]'],
+      ['Refrigerante', 'PresionDescargaRefrigerante', 'Presión de descarga de refrigerante'],
+      ['Refrigerante', 'PresionSuccionRefrigerante', 'Presión de succión de refrigerante'],
+      ['Aire', 'PresionEntradaAire', 'Presión de entrada de aire'], ['Aire', 'PresionSalidaAire', 'Presión de salida de aire'],
+      ['Aire', 'TempEntradaAire', 'Temperatura de entrada de aire [°C]'], ['Aire', 'TempSalidaAire', 'Temperatura de salida de aire [°C]'],
+      ['Agua de enfriamiento', 'TempEntradaAgua', 'Temperatura de entrada de agua de enfriamiento [°C]'],
+      ['Agua de enfriamiento', 'TempSalidaAgua', 'Temperatura de salida de agua de enfriamiento [°C]'],
+      ['Historial', 'ErrorHistorial', '¿El equipo presenta algún error en el historial?', { opciones: SI_NO_LECTURA }],
+      _INFO_LECTURA,
+    ]) },
+  secadorIR: { titulo: 'Secador Ingersoll Rand', lista: 'SEC_IR_SOTANO', equipos: ['SCA3A', 'SCA3B', 'SCE2'],
+    campos: _camposLectura('Sir', [
+      ['Estado', 'Estado', 'Estado del módulo', { opciones: ESTADOS_EQUIPO_LECTURA, requerido: true }],
+      ['Panel', 'ChillerTemp', 'CHLLR TEMP — Temperatura del chiller'],
+      ['Panel', 'Compresor', 'COMPRSS — Compresor', { opciones: ['ON', 'OFF'] }],
+      ['Panel', 'PDish', 'P DISH — Presión de descarga'], ['Panel', 'TSuction', 'T SUCTION — Temperatura de succión'],
+      ['Panel', 'PSuction', 'P SUCTION — Presión de succión'],
+      ['Panel', 'CodAlarma', 'Código de alarma', { opciones: ['HI PRESS CO', 'LO PRESS CO', 'HI TEMP ALRM', 'LO TEMP ALRM'] }],
+      ['Horas', 'CumDryHr', 'CUM DRY HR — Horas acumuladas del secador', { horometro: true }],
+      ['Horas', 'CumCompHr', 'CUM COMP HR — Horas acumuladas del compresor'],
+      ['Observaciones', 'Observacion', 'Observación', { texto: true }],
+    ]) },
+  kaeser: { titulo: 'Secador Kaeser', lista: 'LECT_KAESER', equipos: ['SCB1A', 'SCB1B', 'SCB2A', 'SCB2B'],
+    campos: _camposLectura('Kae', [
+      _ESTADO_LECTURA,
+      ['Presión', 'PresionOcupacion', 'Presión de ocupación actual',
+        { opciones: ['Rojo — presión crítica', 'Amarillo — presión alta', 'Verde — presión óptima', 'Azul — presión baja'] }],
+      ['Aire', 'TempSalidaAire', 'Temperatura de aire de salida [°C]'], ['Aire', 'TempEntradaAire', 'Temperatura de aire de entrada [°C]'],
+      ['Horas', 'HorasServicio', 'Horas de servicio', { horometro: true }], ['Horas', 'HorasCarga', 'Horas de carga'],
+      ['Horas', 'HorasVacio', 'Horas de vacío'], ['Horas', 'HorasMotor', 'Horas de trabajo de motor'],
+      ['Horas', 'HorasMantenimiento', 'Horas restantes para mantenimiento'],
+      ['Energía', 'ConsumoEnergia', 'Consumo acumulado de energía eléctrica [kWh]'],
+      ['Errores', 'ErrorHistorial', '¿El equipo presenta algún error en el historial?', { opciones: SI_NO_LECTURA }],
+      ['Errores', 'CodigoError', 'Código del error'], ['Errores', 'HorasError', 'Horas de servicio de la última aparición del error'],
+      ['Errores', 'FrecuenciaError', 'Frecuencia de aparición del error'],
+      ['Errores', 'OtroError', '¿El equipo presenta otro error en el historial?', { opciones: SI_NO_LECTURA }],
+      ['Errores', 'CodigoError2', 'Código del error 2'], ['Errores', 'HorasError2', 'Horas de servicio de la última aparición del error 2'],
+      ['Errores', 'FrecuenciaError2', 'Frecuencia de aparición del error 2'],
+      _INFO_LECTURA,
+    ]) },
+  risheng: { titulo: 'Secador Risheng', lista: 'LECT_RISHENG', equipos: ['SCDA', 'SCDB'],
+    campos: _camposLectura('Ris', [
+      _ESTADO_LECTURA,
+      ['Secado', 'PuntoRocio', 'Punto de rocío', { opciones: ['Verde', 'Azul', 'Amarillo', 'Rojo'] }],
+      ['Secado', 'DeltaTemp', 'Delta de temperatura de entrada y salida (diferencia)'],
+      _INFO_LECTURA,
+    ]) },
+
+  // ── Compresores de emergencia ──
+  kaishan: { titulo: 'Compresor Kaishan (CE1)', lista: 'LECT_KAISHAN_CE1', equipos: ['CE1'],
+    campos: _camposLectura('Kai', [
+      _ESTADO_LECTURA,
+      ['Panel', 'Presion', 'Presión [PSI]'], ['Panel', 'Temperatura', 'Temperatura [°C]'], ['Panel', 'Frecuencia', 'Frecuencia [Hz]'],
+      ['Panel', 'Potencia', 'Potencia [HP]'], ['Panel', 'ParVent', 'Par vent [Hz]'], ['Panel', 'PresionSistema', 'Presión de sistema [PSI]'],
+      ['Panel', 'DifPresSeparador', 'Dif. pres. sep. A-A [PSI]'], ['Panel', 'TempSistema', 'Temp. sistema [°C]'],
+      ['Ventilador', 'VelVentilador', 'Velocidad de ventilador [RPM]'], ['Ventilador', 'FrecVentilador', 'Frecuencia de ventilador [Hz]'],
+      ['Ventilador', 'CorrienteVentilador', 'Corriente de ventilador [A]'], ['Ventilador', 'VoltVentilador', 'Voltaje de ventilador [V]'],
+      ['Ventilador', 'PotVentilador', 'Potencia de ventilador [HP]'], ['Ventilador', 'EnergiaVentilador', 'Energía eléctrica ventilador [HP/h]'],
+      ['Motor', 'VelMotor', 'Velocidad de motor [RPM]'], ['Motor', 'FrecMotor', 'Frecuencia de motor [Hz]'],
+      ['Motor', 'CorrienteMotor', 'Corriente de motor [A]'], ['Motor', 'VoltMotor', 'Voltaje de motor [V]'],
+      ['Motor', 'PotMotor', 'Potencia de motor [HP]'], ['Motor', 'EnergiaMotor', 'Energía eléctrica motor [HP/h]'],
+      ['Motor', 'EnergiaTotalMotor', 'Energía eléctrica total motor [HP/h]'],
+      ['Tiempos de uso', 'UsoFiltroAceite', 'Tiempo de uso filtro de aceite [h]'], ['Tiempos de uso', 'UsoFiltroSeparador', 'Tiempo de uso filtro separador [h]'],
+      ['Tiempos de uso', 'UsoFiltroAire', 'Tiempo de uso filtro de aire [h]'], ['Tiempos de uso', 'UsoAceite', 'Tiempo de uso aceite [h]'],
+      ['Tiempos de uso', 'UsoGrasaMotor', 'Tiempo de uso grasa motor [h]'],
+      ['Horas', 'Horometro', 'Horómetro', { horometro: true }],
+      _NIVEL_ACEITE_LECTURA,
+      ['Historial', 'ErrorReciente', '¿Presenta algún error reciente en el historial?', { opciones: SI_NO_LECTURA }],
+      _INFO_LECTURA,
+    ]) },
+  curtisCE2: { titulo: 'Compresor FS Curtis (CE2)', lista: 'LECT_CURTIS_CE2', equipos: ['CE2'],
+    campos: _camposLectura('Cce', [
+      _ESTADO_LECTURA,
+      ['Panel', 'PresionRed', 'Dis. P — Presión de la red [PSI]'], ['Panel', 'Temperatura', 'Dis. T — Temperatura [°C]'],
+      ['Horas', 'HorasServicio', 'Run time — Horas de servicio', { horometro: true }], ['Horas', 'HorasCarga', 'Load time — Horas de carga'],
+      ['Panel', 'Carga', 'Load — Estado [%]'],
+      ['Separador y aceite', 'PresionTanque', 'Oil tank P — Presión del tanque separador [PSI]'],
+      ['Separador y aceite', 'TempTanque', 'Oil tank T — Temperatura del tanque separador [°C]'],
+      ['Separador y aceite', 'DifSeparador', 'Separa. P — Diferencial de presión en separador [PSI]'],
+      ['Separador y aceite', 'PresionEntradaAceite', 'Inlet oil P — Presión de entrada de aceite [PSI]'],
+      ['Separador y aceite', 'TempEntradaAceite', 'Inlet oil T — Temperatura de entrada de aceite [°C]'],
+      ['Separador y aceite', 'PresionFiltroAceite', 'OF Inlet P — Presión de entrada filtro de aceite [PSI]'],
+      ['Separador y aceite', 'DifFiltroAceite', 'OF Diff P — Presión diferencial filtro de aceite [PSI]'],
+      ['Segunda etapa', 'PresionEtapa2', '2nd inlet P — Presión de entrada de segunda etapa [PSI]'],
+      ['Segunda etapa', 'TempEtapa2', '2nd inlet T — Temperatura de entrada de segunda etapa [°C]'],
+      ['Motor', 'CorrienteA', 'M curr A — Corriente A del motor [A]'], ['Motor', 'CorrienteC', 'M curr C — Corriente C del motor [A]'],
+      ['Motor', 'VoltajeA', 'M volt A — Voltaje A del motor [V]'], ['Motor', 'VoltajeC', 'M volt C — Voltaje C del motor [V]'],
+      ['Motor', 'Potencia', 'M power — Potencia del motor [kW]'], ['Motor', 'Frecuencia', 'M freq — Frecuencia del motor [Hz]'],
+      ['Mantenimiento', 'FiltroAspiracion', 'Air Filter — Filtro de aspiración'], ['Mantenimiento', 'FiltroAceite', 'Oil Filter — Filtro de aceite'],
+      ['Mantenimiento', 'SeparadorAceite', 'Oil Sepa. — Separador de aceite'], ['Mantenimiento', 'Aceite', 'Lub. Oil — Aceite'],
+      ['Mantenimiento', 'Grasa', 'M Grease — Grasa'], ['Mantenimiento', 'Compresor', 'Airend — Compresor'],
+      ['Separador y aceite', 'PresionManometro', 'Presión del tanque (manómetro) [PSI]'],
+      _NIVEL_ACEITE_LECTURA,
+      ['Historial', 'ErrorReciente', '¿Presenta algún error reciente en el historial?', { opciones: SI_NO_LECTURA }],
+      _INFO_LECTURA,
+    ]) },
+
+  // ── Compresores de decorado ──
+  curtisCD: { titulo: 'Compresor FS Curtis (CD1 y CD2)', lista: 'LECT_CURTIS_CD1', equipos: ['CD1', 'CD2'],
+    campos: _camposLectura('Ccd', [
+      _ESTADO_LECTURA,
+      ['Panel', 'NetPressure', 'Net pressure [PSI]'], ['Panel', 'SystemPressure', 'System pressure [PSI]'], ['Panel', 'Temp', 'Temp. [°C]'],
+      ['Eléctrico', 'CurrentA', 'Current A [A]'], ['Eléctrico', 'CurrentB', 'Current B [A]'], ['Eléctrico', 'BusVol', 'Bus Vol [V]'],
+      ['Motor', 'MotoFre', 'Moto Fre. [Hz]'], ['Motor', 'MotoCurrent', 'Moto Current [A]'], ['Motor', 'MotoVoltage', 'Moto Voltage [V]'],
+      ['Motor', 'MotoPower', 'Moto Power [kW]'], ['Motor', 'MotorStarts', 'Motor Starts'],
+      ['Horas', 'Sequence', 'Sequence [Hrs]'], ['Horas', 'TotalRuns', 'Total Runs [Hrs]', { horometro: true }],
+      ['Horas', 'LoadRuns', 'Load Runs [Hrs]'], ['Horas', 'LoadChanges', 'Load Changes'],
+      ['Servicios', 'AirFilterService', 'Air filter service [Hrs]'], ['Servicios', 'SeparatorService', 'Separator service [Hrs]'],
+      ['Servicios', 'OilService', 'Oil service [Hrs]'], ['Servicios', 'OilFilterService', 'Oil filter service [Hrs]'],
+      ['Servicios', 'CompressorService', 'Compressor service [Hrs]'], ['Servicios', 'MotorService', 'Motor service [Hrs]'],
+      ['Válvula termostática', 'TempValvulaA', 'Temperatura válvula termostática puerto A [°C]'],
+      ['Válvula termostática', 'TempValvulaB', 'Temperatura válvula termostática puerto B [°C]'],
+      ['Válvula termostática', 'TempValvulaC', 'Temperatura válvula termostática puerto C [°C]'],
+      ['Panel', 'PresionManometro', 'Presión del tanque (manómetro) [PSI]'],
+      _NIVEL_ACEITE_LECTURA,
+      ['Historial', 'ErrorReciente', '¿Presenta algún error reciente en el historial?', { opciones: SI_NO_LECTURA }],
+      _INFO_LECTURA,
+    ]) },
+  irCD3: { titulo: 'Compresor Ingersoll Rand (CD3)', lista: 'LECT_IR_COMP', equipos: ['CD3'],
+    campos: _camposLectura('Irc', [
+      _ESTADO_LECTURA,
+      ['Panel', 'Presion', 'Presión [PSI]'], ['Panel', 'Temperatura', 'Temperatura [°C]'],
+      ['Horas', 'HorasEncendido', 'Horas de encendido [Hrs]'], ['Horas', 'HorasFuncionamiento', 'Horas de funcionamiento [Hrs]', { horometro: true }],
+      ['Horas', 'HorasCarga', 'Horas en carga [Hrs]'], ['Horas', 'Arranques', 'Arranques'],
+      ['Panel', 'PresionDescConj', 'Pr. desc. conj. [PSI]'], ['Panel', 'PresionCarter', 'Pres. cárter [PSI]'],
+      ['Panel', 'TempDescAirend', 'Temp. desc. airend [°C]'], ['Panel', 'TempInyeccionAceite', 'Temp. inyec. aceite [°C]'],
+      _NIVEL_ACEITE_LECTURA,
+      ['Historial', 'ErrorReportar', '¿El equipo presenta algún error que deba reportar?', { opciones: SI_NO_LECTURA }],
+      _INFO_LECTURA,
+    ]) },
+
+  // ── Bombas de vacío ──
+  pneumofore: { titulo: 'Bomba de vacío Pneumofore', lista: 'LECT_PNEUMOFORE', equipos: ['BVP1', 'BVP2'],
+    campos: _camposLectura('Pne', [
+      _ESTADO_LECTURA,
+      ['Panel', 'NetPressure', 'Net Pressure'], ['Panel', 'SetPoint', 'Set Point'],
+      ['Panel', 'Id1Status', 'ID1 status', { texto: 'linea' }], ['Panel', 'Id2Status', 'ID2 status', { texto: 'linea' }],
+      ['PID', 'ReferenciaPid', 'Referencia 1 PID [mbar]'], ['PID', 'ValorPid', 'Valor actual 1 PID [mbar]'],
+      ['Motor', 'Frecuencia', 'Frecuencia de salida [Hz]'], ['Motor', 'Intensidad', 'Intensidad del motor [A]'],
+      ['Motor', 'Potencia', 'Potencia eje motor [kW]'], ['Motor', 'TempConversion', 'Temperatura conversión [°C]'],
+      ['Vacío', 'Temperatura', 'Temperatura [°C]'], ['Vacío', 'PresionVacio', 'Presión de vacío [bar]'],
+      ['Horas', 'Horometro', 'Horómetro', { horometro: true }],
+      _NIVEL_ACEITE_LECTURA,
+      ['Observaciones', 'InfoAdicional', 'Información adicional', { texto: true }],
+    ]) },
+  sullair: { titulo: 'Bomba de vacío Sullair', lista: 'LECT_SULLAIR', equipos: ['BVS1', 'BVS2', 'BVS3'],
+    campos: _camposLectura('Sul', [
+      _ESTADO_LECTURA,
+      ['Presiones', 'PresionFiltroEntrada', 'Presión de filtro de entrada [inHg]'], ['Presiones', 'PresionEntradaVacio', 'Presión de entrada de vacío [inHg]'],
+      ['Presiones', 'PresionAceite', 'Presión de aceite [PSI]'],
+      ['Presiones', 'DifFiltroFluido', 'Diferencia de presión de filtro de fluido [PSID]'],
+      ['Presiones', 'DifSeparador', 'Diferencia de presión de separador [PSID]'],
+      ['Panel', 'TempDescarga', 'Temperatura de descarga [°C]'], ['Panel', 'CorrienteMotor', 'Corriente de motor [A]'],
+      ['Horas', 'Horometro', 'Horómetro', { horometro: true }],
+      _NIVEL_ACEITE_LECTURA,
+      _INFO_LECTURA,
+    ]) },
+
+  // ── Drycoolers ──
+  drycooler: { titulo: 'Drycooler Güntner', lista: 'DRYCOOLERS', equipos: ['D1', 'D2', 'D3', 'D4'],
+    campos: _camposLectura('Dry', [
+      ['Temperaturas', 'Setpoint', 'Setpoint [°C]'], ['Temperaturas', 'OutletTemp', 'Outlet temperature [°C]'],
+      ['Temperaturas', 'AmbientTemp', 'Ambient temp [°C]'],
+      ['Control', 'ControlValue', 'Control value [%]'], ['Control', 'AirVolume', 'Air volume [%]'],
+      ['Control', 'AirVolumeTotal', 'Air volume (total air vc) [%]'], ['Control', 'FanControl', 'Fan control value [%]'],
+      ['Agua', 'MinWaterFlow', 'Minimum water flow [L/h]'], ['Agua', 'H2OBase', 'H2O base value [L/h]'],
+      ['Agua', 'WaterInletValve', 'Water inlet valve [%]'],
+      ['Agua', 'WettingEnabled', 'Wetting enabled', { opciones: SI_NO_LECTURA }],
+      ['Drenaje', 'DrainActive', 'Drain active', { opciones: SI_NO_LECTURA }],
+      ['Drenaje', 'DrainValveClosed', 'Drain valve closed', { opciones: SI_NO_LECTURA }],
+      _INFO_LECTURA,
+    ]) },
+
+  // ── Sistema de recirculación ──
+  bombasDrycoolers: { titulo: 'Bombas de los drycoolers', lista: 'Bombas Drycoolers', equipos: ['Sistema de Recirculación'],
+    campos: _camposLectura('Bdr', [
+      ['Presiones', 'PresionSalida', 'Presión de salida'], ['Presiones', 'PresionEntrada', 'Presión de entrada'],
+      ['Bombas', 'Bomba1', 'Bomba 1'], ['Bombas', 'Bomba2', 'Bomba 2'], ['Bombas', 'Bomba3', 'Bomba 3'],
+      ['Bombas', 'Bomba4', 'Bomba 4'], ['Bombas', 'Bomba5', 'Bomba 5'],
+    ]) },
+  variadores: { titulo: 'Variador de la bomba', lista: 'LECT_VARIADORES', equipos: ['B1', 'B2', 'B4', 'B5'],
+    campos: _camposLectura('Var', [
+      ['Variador', 'Amperaje', 'Amperaje [A]'], ['Variador', 'Frecuencia', 'Frecuencia [Hz]'],
+    ]) },
+};
+
+// Las pestañas de Reportes con lecturas por formato, por sede. codigo: el
+// prefijo de los códigos de sus lecturas (LSE-0001…).
+const _ICONO_LECTURA = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l4-4"></path><path d="M3.34 19a10 10 0 1 1 17.32 0"></path></svg>';
+const PESTANAS_FORMATOS_POR_SEDE = {
+  peru: [
+    { key: 'larr', label: 'Arrancadores', titulo: 'Lectura de Arrancador', hoja: 'LecturasArrancadores', codigo: 'LAR', formatos: ['arrancadores'] },
+    { key: 'lsec', label: 'Secadores', titulo: 'Lectura de Secador', hoja: 'LecturasSecadores', codigo: 'LSE', formatos: ['fusheng', 'secadorIR', 'kaeser', 'risheng'] },
+    { key: 'ldry', label: 'Drycoolers', titulo: 'Lectura de Drycooler', hoja: 'LecturasDrycoolers', codigo: 'LDR', formatos: ['drycooler'] },
+    { key: 'lrec', label: 'Recirculación', titulo: 'Lectura del Sistema de Recirculación', hoja: 'LecturasRecirculacion', codigo: 'LRE', formatos: ['bombasDrycoolers', 'variadores'] },
+    { key: 'ldec', label: 'Decorado', titulo: 'Lectura de Compresor de Decorado', hoja: 'LecturasDecorado', codigo: 'LDE', formatos: ['curtisCD', 'irCD3'] },
+    { key: 'leme', label: 'Emergencia', titulo: 'Lectura de Compresor de Emergencia', hoja: 'LecturasEmergencia', codigo: 'LEM', formatos: ['kaishan', 'curtisCE2'] },
+    { key: 'lvac', label: 'Bombas de Vacío', titulo: 'Lectura de Bomba de Vacío', hoja: 'LecturasBombasVacio', codigo: 'LBV', formatos: ['pneumofore', 'sullair'] },
+  ],
+};
+
+let _lecturasFormato = {}; // pestaña → lecturas leídas de su hoja
+
+function _pestanasFormatosDe(sede) { return PESTANAS_FORMATOS_POR_SEDE[sede] || []; }
+function _pestanaFormato(key) { return _pestanasFormatosDe(operacionActual).find(p => p.key === key) || null; }
+function _formatosDePestana(p) { return p.formatos.map(id => Object.assign({ id }, FORMATOS_EQUIPOS[id])); }
+/** El formato de una lectura: el de su equipo o, si el equipo ya no está en
+ *  ningún formato de la pestaña, el que quedó anotado en la fila. */
+function _formatoDeLectura(p, equipo, titulo) {
+  const formatos = _formatosDePestana(p);
+  return formatos.find(f => f.equipos.includes(equipo)) || formatos.find(f => f.titulo === titulo) || null;
+}
+
+/** Las columnas de la hoja de una pestaña: las de siempre y una por cada
+ *  variable de sus formatos. Una variable nueva se agrega al final. */
+function _colsHojaLecturas(p) {
+  const cols = ['Codigo', 'Fecha', 'Hora', 'Tecnico', 'TecnicoOtro', 'Equipo', 'Formato'];
+  _formatosDePestana(p).forEach(f => f.campos.forEach(c => { if (!cols.includes(c.col)) cols.push(c.col); }));
+  return cols.concat(['RegistradoPor', 'FechaRegistro', 'Estado']);
+}
+
+/** Lo que necesitan la tabla, "Ver" y el PDF comunes de los reportes técnicos. */
+function _defLecturasFormato(p) {
+  return {
+    prefijo: p.key, titulo: p.titulo, hoja: () => p.hoja,
+    lista: () => _lecturasFormato[p.key] || [], poner: f => { _lecturasFormato[p.key] = f; },
+    redibujar: () => renderTablaLecturasFormato(p.key), documento: (r, t) => _htmlDocumentoLecturaFormato(p, r, t),
+    vacio: `Todavía no hay lecturas de ${p.label.toLowerCase()} registradas.`,
+    columnas: [{ titulo: 'Equipo', col: 'Equipo', fuerte: true }, { titulo: 'Formato', col: 'Formato' }], equipo: 'Equipo',
+    acciones: { ver: c => verLecturaFormato(p.key, c), pdf: c => exportarLecturaFormatoPDF(p.key, c), eliminar: c => eliminarLecturaFormato(p.key, c) },
+  };
+}
+
+/** Crea (una vez) los botones y paneles de las pestañas de la sede activa
+ *  en Reportes, y quita los de otra sede. */
+function _formatosPrepararPestanas() {
+  const fila = document.querySelector('#cronGrupoTecnicos .cron-grupo-tabs');
+  let cursor = document.getElementById('cronSub-formacion');
+  if (!fila || !cursor) return;
+  const propias = _pestanasFormatosDe(operacionActual);
+  document.querySelectorAll('[data-pestana-formato]').forEach(el => {
+    if (!propias.some(p => p.key === el.dataset.pestanaFormato)) el.remove();
+  });
+  propias.forEach(p => {
+    if (!document.getElementById('cronTab-' + p.key)) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'inv-subtab';
+      b.id = 'cronTab-' + p.key;
+      b.dataset.crontab = p.key;
+      b.dataset.pestanaFormato = p.key;
+      b.setAttribute('data-onclick', `cronMostrarSubTab('${p.key}')`);
+      b.innerHTML = _ICONO_LECTURA + ' ' + esc(p.label);
+      fila.appendChild(b);
+    }
+    let panel = document.getElementById('cronSub-' + p.key);
+    if (!panel) {
+      panel = document.createElement('div');
+      panel.id = 'cronSub-' + p.key;
+      panel.className = 'inv-subpanel';
+      panel.dataset.pestanaFormato = p.key;
+      panel.innerHTML = String(_htmlPanelLecturasFormato(p));
+      cursor.insertAdjacentElement('afterend', panel);
+    }
+    cursor = panel;
+  });
+}
+
+function _htmlPanelLecturasFormato(p) {
+  const k = p.key;
+  const equipos = _formatosDePestana(p).map(f => f.equipos.join(', ')).join(' · ');
+  return html`
+    <div class="card mb-16">
+      <div class="card-head fila-centrada">${html.crudo(_ICONO_LECTURA)} ${p.titulo}</div>
+      <div class="card-body relleno-18">
+        <p class="cap-sub" style="margin:0 0 12px">Cada equipo con las variables de su formato (${equipos}). Solo el estado del equipo es obligatorio; lo que se escriba en una medición tiene que ser un número.</p>
+        <div class="rejilla-campos">
+          <div class="field"><label for="${k}_tecnico">Técnico que realiza la lectura *</label>
+            <select id="${k}_tecnico" data-onchange="_mostrarSiValor(this, '${k}_tecnicoOtroWrap', 'Otras')"><option value="">Seleccionar...</option></select></div>
+          <div class="field" id="${k}_tecnicoOtroWrap" style="display:none"><label for="${k}_tecnicoOtro">Nombre del técnico</label><input id="${k}_tecnicoOtro" placeholder="Nombre completo"></div>
+          <div class="field"><label for="${k}_fecha">Fecha *</label><input type="date" id="${k}_fecha" data-onchange="_marcarDato(this, 'manual', '1')"></div>
+          <div class="field"><label for="${k}_equipo">Equipo *</label><select id="${k}_equipo" data-onchange="_lecturaFormatoCambioEquipo('${k}')"></select></div>
+        </div>
+        <div id="${k}_formato" class="cap-sub" style="margin:2px 0 8px" aria-live="polite"></div>
+        <div id="${k}_campos"></div>
+        <div id="${k}_msg" class="mensaje-error" role="status"></div>
+        <button type="button" id="${k}_btnGuardar" class="btn btn-primary ancho-total" data-onclick="guardarLecturaFormato('${k}')">Guardar lectura</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head fila-centrada">Lecturas registradas</div>
+      <div class="card-body barra-filtros">
+        <div class="field campo-filtro"><label for="${k}_filtroDesde" class="etiqueta-bloque-12">Desde</label><input type="date" id="${k}_filtroDesde" data-onchange="renderTablaLecturasFormato('${k}')" class="sin-margen"></div>
+        <div class="field campo-filtro"><label for="${k}_filtroHasta" class="etiqueta-bloque-12">Hasta</label><input type="date" id="${k}_filtroHasta" data-onchange="renderTablaLecturasFormato('${k}')" class="sin-margen"></div>
+      </div>
+      <div class="card-body desplazable-x"><div id="${k}_tablaWrap"></div></div>
+    </div>`;
+}
+
+/** Al abrir la pestaña: el formulario limpio, con la fecha de hoy, y las
+ *  lecturas de su hoja. */
+async function inicializarLecturaFormato(key) {
+  const p = _pestanaFormato(key);
+  if (!p) return;
+  const k = p.key;
+  document.getElementById(k + '_tecnico').value = '';
+  _llenarTecnicosReporte(k, [], true);
+  document.getElementById(k + '_tecnicoOtroWrap').style.display = 'none';
+  document.getElementById(k + '_tecnicoOtro').value = '';
+  const fecha = document.getElementById(k + '_fecha');
+  fecha.value = _isoLocal(new Date());
+  fecha.max = _isoLocal(new Date());
+  delete fecha.dataset.manual;
+  document.getElementById(k + '_equipo').innerHTML = '<option value="">Seleccionar...</option>'
+    + _formatosDePestana(p).map(f => `<optgroup label="${esc(f.titulo)}">${f.equipos.map(e => `<option value="${esc(e)}">${esc(e)}</option>`).join('')}</optgroup>`).join('');
+  _lecturaFormatoCambioEquipo(k);
+  document.getElementById(k + '_msg').textContent = '';
+  const wrap = document.getElementById(k + '_tablaWrap');
+  wrap.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text3)">Cargando lecturas...</div>';
+  try {
+    await asegurarHoja(p.hoja, _colsHojaLecturas(p));
+    _lecturasFormato[k] = await _cargarReportesTecnicos(k, p.hoja);
+    renderTablaLecturasFormato(k);
+  } catch (e) {
+    wrap.innerHTML = `<div style="padding:24px;text-align:center;color:var(--danger)">No se pudieron cargar las lecturas: ${esc(e.message)}</div>`;
+  }
+}
+
+/** Al elegir el equipo: las variables de su formato. */
+function _lecturaFormatoCambioEquipo(key) {
+  const p = _pestanaFormato(key);
+  if (!p) return;
+  const equipo = document.getElementById(key + '_equipo').value;
+  const f = equipo ? _formatoDeLectura(p, equipo) : null;
+  document.getElementById(key + '_formato').textContent = f ? `Formato: ${f.titulo} (${f.campos.length} variables)` : '';
+  document.getElementById(key + '_campos').innerHTML = f ? _htmlCamposReporteCompresor(null, f.campos, key) : '';
+}
+
+async function guardarLecturaFormato(key) {
+  const p = _pestanaFormato(key);
+  if (!p) return;
+  const k = p.key;
+  const msg = document.getElementById(k + '_msg');
+  msg.style.color = 'var(--danger)';
+  const tecnico = document.getElementById(k + '_tecnico').value;
+  const tecnicoOtro = _normalizarNombreOperario(document.getElementById(k + '_tecnicoOtro').value);
+  const fecha = document.getElementById(k + '_fecha').value;
+  const equipo = document.getElementById(k + '_equipo').value;
+  if (!tecnico || (tecnico === 'Otras' && !tecnicoOtro)) { msg.textContent = 'Elige el técnico que realiza la lectura.'; return; }
+  if (!fecha) { msg.textContent = 'Escoge la fecha de la lectura.'; return; }
+  if (fecha > _isoLocal(new Date())) { msg.textContent = 'La fecha de la lectura no puede ser posterior a hoy.'; return; }
+  if (!equipo) { msg.textContent = 'Elige el equipo.'; return; }
+  const f = _formatoDeLectura(p, equipo);
+  const mediciones = _medicionesReporteCompresor(f.campos, { medicionesOpcionales: true }, k);
+  if (mediciones.error) { msg.textContent = mediciones.error; return; }
+  const { porColumna, vacios } = mediciones;
+  const campoHoras = f.campos.find(c => c.horometro);
+  const horas = campoHoras ? porColumna[campoHoras.col] : '';
+  const boton = document.getElementById(k + '_btnGuardar');
+  boton.disabled = true;
+  msg.style.color = 'var(--text3)'; msg.textContent = 'Guardando...';
+  try {
+    if (horas && !(await _confirmarHorometro(equipo, horas))) { msg.textContent = ''; return; }
+    const colsHoja = await asegurarHoja(p.hoja, _colsHojaLecturas(p));
+    const codigo = _codigoConsecutivoUnico(p.codigo, _lecturasFormato[k] || [], 4);
+    Object.assign(porColumna, {
+      Codigo: codigo, Fecha: fecha, Hora: '', Tecnico: tecnico, TecnicoOtro: tecnico === 'Otras' ? tecnicoOtro : '',
+      Equipo: equipo, Formato: f.titulo,
+      RegistradoPor: currentUser?.name || currentUser?.email || 'Sistema', FechaRegistro: new Date().toISOString(), Estado: 'Activo',
+    });
+    await appendHoja(p.hoja, [colsHoja.map(c => porColumna[c] ?? '')]);
+    _invalidarCacheHoja(p.hoja);
+    const equipoHoras = horas ? await _sincronizarHorasDesdeReporte(equipo, horas) : '';
+    await inicializarLecturaFormato(k);
+    msg.style.color = 'var(--estado-ok-tx)';
+    msg.textContent = `Lectura ${codigo} de ${equipo} guardada.` + (equipoHoras ? ` Horas de ${equipoHoras} actualizadas.` : '')
+      + (vacios ? ` Quedaron ${vacios === 1 ? '1 variable vacía' : vacios + ' variables vacías'}.` : '');
+  } catch (e) {
+    msg.style.color = 'var(--danger)'; msg.textContent = 'Error al guardar: ' + e.message;
+  } finally {
+    boton.disabled = false;
+  }
+}
+
+function renderTablaLecturasFormato(key) {
+  const p = _pestanaFormato(key);
+  if (p) _tablaReporteTecnico(_defLecturasFormato(p));
+}
+
+/** El documento de una lectura (en pantalla y en PDF): las variables de su
+ *  formato agrupadas, sin las vacías, y los textos al final. */
+function _htmlDocumentoLecturaFormato(p, r, conTitulo) {
+  const f = _formatoDeLectura(p, r.Equipo, r.Formato);
+  const campos = f ? f.campos : [];
+  const cuerpo = _htmlGruposReporte(_agruparCamposReporte(campos.filter(c => c.texto !== true)), r)
+    + campos.filter(c => c.texto === true).map(c => _htmlBloqueTextoReporte(c.label, r[c.col])).join('');
+  const def = Object.assign(_defLecturasFormato(p), { extra: x => x.Formato ? '<b>Formato:</b> ' + esc(x.Formato) : '' });
+  return _htmlDocumentoReporte(def, r, conTitulo, cuerpo);
+}
+
+function verLecturaFormato(key, codigo) {
+  const p = _pestanaFormato(key);
+  if (p) _verReporteTecnico(_defLecturasFormato(p), codigo);
+}
+
+function exportarLecturaFormatoPDF(key, codigo) {
+  const p = _pestanaFormato(key);
+  if (p) _pdfReporteTecnico(_defLecturasFormato(p), codigo);
+}
+
+async function eliminarLecturaFormato(key, codigo) {
+  if (!esAdmin()) { alert('Solo un administrador puede eliminar lecturas.'); return; }
+  const p = _pestanaFormato(key);
+  if (!p) return;
+  if (!(await confirmarAccion({ titulo: `¿Eliminar la lectura ${codigo}?`, texto: 'Esta acción no se puede deshacer.', aceptar: 'Eliminar lectura', peligro: true }))) return;
+  const fila = (_lecturasFormato[p.key] || []).find(r => r.Codigo === codigo);
+  if (!fila) return;
+  try {
+    const colsHoja = await asegurarHoja(p.hoja, _colsHojaLecturas(p));
+    await _marcarFilaEliminada(p.hoja, colsHoja, fila);
+    _invalidarCacheHoja(p.hoja);
+    await inicializarLecturaFormato(p.key);
+  } catch (e) {
+    alert('Error al eliminar: ' + e.message);
+  }
+}

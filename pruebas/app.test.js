@@ -4142,7 +4142,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       && r.tecnicos === 'compresores,formacion,secadores,drycoolers,decorado,emergencia,presiondrycooler'
       && !/Reporte /.test(r.nombresTecnicos) && r.tecnicosZipa !== 'none' && r.tecnicosSoacha === 'none', r);
     check('Reportes de Perú: Observaciones y Condiciones Inseguras (además de Actividades Temporales y Dashboard) y sus reportes técnicos; Soacha sigue sin ellas',
-      r.visiblesPeru === 'temporal,dashboard,observaciones,condiciones | compresores,formacion,secadores,drycoolers,decorado,emergencia,presiondrycooler' && r.observacionesPeru && r.condicionesPeru
+      r.visiblesPeru === 'temporal,dashboard,observaciones,condiciones | compresores,formacion,larr,lsec,ldry,lrec,ldec,leme,lvac' && r.observacionesPeru && r.condicionesPeru
       && r.visiblesSoacha === 'temporal,dashboard', { peru: r.visiblesPeru, soacha: r.visiblesSoacha, obs: r.observacionesPeru, cond: r.condicionesPeru });
     check('Orden: todas las secciones arrancan con el mismo encabezado (título con ícono)', r.sinEncabezado === '', r.sinEncabezado);
     check('Orden: una sola acción principal en las pendientes y en el editor',
@@ -5198,10 +5198,11 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     await ctx.close();
   }
   {
-    // Perú: los reportes técnicos de Zipaquirá (Secadores, Drycoolers,
-    // Decorado, Emergencia, Presión Drycooler y Máquinas de Formación) con
-    // sus equipos de cada grupo, a cualquier hora (sin franjas), con sus 9
-    // técnicos (no los de Zipaquirá) y la máquina de formación escrita.
+    // Perú: sus reportes técnicos son Compresores (Hanwha y Centac),
+    // Máquinas de Formación y las lecturas con el formato de cada equipo,
+    // como sus listas de SharePoint: Arrancadores, Secadores (Fusheng, IR,
+    // Kaeser, Risheng), Drycoolers, Recirculación, Decorado, Emergencia y
+    // Bombas de Vacío. Con sus 9 técnicos y a cualquier hora.
     const fake = sheetsEnMemoria();
     const { ctx, p, errs } = await nuevaPagina(b, { '**/sheets/v4/**': fake.route });
     const id = await p.evaluate(() => OPERACIONES.peru.spreadsheetId);
@@ -5215,41 +5216,68 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       showPanel('cronograma'); await espera(300);
       const out = {};
       out.tecnicos = [...document.querySelectorAll('#cronGrupoTecnicos .inv-subtab')].filter(x => getComputedStyle(x).display !== 'none').map(x => x.dataset.crontab).join(',');
+      out.etiquetas = [...document.querySelectorAll('#cronGrupoTecnicos .inv-subtab[data-pestana-formato]')].map(x => x.textContent.trim()).join(',');
       const elegir = async (el, v) => { el = document.getElementById(el); el.value = v; el.dispatchEvent(new Event('change')); await espera(30); };
       const opciones = id => [...document.querySelectorAll(`#${id} option`)].filter(o => o.value).map(o => o.value).join(',');
+      const grupos = id => [...document.querySelectorAll(`#${id} optgroup`)].map(g => g.label + ':' + g.children.length).join(' | ');
+      const campos = k => [...document.querySelectorAll(`#${k}_campos [id^="${k}_"]`)].length;
       cronMostrarSubTab('compresores'); await espera(400);
       out.compresoresTecnicos = opciones('rc_tecnico');
-      // Secadores: los 14 de Perú en sus 4 grupos, con las variables del panel refrigerado.
-      cronMostrarSubTab('secadores'); await espera(400);
-      out.secadores = { grupos: [...document.querySelectorAll('#rs_secador optgroup')].map(g => g.label).join(' | '), cuantos: opciones('rs_secador').split(',').length,
-        primera: document.querySelector('#rs_secador option[value="SCA1"]')?.textContent, tecnicos: opciones('rs_tecnico'),
-        horaOculta: getComputedStyle(document.getElementById('rs_hora').closest('.field')).display === 'none', fechaEditable: !document.getElementById('rs_fecha').readOnly };
-      await elegir('rs_tecnico', 'Otras');
-      document.getElementById('rs_tecnicoOtro').value = 'Luis  Técnico';
-      await elegir('rs_secador', 'SCB3');
-      out.secadores.refrigerado = !!document.getElementById('rs_fhrs') && !document.getElementById('rs_s1Parallel')?.offsetParent;
-      REPORTE_SECADORES_CAMPOS_FRIULAIR.forEach((c, i) => { document.getElementById('rs_' + c.id).value = String(10 + i); });
-      document.getElementById('rs_fhrs').value = '15200';
-      await guardarReporteSecador(); await espera(300);
-      out.secadores.msg = document.getElementById('rs_msg').textContent;
-      out.secadores.tecnicoEnLista = opciones('rs_tecnico');
-      document.getElementById('rs_filtroDesde').value = _isoLocal(new Date()); renderTablaReportesSecadores();
-      out.secadores.horaTabla = document.querySelector('#rs_tablaWrap tbody tr td:nth-child(3)')?.textContent.trim();
-      // Drycoolers, Decorado y Emergencia: sus equipos.
-      cronMostrarSubTab('drycoolers'); await espera(400);
-      out.drycoolers = opciones('rd_drycooler') + ' | ' + opciones('rd_tecnico');
-      cronMostrarSubTab('decorado'); await espera(400);
-      out.decorado = opciones('rdec_compresor') + ' | ' + document.querySelector('#rdec_compresor option[value="CD1"]')?.textContent;
-      await elegir('rdec_tecnico', 'Otras'); document.getElementById('rdec_tecnicoOtro').value = 'Luis Técnico';
-      await elegir('rdec_compresor', 'CD1'); await elegir('rdec_nivelAceite', 'Medio');
-      REPORTE_DECORADO_CAMPOS.forEach((c, i) => { const el = document.getElementById('rdec_' + c.id); if (el) el.value = c.id === 'horasTotales' ? '5300' : String(5 + i); });
-      await guardarReporteDecorado(); await espera(300);
-      out.decoradoMsg = document.getElementById('rdec_msg').textContent;
-      cronMostrarSubTab('emergencia'); await espera(400);
-      out.emergencia = opciones('re_compresor');
-      // Presión Drycooler: técnico por "Otras".
-      cronMostrarSubTab('presiondrycooler'); await espera(400);
-      out.presion = opciones('rpd_tecnico');
+      // Secadores: cada uno con su formato.
+      cronMostrarSubTab('lsec'); await espera(400);
+      out.secadores = { grupos: grupos('lsec_equipo'), tecnicos: opciones('lsec_tecnico'), fechaHoy: document.getElementById('lsec_fecha').value === _isoLocal(new Date()) };
+      await elegir('lsec_equipo', 'SCB3');
+      out.secadores.fusheng = { campos: campos('lsec'), formato: document.getElementById('lsec_formato').textContent, estado: opciones('lsec_FusEstado') };
+      await elegir('lsec_tecnico', 'Otras'); document.getElementById('lsec_tecnicoOtro').value = 'Luis  Técnico';
+      await guardarLecturaFormato('lsec');
+      out.secadores.sinEstado = document.getElementById('lsec_msg').textContent;
+      await elegir('lsec_FusEstado', 'Operando');
+      document.getElementById('lsec_FusAmperimetro').value = 'abc';
+      await guardarLecturaFormato('lsec');
+      out.secadores.noNumero = document.getElementById('lsec_msg').textContent;
+      document.getElementById('lsec_FusAmperimetro').value = '42.5';
+      document.getElementById('lsec_FusTempSalidaAire').value = '4';
+      await elegir('lsec_FusErrorHistorial', 'No');
+      document.getElementById('lsec_FusInfoComplementaria').value = 'Sin novedad';
+      await guardarLecturaFormato('lsec'); await espera(200);
+      out.secadores.msg = document.getElementById('lsec_msg').textContent;
+      document.getElementById('lsec_filtroDesde').value = _isoLocal(new Date()); renderTablaLecturasFormato('lsec');
+      out.secadores.tabla = [...document.querySelectorAll('#lsec_tablaWrap tbody tr')].map(tr => [...tr.cells].slice(3, 6).map(c => c.textContent.trim()).join('/')).join(' | ');
+      out.secadores.vista = _htmlDocumentoLecturaFormato(_pestanaFormato('lsec'), _lecturasFormato.lsec[0]);
+      // Kaeser: su horómetro (horas de servicio) pasa al Plan.
+      await elegir('lsec_equipo', 'SCB1A');
+      out.secadores.kaeser = campos('lsec');
+      await elegir('lsec_tecnico', 'Richard Irrazabal'); await elegir('lsec_KaeEstado', 'Operando');
+      document.getElementById('lsec_KaeHorasServicio').value = '1200';
+      await guardarLecturaFormato('lsec'); await espera(200);
+      out.secadores.kaeserMsg = document.getElementById('lsec_msg').textContent;
+      await elegir('lsec_equipo', 'SCA3A'); out.secadores.ir = campos('lsec');
+      await elegir('lsec_equipo', 'SCDA'); out.secadores.risheng = campos('lsec');
+      // Las demás pestañas: sus equipos por formato y cuántas variables lleva cada uno.
+      const pestana = async (k, equipos) => {
+        cronMostrarSubTab(k); await espera(300);
+        const res = { grupos: grupos(k + '_equipo') };
+        for (const e of equipos) { await elegir(k + '_equipo', e); res[e] = campos(k); }
+        return res;
+      };
+      out.arrancadores = await pestana('larr', ['CA1']);
+      out.drycoolers = await pestana('ldry', ['D1']);
+      out.recirculacion = await pestana('lrec', ['Sistema de Recirculación', 'B1']);
+      out.decorado = await pestana('ldec', ['CD1', 'CD3']);
+      out.emergencia = await pestana('leme', ['CE1', 'CE2']);
+      out.vacio = await pestana('lvac', ['BVP1', 'BVS2']);
+      out.vacio.id1 = document.querySelector('#lvac_campos #lvac_PneId1Status') ? 'pne' : (await elegir('lvac_equipo', 'BVP1'), document.getElementById('lvac_PneId1Status').tagName);
+      // Decorado: CD1 (Curtis) guarda y su Total Runs pasa al Plan.
+      cronMostrarSubTab('ldec'); await espera(300);
+      await elegir('ldec_tecnico', 'Otras'); document.getElementById('ldec_tecnicoOtro').value = 'Luis Técnico';
+      await elegir('ldec_equipo', 'CD1'); await elegir('ldec_CcdEstado', 'Operando'); await elegir('ldec_CcdNivelAceite', 'Medio');
+      document.getElementById('ldec_CcdTotalRuns').value = '5300'; document.getElementById('ldec_CcdNetPressure').value = '110';
+      await guardarLecturaFormato('ldec'); await espera(200);
+      out.decoradoMsg = document.getElementById('ldec_msg').textContent;
+      // Eliminar (admin): queda marcada, no se borra.
+      const cod = _lecturasFormato.ldec[0].Codigo;
+      _accionReporteTecnico('ldec', 'eliminar', cod); await espera(400);
+      out.eliminada = !(_lecturasFormato.ldec || []).some(x => x.Codigo === cod);
       // Máquinas de Formación: la máquina se escribe y la sección también.
       cronMostrarSubTab('formacion'); await espera(400);
       const maquina = document.getElementById('rmf_maquina');
@@ -5261,42 +5289,57 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       await elegir('rmf_cavidades', '2'); document.getElementById('rmf_velocidad').value = '60';
       await guardarReporteMaquinasFormacion(); await espera(300);
       out.formacion.msg = document.getElementById('rmf_msg').textContent;
-      // Dashboard: el cumplimiento de sus reportes técnicos, por día (no por franja).
-      cronMostrarSubTab('dashboard');
-      for (let i = 0; i < 50 && !/Cumplimiento/.test(document.getElementById('rdec_cumpResumen').textContent); i++) await espera(100);
+      // Dashboard: el cumplimiento de su reporte de compresores, por día.
+      cronMostrarSubTab('dashboard'); await espera(300);
       const visible = el => !!el && getComputedStyle(el).display !== 'none';
       out.dashboard = { bloque: visible(document.getElementById('cronDashReportesWrap')),
-        tarjetas: Object.keys(CUMPLIMIENTO_REPORTES_TECNICOS).filter(k => visible(document.getElementById(CUMPLIMIENTO_REPORTES_TECNICOS[k].resumen).closest('.card'))).join(','),
-        secadores: document.getElementById('rs_cumpResumen').textContent.replace(/\s+/g, ' ').trim(),
-        decorado: document.getElementById('rdec_cumpResumen').textContent.replace(/\s+/g, ' ').trim() };
+        tarjetas: Object.keys(CUMPLIMIENTO_REPORTES_TECNICOS).filter(k => visible(document.getElementById(CUMPLIMIENTO_REPORTES_TECNICOS[k].resumen).closest('.card'))).join(',') };
+      // Zipaquirá no tiene estas pestañas.
+      operacionActual = 'zipaquira'; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.zipaquira.spreadsheetId;
+      await inicializarPanelCronograma();
+      out.zipaquira = document.querySelectorAll('[data-pestana-formato]').length;
       return out;
     });
-    const fila = (hoja, col, v) => { const f = fake.hoja(id, hoja); return (f.find(x => x[f[0].indexOf(col)] === v) || []).reduce((o, x, i) => (o[f[0][i]] = x, o), {}); };
-    const sec = fila('ReporteSecadores', 'Secador', 'SCB3');
-    const dec = fila('ReporteDecorado', 'Compresor', 'CD1');
+    const filaDe = (hoja, col, v) => { const f = fake.hoja(id, hoja); return (f.find(x => x[f[0].indexOf(col)] === v) || []).reduce((o, x, i) => (o[f[0][i]] = x, o), {}); };
+    const sec = filaDe('LecturasSecadores', 'Equipo', 'SCB3');
+    const dec = filaDe('LecturasDecorado', 'Equipo', 'CD1');
     const horas = fake.hoja(id, 'HorasEquipos');
     const horasDe = e => (horas.find(f => f[0] === e) || [])[1];
-    check('Perú: Reportes técnicos con los 7 formularios (Compresores, Formación, Secadores, Drycoolers, Decorado, Emergencia y Presión Drycooler)',
-      r.tecnicos === 'compresores,formacion,secadores,drycoolers,decorado,emergencia,presiondrycooler'
-      && r.compresoresTecnicos === 'Carlos Delgado,Christian Jimenez,Delmi Barreto,Deyssi Chavez,Hernando Delgado,Jhon Ramirez,Jimmy Chavarry,Ricardo Porras,Richard Irrazabal,Otras', { pestanas: r.tecnicos, compresores: r.compresoresTecnicos });
-    check('Perú: Secadores con sus 14 secadores por grupo, sin franja, con sus 9 técnicos (no los de Zipaquirá; quien escribe su nombre en "Otras" no entra solo a la lista), con las variables del panel refrigerado; guarda y lleva las horas al Plan',
-      r.secadores.grupos === 'Secadores de Alta | Secadores de Baja | Secadores de Emergencia | Secadores de Decorado' && r.secadores.cuantos === 14
-      && r.secadores.primera === 'SCA1 — Fusheng FR1200WP' && r.secadores.tecnicos === 'Carlos Delgado,Christian Jimenez,Delmi Barreto,Deyssi Chavez,Hernando Delgado,Jhon Ramirez,Jimmy Chavarry,Ricardo Porras,Richard Irrazabal,Otras' && r.secadores.horaOculta && r.secadores.fechaEditable
-      && r.secadores.refrigerado && /guardado/.test(r.secadores.msg) && sec.Tecnico === 'Luis Técnico' && sec.Hora === '' && sec.FHrS === '15200'
-      && horasDe('SCB3') === '15200' && r.secadores.tecnicoEnLista === 'Carlos Delgado,Christian Jimenez,Delmi Barreto,Deyssi Chavez,Hernando Delgado,Jhon Ramirez,Jimmy Chavarry,Ricardo Porras,Richard Irrazabal,Otras' && /\d/.test(r.secadores.horaTabla || ''),
-      { secadores: r.secadores, fila: sec, horas: horasDe('SCB3') });
-    check('Perú: Drycoolers (D1–D4), Decorado (CD1, CD2 y CD3), Emergencia (CE1 y CE2) y Presión Drycooler con sus equipos y técnicos; Decorado guarda y lleva las horas',
-      r.drycoolers === 'D1,D2,D3,D4 | Carlos Delgado,Christian Jimenez,Delmi Barreto,Deyssi Chavez,Hernando Delgado,Jhon Ramirez,Jimmy Chavarry,Ricardo Porras,Richard Irrazabal,Otras' && r.decorado === 'CD1,CD2,CD3 | CD1 — FS Curtis NxV55A, 55 kW' && r.emergencia === 'CE1,CE2' && r.presion === 'Carlos Delgado,Christian Jimenez,Delmi Barreto,Deyssi Chavez,Hernando Delgado,Jhon Ramirez,Jimmy Chavarry,Ricardo Porras,Richard Irrazabal,Otras'
-      && /guardado/.test(r.decoradoMsg) && dec.TecnicoOtro === 'Luis Técnico' && dec.Hora === '' && horasDe('CD1') === '5300',
-      { drycoolers: r.drycoolers, decorado: r.decorado, emergencia: r.emergencia, presion: r.presion, msg: r.decoradoMsg, fila: dec, horas: horasDe('CD1') });
+    const t9 = 'Carlos Delgado,Christian Jimenez,Delmi Barreto,Deyssi Chavez,Hernando Delgado,Jhon Ramirez,Jimmy Chavarry,Ricardo Porras,Richard Irrazabal,Otras';
+    check('Perú: Reportes técnicos con Compresores, Formación y las lecturas por formato (Arrancadores, Secadores, Drycoolers, Recirculación, Decorado, Emergencia y Bombas de Vacío); Zipaquirá no las tiene',
+      r.tecnicos === 'compresores,formacion,larr,lsec,ldry,lrec,ldec,leme,lvac'
+      && r.etiquetas === 'Arrancadores,Secadores,Drycoolers,Recirculación,Decorado,Emergencia,Bombas de Vacío'
+      && r.compresoresTecnicos === t9 && r.zipaquira === 0, { pestanas: r.tecnicos, etiquetas: r.etiquetas, zipaquira: r.zipaquira });
+    check('Perú: Secadores por formato (Fusheng, IR, Kaeser, Risheng), cada uno con sus variables; pide el estado y que las mediciones sean números',
+      r.secadores.grupos === 'Secador Fusheng:4 | Secador Ingersoll Rand:3 | Secador Kaeser:4 | Secador Risheng:2' && r.secadores.tecnicos === t9 && r.secadores.fechaHoy
+      && r.secadores.fusheng.campos === 13 && /Secador Fusheng \(13 variables\)/.test(r.secadores.fusheng.formato) && r.secadores.fusheng.estado === 'Operando,No operando,En espera'
+      && r.secadores.kaeser === 19 && r.secadores.ir === 10 && r.secadores.risheng === 4
+      && r.secadores.sinEstado === 'Completa el campo "Estado del equipo".' && /Amperímetro \[A\]" debe tener un número/.test(r.secadores.noNumero), r.secadores);
+    check('Perú: la lectura de un secador se guarda en su hoja con sus columnas y el formato, se ve en la tabla y el documento, y las horas de servicio del Kaeser pasan al Plan',
+      /^Lectura LSE-0001(-\w+)? de SCB3 guardada\. Quedaron 8 variables vacías\.$/.test(r.secadores.msg)
+      && sec.FusEstado === 'Operando' && sec.FusAmperimetro === '42.5' && sec.FusErrorHistorial === 'No' && sec.FusInfoComplementaria === 'Sin novedad'
+      && sec.Formato === 'Secador Fusheng' && sec.Tecnico === 'Otras' && sec.TecnicoOtro === 'Luis Técnico' && sec.Hora === '' && sec.Estado === 'Activo'
+      && r.secadores.tabla === 'SCB3/Secador Fusheng/Luis Técnico' && /Amperímetro \[A\][\s\S]*42\.5/.test(r.secadores.vista) && /Sin novedad/.test(r.secadores.vista)
+      && /Formato:<\/b> Secador Fusheng/.test(r.secadores.vista) && !/Voltímetro/.test(r.secadores.vista)
+      && /Horas de SCB1A actualizadas/.test(r.secadores.kaeserMsg) && horasDe('SCB1A') === '1200',
+      { msg: r.secadores.msg, fila: sec, tabla: r.secadores.tabla, kaeser: r.secadores.kaeserMsg, horas: horasDe('SCB1A') });
+    check('Perú: Arrancadores, Drycoolers, Recirculación, Decorado, Emergencia y Bombas de Vacío con los equipos y las variables de cada formato',
+      r.arrancadores.grupos === 'Arrancador Altronics:3' && r.arrancadores.CA1 === 6
+      && r.drycoolers.grupos === 'Drycooler Güntner:4' && r.drycoolers.D1 === 14
+      && r.recirculacion.grupos === 'Bombas de los drycoolers:1 | Variador de la bomba:4' && r.recirculacion['Sistema de Recirculación'] === 7 && r.recirculacion.B1 === 2
+      && r.decorado.grupos === 'Compresor FS Curtis (CD1 y CD2):2 | Compresor Ingersoll Rand (CD3):1' && r.decorado.CD1 === 29 && r.decorado.CD3 === 14
+      && r.emergencia.grupos === 'Compresor Kaishan (CE1):1 | Compresor FS Curtis (CE2):1' && r.emergencia.CE1 === 31 && r.emergencia.CE2 === 31
+      && r.vacio.grupos === 'Bomba de vacío Pneumofore:2 | Bomba de vacío Sullair:3' && r.vacio.BVP1 === 16 && r.vacio.BVS2 === 11 && r.vacio.id1 === 'INPUT',
+      { arr: r.arrancadores, dry: r.drycoolers, rec: r.recirculacion, dec: r.decorado, eme: r.emergencia, vac: r.vacio });
+    check('Perú: una lectura de decorado guarda, su Total Runs pasa al Plan, y un admin la elimina (queda marcada en la hoja)',
+      /^Lectura LDE-0001(-\w+)? de CD1 guardada\. Horas de CD1 actualizadas\./.test(r.decoradoMsg) && dec.CcdTotalRuns === '5300' && dec.CcdNivelAceite === 'Medio'
+      && horasDe('CD1') === '5300' && r.eliminada && dec.Estado === 'Eliminada',
+      { msg: r.decoradoMsg, fila: dec, horas: horasDe('CD1'), eliminada: r.eliminada });
     check('Perú: Máquinas de Formación sin lista de máquinas (se escriben la máquina y la sección) y guarda',
       r.formacion.tipo === 'INPUT' && r.formacion.seccion === 'INPUT' && /IS 3 guardado/.test(r.formacion.msg)
-      && fila('ReporteMaquinasFormacion', 'Maquina', 'IS 3').Seccion === '4', r.formacion);
-    // Últimos 7 días por defecto: SCB3 y CD1 reportados hoy → 1 de 7.
-    check('Perú: el Dashboard de Reportes muestra el cumplimiento de sus 6 reportes técnicos, por día',
-      r.dashboard.bloque && r.dashboard.tarjetas === 'compresores,secadores,drycoolers,decorado,emergencia,presiondrycooler'
-      && /Cumplimiento: 14% \(1 de 7 reportes · 1 equipo × 7 días\)/.test(r.dashboard.secadores)
-      && /Cumplimiento: 14% \(1 de 7 reportes · 1 equipo × 7 días\)/.test(r.dashboard.decorado), r.dashboard);
+      && filaDe('ReporteMaquinasFormacion', 'Maquina', 'IS 3').Seccion === '4', r.formacion);
+    check('Perú: el Dashboard de Reportes muestra el cumplimiento de su reporte de compresores',
+      r.dashboard.bloque && r.dashboard.tarjetas === 'compresores', r.dashboard);
     check('Perú (reportes técnicos): sin errores de JS', !errs.length, errs.slice(0, 2));
     await ctx.close();
   }
@@ -5459,11 +5502,11 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       out.pideHora = document.getElementById('rc_hora').closest('.field').style.display !== 'none';
       sel.value = 'CB3'; _actualizarCamposMedicionesCompresor();
       const cont = document.getElementById('rc_camposMediciones');
-      out.campos = cont.querySelectorAll('input, select').length;
+      out.campos = cont.querySelectorAll('input, select, textarea').length;
       out.opcionesNivel = [...document.querySelectorAll('#rc_peNivelAceite option')].map(o => o.value).filter(Boolean).join(',');
       // Los Centac (CA3, CB1, CB2) llevan las variables de su panel.
       sel.value = 'CA3'; _actualizarCamposMedicionesCompresor();
-      out.camposCentac = cont.querySelectorAll('input, select').length;
+      out.camposCentac = cont.querySelectorAll('input, select, textarea').length;
       out.centacTieneEtapa = !!document.getElementById('rc_pcEtapa3Vib') && !document.getElementById('rc_peEstado');
       sel.value = 'CB3'; _actualizarCamposMedicionesCompresor();
       document.getElementById('rc_tecnico').value = 'Otras';

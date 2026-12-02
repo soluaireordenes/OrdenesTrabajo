@@ -75,8 +75,10 @@ function _equipoDeHorasDelReporte(equipoReporte) {
   const e = (equipoReporte || '').trim();
   if (EQUIPO_REPORTE_A_HORAS[e]) return EQUIPO_REPORTE_A_HORAS[e];
   if (_gruposCompresoresReporte(operacionActual).some(g => g.grupo && g.equipos.includes(e))) return e;
-  // Una sede con su lista de equipos en los reportes (Perú): el código es el del Plan.
-  return _reportesTecnicosDe(operacionActual).gruposEquipos && _pmGruposEquipos(operacionActual).some(g => g.equipos.includes(e)) ? e : '';
+  // Una sede con su lista de equipos en los reportes (Perú, con sus
+  // lecturas por formato): el código es el del Plan.
+  const conSusEquipos = _reportesTecnicosDe(operacionActual).gruposEquipos || _pestanasFormatosDe(operacionActual).length;
+  return conSusEquipos && _pmGruposEquipos(operacionActual).some(g => g.equipos.includes(e)) ? e : '';
 }
 
 /** Salto maximo plausible de un horometro entre dos reportes del mismo
