@@ -196,7 +196,7 @@ const VARIABLES_APARTADOS = [
       // observaciones de Perú.
       campos: (equipo) => _camposReporteCompresor(equipo).filter(c => !c.opciones && !c.texto),
     }] },
-  { key: 'secadores',   label: 'Secadores', sedes: ['zipaquira'], lista: () => SECADORES_LISTA_REPORTE,
+  { key: 'secadores',   label: 'Secadores', sedes: ['zipaquira'], lista: () => _secadoresReporteZipaquira(),
     fuentes: [{
       titulo: 'Reporte de Secadores',
       hoja:   () => SH.reporteSecadores,

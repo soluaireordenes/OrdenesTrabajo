@@ -291,4 +291,6 @@ function _aplicarRolUI() {
   // el rol: se vuelve a dibujar con el rol ya aplicado. Solo se llama desde
   // el arranque (evento "load"), cuando todo el script ya está cargado.
   try { renderSidebarOperaciones(); } catch (e) { console.warn('Menú lateral:', e.message); }
+  // "Equipos y técnicos de la operación", en Histórico por Equipo: solo admin.
+  try { _histOpcionAgregarSegunRol(); } catch (e) { console.warn('Histórico:', e.message); }
 }

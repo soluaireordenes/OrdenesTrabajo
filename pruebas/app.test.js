@@ -2750,13 +2750,17 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       await _aplicarCambiosDeCodigo();
       out.memoria = allOrdenes.map(o => o.Equipo);
       await _aplicarCambiosDeCodigo();
-      // Agregar un equipo desde Histórico por Equipo.
+      // Agregar un equipo desde Histórico por Equipo (la opción es solo para
+      // admin: aparece al aplicar el rol, como al entrar).
+      _aplicarRolUI();
       showPanel('historico'); await espera(200);
       const sel = document.getElementById('histSelectorVista'); sel.value = 'agregar'; histCambiarVista();
       out.opcionAgregar = [...sel.options].map(o => o.textContent).slice(-2);
+      // Con "Otro tipo de equipo" se elige el grupo (en Antioquia, la empresa).
       const llenar = (grupo, codigo, modelo, nuevo) => {
-        document.getElementById('eqAgrGrupo').value = grupo;
-        if (nuevo) { document.getElementById('eqAgrGrupoNuevoCampo').style.display = ''; document.getElementById('eqAgrGrupoNuevo').value = nuevo; }
+        const tipo = document.getElementById('eqAgrTipo'); tipo.value = 'otro'; tipo.dispatchEvent(new Event('change'));
+        const g = document.getElementById('eqAgrGrupo'); g.value = grupo; g.dispatchEvent(new Event('change'));
+        if (nuevo) document.getElementById('eqAgrGrupoNuevo').value = nuevo;
         document.getElementById('eqAgrCodigo').value = codigo;
         if (document.getElementById('eqAgrModelo')) document.getElementById('eqAgrModelo').value = modelo || '';
       };
@@ -2766,7 +2770,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       llenar('Compresores de Decorado', 'CD4', ''); await agregarEquipoOperacion();
       out.repetidoAgregado = document.getElementById('eqAgrMsg').textContent;
       llenar('__nuevo', 'te1', 'Evapco', 'Torres de Enfriamiento'); await agregarEquipoOperacion(); await espera(100);
-      out.tabla = [...document.querySelectorAll('#eqAgrContenido tbody tr')].map(tr => [...tr.children].slice(0, 3).map(td => td.textContent.trim()).join('|'));
+      out.tabla = [...document.querySelectorAll('#eqAgrContenido section:first-of-type tbody tr')].map(tr => [...tr.children].slice(0, 3).map(td => td.textContent.trim()).join('|'));
       // En todas las listas de la sede.
       const tiene = (lista, cod) => lista.some(x => x === cod || (Array.isArray(x) && x[0] === cod));
       showPanel('nueva'); await espera(100);
@@ -2785,13 +2789,16 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       showPanel('historico'); sel.value = 'agregar'; histCambiarVista();
       llenar('Compresores de Decorado', 'CD4', 'Kaeser SM15'); await agregarEquipoOperacion();
       out.devuelta = tiene(EQUIPOS_PERU['Compresores de Decorado'], 'CD4');
-      // Un operario ve la lista pero no el formulario.
-      usuarioRol = 'operario'; renderEquiposAgregados();
-      out.operario = { form: !!document.getElementById('eqAgrCodigo'), filas: document.querySelectorAll('#eqAgrContenido tbody tr').length };
+      // Un operario no la ve: ni la opción en el selector ni el contenido.
+      usuarioRol = 'operario'; _aplicarRolUI(); renderEquiposAgregados();
+      out.operario = { form: !!document.getElementById('eqAgrCodigo'), filas: document.querySelectorAll('#eqAgrContenido tbody tr').length,
+        opcion: [...sel.options].some(o => o.value === 'agregar'), vista: sel.value, texto: document.getElementById('eqAgrContenido').textContent.trim() };
+      usuarioRol = 'admin'; _aplicarRolUI();
+      out.admin = [...sel.options].some(o => o.value === 'agregar');
       // Zipaquirá: lista de nombres.
       // (Cambiar de sede recarga la página; aquí se limpia lo que la recarga limpiaría.)
       Object.keys(_cacheEncabezadosHoja).forEach(k => delete _cacheEncabezadosHoja[k]); _hojasExistentesCache = null;
-      usuarioRol = 'admin'; operacionActual = 'zipaquira'; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.zipaquira.spreadsheetId;
+      operacionActual = 'zipaquira'; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.zipaquira.spreadsheetId;
       renderEquiposAgregados();
       llenar('Bombas y Enfriamiento', 'bomba agua 3', ''); await agregarEquipoOperacion();
       out.zipaquira = EQUIPOS_ZIPAQUIRA['Bombas y Enfriamiento'].slice(-1)[0];
@@ -2802,6 +2809,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       _aplicarEquiposEmpresas('antioquia', [{ Empresa: 'Planta Uno', Equipo: 'Bomba' }, { Empresa: 'Planta Dos', Equipo: 'Compresor Kaeser' }]);
       renderEquiposAgregados();
       llenar('Planta Uno', 'Compresor Kaeser', ''); await agregarEquipoOperacion();
+      out.antioquiaGrupoVisible = document.getElementById('eqAgrGrupoCampo').style.display !== 'none';
       _aplicarEquiposEmpresas('antioquia', [{ Empresa: 'Planta Uno', Equipo: 'Bomba' }, { Empresa: 'Planta Dos', Equipo: 'Compresor Kaeser' }]);
       out.antioquia = EQUIPOS_POR_SEDE.antioquia['Planta Uno'];
       return out;
@@ -2820,22 +2828,123 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       && cambios.length === 3 && cambios[1].slice(0, 3).join() === 'V1,BVP1,3' && cambios[2].slice(0, 3).join() === 'V2,BVP2,2'
       && JSON.stringify(r.memoria) === JSON.stringify(['BVP1', 'V10']),
       { ord, cambios, memoria: r.memoria });
-    check('Agregar equipos a la operación: está en Histórico por Equipo debajo de la Hoja de Vida; no deja repetir uno de la lista ni uno agregado; queda en la hoja con quién y cuándo, y se puede crear un grupo nuevo',
-      r.opcionAgregar[1] === 'Agregar equipos a la operación' && /CD3 ya está/.test(r.repetidoFijo) && /CD4 ya está/.test(r.repetidoAgregado)
+    check('Equipos y técnicos de la operación: está en Histórico por Equipo debajo de la Hoja de Vida; no deja repetir uno de la lista ni uno agregado; queda en la hoja con quién y cuándo, y con "Otro tipo" se puede crear un grupo nuevo',
+      r.opcionAgregar[1] === 'Equipos y técnicos de la operación' && /CD3 ya está/.test(r.repetidoFijo) && /CD4 ya está/.test(r.repetidoAgregado)
       && agregados.length === 3 && agregados[1].slice(0, 3).join('|') === 'Compresores de Decorado|CD4|Kaeser SM15' && agregados[1][3] === 'Ana Admin' && agregados[1][5] === 'Activo'
-      && agregados[2].slice(0, 3).join('|') === 'Torres de Enfriamiento|TE1|Evapco'
+      && agregados[2].slice(0, 3).join('|') === 'Torres de Enfriamiento|TE1|Evapco' && agregados[0][6] === 'Tipo' && agregados[1][6] === 'otro'
       && JSON.stringify(r.tabla) === JSON.stringify(['Compresores de Decorado|CD4|Kaeser SM15', 'Torres de Enfriamiento|TE1|Evapco']),
       { opcion: r.opcionAgregar, repetidoFijo: r.repetidoFijo, repetidoAgregado: r.repetidoAgregado, agregados, tabla: r.tabla });
-    check('Agregar equipos a la operación: el equipo sale en la orden nueva, el inventario, la Hoja de Vida, el Plan de Mantenimiento y el reporte de su grupo, una sola vez aunque se vuelva a leer la hoja',
+    check('Equipos y técnicos de la operación: el equipo sale en la orden nueva, el inventario, la Hoja de Vida, el Plan de Mantenimiento y el reporte de su grupo, una sola vez aunque se vuelva a leer la hoja',
       r.ordenNueva.join() === 'CD4 — Kaeser SM15,TE1 — Evapco' && r.inventario && r.hvd.join() === 'CD4,TE1'
       && r.plan.includes('CD4') && JSON.stringify(r.planNuevo) === JSON.stringify(['TE1']) && r.reporte && r.unaVez === 1,
       { ordenNueva: r.ordenNueva, inventario: r.inventario, hvd: r.hvd, plan: r.plan, planNuevo: r.planNuevo, reporte: r.reporte, unaVez: r.unaVez });
     const zip = hoja(ids.zip, 'EquiposAgregados');
-    check('Agregar equipos a la operación: quitar lo saca de las listas y volver a agregarlo usa la misma fila; un operario solo ve la lista; en Zipaquirá entra como nombre y no toca a Perú; en Antioquia va en su empresa (aunque otra empresa tenga uno igual) y sigue al recargar las empresas',
+    check('Equipos y técnicos de la operación: quitar lo saca de las listas y volver a agregarlo usa la misma fila; un operario no la ve; en Zipaquirá entra como nombre y no toca a Perú; en Antioquia va en su empresa (aunque otra empresa tenga uno igual) y sigue al recargar las empresas',
       !r.quitado && r.devuelta && agregados.filter(f => f[1] === 'CD4').length === 1 && agregados.find(f => f[1] === 'CD4')[5] === 'Activo'
-      && !r.operario.form && r.operario.filas === 2 && r.zipaquira === 'BOMBA AGUA 3' && zip.length === 2 && r.peruIntacto
+      && !r.operario.form && r.operario.filas === 0 && !r.operario.opcion && r.operario.vista === 'equipos' && /Solo un administrador/.test(r.operario.texto) && r.admin
+      && r.antioquiaGrupoVisible && r.zipaquira === 'BOMBA AGUA 3' && zip.length === 2 && r.peruIntacto
       && JSON.stringify(r.antioquia) === JSON.stringify(['Planta Uno · Bomba', 'Planta Uno · Compresor Kaeser']) && errs.length === 0,
       { antioquia: r.antioquia, quitado: r.quitado, devuelta: r.devuelta, operario: r.operario, zipaquira: r.zipaquira, zip, errs: errs.slice(0, 3) });
+    await ctx.close();
+  }
+  {
+    // Equipos y técnicos de la operación: el tipo de equipo decide su grupo
+    // (y con él el reporte de compresores, sus mediciones y la Entrega de
+    // Turno); los técnicos que agrega o quita un admin son la lista de los
+    // reportes técnicos, de la Entrega de Turno y de las sugerencias de
+    // "Responsable ejecución", cada sede con la suya.
+    const fake = sheetsEnMemoria();
+    const { ctx, p, errs } = await nuevaPagina(b, { '**/sheets/v4/**': fake.route });
+    const ids = await p.evaluate(() => ({ z2: OPERACIONES.zipaquira2.spreadsheetId, z1: OPERACIONES.zipaquira.spreadsheetId }));
+    const r = await p.evaluate(async () => {
+      const espera = ms => new Promise(x => setTimeout(x, ms));
+      window.confirmarAccion = async () => true;
+      googleAccessToken = 'SESS.x'; usuarioRol = 'admin'; currentUser = { name: 'Ana Admin', email: 'ana@x', initials: 'AA' };
+      operacionActual = 'zipaquira2'; operacionAutenticada = true; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.zipaquira2.spreadsheetId;
+      document.getElementById('loginOverlay')?.remove();
+      _aplicarRolUI();
+      showPanel('historico'); await espera(200);
+      const sel = document.getElementById('histSelectorVista'); sel.value = 'agregar'; histCambiarVista();
+      const opciones = id => [...document.getElementById(id).options].map(o => o.value).filter(Boolean).join(',');
+      const seccionTec = () => document.querySelectorAll('#eqAgrContenido section')[1];
+      const out = {};
+      out.secciones = [...document.querySelectorAll('#eqAgrContenido h3')].map(h => h.textContent.trim()).join('|');
+      out.tipos = [...document.getElementById('eqAgrTipo').options].map(o => o.textContent).join('|');
+      const agregar = async (tipo, codigo) => {
+        const t = document.getElementById('eqAgrTipo'); t.value = tipo; t.dispatchEvent(new Event('change'));
+        const res = { destino: document.getElementById('eqAgrDestino').textContent, grupoVisible: document.getElementById('eqAgrGrupoCampo').style.display !== 'none' };
+        document.getElementById('eqAgrCodigo').value = codigo;
+        await agregarEquipoOperacion(); await espera(50);
+        return res;
+      };
+      document.getElementById('eqAgrCodigo').value = 'JOY 30'; await agregarEquipoOperacion();
+      out.sinTipo = document.getElementById('eqAgrMsg').textContent;
+      out.alta = await agregar('alta', 'joy 30');
+      out.baja = await agregar('baja', 'JOY 31');
+      out.secador = await agregar('secadorBaja', 'SECADOR KAESER 9');
+      out.vacio = await agregar('vacio', 'BOMBA DE VACIO IR 99');
+      out.otro = (await agregar('otro', 'X')).grupoVisible;
+      out.grupos = [EQUIPOS_ZIPAQUIRA2['Alta Presión'].includes('JOY 30'), EQUIPOS_ZIPAQUIRA2['Baja Presión'].includes('JOY 31'),
+        EQUIPOS_ZIPAQUIRA2['Baja Presión Secadores'].includes('SECADOR KAESER 9'), EQUIPOS_ZIPAQUIRA2['Bombas de Vacío'].includes('BOMBA DE VACIO IR 99')].join();
+      out.reporte = _gruposCompresoresReporte('zipaquira2').map(g => g.grupo + ':' + g.equipos.filter(e => /JOY 3[01]/.test(e)).join()).join(' | ');
+      out.mediciones = esCompresorBaja('JOY 31') && !esCompresorBaja('JOY 30');
+      const cols = _columnasEntregaSala('zipaquira2');
+      out.entrega = ['JOY 30 · Estado', 'JOY 31 · Subestación', 'SECADOR KAESER 9', 'BOMBA DE VACIO IR 99'].filter(c => cols.includes(c)).length;
+      out.tablaEquipos = [...document.querySelectorAll('#eqAgrContenido section')[0].querySelectorAll('tbody tr')].map(tr => tr.cells[1].textContent.trim() + '/' + tr.cells[2].textContent.trim()).join(' | ');
+      // Técnicos
+      const agregarTec = async n => { document.getElementById('tecOpNombre').value = n; await agregarTecnicoOperacion(); await espera(50); return document.getElementById('tecOpMsg')?.textContent || ''; };
+      out.tecAntes = [...seccionTec().querySelectorAll('tbody tr')].map(tr => tr.cells[0].textContent.trim() + '/' + tr.cells[1].textContent.trim()).join(',');
+      out.repetido = await agregarTec('carlos pena');
+      await agregarTec('  luis   ramírez ');
+      await quitarTecnicoOperacion('Arlins Vela');
+      out.tecDespues = [...seccionTec().querySelectorAll('tbody tr')].map(tr => tr.cells[0].textContent.trim() + '/' + tr.cells[1].textContent.trim()).join(',');
+      out.quitados = /Quitados: Arlins Vela/.test(seccionTec().textContent);
+      _llenarTecnicosReporteCompresores(); _esLlenarPersonas(); _llenarListaResponsables();
+      out.enReporte = opciones('rc_tecnico'); out.enEntrega = opciones('es_entregadoPor');
+      out.responsables = [...document.querySelectorAll('#listaTecnicosOperacion option')].map(o => o.value).join(',');
+      out.datalist = document.getElementById('f_responsable').getAttribute('list') + ',' + document.getElementById('e_responsable').getAttribute('list');
+      await agregarTec('Arlins Vela'); // vuelve, en la misma fila
+      await cargarTecnicosOperacion(); await cargarTecnicosOperacion();
+      out.alVolverALeer = tecnicosDeOperacion('zipaquira2').join(',');
+      // Zipaquirá: los técnicos de sus formularios más los agregados, sin los quitados; no toca a Zipaquirá 2
+      Object.keys(_cacheEncabezadosHoja).forEach(k => delete _cacheEncabezadosHoja[k]); _hojasExistentesCache = null;
+      operacionActual = 'zipaquira'; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.zipaquira.spreadsheetId;
+      renderEquiposAgregados();
+      await agregarTec('Pedro Gómez'); await quitarTecnicoOperacion('Yesid Ulloa');
+      _llenarTecnicosReporteCompresores();
+      const z1 = document.getElementById('rc_tecnico');
+      out.zipa1 = { primero: z1.options[1].value, pedro: opciones('rc_tecnico').includes('Pedro Gómez'), yesid: opciones('rc_tecnico').includes('Yesid Ulloa'),
+        zipa2ConYesid: tecnicosDeOperacion('zipaquira2').includes('Yesid Ulloa') };
+      // Zipaquirá: un compresor de Baja y un secador agregados salen en sus reportes (con las mediciones de Baja)
+      await agregar('baja', 'CB5'); await agregar('secadorAlta', 'SCA4');
+      out.zipa1Equipos = { grupo: EQUIPOS_ZIPAQUIRA['Compresores de Aire'].includes('CB5') && EQUIPOS_ZIPAQUIRA['Secadores'].includes('SCA4'),
+        reporte: _gruposCompresoresReporte('zipaquira')[0].equipos.slice(-1)[0], baja: esCompresorBaja('CB5'),
+        secadores: _secadoresReporteZipaquira().slice(-1)[0], opcionSecador: _opcionesEquiposReporte('secadores').includes('SCA4') };
+      return out;
+    });
+    const tec2 = fake.hoja(ids.z2, 'TecnicosOperacion'), eq2 = fake.hoja(ids.z2, 'EquiposAgregados'), tec1 = fake.hoja(ids.z1, 'TecnicosOperacion');
+    check('Equipos y técnicos de la operación: dos apartados; el tipo de equipo (Alta, Baja, secadores, bombas de vacío u otro) lo pone en su grupo y dice cuál',
+      r.secciones === 'Equipos|Técnicos'
+      && r.tipos === 'Seleccionar…|Compresor de Alta Presión|Compresor de Baja Presión|Secador de Alta Presión|Secador de Baja Presión|Bomba de vacío|Otro tipo de equipo'
+      && /Elige el tipo de equipo/.test(r.sinTipo) && /Va al grupo «Alta Presión»/.test(r.alta.destino) && !r.alta.grupoVisible && /«Bombas de Vacío»/.test(r.vacio.destino)
+      && r.otro && r.grupos === 'true,true,true,true'
+      && r.tablaEquipos === 'JOY 30/Compresor de Alta Presión | JOY 31/Compresor de Baja Presión | SECADOR KAESER 9/Secador de Baja Presión | BOMBA DE VACIO IR 99/Bomba de vacío'
+      && eq2.length === 5 && eq2[1][0] === 'Alta Presión' && eq2[1][6] === 'alta', { r, eq2 });
+    check('Equipos y técnicos de la operación: en Zipaquirá 2 el compresor agregado sale en su grupo del reporte (con las mediciones de su tipo) y todos en la Entrega de Turno',
+      r.reporte === 'Baja Presión:JOY 31 | Alta Presión:JOY 30' && r.mediciones && r.entrega === 4, { reporte: r.reporte, mediciones: r.mediciones, entrega: r.entrega });
+    check('Equipos y técnicos de la operación: técnicos que agrega (con mayúsculas, sin repetir "Carlos Pena") o quita un admin, con quién y cuándo; vuelven en la misma fila',
+      r.tecAntes === 'Arlins Vela/Desde el inicio,Carlos Peña/Desde el inicio,Cristian Rozo/Desde el inicio,Jefry Gomez/Desde el inicio,Yesid Ulloa/Desde el inicio'
+      && /Carlos Peña ya está/.test(r.repetido) && /^Carlos Peña\/Desde el inicio,Cristian Rozo\/Desde el inicio,Jefry Gomez\/Desde el inicio,Luis Ramírez\/Ana Admin · \d/.test(r.tecDespues) && r.quitados
+      && tec2.length === 3 && tec2[1].slice(0, 3).join() === 'Luis Ramírez,Activo,Ana Admin' && tec2[2].slice(0, 2).join() === 'Arlins Vela,Activo'
+      && r.alVolverALeer === 'Arlins Vela,Carlos Peña,Cristian Rozo,Jefry Gomez,Luis Ramírez,Yesid Ulloa', { r, tec2 });
+    check('Equipos y técnicos de la operación: la lista de técnicos es la del reporte, la de la Entrega de Turno y la de las sugerencias de "Responsable ejecución"',
+      r.enReporte === 'Carlos Peña,Cristian Rozo,Jefry Gomez,Luis Ramírez,Yesid Ulloa,Otras' && r.enEntrega === 'Carlos Peña,Cristian Rozo,Jefry Gomez,Luis Ramírez,Yesid Ulloa,Otras'
+      && r.responsables === 'Carlos Peña,Cristian Rozo,Jefry Gomez,Luis Ramírez,Yesid Ulloa' && r.datalist === 'listaTecnicosOperacion,listaTecnicosOperacion',
+      { enReporte: r.enReporte, enEntrega: r.enEntrega, responsables: r.responsables, datalist: r.datalist });
+    check('Equipos y técnicos de la operación: en Zipaquirá, sus formularios con el técnico agregado y sin el quitado (Zipaquirá 2 no cambia); el compresor de Baja y el secador agregados salen en sus reportes',
+      r.zipa1.primero === 'Daniel Alejandro Rodriguez Laverde' && r.zipa1.pedro && !r.zipa1.yesid && r.zipa1.zipa2ConYesid && tec1.length === 3
+      && r.zipa1Equipos.grupo && r.zipa1Equipos.reporte === 'CB5' && r.zipa1Equipos.baja && r.zipa1Equipos.secadores === 'SCA4' && r.zipa1Equipos.opcionSecador
+      && errs.length === 0, { zipa1: r.zipa1, equipos: r.zipa1Equipos, tec1, errs: errs.slice(0, 3) });
     await ctx.close();
   }
   {
@@ -5149,11 +5258,11 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     check('Perú: Reportes técnicos con los 7 formularios (Compresores, Formación, Secadores, Drycoolers, Decorado, Emergencia y Presión Drycooler)',
       r.tecnicos === 'compresores,formacion,secadores,drycoolers,decorado,emergencia,presiondrycooler'
       && r.compresoresTecnicos === 'Carlos Delgado,Christian Jimenez,Delmi Barreto,Deyssi Chavez,Hernando Delgado,Jhon Ramirez,Jimmy Chavarry,Ricardo Porras,Richard Irrazabal,Otras', { pestanas: r.tecnicos, compresores: r.compresoresTecnicos });
-    check('Perú: Secadores con sus 14 secadores por grupo, sin franja, con sus 9 técnicos (no los de Zipaquirá), con las variables del panel refrigerado; guarda y lleva las horas al Plan',
+    check('Perú: Secadores con sus 14 secadores por grupo, sin franja, con sus 9 técnicos (no los de Zipaquirá; quien escribe su nombre en "Otras" no entra solo a la lista), con las variables del panel refrigerado; guarda y lleva las horas al Plan',
       r.secadores.grupos === 'Secadores de Alta | Secadores de Baja | Secadores de Emergencia | Secadores de Decorado' && r.secadores.cuantos === 14
       && r.secadores.primera === 'SCA1 — Fusheng FR1200WP' && r.secadores.tecnicos === 'Carlos Delgado,Christian Jimenez,Delmi Barreto,Deyssi Chavez,Hernando Delgado,Jhon Ramirez,Jimmy Chavarry,Ricardo Porras,Richard Irrazabal,Otras' && r.secadores.horaOculta && r.secadores.fechaEditable
       && r.secadores.refrigerado && /guardado/.test(r.secadores.msg) && sec.Tecnico === 'Luis Técnico' && sec.Hora === '' && sec.FHrS === '15200'
-      && horasDe('SCB3') === '15200' && r.secadores.tecnicoEnLista === 'Carlos Delgado,Christian Jimenez,Delmi Barreto,Deyssi Chavez,Hernando Delgado,Jhon Ramirez,Jimmy Chavarry,Luis Técnico,Ricardo Porras,Richard Irrazabal,Otras' && /\d/.test(r.secadores.horaTabla || ''),
+      && horasDe('SCB3') === '15200' && r.secadores.tecnicoEnLista === 'Carlos Delgado,Christian Jimenez,Delmi Barreto,Deyssi Chavez,Hernando Delgado,Jhon Ramirez,Jimmy Chavarry,Ricardo Porras,Richard Irrazabal,Otras' && /\d/.test(r.secadores.horaTabla || ''),
       { secadores: r.secadores, fila: sec, horas: horasDe('SCB3') });
     check('Perú: Drycoolers (D1–D4), Decorado (CD1, CD2 y CD3), Emergencia (CE1 y CE2) y Presión Drycooler con sus equipos y técnicos; Decorado guarda y lleva las horas',
       r.drycoolers === 'D1,D2,D3,D4 | Carlos Delgado,Christian Jimenez,Delmi Barreto,Deyssi Chavez,Hernando Delgado,Jhon Ramirez,Jimmy Chavarry,Ricardo Porras,Richard Irrazabal,Otras' && r.decorado === 'CD1,CD2,CD3 | CD1 — FS Curtis NxV55A, 55 kW' && r.emergencia === 'CE1,CE2' && r.presion === 'Carlos Delgado,Christian Jimenez,Delmi Barreto,Deyssi Chavez,Hernando Delgado,Jhon Ramirez,Jimmy Chavarry,Ricardo Porras,Richard Irrazabal,Otras'

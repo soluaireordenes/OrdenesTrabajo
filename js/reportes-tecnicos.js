@@ -229,17 +229,17 @@ function _siguienteCodigoReporteCompresor() {
 }
 
 /** Técnicos para elegir: en Zipaquirá, la lista del formulario original; en
- *  las demás sedes, los que ya hicieron reportes ahí (uno nuevo entra por
- *  "Otras"), sin nombres escritos en el código. */
+ *  las demás sedes, los de la operación. En las dos, con los que un admin
+ *  agregó y sin los que quitó (ver TÉCNICOS DE LA OPERACIÓN, en equipos.js). */
 function _tecnicosReporteCompresores() {
-  if (operacionActual === 'zipaquira') return TECNICOS_REPORTE_COMPRESORES;
-  return _nombresTecnicosSede(allReportesCompresores);
+  if (operacionActual === 'zipaquira') return _tecnicosConAjustes('zipaquira', TECNICOS_REPORTE_COMPRESORES);
+  return tecnicosDeOperacion(operacionActual);
 }
 
-// Técnicos fijos de los reportes técnicos de cada sede (todos los
-// formularios). Se suman a los que ya hicieron reportes ahí, salvo en las
-// sedes de TECNICOS_SOLO_LISTA_FIJA. Zipaquirá usa las listas de sus
-// formularios.
+// La lista inicial de técnicos de cada sede (todos los formularios y la
+// Entrega de Turno). Después la llevan los admin, sin cambiar el código:
+// Histórico por Equipo → "Equipos y técnicos de la operación". Zipaquirá
+// usa las listas de sus formularios.
 const TECNICOS_REPORTES_POR_SEDE = {
   peru: ['Richard Irrazabal', 'Deyssi Chavez', 'Delmi Barreto', 'Ricardo Porras', 'Jimmy Chavarry',
     'Hernando Delgado', 'Jhon Ramirez', 'Christian Jimenez', 'Carlos Delgado'],
@@ -247,19 +247,6 @@ const TECNICOS_REPORTES_POR_SEDE = {
   // "Entregado por" y "Recibido por" de la Entrega de Turno.
   zipaquira2: ['Yesid Ulloa', 'Carlos Peña', 'Jefry Gomez', 'Cristian Rozo', 'Arlins Vela'],
 };
-// Sedes donde la lista es solo la de arriba: no se suman los nombres de
-// reportes anteriores (escritos a mano, con otra ortografía o de quien ya no
-// está). Alguien que no esté en la lista entra por "Otras".
-const TECNICOS_SOLO_LISTA_FIJA = ['zipaquira2'];
-/** Los técnicos de la sede (fuera de Zipaquirá): los fijos de la sede y los
- *  que ya hicieron ese reporte, sin repetir, en orden alfabético. */
-function _nombresTecnicosSede(reportes) {
-  const nombres = new Map();
-  const sumar = n => { n = _normalizarNombreOperario(n); if (n && n !== 'Otras' && !nombres.has(n.toLowerCase())) nombres.set(n.toLowerCase(), n); };
-  (TECNICOS_REPORTES_POR_SEDE[operacionActual] || []).forEach(sumar);
-  if (!TECNICOS_SOLO_LISTA_FIJA.includes(operacionActual)) (reportes || []).forEach(r => sumar(r.Tecnico === 'Otras' ? r.TecnicoOtro : r.Tecnico));
-  return [...nombres.values()].sort((a, b) => a.localeCompare(b, 'es'));
-}
 
 function _llenarTecnicosReporteCompresores() {
   const sel = document.getElementById('rc_tecnico');
@@ -955,11 +942,10 @@ window.addEventListener('focus', _actualizarFechasPropuestas);
 setInterval(() => { if (!document.hidden) _actualizarFechasPropuestas(); }, 60 * 1000);
 
 /** Se llama al abrir la pestaña "Entrega de Turno". */
-/** "Entregado por" y "Recibido por": los operarios de la sede
- *  (TECNICOS_REPORTES_POR_SEDE) y "Otra persona", que pide escribir el
- *  nombre. Quedan sin elegir. */
+/** "Entregado por" y "Recibido por": los técnicos de la operación y "Otra
+ *  persona", que pide escribir el nombre. Quedan sin elegir. */
 function _esLlenarPersonas() {
-  const nombres = _nombresTecnicosSede([]);
+  const nombres = tecnicosDeOperacion(operacionActual);
   ['es_entregadoPor', 'es_recibidoPor'].forEach(id => {
     const sel = document.getElementById(id);
     sel.innerHTML = '<option value="">Seleccionar...</option>'
@@ -1285,7 +1271,7 @@ function rsCambiarParametroTorreDerecha(select) {
 
 async function inicializarReporteSecadores() {
   document.getElementById('rs_tecnico').value = '';
-  _llenarTecnicosReporte('rs', TECNICOS_REPORTE_SECADORES, [], false);
+  _llenarTecnicosReporte('rs', TECNICOS_REPORTE_SECADORES, false);
   document.getElementById('rs_tecnicoOtroWrap').style.display = 'none';
   document.getElementById('rs_tecnicoOtro').value = '';
   document.getElementById('rs_hora').innerHTML = '<option value="">Seleccionar...</option>' +
@@ -1312,7 +1298,6 @@ async function inicializarReporteSecadores() {
   try {
     await asegurarHoja(SH.reporteSecadores, REPORTE_SECADORES_COLS);
     allReportesSecadores = await _cargarReportesTecnicos('rs', SH.reporteSecadores);
-    _llenarTecnicosReporte('rs', TECNICOS_REPORTE_SECADORES, allReportesSecadores, false);
     renderTablaReportesSecadores();
   } catch (e) {
     wrap.innerHTML = `<div style="padding:24px;text-align:center;color:var(--danger)">Error al cargar: ${esc(e.message)}</div>`;
@@ -1490,7 +1475,7 @@ function _siguienteCodigoReporteDrycooler() {
 
 async function inicializarReporteDrycoolers() {
   document.getElementById('rd_tecnico').value = '';
-  _llenarTecnicosReporte('rd', TECNICOS_REPORTE_DRYCOOLERS, [], true);
+  _llenarTecnicosReporte('rd', TECNICOS_REPORTE_DRYCOOLERS, true);
   document.getElementById('rd_hora').innerHTML = '<option value="">Seleccionar...</option>' +
     HORAS_REPORTE_DRYCOOLER.map(h => `<option value="${esc(h)}">${esc(h)}</option>`).join('');
   _prepararHoraFechaReporte('rd');
@@ -1513,7 +1498,6 @@ async function inicializarReporteDrycoolers() {
   try {
     await asegurarHoja(SH.reporteDrycoolers, REPORTE_DRYCOOLERS_COLS);
     allReportesDrycoolers = await _cargarReportesTecnicos('rd', SH.reporteDrycoolers);
-    _llenarTecnicosReporte('rd', TECNICOS_REPORTE_DRYCOOLERS, allReportesDrycoolers, true);
     renderTablaReportesDrycoolers();
   } catch (e) {
     wrap.innerHTML = `<div style="padding:24px;text-align:center;color:var(--danger)">Error al cargar: ${esc(e.message)}</div>`;
@@ -1663,7 +1647,7 @@ function _siguienteCodigoReporteDecorado() {
 
 async function inicializarReporteDecorado() {
   document.getElementById('rdec_tecnico').value = '';
-  _llenarTecnicosReporte('rdec', TECNICOS_REPORTE_DECORADO, [], true);
+  _llenarTecnicosReporte('rdec', TECNICOS_REPORTE_DECORADO, true);
   document.getElementById('rdec_hora').innerHTML = '<option value="">Seleccionar...</option>' +
     HORAS_REPORTE_DECORADO.map(h => `<option value="${esc(h)}">${esc(h)}</option>`).join('');
   _prepararHoraFechaReporte('rdec');
@@ -1687,7 +1671,6 @@ async function inicializarReporteDecorado() {
   try {
     await asegurarHoja(SH.reporteDecorado, REPORTE_DECORADO_COLS);
     allReportesDecorado = await _cargarReportesTecnicos('rdec', SH.reporteDecorado);
-    _llenarTecnicosReporte('rdec', TECNICOS_REPORTE_DECORADO, allReportesDecorado, true);
     renderTablaReportesDecorado();
   } catch (e) {
     wrap.innerHTML = `<div style="padding:24px;text-align:center;color:var(--danger)">Error al cargar: ${esc(e.message)}</div>`;
@@ -1844,7 +1827,7 @@ function _siguienteCodigoReporteEmergencia() {
 
 async function inicializarReporteEmergencia() {
   document.getElementById('re_tecnico').value = '';
-  _llenarTecnicosReporte('re', TECNICOS_REPORTE_EMERGENCIA, [], true);
+  _llenarTecnicosReporte('re', TECNICOS_REPORTE_EMERGENCIA, true);
   document.getElementById('re_hora').innerHTML = '<option value="">Seleccionar...</option>' +
     HORAS_REPORTE_EMERGENCIA.map(h => `<option value="${esc(h)}">${esc(h)}</option>`).join('');
   _prepararHoraFechaReporte('re');
@@ -1875,7 +1858,6 @@ async function inicializarReporteEmergencia() {
   try {
     await asegurarHoja(SH.reporteEmergencia, REPORTE_EMERGENCIA_COLS);
     allReportesEmergencia = await _cargarReportesTecnicos('re', SH.reporteEmergencia);
-    _llenarTecnicosReporte('re', TECNICOS_REPORTE_EMERGENCIA, allReportesEmergencia, true);
     renderTablaReportesEmergencia();
   } catch (e) {
     wrap.innerHTML = `<div style="padding:24px;text-align:center;color:var(--danger)">Error al cargar: ${esc(e.message)}</div>`;
@@ -2034,7 +2016,7 @@ function _siguienteCodigoReportePresionDrycooler() {
 
 async function inicializarReportePresionDrycooler() {
   document.getElementById('rpd_tecnico').value = '';
-  _llenarTecnicosReporte('rpd', TECNICOS_REPORTE_PRESION_DRYCOOLER, [], false);
+  _llenarTecnicosReporte('rpd', TECNICOS_REPORTE_PRESION_DRYCOOLER, false);
   document.getElementById('rpd_tecnicoOtroWrap').style.display = 'none';
   document.getElementById('rpd_tecnicoOtro').value = '';
 
@@ -2048,7 +2030,6 @@ async function inicializarReportePresionDrycooler() {
   try {
     await asegurarHoja(SH.reportePresionDrycooler, REPORTE_PRESION_DRYCOOLER_COLS);
     allReportesPresionDrycooler = await _cargarReportesTecnicos('rpd', SH.reportePresionDrycooler);
-    _llenarTecnicosReporte('rpd', TECNICOS_REPORTE_PRESION_DRYCOOLER, allReportesPresionDrycooler, false);
     renderTablaReportesPresionDrycooler();
   } catch (e) {
     wrap.innerHTML = `<div style="padding:24px;text-align:center;color:var(--danger)">Error al cargar: ${esc(e.message)}</div>`;
@@ -2155,7 +2136,7 @@ function _actualizarSeccionesMaquinaFormacion() {
 async function inicializarReporteMaquinasFormacion() {
   const opciones = lista => '<option value="">Seleccionar...</option>' + lista.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
   document.getElementById('rmf_tecnico').value = '';
-  _llenarTecnicosReporte('rmf', TECNICOS_REPORTE_MAQUINAS_FORMACION, [], true);
+  _llenarTecnicosReporte('rmf', TECNICOS_REPORTE_MAQUINAS_FORMACION, true);
   // Sin lista de máquinas de la sede (Perú), la máquina se escribe.
   const maquinas = MAQUINAS_FORMACION_POR_SEDE[operacionActual];
   document.getElementById('rmf_maquinaWrap').innerHTML = maquinas
@@ -2176,7 +2157,6 @@ async function inicializarReporteMaquinasFormacion() {
   try {
     await asegurarHoja(SH.reporteMaquinasFormacion, REPORTE_MAQUINAS_FORMACION_COLS);
     allReportesMaquinasFormacion = await _cargarReportesTecnicos('rmf', SH.reporteMaquinasFormacion);
-    _llenarTecnicosReporte('rmf', TECNICOS_REPORTE_MAQUINAS_FORMACION, allReportesMaquinasFormacion, true);
     renderTablaReportesMaquinasFormacion();
   } catch (e) {
     wrap.innerHTML = `<div style="padding:24px;text-align:center;color:var(--danger)">Error al cargar: ${esc(e.message)}</div>`;

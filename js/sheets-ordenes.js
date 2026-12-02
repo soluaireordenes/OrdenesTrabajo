@@ -950,6 +950,7 @@ const SH = {
   inventarioEquiposBase: 'InventarioEquiposBase',
   equiposEmpresas: 'EquiposEmpresas',
   equiposAgregados: 'EquiposAgregados',
+  tecnicosOperacion: 'TecnicosOperacion',
   cambiosDeCodigo: 'CambiosDeCodigo',
   inventarioEquiposObs:  'InventarioEquiposObs',
   hvdEquipos: 'HVDEquipos',
@@ -1308,9 +1309,15 @@ function _gruposEquiposReporte(tipo) {
     const equipos = EQUIPOS_POR_SEDE[operacionActual] || {};
     return grupos.map(g => ({ grupo: g, equipos: (equipos[g] || []).map(i => Array.isArray(i) ? i : [i, '']) }));
   }
-  const zipaquira = { secadores: SECADORES_LISTA_REPORTE, drycoolers: DRYCOOLERS_LISTA_REPORTE,
+  const zipaquira = { secadores: _secadoresReporteZipaquira(), drycoolers: DRYCOOLERS_LISTA_REPORTE,
     decorado: COMPRESORES_DECORADO_LISTA, emergencia: COMPRESORES_EMERGENCIA_LISTA }[tipo] || [];
   return [{ grupo: '', equipos: zipaquira.map(e => [e, '']) }];
+}
+/** Los secadores del reporte de Zipaquirá: los de su formulario y los que un
+ *  admin agregó como secador (Equipos y técnicos de la operación). */
+function _secadoresReporteZipaquira() {
+  const agregados = _agregadosDeTipo(operacionActual, ['secadorAlta', 'secadorBaja']);
+  return SECADORES_LISTA_REPORTE.concat(agregados.filter(c => !SECADORES_LISTA_REPORTE.includes(c)));
 }
 /** Las opciones del selector de equipo de un reporte técnico ("CD1 — FS
  *  Curtis NxV55A"; con grupos si son varios). Se guarda el código. */
@@ -1322,15 +1329,15 @@ function _opcionesEquiposReporte(tipo) {
     : g.equipos.map(opcion).join('')).join('');
 }
 /** Técnicos para elegir en un reporte técnico: en Zipaquirá, la lista de su
- *  formulario; en las demás sedes, los fijos de la sede
- *  (TECNICOS_REPORTES_POR_SEDE) y los que ya hicieron ese reporte ahí (uno
- *  nuevo entra por "Otras"). */
-function _llenarTecnicosReporte(prefijo, listaZipaquira, reportes, otrasEnZipaquira) {
+ *  formulario; en las demás sedes, los de la operación. En las dos, con los
+ *  que un admin agregó y sin los que quitó (TÉCNICOS DE LA OPERACIÓN, en
+ *  equipos.js). Alguien más se escribe en "Otras". */
+function _llenarTecnicosReporte(prefijo, listaZipaquira, otrasEnZipaquira) {
   const sel = document.getElementById(prefijo + '_tecnico');
   if (!sel) return;
   const elegido = sel.value;
   const esZipaquira = operacionActual === 'zipaquira';
-  const nombres = esZipaquira ? listaZipaquira : _nombresTecnicosSede(reportes);
+  const nombres = esZipaquira ? _tecnicosConAjustes('zipaquira', listaZipaquira) : tecnicosDeOperacion(operacionActual);
   sel.innerHTML = '<option value="">Seleccionar...</option>' + nombres.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('')
     + (!esZipaquira || otrasEnZipaquira ? '<option value="Otras">Otras</option>' : '');
   sel.value = elegido;
@@ -1386,7 +1393,10 @@ function _gruposCompresoresReporte(sede) {
     { grupo: 'Baja Presión', equipos: EQUIPOS_ZIPAQUIRA2['Baja Presión'] },
     { grupo: 'Alta Presión', equipos: EQUIPOS_ZIPAQUIRA2['Alta Presión'].filter(e => !/^IR\b/.test(e)) },
   ];
-  return [{ grupo: '', equipos: COMPRESORES_LISTA_REPORTE }];
+  // Zipaquirá: los de su formulario y los que un admin agregó como
+  // compresor de Alta o de Baja (Equipos y técnicos de la operación).
+  const agregados = _agregadosDeTipo(sede, ['alta', 'baja']).filter(c => !COMPRESORES_LISTA_REPORTE.includes(c));
+  return [{ grupo: '', equipos: COMPRESORES_LISTA_REPORTE.concat(agregados) }];
 }
 
 // ── Entrega de turno de la sala (Zipaquirá 2) ──
@@ -1697,9 +1707,11 @@ function _campoHorometroCompresor(compresor) {
   return _camposReporteCompresor(compresor).find(c => c.horometro || c.id.startsWith('horasUso')) || null;
 }
 /** true si el nombre de compresor seleccionado es de Baja Presión: en
- *  Zipaquirá lo dice el nombre; en Zipaquirá 2, el grupo del compresor. */
+ *  Zipaquirá lo dice el nombre (o, si lo agregó un admin, su tipo); en
+ *  Zipaquirá 2, el grupo del compresor. */
 function esCompresorBaja(compresor) {
-  return (compresor || '').includes('Baja') || EQUIPOS_ZIPAQUIRA2['Baja Presión'].includes(compresor);
+  return (compresor || '').includes('Baja') || EQUIPOS_ZIPAQUIRA2['Baja Presión'].includes(compresor)
+    || _agregadosDeTipo(operacionActual, ['baja']).includes(compresor);
 }
 
 // Reporte de seguimiento de secadores (Zipaquirá) — calcado del formulario
