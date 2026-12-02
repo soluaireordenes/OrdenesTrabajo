@@ -5252,6 +5252,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       await guardarLecturaFormato('lsec'); await espera(200);
       out.secadores.kaeserMsg = document.getElementById('lsec_msg').textContent;
       await elegir('lsec_equipo', 'SCA3A'); out.secadores.ir = campos('lsec');
+      await elegir('lsec_equipo', 'SCE1'); out.secadores.sce1 = campos('lsec') + ' · ' + document.getElementById('lsec_formato').textContent;
       await elegir('lsec_equipo', 'SCDA'); out.secadores.risheng = campos('lsec');
       // Las demás pestañas: sus equipos por formato y cuántas variables lleva cada uno.
       const pestana = async (k, equipos) => {
@@ -5261,6 +5262,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
         return res;
       };
       out.arrancadores = await pestana('larr', ['CA1']);
+      out.arrancadores.equipos = opciones('larr_equipo');
       out.drycoolers = await pestana('ldry', ['D1']);
       out.recirculacion = await pestana('lrec', ['Sistema de Recirculación', 'B1']);
       await elegir('lrec_equipo', 'Sistema de Recirculación');
@@ -5334,9 +5336,10 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       && r.etiquetas === 'Arrancadores,Secadores,Drycoolers,Recirculación,Decorado,Emergencia,Bombas de Vacío'
       && r.compresoresTecnicos === t9 && r.zipaquira === 0, { pestanas: r.tecnicos, etiquetas: r.etiquetas, zipaquira: r.zipaquira });
     check('Perú: Secadores por formato (Fusheng, IR, Kaeser, Risheng), cada uno con sus variables; pide el estado y que las mediciones sean números',
-      r.secadores.grupos === 'Secador Fusheng:4 | Secador Ingersoll Rand:3 | Secador Kaeser:4 | Secador Risheng:2' && r.secadores.tecnicos === t9 && r.secadores.fechaHoy
+      r.secadores.grupos === 'Secador Fusheng:4 | Secador Ingersoll Rand / Emergencia:4 | Secador Kaeser:4 | Secador Risheng:2' && r.secadores.tecnicos === t9 && r.secadores.fechaHoy
       && r.secadores.fusheng.campos === 13 && /Secador Fusheng \(13 variables\)/.test(r.secadores.fusheng.formato) && r.secadores.fusheng.estado === 'Operando,No operando,En espera'
       && r.secadores.kaeser === 19 && r.secadores.ir === 10 && r.secadores.risheng === 4
+      && r.secadores.sce1 === '10 · Formato: Secador Ingersoll Rand / Emergencia (10 variables)'
       && r.secadores.sinEstado === 'Completa el campo "Estado del equipo".' && /Amperímetro \[A\]" debe tener un número/.test(r.secadores.noNumero), r.secadores);
     check('Perú: la lectura de un secador se guarda en su hoja con sus columnas y el formato, se ve en la tabla y el documento, y las horas de servicio del Kaeser pasan al Plan',
       /^Lectura LSE-0001(-\w+)? de SCB3 guardada\. Quedaron 8 variables vacías\.$/.test(r.secadores.msg)
@@ -5347,7 +5350,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       && /Horas de SCB1A actualizadas/.test(r.secadores.kaeserMsg) && horasDe('SCB1A') === '1200',
       { msg: r.secadores.msg, fila: sec, tabla: r.secadores.tabla, kaeser: r.secadores.kaeserMsg, horas: horasDe('SCB1A') });
     check('Perú: Arrancadores, Drycoolers, Recirculación (bombas ON/OFF, graficadas como escalón), Decorado, Emergencia y Bombas de Vacío con los equipos y las variables de cada formato',
-      r.arrancadores.grupos === 'Arrancador Altronics:3' && r.arrancadores.CA1 === 6
+      r.arrancadores.grupos === 'Arrancador Altronics:4' && r.arrancadores.CA1 === 6 && r.arrancadores.equipos === 'CA1,CA2,CB3,CB4'
       && r.drycoolers.grupos === 'Drycooler Güntner:4' && r.drycoolers.D1 === 14
       && r.recirculacion.grupos === 'Bombas de los drycoolers:1 | Variador de la bomba:4' && r.recirculacion['Sistema de Recirculación'] === 7 && r.recirculacion.B1 === 2
       && r.recirculacion.bomba === 'SELECT:ON,OFF'
@@ -5369,7 +5372,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     check('Perú: Variables tiene un apartado por pestaña de lecturas, con los equipos por formato, y grafica las variables numéricas del formato del equipo (también en el catálogo del bot)',
       r.variables.pestanas === 'compresores,larr,lsec,ldry,lrec,ldec,leme,lvac'
       && r.variables.menu === 'Compresores,Arrancadores,Secadores,Drycoolers,Recirculación,Decorado,Emergencia,Bombas de Vacío'
-      && r.variables.grupos === 'Secador Fusheng:4 | Secador Ingersoll Rand:3 | Secador Kaeser:4 | Secador Risheng:2'
+      && r.variables.grupos === 'Secador Fusheng:4 | Secador Ingersoll Rand / Emergencia:4 | Secador Kaeser:4 | Secador Risheng:2'
       && r.variables.graficas === 10 && r.variables.amperimetro === '42.5' && !/Estado|historial|Información/.test(r.variables.titulos)
       && r.variables.catalogo === 'FusAmperimetro,FusVoltimetro,FusPresionDescargaRefrigerante,FusPresionSuccionRefrigerante,FusPresionEntradaAire,FusPresionSalidaAire,FusTempEntradaAire,FusTempSalidaAire,FusTempEntradaAgua,FusTempSalidaAgua',
       r.variables);

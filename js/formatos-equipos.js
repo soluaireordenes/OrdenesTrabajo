@@ -38,8 +38,10 @@ const _NIVEL_ACEITE_LECTURA = ['Aceite', 'NivelAceite', 'Nivel de aceite', { opc
 const _INFO_LECTURA = ['Observaciones', 'InfoComplementaria', 'Información complementaria', { texto: true }];
 
 const FORMATOS_EQUIPOS = {
-  // ── Arrancadores (Altronics) de los compresores de Alta ──
-  arrancadores: { titulo: 'Arrancador Altronics', lista: 'LECTURA_ARRANCADORES', equipos: ['CA1', 'CA2', 'CA3'],
+  // ── Arrancadores (Altronics) de los Hanwha ──
+  // La lista decía CA1 a CA4, pero los datos se toman de los cuatro Hanwha:
+  // CA1, CA2, CB3 y CB4 (confirmado por la operación, diciembre de 2026).
+  arrancadores: { titulo: 'Arrancador Altronics', lista: 'LECTURA_ARRANCADORES', equipos: ['CA1', 'CA2', 'CB3', 'CB4'],
     campos: _camposLectura('Arr', [
       ['Amperaje', 'AmperajeL1', 'Amperaje L1 [A]'], ['Amperaje', 'AmperajeL2', 'Amperaje L2 [A]'], ['Amperaje', 'AmperajeL3', 'Amperaje L3 [A]'],
       ['Voltaje', 'VoltajeL1L2', 'Voltaje L1-L2 [V]'], ['Voltaje', 'VoltajeL2L3', 'Voltaje L2-L3 [V]'], ['Voltaje', 'VoltajeL3L1', 'Voltaje L3-L1 [V]'],
@@ -59,7 +61,9 @@ const FORMATOS_EQUIPOS = {
       ['Historial', 'ErrorHistorial', '¿El equipo presenta algún error en el historial?', { opciones: SI_NO_LECTURA }],
       _INFO_LECTURA,
     ]) },
-  secadorIR: { titulo: 'Secador Ingersoll Rand', lista: 'SEC_IR_SOTANO', equipos: ['SCA3A', 'SCA3B', 'SCE2'],
+  // SCE1 (FS Curtis CR1560) no tiene lista propia: va con este formato, el de
+  // SCE2, el otro secador de emergencia (pedido por la operación).
+  secadorIR: { titulo: 'Secador Ingersoll Rand / Emergencia', lista: 'SEC_IR_SOTANO', equipos: ['SCA3A', 'SCA3B', 'SCE1', 'SCE2'],
     campos: _camposLectura('Sir', [
       ['Estado', 'Estado', 'Estado del módulo', { opciones: ESTADOS_EQUIPO_LECTURA, requerido: true }],
       ['Panel', 'ChillerTemp', 'CHLLR TEMP — Temperatura del chiller'],
