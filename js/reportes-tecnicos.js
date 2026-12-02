@@ -237,19 +237,27 @@ function _tecnicosReporteCompresores() {
 }
 
 // Técnicos fijos de los reportes técnicos de cada sede (todos los
-// formularios). Se suman a los que ya hicieron reportes ahí. Zipaquirá usa
-// las listas de sus formularios.
+// formularios). Se suman a los que ya hicieron reportes ahí, salvo en las
+// sedes de TECNICOS_SOLO_LISTA_FIJA. Zipaquirá usa las listas de sus
+// formularios.
 const TECNICOS_REPORTES_POR_SEDE = {
   peru: ['Richard Irrazabal', 'Deyssi Chavez', 'Delmi Barreto', 'Ricardo Porras', 'Jimmy Chavarry',
     'Hernando Delgado', 'Jhon Ramirez', 'Christian Jimenez', 'Carlos Delgado'],
+  // Diciembre de 2026: los operarios de la sala. También son la lista de
+  // "Entregado por" y "Recibido por" de la Entrega de Turno.
+  zipaquira2: ['Yesid Ulloa', 'Carlos Peña', 'Jefry Gomez', 'Cristian Rozo', 'Arlins Vela'],
 };
+// Sedes donde la lista es solo la de arriba: no se suman los nombres de
+// reportes anteriores (escritos a mano, con otra ortografía o de quien ya no
+// está). Alguien que no esté en la lista entra por "Otras".
+const TECNICOS_SOLO_LISTA_FIJA = ['zipaquira2'];
 /** Los técnicos de la sede (fuera de Zipaquirá): los fijos de la sede y los
  *  que ya hicieron ese reporte, sin repetir, en orden alfabético. */
 function _nombresTecnicosSede(reportes) {
   const nombres = new Map();
   const sumar = n => { n = _normalizarNombreOperario(n); if (n && n !== 'Otras' && !nombres.has(n.toLowerCase())) nombres.set(n.toLowerCase(), n); };
   (TECNICOS_REPORTES_POR_SEDE[operacionActual] || []).forEach(sumar);
-  (reportes || []).forEach(r => sumar(r.Tecnico === 'Otras' ? r.TecnicoOtro : r.Tecnico));
+  if (!TECNICOS_SOLO_LISTA_FIJA.includes(operacionActual)) (reportes || []).forEach(r => sumar(r.Tecnico === 'Otras' ? r.TecnicoOtro : r.Tecnico));
   return [...nombres.values()].sort((a, b) => a.localeCompare(b, 'es'));
 }
 
@@ -947,6 +955,32 @@ window.addEventListener('focus', _actualizarFechasPropuestas);
 setInterval(() => { if (!document.hidden) _actualizarFechasPropuestas(); }, 60 * 1000);
 
 /** Se llama al abrir la pestaña "Entrega de Turno". */
+/** "Entregado por" y "Recibido por": los operarios de la sede
+ *  (TECNICOS_REPORTES_POR_SEDE) y "Otra persona", que pide escribir el
+ *  nombre. Quedan sin elegir. */
+function _esLlenarPersonas() {
+  const nombres = _nombresTecnicosSede([]);
+  ['es_entregadoPor', 'es_recibidoPor'].forEach(id => {
+    const sel = document.getElementById(id);
+    sel.innerHTML = '<option value="">Seleccionar...</option>'
+      + nombres.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')
+      + '<option value="Otras">Otra persona</option>';
+    sel.value = '';
+    sel.classList.remove('es-falta');
+    const otro = document.getElementById(id + 'Otro');
+    otro.value = '';
+    otro.classList.remove('es-falta');
+    document.getElementById(id + 'OtroWrap').style.display = 'none';
+  });
+}
+
+/** El nombre de "Entregado por" o "Recibido por": el elegido o, con "Otra
+ *  persona", el escrito. */
+function _esPersona(id) {
+  const v = document.getElementById(id).value;
+  return _normalizarNombreOperario(v === 'Otras' ? document.getElementById(id + 'Otro').value : v);
+}
+
 async function inicializarEntregaTurnoSala() {
   document.getElementById('es_msg').textContent = '';
   const selTurno = document.getElementById('es_turno');
@@ -958,8 +992,8 @@ async function inicializarEntregaTurnoSala() {
   // se vuelve a calcular (el turno que ya se entregó no se propone otra vez).
   _esActualizarTurnoPropuesto();
   document.getElementById('es_novedades').value = '';
-  // Quién entrega y quién recibe se escriben en cada entrega (cambian de un turno a otro).
-  ['es_entregadoPor', 'es_recibidoPor'].forEach(id => { const el = document.getElementById(id); el.value = ''; el.classList.remove('es-falta'); });
+  // Quién entrega y quién recibe se eligen en cada entrega (cambian de un turno a otro).
+  _esLlenarPersonas();
   // Los equipos se pintan cuando llega la última entrega, para no borrarle
   // a nadie lo que alcance a elegir mientras tanto.
   document.getElementById('es_campos').innerHTML = '<div style="padding:16px;text-align:center;color:var(--text3)">Cargando la última entrega...</div>';
@@ -987,9 +1021,12 @@ async function guardarEntregaTurnoSala() {
   _esActualizarTurnoPropuesto();
   const fecha = document.getElementById('es_fecha').value;
   const turno = TURNOS_ENTREGA_SALA.find(t => t.id === document.getElementById('es_turno').value);
-  const entregadoEl = document.getElementById('es_entregadoPor');
-  const entregadoPor = _normalizarNombreOperario(entregadoEl.value);
-  const recibidoPor = _normalizarNombreOperario(document.getElementById('es_recibidoPor').value);
+  const entregaSel = document.getElementById('es_entregadoPor');
+  const entregaOtro = document.getElementById('es_entregadoPorOtro');
+  // Lo que se marca si falta: la lista o, con "Otra persona", el nombre.
+  const entregadoEl = entregaSel.value === 'Otras' ? entregaOtro : entregaSel;
+  const entregadoPor = _esPersona('es_entregadoPor');
+  const recibidoPor = _esPersona('es_recibidoPor');
   if (!fecha || !turno) { msg.textContent = 'Completa la fecha y el turno.'; return; }
   if (fecha > _isoLocal(new Date())) { msg.textContent = 'La fecha del turno no puede ser posterior a hoy.'; return; }
 
@@ -997,9 +1034,10 @@ async function guardarEntregaTurnoSala() {
   if (!campos.length) { msg.textContent = 'Espera a que carguen los equipos.'; return; }
   // Solo quién entrega es obligatorio: los equipos y las temperaturas que
   // queden sin llenar se guardan vacíos.
+  [entregaSel, entregaOtro].forEach(el => el.classList.remove('es-falta'));
   entregadoEl.classList.toggle('es-falta', !entregadoPor);
   if (!entregadoPor) {
-    msg.textContent = 'Escribe quién entrega el turno.';
+    msg.textContent = entregaSel.value === 'Otras' ? 'Escribe el nombre de quien entrega el turno.' : 'Elige quién entrega el turno.';
     entregadoEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
     return;
   }
