@@ -544,6 +544,7 @@ function _renderOptionsGrupo(grupos) {
 }
 
 function inicializarCampoEquipo() {
+  _llenarListaResponsables(); // las sugerencias de "Responsable ejecución", de la misma sede
   const wrap = document.getElementById('campoEquipoWrap');
   if (!wrap) return;
 

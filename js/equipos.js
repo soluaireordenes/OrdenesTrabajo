@@ -504,8 +504,9 @@ async function guardarEquiposEmpresas(boton) {
    EQUIPOS AGREGADOS A LA OPERACIÓN
 
    La sede compra equipos de vez en cuando. Un admin los agrega en
-   Histórico por Equipo → "Agregar equipos a la operación": grupo, código
-   y, si quiere, marca y modelo. Quedan en la pestaña EquiposAgregados de
+   Histórico por Equipo → "Equipos y técnicos de la operación": tipo de
+   equipo (que decide el grupo), código y, si quiere, marca y modelo.
+   Quedan en la pestaña EquiposAgregados de
    la hoja de la sede (con quién y cuándo) y entran a todas las listas de
    equipos de la sede: orden nueva y editor, equipo destino del inventario,
    Hoja de Vida, Histórico, Plan de Mantenimiento y reportes técnicos que
@@ -513,7 +514,44 @@ async function guardarEquiposEmpresas(boton) {
    se quita (queda la fila, marcada "Quitado"); sus órdenes no se tocan.
    Se guarda una copia en el equipo para poder hacer órdenes sin señal.
 ══════════════════════════════════════════════ */
-const EQUIPOS_AGREGADOS_COLS = ['Grupo', 'Codigo', 'Modelo', 'AgregadoPor', 'Fecha', 'Estado'];
+const EQUIPOS_AGREGADOS_COLS = ['Grupo', 'Codigo', 'Modelo', 'AgregadoPor', 'Fecha', 'Estado', 'Tipo'];
+// Tipos de equipo del formulario. Cada uno va al grupo de la lista de la
+// sede que le corresponde (GRUPOS_TIPO_EQUIPO) y, con eso, a los reportes y
+// a la Entrega de Turno de ese grupo: un compresor de Alta sale en el
+// reporte de compresores con las mediciones de Alta. "Otro tipo" deja
+// elegir el grupo (o crear uno). En Antioquia el grupo es la empresa, y el
+// tipo solo queda anotado.
+const TIPOS_EQUIPO_AGREGAR = [
+  { id: 'alta', nombre: 'Compresor de Alta Presión' },
+  { id: 'baja', nombre: 'Compresor de Baja Presión' },
+  { id: 'secadorAlta', nombre: 'Secador de Alta Presión' },
+  { id: 'secadorBaja', nombre: 'Secador de Baja Presión' },
+  { id: 'vacio', nombre: 'Bomba de vacío' },
+  { id: 'otro', nombre: 'Otro tipo de equipo' },
+];
+// El grupo de cada tipo en la lista de cada sede. Las sedes que no están
+// aquí usan la lista general (la de Zipaquirá). Un grupo que la sede no
+// tiene se crea con el primer equipo.
+const GRUPOS_TIPO_EQUIPO = {
+  zipaquira2: { alta: 'Alta Presión', baja: 'Baja Presión', secadorAlta: 'Alta Presión Secadores', secadorBaja: 'Baja Presión Secadores', vacio: 'Bombas de Vacío' },
+  peru: { alta: 'Compresores de Alta', baja: 'Compresores de Baja', secadorAlta: 'Secadores de Alta', secadorBaja: 'Secadores de Baja', vacio: 'Bombas de Vacío' },
+  mexico: { alta: 'Sala de Compresores (SC)', baja: 'Sala de Compresores (SC)', secadorAlta: 'Sistema de Secado (SS)', secadorBaja: 'Sistema de Secado (SS)', vacio: 'Bombas de Vacío' },
+  general: { alta: 'Compresores de Aire', baja: 'Compresores de Aire', secadorAlta: 'Secadores', secadorBaja: 'Secadores', vacio: 'Bombas de Vacío' },
+};
+function _grupoDeTipoEquipo(sede, tipo) {
+  return (GRUPOS_TIPO_EQUIPO[sede] || GRUPOS_TIPO_EQUIPO.general)[tipo] || '';
+}
+function _nombreTipoEquipo(tipo) {
+  return (TIPOS_EQUIPO_AGREGAR.find(t => t.id === tipo) || {}).nombre || '';
+}
+/** Los códigos de los equipos agregados a la sede con alguno de esos tipos.
+ *  Los reportes de Zipaquirá, que tienen la lista de su formulario, los suman
+ *  así (en las demás sedes ya llegan por el grupo). */
+function _agregadosDeTipo(sede, tipos) {
+  return (_equiposAgregadosFilas[sede] || [])
+    .filter(f => f.Estado !== 'Quitado' && tipos.includes(f.Tipo) && String(f.Codigo || '').trim())
+    .map(f => String(f.Codigo).trim());
+}
 const _LS_EQUIPOS_AGREGADOS = 'equiposAgregados_';
 // var y no const: _aplicarEquiposEmpresas (más arriba) lo usa ya al arrancar.
 var _equiposAgregadosFilas = {};     // sede → filas de la hoja
@@ -609,41 +647,74 @@ function _guardarEquiposAgregadosLocal(sede, filas) {
   try { localStorage.setItem(_LS_EQUIPOS_AGREGADOS + sede, JSON.stringify(filas)); } catch (_) { /* navegador sin almacenamiento */ }
 }
 
-/** Histórico por Equipo → "Agregar equipos a la operación". */
+/** Histórico por Equipo → "Equipos y técnicos de la operación" (solo
+ *  admin): un apartado para los equipos y otro para los técnicos. */
 function renderEquiposAgregados() {
   const cont = document.getElementById('eqAgrContenido');
   if (!cont) return;
+  if (!esAdmin()) {
+    cont.innerHTML = html`<div class="cap-sub">Solo un administrador puede agregar equipos y técnicos a la operación.</div>`;
+    return;
+  }
   const sede = operacionActual;
   const grupos = Object.keys(EQUIPOS_POR_SEDE[sede] || EQUIPOS_LISTADO_GENERAL);
   const formato = _formatoListaSede(sede);
+  const empresa = formato === 'empresa';
   const activas = (_equiposAgregadosFilas[sede] || []).filter(f => f.Estado !== 'Quitado' && f.Codigo);
-  const admin = esAdmin();
-  const rotuloGrupo = formato === 'empresa' ? 'Empresa' : 'Grupo';
-  const rotuloCodigo = formato === 'empresa' ? 'Equipo' : 'Código';
+  const rotuloGrupo = empresa ? 'Empresa' : 'Grupo';
+  const rotuloCodigo = empresa ? 'Equipo' : 'Código';
+  const th = t => html`<th style="padding:7px 10px;text-align:left">${t}</th>`;
   cont.innerHTML = html`
-    <p class="cap-sub" style="margin:0 0 14px">Los equipos que se agreguen aquí entran a todas las listas de equipos de ${OPERACIONES[sede]?.nombre || sede}: órdenes de trabajo, inventario, Hoja de Vida, Histórico, Plan de Mantenimiento y reportes técnicos. Queda registrado quién lo agregó y cuándo.</p>
-    ${admin ? html`
-    <div class="rejilla-campos" style="margin-bottom:12px">
-      <div class="field"><label for="eqAgrGrupo">${rotuloGrupo} *</label>
-        <select id="eqAgrGrupo" data-onchange="_mostrarSiValor(this, 'eqAgrGrupoNuevoCampo', '__nuevo')">
-          <option value="">Seleccionar…</option>
-          ${grupos.map(g => html`<option value="${g}">${g}</option>`)}
-          <option value="__nuevo">Otro ${rotuloGrupo.toLowerCase()} (nuevo)…</option>
-        </select></div>
-      <div class="field" id="eqAgrGrupoNuevoCampo" style="display:none"><label for="eqAgrGrupoNuevo">Nombre del ${rotuloGrupo.toLowerCase()} nuevo *</label><input id="eqAgrGrupoNuevo" maxlength="60"></div>
-      <div class="field"><label for="eqAgrCodigo">${rotuloCodigo} *</label><input id="eqAgrCodigo" maxlength="60" placeholder="${formato === 'empresa' ? 'Compresor Kaeser SK25' : 'CD4'}"></div>
-      ${formato === 'par' ? html`<div class="field"><label for="eqAgrModelo">Marca y modelo</label><input id="eqAgrModelo" maxlength="80" placeholder="FS Curtis V55A"></div>` : ''}
-    </div>
-    <button type="button" class="btn btn-primary" id="eqAgrBoton" data-onclick="agregarEquipoOperacion()">Agregar a la operación</button>
-    <div id="eqAgrMsg" class="cap-sub" style="margin-top:8px" role="status"></div>` : html`<div class="cap-sub">Solo un administrador puede agregar equipos.</div>`}
-    <div class="cap-titulo" style="margin:18px 0 8px">Equipos agregados (${activas.length})</div>
-    ${activas.length ? html`<div class="desplazable"><table class="tabla-datos" style="width:100%;border-collapse:collapse;font-size:13px">
-      <thead><tr style="background:var(--surface2)"><th style="padding:7px 10px;text-align:left">${rotuloGrupo}</th><th style="padding:7px 10px;text-align:left">${rotuloCodigo}</th>${formato === 'par' ? html`<th style="padding:7px 10px;text-align:left">Marca y modelo</th>` : ''}<th style="padding:7px 10px;text-align:left">Agregado por</th><th style="padding:7px 10px;text-align:left">Fecha</th>${admin ? html`<th style="padding:7px 10px;text-align:right">Acciones</th>` : ''}</tr></thead>
-      <tbody>${activas.map(f => html`<tr style="border-bottom:1px solid var(--border)">
-        <td style="padding:7px 10px">${f.Grupo}</td><td style="padding:7px 10px;font-weight:600">${f.Codigo}</td>${formato === 'par' ? html`<td style="padding:7px 10px">${f.Modelo || '—'}</td>` : ''}
-        <td style="padding:7px 10px">${f.AgregadoPor}</td><td style="padding:7px 10px">${fmtFecha(f.Fecha)}</td>
-        ${admin ? html`<td style="padding:7px 10px;text-align:right"><button type="button" class="btn btn-ghost btn-sm" data-onclick="quitarEquipoAgregado(${html.arg(f.Codigo)})">Quitar</button></td>` : ''}
-      </tr>`)}</tbody></table></div>` : html`<div class="cap-sub">Todavía no se ha agregado ningún equipo a esta operación.</div>`}`;
+    <section aria-labelledby="eqAgrTitulo">
+      <h3 class="cap-titulo" id="eqAgrTitulo" style="margin:0 0 6px">Equipos</h3>
+      <p class="cap-sub" style="margin:0 0 14px">Los equipos que se agreguen aquí entran a todas las listas de equipos de ${OPERACIONES[sede]?.nombre || sede}: órdenes de trabajo, inventario, Hoja de Vida, Histórico, Plan de Mantenimiento y reportes técnicos. El tipo decide dónde sale: un compresor de Alta, por ejemplo, va al reporte de compresores con las mediciones de Alta. Queda registrado quién lo agregó y cuándo.</p>
+      <div class="rejilla-campos" style="margin-bottom:12px">
+        <div class="field"><label for="eqAgrTipo">Tipo de equipo *</label>
+          <select id="eqAgrTipo" data-onchange="_eqAgrTipoCambio()">
+            <option value="">Seleccionar…</option>
+            ${TIPOS_EQUIPO_AGREGAR.map(t => html`<option value="${t.id}">${t.nombre}</option>`)}
+          </select></div>
+        <div class="field" id="eqAgrGrupoCampo"${empresa ? '' : html.crudo(' style="display:none"')}><label for="eqAgrGrupo">${rotuloGrupo} *</label>
+          <select id="eqAgrGrupo" data-onchange="_eqAgrTipoCambio()">
+            <option value="">Seleccionar…</option>
+            ${grupos.map(g => html`<option value="${g}">${g}</option>`)}
+            <option value="__nuevo">Otro ${rotuloGrupo.toLowerCase()} (nuevo)…</option>
+          </select></div>
+        <div class="field" id="eqAgrGrupoNuevoCampo" style="display:none"><label for="eqAgrGrupoNuevo">Nombre del ${rotuloGrupo.toLowerCase()} nuevo *</label><input id="eqAgrGrupoNuevo" maxlength="60"></div>
+        <div class="field"><label for="eqAgrCodigo">${rotuloCodigo} *</label><input id="eqAgrCodigo" maxlength="60" placeholder="${empresa ? 'Compresor Kaeser SK25' : 'CD4'}"></div>
+        ${formato === 'par' ? html`<div class="field"><label for="eqAgrModelo">Marca y modelo</label><input id="eqAgrModelo" maxlength="80" placeholder="FS Curtis V55A"></div>` : ''}
+      </div>
+      <div id="eqAgrDestino" class="cap-sub" style="margin:-4px 0 10px" aria-live="polite"></div>
+      <button type="button" class="btn btn-primary" id="eqAgrBoton" data-onclick="agregarEquipoOperacion()">Agregar a la operación</button>
+      <div id="eqAgrMsg" class="cap-sub" style="margin-top:8px" role="status"></div>
+      <div class="cap-titulo" style="margin:18px 0 8px">Equipos agregados (${activas.length})</div>
+      ${activas.length ? html`<div class="desplazable"><table class="tabla-datos" style="width:100%;border-collapse:collapse;font-size:13px">
+        <thead><tr style="background:var(--surface2)">${th(rotuloGrupo)}${th(rotuloCodigo)}${formato === 'par' ? th('Marca y modelo') : ''}${th('Tipo')}${th('Agregado por')}${th('Fecha')}<th style="padding:7px 10px;text-align:right">Acciones</th></tr></thead>
+        <tbody>${activas.map(f => html`<tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:7px 10px">${f.Grupo}</td><td style="padding:7px 10px;font-weight:600">${f.Codigo}</td>${formato === 'par' ? html`<td style="padding:7px 10px">${f.Modelo || '—'}</td>` : ''}
+          <td style="padding:7px 10px">${_nombreTipoEquipo(f.Tipo) || '—'}</td>
+          <td style="padding:7px 10px">${f.AgregadoPor}</td><td style="padding:7px 10px">${fmtFecha(f.Fecha)}</td>
+          <td style="padding:7px 10px;text-align:right"><button type="button" class="btn btn-ghost btn-sm" data-onclick="quitarEquipoAgregado(${html.arg(f.Codigo)})">Quitar</button></td>
+        </tr>`)}</tbody></table></div>` : html`<div class="cap-sub">Todavía no se ha agregado ningún equipo a esta operación.</div>`}
+    </section>
+    <hr style="border:0;border-top:1px solid var(--border);margin:24px 0 20px">
+    ${_htmlTecnicosOperacion(sede)}`;
+}
+
+/** Al elegir el tipo (o el grupo): con "Otro tipo" se elige el grupo; con
+ *  los demás, se dice en qué grupo va a quedar. */
+function _eqAgrTipoCambio() {
+  const sede = operacionActual;
+  const empresa = _formatoListaSede(sede) === 'empresa';
+  const tipo = document.getElementById('eqAgrTipo').value;
+  const conGrupo = empresa || tipo === 'otro';
+  const grupoSel = document.getElementById('eqAgrGrupo');
+  document.getElementById('eqAgrGrupoCampo').style.display = conGrupo ? '' : 'none';
+  document.getElementById('eqAgrGrupoNuevoCampo').style.display = conGrupo && grupoSel.value === '__nuevo' ? '' : 'none';
+  const grupo = !empresa && tipo && tipo !== 'otro' ? _grupoDeTipoEquipo(sede, tipo) : '';
+  const existe = !!(EQUIPOS_POR_SEDE[sede] || EQUIPOS_LISTADO_GENERAL)[grupo];
+  document.getElementById('eqAgrDestino').textContent = grupo
+    ? `Va al grupo «${grupo}»${existe ? '' : ', que se crea en esta operación'}.` : '';
 }
 
 async function agregarEquipoOperacion() {
@@ -651,13 +722,16 @@ async function agregarEquipoOperacion() {
   const sede = operacionActual;
   const msg = document.getElementById('eqAgrMsg');
   const formato = _formatoListaSede(sede);
-  let grupo = document.getElementById('eqAgrGrupo').value;
+  const tipo = document.getElementById('eqAgrTipo').value;
+  // El grupo lo pone el tipo; con "Otro tipo" (y en Antioquia, la empresa) se elige.
+  let grupo = formato === 'empresa' || tipo === 'otro' ? document.getElementById('eqAgrGrupo').value : _grupoDeTipoEquipo(sede, tipo);
   if (grupo === '__nuevo') grupo = document.getElementById('eqAgrGrupoNuevo').value.trim();
   let codigo = document.getElementById('eqAgrCodigo').value.trim().replace(/\s+/g, ' ');
   if (formato !== 'empresa') codigo = codigo.toUpperCase();
   const modelo = (document.getElementById('eqAgrModelo')?.value || '').trim();
   msg.style.color = 'var(--danger)';
-  if (!grupo) { msg.textContent = 'Elige el grupo del equipo (o escribe el nombre del grupo nuevo).'; return; }
+  if (!tipo) { msg.textContent = 'Elige el tipo de equipo.'; return; }
+  if (!grupo) { msg.textContent = formato === 'empresa' ? 'Elige la empresa del equipo (o escribe el nombre de la empresa nueva).' : 'Elige el grupo del equipo (o escribe el nombre del grupo nuevo).'; return; }
   if (!codigo) { msg.textContent = 'Escribe el código del equipo.'; return; }
   if (formato === 'empresa' && codigo.includes(_SEP_EMPRESA.trim())) { msg.textContent = 'El nombre del equipo no puede llevar el punto medio (·).'; return; }
   if (_equipoYaEnSede(sede, grupo, codigo)) {
@@ -666,7 +740,7 @@ async function agregarEquipoOperacion() {
   }
   const boton = document.getElementById('eqAgrBoton');
   boton.disabled = true; msg.style.color = 'var(--text3)'; msg.textContent = 'Guardando…';
-  const fila = { Grupo: grupo, Codigo: codigo, Modelo: formato === 'par' ? modelo : '', AgregadoPor: currentUser?.name || currentUser?.email || '', Fecha: _isoLocal(new Date()), Estado: 'Activo' };
+  const fila = { Grupo: grupo, Codigo: codigo, Modelo: formato === 'par' ? modelo : '', AgregadoPor: currentUser?.name || currentUser?.email || '', Fecha: _isoLocal(new Date()), Estado: 'Activo', Tipo: tipo };
   try {
     const cols = await asegurarHoja(SH.equiposAgregados, EQUIPOS_AGREGADOS_COLS);
     const antes = (_equiposAgregadosFilas[sede] || []).find(f => f.Codigo.toUpperCase() === codigo.toUpperCase() && (formato !== 'empresa' || f.Grupo === grupo));
@@ -696,6 +770,173 @@ async function quitarEquipoAgregado(codigo) {
     _guardarEquiposAgregadosLocal(sede, (_equiposAgregadosFilas[sede] || []).map(f => f.Codigo === codigo ? { ...f, Estado: 'Quitado' } : f));
     _repintarConEquiposEmpresas();
     aviso(`${codigo} ya no aparece en las listas.`, 'exito');
+  } catch (e) {
+    aviso('No se pudo quitar: ' + e.message, 'error');
+  }
+}
+
+/* ══════════════════════════════════════════════
+   TÉCNICOS DE LA OPERACIÓN
+
+   Los técnicos que se eligen en los reportes técnicos y en la Entrega de
+   Turno, y los que sugiere "Responsable ejecución" de las órdenes. Arranca
+   con la lista del código (TECNICOS_REPORTES_POR_SEDE; en Zipaquirá, las de
+   sus formularios) y un admin agrega o quita técnicos en Histórico por
+   Equipo → "Equipos y técnicos de la operación". Cada cambio queda en la
+   pestaña TecnicosOperacion de la hoja de la sede, una fila por técnico:
+   Activo (agregado) o Quitado, con quién y cuándo. Solo cuenta esa lista:
+   quien escribe su nombre en "Otras" no entra solo, lo agrega un admin. Se
+   guarda una copia en el equipo para tener la lista sin señal.
+   (No es la lista de "¿Quién la realizó?" del Cronograma ni la de
+   Observaciones: esa es OperariosPlanta.)
+══════════════════════════════════════════════ */
+const TECNICOS_OPERACION_COLS = ['Nombre', 'Estado', 'Por', 'Fecha'];
+const _LS_TECNICOS_OPERACION = 'tecnicosOperacion_';
+var _tecnicosOperacionFilas = {}; // sede → filas de la hoja
+
+Object.keys(OPERACIONES).forEach(sede => {
+  try {
+    const guardada = JSON.parse(localStorage.getItem(_LS_TECNICOS_OPERACION + sede) || 'null');
+    if (Array.isArray(guardada)) _tecnicosOperacionFilas[sede] = guardada;
+  } catch (_) { /* navegador sin almacenamiento: se espera a la hoja */ }
+});
+
+/** La lista del código de la sede, antes de lo que agregue o quite un admin. */
+function _tecnicosBaseSede(sede) {
+  if (sede === 'zipaquira') return [...TECNICOS_REPORTE_COMPRESORES, ...TECNICOS_REPORTE_PRESION_DRYCOOLER];
+  return TECNICOS_REPORTES_POR_SEDE[sede] || [];
+}
+
+/** Una lista de técnicos (la de un formulario, en su orden) con los que un
+ *  admin agregó en la sede y sin los que quitó. Sin repetidos: "Carlos Pena"
+ *  es el mismo que "Carlos Peña". */
+function _tecnicosConAjustes(sede, base) {
+  const filas = _tecnicosOperacionFilas[sede] || [];
+  const quitados = new Set(filas.filter(f => f.Estado === 'Quitado').map(f => _claveNombreOperario(f.Nombre)));
+  const vistos = new Set();
+  const lista = [];
+  const sumar = n => {
+    n = _normalizarNombreOperario(n);
+    const k = _claveNombreOperario(n);
+    if (!n || n === 'Otras' || quitados.has(k) || vistos.has(k)) return;
+    vistos.add(k);
+    lista.push(n);
+  };
+  base.forEach(sumar);
+  filas.filter(f => f.Estado !== 'Quitado').forEach(f => sumar(f.Nombre));
+  return lista;
+}
+
+/** Los técnicos de la sede, en orden alfabético. */
+function tecnicosDeOperacion(sede) {
+  return _tecnicosConAjustes(sede, _tecnicosBaseSede(sede)).sort((a, b) => a.localeCompare(b, 'es'));
+}
+
+/** Trae los técnicos agregados y quitados de la sede activa. */
+async function cargarTecnicosOperacion() {
+  const sede = operacionActual;
+  if (!googleAccessToken) return;
+  try {
+    await asegurarHoja(SH.tecnicosOperacion, TECNICOS_OPERACION_COLS);
+    const filas = (await _leerHojaGenerica(SH.tecnicosOperacion))
+      .map(f => Object.fromEntries(TECNICOS_OPERACION_COLS.map(c => [c, String(f[c] ?? '')])))
+      .filter(f => f.Nombre.trim());
+    if (sede !== operacionActual) return; // se cambió de sede mientras llegaba
+    _guardarTecnicosOperacionLocal(sede, filas);
+  } catch (e) {
+    _reportarError('técnicos de la operación', e);
+  }
+}
+
+function _guardarTecnicosOperacionLocal(sede, filas) {
+  _tecnicosOperacionFilas[sede] = filas;
+  try { localStorage.setItem(_LS_TECNICOS_OPERACION + sede, JSON.stringify(filas)); } catch (_) { /* navegador sin almacenamiento */ }
+  _llenarListaResponsables();
+  if (document.getElementById('histSelectorVista')?.value === 'agregar') renderEquiposAgregados();
+}
+
+/** Las sugerencias de "Responsable ejecución" (orden nueva y editor): los
+ *  técnicos de la sede. Se puede escribir otro nombre. */
+function _llenarListaResponsables() {
+  const lista = document.getElementById('listaTecnicosOperacion');
+  if (lista) lista.innerHTML = tecnicosDeOperacion(operacionActual).map(n => `<option value="${esc(n)}"></option>`).join('');
+}
+
+/** El apartado "Técnicos" de "Equipos y técnicos de la operación". */
+function _htmlTecnicosOperacion(sede) {
+  const filas = _tecnicosOperacionFilas[sede] || [];
+  const filaDe = n => filas.find(f => _claveNombreOperario(f.Nombre) === _claveNombreOperario(n));
+  const tecnicos = tecnicosDeOperacion(sede);
+  const quitados = filas.filter(f => f.Estado === 'Quitado').map(f => f.Nombre).sort((a, b) => a.localeCompare(b, 'es'));
+  return html`
+    <section aria-labelledby="tecOpTitulo">
+      <h3 class="cap-titulo" id="tecOpTitulo" style="margin:0 0 6px">Técnicos</h3>
+      <p class="cap-sub" style="margin:0 0 14px">Son los que se eligen en los reportes técnicos y en la Entrega de Turno de ${OPERACIONES[sede]?.nombre || sede}, y los que sugiere "Responsable ejecución" en las órdenes. Quien no esté en la lista se escribe en "Otras", pero no queda en ella: para eso se agrega aquí.</p>
+      <div class="rejilla-campos" style="margin-bottom:12px">
+        <div class="field"><label for="tecOpNombre">Nombre y apellido *</label><input id="tecOpNombre" maxlength="60" autocomplete="off" placeholder="Nombre Apellido" data-onkeydown="if (event.key === 'Enter') agregarTecnicoOperacion()"></div>
+      </div>
+      <button type="button" class="btn btn-primary" id="tecOpBoton" data-onclick="agregarTecnicoOperacion()">Agregar técnico</button>
+      <div id="tecOpMsg" class="cap-sub" style="margin-top:8px" role="status"></div>
+      <div class="cap-titulo" style="margin:18px 0 8px">Técnicos de la operación (${tecnicos.length})</div>
+      ${tecnicos.length ? html`<div class="desplazable"><table class="tabla-datos" style="width:100%;border-collapse:collapse;font-size:13px">
+        <thead><tr style="background:var(--surface2)"><th style="padding:7px 10px;text-align:left">Nombre</th><th style="padding:7px 10px;text-align:left">Agregado</th><th style="padding:7px 10px;text-align:right">Acciones</th></tr></thead>
+        <tbody>${tecnicos.map(n => { const f = filaDe(n); return html`<tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:7px 10px;font-weight:600">${n}</td>
+          <td style="padding:7px 10px">${f ? `${f.Por || '—'} · ${fmtFecha(f.Fecha)}` : 'Desde el inicio'}</td>
+          <td style="padding:7px 10px;text-align:right"><button type="button" class="btn btn-ghost btn-sm" data-onclick="quitarTecnicoOperacion(${html.arg(n)})">Quitar</button></td>
+        </tr>`; })}</tbody></table></div>` : html`<div class="cap-sub">Todavía no hay técnicos en esta operación.</div>`}
+      ${quitados.length ? html`<div class="cap-sub" style="margin-top:10px">Quitados: ${quitados.join(', ')}. Para volver a ponerlo, se escribe el nombre y "Agregar técnico".</div>` : ''}
+    </section>`;
+}
+
+/** Guarda en la hoja el cambio de un técnico: si ya tiene fila (agregado o
+ *  quitado antes), se actualiza esa; si no, se agrega una. */
+async function _guardarTecnicoOperacion(sede, fila) {
+  const cols = await asegurarHoja(SH.tecnicosOperacion, TECNICOS_OPERACION_COLS);
+  const k = _claveNombreOperario(fila.Nombre);
+  const antes = (_tecnicosOperacionFilas[sede] || []).find(f => _claveNombreOperario(f.Nombre) === k);
+  if (antes) await _actualizarFilaPorClave(SH.tecnicosOperacion, TECNICOS_OPERACION_COLS, 'Nombre', antes.Nombre, { ...fila, Nombre: antes.Nombre });
+  else await appendHoja(SH.tecnicosOperacion, [cols.map(c => fila[c] ?? '')]);
+  _invalidarCacheHoja(SH.tecnicosOperacion);
+  const filas = (_tecnicosOperacionFilas[sede] || []).filter(f => f !== antes).concat([{ ...fila, Nombre: antes ? antes.Nombre : fila.Nombre }]);
+  _guardarTecnicosOperacionLocal(sede, filas);
+}
+
+/** "yesid  ulloa" → "Yesid Ulloa": cada palabra con mayúscula inicial. */
+function _nombrePropio(n) {
+  return _normalizarNombreOperario(n).toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (_, antes, letra) => antes + letra.toUpperCase());
+}
+
+async function agregarTecnicoOperacion() {
+  if (!esAdmin()) { alert('Solo un administrador puede agregar técnicos.'); return; }
+  const sede = operacionActual;
+  const msg = document.getElementById('tecOpMsg');
+  const nombre = _nombrePropio(document.getElementById('tecOpNombre').value);
+  msg.style.color = 'var(--danger)';
+  if (!nombre) { msg.textContent = 'Escribe el nombre del técnico.'; return; }
+  if (nombre === 'Otras' || !/[a-záéíóúñü]{2}/i.test(nombre)) { msg.textContent = 'Escribe el nombre y el apellido del técnico.'; return; }
+  const ya = tecnicosDeOperacion(sede).find(n => _claveNombreOperario(n) === _claveNombreOperario(nombre));
+  if (ya) { msg.textContent = `${ya} ya está en la lista de técnicos.`; return; }
+  const boton = document.getElementById('tecOpBoton');
+  boton.disabled = true; msg.style.color = 'var(--text3)'; msg.textContent = 'Guardando…';
+  try {
+    await _guardarTecnicoOperacion(sede, { Nombre: nombre, Estado: 'Activo', Por: currentUser?.name || currentUser?.email || '', Fecha: _isoLocal(new Date()) });
+    aviso(`${nombre} quedó en la lista de técnicos.`, 'exito');
+  } catch (e) {
+    msg.style.color = 'var(--danger)'; msg.textContent = 'No se pudo agregar: ' + e.message;
+    boton.disabled = false;
+  }
+}
+
+async function quitarTecnicoOperacion(nombre) {
+  if (!esAdmin()) { alert('Solo un administrador puede quitar técnicos.'); return; }
+  const sede = operacionActual;
+  if (!(await confirmarAccion({ titulo: `¿Quitar a ${nombre} de la lista de técnicos?`,
+    texto: 'Deja de aparecer para elegir en los reportes técnicos y en la Entrega de Turno. Lo que ya registró no cambia, y se puede volver a agregar.',
+    aceptar: 'Quitar', peligro: true }))) return;
+  try {
+    await _guardarTecnicoOperacion(sede, { Nombre: nombre, Estado: 'Quitado', Por: currentUser?.name || currentUser?.email || '', Fecha: _isoLocal(new Date()) });
+    aviso(`${nombre} ya no aparece en la lista de técnicos.`, 'exito');
   } catch (e) {
     aviso('No se pudo quitar: ' + e.message, 'error');
   }

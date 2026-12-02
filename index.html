@@ -52,8 +52,8 @@
 <link rel="stylesheet" href="css/app.css?v=1818b9ef31">
 <script src="js/manejadores.js?v=4f4e8c980d" defer></script>
 <script src="js/mapa.js?v=c1b9c8f495" defer></script>
-<script src="js/arranque.js?v=156e6ac447" defer></script>
-<script src="js/sedes.js?v=9f33383105" defer></script>
+<script src="js/arranque.js?v=1d6f8f2861" defer></script>
+<script src="js/sedes.js?v=b6c396112f" defer></script>
 <script src="js/inventario-sheets.js?v=059a29f716" defer></script>
 <script src="js/servicios.js?v=31ed227c99" defer></script>
 <script src="js/fotos.js?v=4095b1a4f4" defer></script>
@@ -62,12 +62,12 @@
 <script src="js/menu-lateral.js?v=b060de5d20" defer></script>
 <script src="js/inicio-y-navegacion.js?v=ed04e367ed" defer></script>
 <script src="js/ordenes-paneles.js?v=095ff648f0" defer></script>
-<script src="js/equipos.js?v=0cfaa8191e" defer></script>
-<script src="js/cronograma-datos.js?v=6071ec3c78" defer></script>
-<script src="js/sheets-ordenes.js?v=19646234e3" defer></script>
+<script src="js/equipos.js?v=8d620e03bf" defer></script>
+<script src="js/cronograma-datos.js?v=b773b7f890" defer></script>
+<script src="js/sheets-ordenes.js?v=3977c699ca" defer></script>
 <script src="js/capacidad-y-archivo.js?v=b7030fce0f" defer></script>
 <script src="js/registro-fotografico.js?v=5b618c5bd3" defer></script>
-<script src="js/ordenes.js?v=9c6c4c9552" defer></script>
+<script src="js/ordenes.js?v=7f0f187675" defer></script>
 <script src="js/dashboard.js?v=4a2af4e1c7" defer></script>
 <script src="js/utilidades.js?v=df97b0cbb2" defer></script>
 <script src="js/inventario.js?v=f98a0664f5" defer></script>
@@ -77,8 +77,8 @@
 <script src="js/cronograma.js?v=0c462e0d22" defer></script>
 <script src="js/herramienta.js?v=b82d1626b4" defer></script>
 <script src="js/entrega-turno.js?v=0e15828b6c" defer></script>
-<script src="js/reportes-tecnicos.js?v=a4337e6cbc" defer></script>
-<script src="js/historico.js?v=5cf2cd41f1" defer></script>
+<script src="js/reportes-tecnicos.js?v=df102bf951" defer></script>
+<script src="js/historico.js?v=d5cb7a921e" defer></script>
 <script src="js/hoja-de-vida.js?v=18b5e5437d" defer></script>
 <script src="js/lector-excel.js?v=24023f901c" defer></script>
 <script src="js/empalme.js?v=ef8a74b4ca" defer></script>
@@ -279,7 +279,8 @@
         <div class="grid-4">
           <div class="field">
             <label for="f_responsable">Responsable ejecución</label>
-            <input type="text" id="f_responsable" placeholder="Nombre">
+            <input type="text" id="f_responsable" placeholder="Nombre" list="listaTecnicosOperacion" autocomplete="off">
+            <datalist id="listaTecnicosOperacion"></datalist>
           </div>
           <div class="field">
             <label for="f_fechaInicio">Fecha inicio</label>
@@ -529,7 +530,7 @@
           <div class="grid-4">
             <div class="field">
               <label for="e_responsable">Responsable ejecución</label>
-              <input type="text" id="e_responsable" placeholder="Nombre">
+              <input type="text" id="e_responsable" placeholder="Nombre" list="listaTecnicosOperacion" autocomplete="off">
             </div>
             <div class="field">
               <label for="e_fechaInicio">Fecha inicio</label>
@@ -1057,7 +1058,7 @@
           <option value="equipos">Equipos</option>
           <option value="inventario">Inventario de Equipos</option>
           <option value="hvd">HVD — Hoja de Vida</option>
-          <option value="agregar">Agregar equipos a la operación</option>
+          <option value="agregar">Equipos y técnicos de la operación</option>
         </select>
       </div>
     </div>
@@ -1169,7 +1170,7 @@
     <!-- ══════ VISTA: HVD — HOJA DE VIDA DE EQUIPOS (nueva) ══════ -->
     <div id="histVistaAgregar" style="display:none">
       <div class="card">
-        <div class="card-head">Agregar equipos a la operación</div>
+        <div class="card-head">Equipos y técnicos de la operación</div>
         <div class="card-body relleno-18" id="eqAgrContenido"></div>
       </div>
     </div>
