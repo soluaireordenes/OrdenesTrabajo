@@ -1289,7 +1289,11 @@ const REPORTES_TECNICOS_POR_SEDE = {
   // de EQUIPOS_PERU). Sus secadores son todos refrigerados: llevan las
   // variables del panel de los Friulair (secadoresRefrigerados). Máquinas
   // de Formación va sin lista fija de máquinas: se escribe.
-  peru: { pestanas: ['compresores', 'formacion', 'secadores', 'drycoolers', 'decorado', 'emergencia', 'presiondrycooler'],
+  // Diciembre de 2026: secadores, drycoolers, decorado, emergencia y presión
+  // de drycoolers pasaron a las lecturas con el formato de cada equipo
+  // (PESTANAS_FORMATOS_POR_SEDE, en formatos-equipos.js), igual que sus
+  // listas de SharePoint. Sus hojas de antes (ReporteSecadores…) se conservan.
+  peru: { pestanas: ['compresores', 'formacion'],
     conHora: false, sinHoraFechaCompresor: true, medicionesOpcionales: true, campos: 'peru', importarSharePoint: true,
     gruposEquipos: {
       secadores: ['Secadores de Alta', 'Secadores de Baja', 'Secadores de Emergencia', 'Secadores de Decorado'],

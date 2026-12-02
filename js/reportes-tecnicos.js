@@ -182,8 +182,10 @@ let allReportesCompresores = [];
 /** Arma el HTML de los campos de medición, agrupados igual que el
  *  formulario original — misma estructura que _htmlCamposEquiposEntregaTurno.
  *  `campos` es REPORTE_COMPRESORES_CAMPOS (Alta) o REPORTE_COMPRESORES_CAMPOS_BAJA,
- *  según el compresor elegido — ver _actualizarCamposMedicionesCompresor. */
-function _htmlCamposReporteCompresor(existente, campos) {
+ *  según el compresor elegido — ver _actualizarCamposMedicionesCompresor.
+ *  prefijo: el de los ids del formulario (las lecturas por formato de Perú
+ *  usan el de su pestaña). Un campo de texto largo va en un recuadro. */
+function _htmlCamposReporteCompresor(existente, campos, prefijo = 'rc') {
   const grupos = [];
   campos.forEach(c => {
     let g = grupos.find(x => x.nombre === c.grupo);
@@ -194,11 +196,13 @@ function _htmlCamposReporteCompresor(existente, campos) {
     <div style="border-top:1px solid var(--border);padding-top:12px;margin-bottom:12px">
       <div style="font-weight:700;color:var(--brand);margin-bottom:8px;font-size:13px">${esc(g.nombre)}</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
-        ${g.campos.map(c => `<div class="field">
-          <label for="rc_${c.id}">${esc(c.label)}${c.requerido ? ' *' : ''}</label>
+        ${g.campos.map(c => `<div class="field"${c.texto === true ? ' style="grid-column:1/-1"' : ''}>
+          <label for="${prefijo}_${c.id}">${esc(c.label)}${c.requerido ? ' *' : ''}</label>
           ${c.opciones
-            ? `<select id="rc_${c.id}">${_esOpciones(c.opciones, existente?.[c.col])}</select>`
-            : `<input id="rc_${c.id}" placeholder="${esc(c.label)}" value="${esc(existente?.[c.col] || '')}">`}
+            ? `<select id="${prefijo}_${c.id}">${_esOpciones(c.opciones, existente?.[c.col])}</select>`
+            : c.texto === true
+              ? `<textarea id="${prefijo}_${c.id}" rows="2" placeholder="Opcional">${esc(existente?.[c.col] || '')}</textarea>`
+              : `<input id="${prefijo}_${c.id}" placeholder="${esc(c.label)}" value="${esc(existente?.[c.col] || '')}"${c.texto ? '' : ' inputmode="decimal"'}>`}
           ${c.hint ? `<div style="font-size:11px;color:var(--text3);margin-top:2px">${esc(c.hint)}</div>` : ''}
         </div>`).join('')}
       </div>
@@ -418,6 +422,9 @@ function _tablaReporteTecnico(def) {
  *  cada reporte por su nombre (verReporteSecador, exportarReporteSecadorPDF,
  *  eliminarReporteSecador…), que también se usan desde otras partes. */
 function _accionReporteTecnico(prefijo, accion, codigo) {
+  // Las lecturas por formato (Perú) traen sus propias acciones.
+  const pestana = _pestanaFormato(prefijo);
+  if (pestana) { const fn = _defLecturasFormato(pestana).acciones[accion]; if (fn) fn(codigo); return; }
   const def = Object.values(REPORTES_TECNICOS_DEF).find(d => d.prefijo === prefijo);
   const nombre = def && { ver: 'verReporte', pdf: 'exportarReporte', eliminar: 'eliminarReporte' }[accion];
   if (!nombre) return;
@@ -553,11 +560,11 @@ function _rcActualizarFechaPropuesta() {
 /** Las mediciones del formulario del Reporte de Compresor, por columna,
  *  validadas: { porColumna, vacios } o { error } con el texto para mostrar.
  *  (Auditoría M-03: estaba dentro de guardarReporteCompresor.) */
-function _medicionesReporteCompresor(campos, cfgSede) {
+function _medicionesReporteCompresor(campos, cfgSede, prefijo = 'rc') {
   const porColumna = {};
   let vacios = 0;
   for (const c of campos) {
-    const valor = document.getElementById('rc_' + c.id).value.trim();
+    const valor = document.getElementById(prefijo + '_' + c.id).value.trim();
     if (!valor && c.requerido) return { error: `Completa el campo "${c.label}".` };
     // Las observaciones son texto libre y pueden quedar vacías.
     if (c.texto) { if (valor) porColumna[c.col] = valor; continue; }
