@@ -2755,7 +2755,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       document.getElementById('loginOverlay')?.remove();
       const out = {};
       const cods = g => EQUIPOS_PERU[g].map(e => e[0]);
-      out.decorado = cods('Compresores de Decorado'); out.modeloCD3 = EQUIPOS_PERU['Compresores de Decorado'][2][1];
+      out.decorado = cods('Compresores de Decorado'); out.modelos = EQUIPOS_PERU['Compresores de Decorado'].map(e => e[1]).join(' | ');
       out.bombas = cods('Bombas de Vacío');
       const prog = _pmProgramaVigente(new Date('2026-06-01T12:00:00'), 'peru');
       out.programa = { viejos: prog.actividades.filter(a => /^V\d$/.test(a.equipo)).length, bvp1: prog.actividades.filter(a => a.equipo === 'BVP1').length, bvp2: prog.actividades.filter(a => a.equipo === 'BVP2').length };
@@ -2830,11 +2830,11 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     });
     const hoja = (id, n) => fake.hoja(id, n);
     const agregados = hoja(ids.ord, 'EquiposAgregados');
-    check('Perú: CD3 (FS Curtis V55A) en decorado; bombas BVS1, BVS2, BVS3, BVP1 y BVP2; el Programa 2026 de V1 y V2 queda en BVP1 y BVP2',
-      JSON.stringify(r.decorado) === JSON.stringify(['CD1', 'CD2', 'CD3']) && r.modeloCD3 === 'FS Curtis V55A'
+    check('Perú: decorado con CD1 y CD2 (FS Curtis) y CD3 (Ingersoll Rand); bombas BVS1, BVS2, BVS3, BVP1 y BVP2; el Programa 2026 de V1 y V2 queda en BVP1 y BVP2',
+      JSON.stringify(r.decorado) === JSON.stringify(['CD1', 'CD2', 'CD3']) && r.modelos === 'FS Curtis NxV55A, 55 kW | FS Curtis V55A | Ingersoll Rand R751-A125'
       && JSON.stringify(r.bombas) === JSON.stringify(['BVS1', 'BVS2', 'BVS3', 'BVP1', 'BVP2'])
       && r.programa.viejos === 0 && r.programa.bvp1 === 5 && r.programa.bvp2 === 5,
-      { decorado: r.decorado, bombas: r.bombas, programa: r.programa });
+      { decorado: r.decorado, modelos: r.modelos, bombas: r.bombas, programa: r.programa });
     const ord = hoja(ids.ord, 'Ordenes').map(f => f[2]), cambios = hoja(ids.ord, 'CambiosDeCodigo');
     check('Perú: el historial de V1 y V2 (órdenes, horas, Hoja de Vida, salidas de inventario) pasa a BVP1 y BVP2 una sola vez, con constancia; V10 no se toca',
       JSON.stringify(ord) === JSON.stringify(['Equipo', 'BVP1', 'BVP2', 'CB1', 'V10']) && hoja(ids.ord, 'HorasEquipos')[1][0] === 'BVP1'
