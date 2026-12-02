@@ -988,6 +988,8 @@ function variablesMostrarSubTab(nombre) {
   const panel = document.getElementById('panel-variables');
   if (!panel) return;
   _rutaSubpestana('variables', nombre);
+  // Una pestaña de las lecturas por formato (Perú) que todavía no se creó.
+  if (!document.getElementById('varSub-' + nombre)) _formatosPrepararVariables();
   panel.querySelectorAll('.inv-subpanel').forEach(p => p.classList.remove('active'));
   panel.querySelectorAll('.inv-subtab').forEach(b => b.classList.remove('active'));
   const sub = document.getElementById('varSub-' + nombre);
@@ -1027,7 +1029,9 @@ function abrirVariables(apartado) {
   const panel = document.getElementById('panel-variables');
   panel.classList.add('active');
 
-  // Solo las pestañas de los apartados que tiene la sede.
+  // Solo las pestañas de los apartados que tiene la sede (las de las
+  // lecturas por formato de Perú se crean aquí).
+  _formatosPrepararVariables();
   const propios = _apartadosVariablesDe(operacionActual).map(ap => ap.key);
   panel.querySelectorAll('.inv-subtab[data-vartab]').forEach(b => {
     b.style.display = propios.includes(b.dataset.vartab) ? '' : 'none';

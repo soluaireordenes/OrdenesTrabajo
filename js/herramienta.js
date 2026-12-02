@@ -738,6 +738,8 @@ function _renderTodosCumplimientosReportesTecnicos() {
     if (!cfg.pestanas.includes(pestana)) return;
     _cargarYRenderCumplimientoReporte(c.hoja(), c.cols(), cfg.conHora ? c.horas() : null, c.resumen, c.canvas, c.chart, desde, hasta, c.equipo);
   });
+  // Y las lecturas por formato de la sede (Perú).
+  _renderCumplimientoLecturasFormato(desde, hasta);
 }
 
 /** Aviso para cuando un rango de fechas se cortó por el tope de días.

@@ -5289,11 +5289,30 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       await elegir('rmf_cavidades', '2'); document.getElementById('rmf_velocidad').value = '60';
       await guardarReporteMaquinasFormacion(); await espera(300);
       out.formacion.msg = document.getElementById('rmf_msg').textContent;
-      // Dashboard: el cumplimiento de su reporte de compresores, por día.
-      cronMostrarSubTab('dashboard'); await espera(300);
+      // Dashboard: el cumplimiento de su reporte de compresores y de cada
+      // pestaña de lecturas, por día.
+      cronMostrarSubTab('dashboard');
+      for (let i = 0; i < 50 && !/Cumplimiento/.test(document.getElementById('lsec_cumpResumen')?.textContent || ''); i++) await espera(100);
       const visible = el => !!el && getComputedStyle(el).display !== 'none';
       out.dashboard = { bloque: visible(document.getElementById('cronDashReportesWrap')),
-        tarjetas: Object.keys(CUMPLIMIENTO_REPORTES_TECNICOS).filter(k => visible(document.getElementById(CUMPLIMIENTO_REPORTES_TECNICOS[k].resumen).closest('.card'))).join(',') };
+        tarjetas: Object.keys(CUMPLIMIENTO_REPORTES_TECNICOS).filter(k => visible(document.getElementById(CUMPLIMIENTO_REPORTES_TECNICOS[k].resumen).closest('.card'))).join(','),
+        formatos: [...document.querySelectorAll('#cronDashReportesWrap [data-cumplimiento-formato]')].filter(visible).map(t => t.dataset.cumplimientoFormato).join(','),
+        secadores: document.getElementById('lsec_cumpResumen').textContent.replace(/\s+/g, ' ').trim() };
+      // Variables: cada pestaña es un apartado; un secador grafica las variables numéricas de su formato.
+      await _cargarGraficas();
+      window.Chart = function (_c, cfg) { this.data = cfg.data; this.options = cfg.options; this.destroy = () => {}; this.resize = () => {}; };
+      abrirVariables('lsec'); await espera(200);
+      out.variables = { pestanas: [...document.querySelectorAll('#panel-variables .inv-subtab')].filter(x => x.style.display !== 'none').map(x => x.dataset.vartab).join(','),
+        grupos: [...document.querySelectorAll('#varEquipo-lsec optgroup')].map(g => g.label + ':' + g.children.length).join(' | '),
+        menu: _apartadosVariablesDe('peru').map(a => a.label).join(',') };
+      document.getElementById('varEquipo-lsec').value = 'SCB3';
+      document.getElementById('varDesde-lsec').value = _isoLocal(new Date()); document.getElementById('varHasta-lsec').value = _isoLocal(new Date());
+      await variablesGraficar('lsec'); await espera(100);
+      const titulos = [...document.querySelectorAll('#varGraficas-lsec .var-grid > div')].map(d => d.firstElementChild.textContent.trim());
+      out.variables.graficas = _variablesCharts.length;
+      out.variables.titulos = titulos.join(' | ');
+      out.variables.amperimetro = (_variablesCharts[titulos.indexOf('Amperímetro [A]')] || { data: { datasets: [{ data: [] }] } }).data.datasets[0].data.join(',');
+      out.variables.catalogo = _catalogoDeVariables().filter(f => f.equipo === 'SCB3').map(f => f.columna).join(',');
       // Zipaquirá no tiene estas pestañas.
       operacionActual = 'zipaquira'; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.zipaquira.spreadsheetId;
       await inicializarPanelCronograma();
@@ -5338,8 +5357,16 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     check('Perú: Máquinas de Formación sin lista de máquinas (se escriben la máquina y la sección) y guarda',
       r.formacion.tipo === 'INPUT' && r.formacion.seccion === 'INPUT' && /IS 3 guardado/.test(r.formacion.msg)
       && filaDe('ReporteMaquinasFormacion', 'Maquina', 'IS 3').Seccion === '4', r.formacion);
-    check('Perú: el Dashboard de Reportes muestra el cumplimiento de su reporte de compresores',
-      r.dashboard.bloque && r.dashboard.tarjetas === 'compresores', r.dashboard);
+    check('Perú: el Dashboard de Reportes muestra el cumplimiento de su reporte de compresores y de cada pestaña de lecturas, por día',
+      r.dashboard.bloque && r.dashboard.tarjetas === 'compresores' && r.dashboard.formatos === 'larr,lsec,ldry,lrec,ldec,leme,lvac'
+      && /Cumplimiento: 14% \(2 de 14 reportes · 2 equipos × 7 días\)/.test(r.dashboard.secadores), r.dashboard);
+    check('Perú: Variables tiene un apartado por pestaña de lecturas, con los equipos por formato, y grafica las variables numéricas del formato del equipo (también en el catálogo del bot)',
+      r.variables.pestanas === 'compresores,larr,lsec,ldry,lrec,ldec,leme,lvac'
+      && r.variables.menu === 'Compresores,Arrancadores,Secadores,Drycoolers,Recirculación,Decorado,Emergencia,Bombas de Vacío'
+      && r.variables.grupos === 'Secador Fusheng:4 | Secador Ingersoll Rand:3 | Secador Kaeser:4 | Secador Risheng:2'
+      && r.variables.graficas === 10 && r.variables.amperimetro === '42.5' && !/Estado|historial|Información/.test(r.variables.titulos)
+      && r.variables.catalogo === 'FusAmperimetro,FusVoltimetro,FusPresionDescargaRefrigerante,FusPresionSuccionRefrigerante,FusPresionEntradaAire,FusPresionSalidaAire,FusTempEntradaAire,FusTempSalidaAire,FusTempEntradaAgua,FusTempSalidaAgua',
+      r.variables);
     check('Perú (reportes técnicos): sin errores de JS', !errs.length, errs.slice(0, 2));
     await ctx.close();
   }
