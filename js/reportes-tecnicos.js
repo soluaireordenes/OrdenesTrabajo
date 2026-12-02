@@ -220,6 +220,7 @@ function _camposReporteCompresor(compresor) {
   // Perú: las de su panel. Los Hanwha llevan las mismas en alta y en baja;
   // los Centac, las suyas.
   const lista = cfg.campos === 'peru' ? (_esCentacPeru(compresor) ? REPORTE_COMPRESORES_CAMPOS_PERU_CENTAC : REPORTE_COMPRESORES_CAMPOS_PERU)
+    : cfg.campos === 'zipaquira2' ? REPORTE_COMPRESORES_CAMPOS_ZIPAQUIRA2
     : esCompresorBaja(compresor) ? REPORTE_COMPRESORES_CAMPOS_BAJA : REPORTE_COMPRESORES_CAMPOS;
   return lista.filter(c => !omitidos.includes(c.id));
 }
@@ -669,10 +670,34 @@ async function eliminarReporteCompresor(codigo) {
  *  cada fila solo trae lleno el bloque del tipo de compresor que se reportó. */
 function _construirHtmlReporteCompresor(r, conTitulo) {
   // En Perú, los del panel de ese compresor (Hanwha o Centac comparten el
-  // nivel de aceite y saldría dos veces).
-  const campos = _reportesTecnicosDe(operacionActual).campos === 'peru' ? _camposReporteCompresor(r.Compresor)
+  // nivel de aceite y saldría dos veces). En Zipaquirá 2, los de su formato;
+  // un reporte guardado antes de ese formato, con los de Zipaquirá.
+  const formato = _reportesTecnicosDe(operacionActual).campos;
+  const anterior = formato === 'zipaquira2' && !_tieneDatosEn(r, REPORTE_COMPRESORES_CAMPOS_ZIPAQUIRA2);
+  const campos = formato === 'peru' || (formato === 'zipaquira2' && !anterior) ? _camposReporteCompresor(r.Compresor)
     : REPORTE_COMPRESORES_CAMPOS.concat(REPORTE_COMPRESORES_CAMPOS_BAJA);
   return _htmlDocumentoReporte(REPORTES_TECNICOS_DEF.compresores, r, conTitulo, _htmlGruposReporte(_agruparCamposReporte(campos), r));
+}
+
+/** true si la fila tiene algún valor en las columnas de esos campos. */
+function _tieneDatosEn(fila, campos) {
+  return campos.some(c => String(fila[c.col] ?? '').trim() !== '');
+}
+
+/** Las variables que grafica Variables para un compresor (solo números: no
+ *  el estado, el nivel de aceite ni las observaciones de Perú). En Zipaquirá
+ *  2, si en el rango hay reportes del formato anterior (con las variables de
+ *  Zipaquirá), también se grafican esas, rotuladas y solo las que tienen
+ *  datos, para no perder lo que ya se había registrado. Sin lecturas (el
+ *  catálogo del bot), las del formato actual. */
+function _camposVariablesCompresor(equipo, lecturas) {
+  const numericos = lista => lista.filter(c => !c.opciones && !c.texto);
+  const actuales = numericos(_camposReporteCompresor(equipo));
+  if (_reportesTecnicosDe(operacionActual).campos !== 'zipaquira2' || !lecturas) return actuales;
+  const conDato = c => lecturas.some(f => String(f[c.col] ?? '').trim() !== '');
+  const anteriores = numericos(esCompresorBaja(equipo) ? REPORTE_COMPRESORES_CAMPOS_BAJA : REPORTE_COMPRESORES_CAMPOS)
+    .filter(conDato).map(c => ({ ...c, id: 'ant_' + c.id, grupo: c.grupo + ' (formato anterior)' }));
+  return anteriores.length ? actuales.filter(conDato).concat(anteriores) : actuales;
 }
 
 function verReporteCompresor(codigo) { _verReporteTecnico(REPORTES_TECNICOS_DEF.compresores, codigo); }

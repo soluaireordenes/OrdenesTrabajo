@@ -964,7 +964,9 @@ async function variablesGraficar(key) {
       const sinDatos = lecturas.length ? fuente.sinDatos
         : (!filas.length && fuente.sinDatos) ? fuente.sinDatos
           : _variablesPorQueSinDatos({ hoja: fuente.hoja(), noExiste, filas: filas || [], col, equipo, desde, hasta });
-      return { titulo: fuente.titulo, lecturas, campos: fuente.campos(equipo), horas: fuente.horas(), sinDatos };
+      // Las variables pueden depender de las lecturas (Zipaquirá 2 grafica
+      // también las de su formato anterior si hay reportes de entonces).
+      return { titulo: fuente.titulo, lecturas, campos: fuente.campos(equipo, lecturas), horas: fuente.horas(), sinDatos };
     }));
     _variablesDibujar('varGraficas-' + key, bloques);
     // Un apartado puede agregar sus propios bloques debajo de las gráficas
