@@ -1262,11 +1262,12 @@ const COMPRESORES_LISTA_REPORTE = [
   'Compresor de Baja Presión #1', 'Compresor de Baja Presión #2', 'Compresor de Baja Presión #3', 'Compresor de Baja Presión #4',
 ];
 // Los reportes técnicos de cada sede (las pestañas de "Reportes técnicos").
-// Zipaquirá 2, por ahora, solo lleva el de los compresores de su sala: con
-// los campos de Zipaquirá 1 (los de Alta o los de Baja según el grupo del
-// compresor), sin los IR, sin franja horaria, sin la pregunta de si la hora
-// y la fecha del compresor están bien, y en los de Baja sin la PDT del filtro
-// de aire ni las temperaturas de estator A, B y C.
+// Zipaquirá 2 lleva el de los compresores de su sala, sin los IR, con su
+// propio formato (REPORTE_COMPRESORES_CAMPOS_ZIPAQUIRA2, el mismo para los 18),
+// sin franja horaria ni la pregunta de si la hora y la fecha del compresor
+// están bien; y el de Máquinas de Formación.
+// campos: el formato del reporte de compresores, si la sede tiene uno propio
+// ('peru', 'zipaquira2'); si no, los de Zipaquirá (de Alta o de Baja).
 // camposOmitidos: ids de REPORTE_COMPRESORES_CAMPOS(_BAJA) que la sede no lleva.
 const REPORTES_TECNICOS_POR_SEDE = {
   // cumplimiento: el Dashboard de Reportes muestra el cumplimiento de sus
@@ -1276,7 +1277,7 @@ const REPORTES_TECNICOS_POR_SEDE = {
   // que sí se escriba tiene que ser un número).
   // Máquinas de Formación: con las máquinas de su sala (B1–B3, D0–D3).
   zipaquira2: { pestanas: ['compresores', 'formacion'], conHora: false, sinHoraFechaCompresor: true, medicionesOpcionales: true,
-    camposOmitidos: ['pdtFiltroAire', 'tempEstatorA', 'tempEstatorB', 'tempEstatorC'] },
+    campos: 'zipaquira2' },
   // Perú: el de sus 7 compresores, cada uno con las variables de su panel
   // (Hanwha o Centac), con sus propias
   // variables (REPORTE_COMPRESORES_CAMPOS_PERU), como Zipaquirá 2: a
@@ -1698,9 +1699,44 @@ const REPORTE_COMPRESORES_COLS_PERU = [
   'IdOrigen',
   'RegistradoPor', 'FechaRegistro', 'Estado',
 ];
+// Formato de los compresores de Zipaquirá 2 (diciembre de 2026): las
+// variables que se toman en la sala, las mismas para los 18 compresores (de
+// Alta y de Baja), en el orden en que se anotan. Antes llevaban las de
+// Zipaquirá 1. Las columnas son nuevas ("Z2" adelante): en la hoja quedan
+// las del formato anterior con los reportes que ya se habían guardado, que
+// se siguen viendo con sus valores (ver _construirHtmlReporteCompresor y
+// _camposVariablesCompresor). Van sin rango normal: se agregan como hint
+// cuando se conozcan. El horómetro sigue al final: sus horas pasan al Plan.
+const REPORTE_COMPRESORES_CAMPOS_ZIPAQUIRA2 = [
+  { grupo: 'Presiones', id: 'z2PresionSistema', label: 'Presión del sistema [PSI]', col: 'Z2PresionSistema' },
+  { grupo: 'Presiones', id: 'z2PresionCarga', label: 'Presión de carga [PSI]', col: 'Z2PresionCarga' },
+  { grupo: 'Motor', id: 'z2Amperaje', label: 'Amperaje [Amps]', col: 'Z2Amperaje' },
+  { grupo: 'Válvulas', id: 'z2ValvulaEntrada', label: 'Posicionamiento válvula de entrada [%]', col: 'Z2ValvulaEntrada', hint: 'Ingresar entre 0 y 100' },
+  { grupo: 'Válvulas', id: 'z2ValvulaSalida', label: 'Posicionamiento válvula de salida [%]', col: 'Z2ValvulaSalida', hint: 'Ingresar entre 0 y 100' },
+  { grupo: 'Aceite', id: 'z2TempAceite', label: 'Temperatura de aceite [°C]', col: 'Z2TempAceite' },
+  { grupo: 'Aceite', id: 'z2PresionAceite', label: 'Presión de aceite [PSI]', col: 'Z2PresionAceite' },
+  { grupo: 'Vibración', id: 'z2VibracionEtapa1', label: 'Vibración 1.ª etapa [Mil]', col: 'Z2VibracionEtapa1' },
+  { grupo: 'Vibración', id: 'z2VibracionEtapa2', label: 'Vibración 2.ª etapa [Mil]', col: 'Z2VibracionEtapa2' },
+  { grupo: 'Vibración', id: 'z2VibracionEtapa3', label: 'Vibración 3.ª etapa [Mil]', col: 'Z2VibracionEtapa3' },
+  { grupo: 'Agua', id: 'z2TempEntradaAgua', label: 'Temperatura de entrada de agua [°C]', col: 'Z2TempEntradaAgua' },
+  { grupo: 'Agua', id: 'z2TempSalidaAgua', label: 'Temperatura de salida de agua [°C]', col: 'Z2TempSalidaAgua' },
+  { grupo: 'Cojinetes', id: 'z2TempCojineteAcople', label: 'Temperatura cojinete lado acople [°C]', col: 'Z2TempCojineteAcople' },
+  { grupo: 'Cojinetes', id: 'z2TempCojineteLibre', label: 'Temperatura cojinete lado libre [°C]', col: 'Z2TempCojineteLibre' },
+  { grupo: 'Horómetro', id: 'z2HorasUso', label: 'Horas de uso del equipo', col: 'Z2HorasUso', hint: 'Número entero · es el horómetro', horometro: true, entero: true },
+];
+// Las columnas de la hoja de Zipaquirá 2: las de cabecera y cierre de
+// siempre con su formato en medio. Una hoja que ya existe conserva las
+// columnas del formato anterior; las nuevas se agregan al final.
+const REPORTE_COMPRESORES_COLS_ZIPAQUIRA2 = [
+  'Codigo', 'Fecha', 'Hora', 'Tecnico', 'TecnicoOtro', 'Compresor', 'EstadoHoraFecha',
+  ...REPORTE_COMPRESORES_CAMPOS_ZIPAQUIRA2.map(c => c.col),
+  'RegistradoPor', 'FechaRegistro', 'Estado',
+];
 /** Las columnas de la hoja de reportes de compresores de la sede. */
 function _colsReporteCompresores(sede = operacionActual) {
-  return _reportesTecnicosDe(sede).campos === 'peru' ? REPORTE_COMPRESORES_COLS_PERU : REPORTE_COMPRESORES_COLS;
+  const campos = _reportesTecnicosDe(sede).campos;
+  return campos === 'peru' ? REPORTE_COMPRESORES_COLS_PERU
+    : campos === 'zipaquira2' ? REPORTE_COMPRESORES_COLS_ZIPAQUIRA2 : REPORTE_COMPRESORES_COLS;
 }
 /** El campo del reporte que trae el horómetro de ese compresor. */
 function _campoHorometroCompresor(compresor) {

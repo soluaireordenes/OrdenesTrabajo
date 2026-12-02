@@ -1740,11 +1740,16 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
   }
   {
     // Reporte de compresores de Zipaquirá 2: su pestaña, junto a la de Máquinas de Formación,
-    // sus 18 compresores sin los IR (Baja y Alta con los campos de Zipaquirá),
-    // sin franja horaria; las horas pasan al Plan y Zipaquirá 1 sigue igual.
+    // sus 18 compresores sin los IR, todos con su formato (las 14 variables de
+    // la sala y el horómetro), sin franja horaria; las horas pasan al Plan, un
+    // reporte guardado con el formato anterior se sigue viendo con sus valores,
+    // y Zipaquirá 1 sigue igual.
     const fake = sheetsEnMemoria();
     const { ctx, p, errs } = await nuevaPagina(b, { '**/sheets/v4/**': fake.route });
     const id = await p.evaluate(() => OPERACIONES.zipaquira2.spreadsheetId);
+    // La hoja ya existe con las columnas del formato anterior y un reporte de entonces.
+    fake.crear(id, 'ReporteCompresores', [['Codigo', 'Fecha', 'Hora', 'Tecnico', 'TecnicoOtro', 'Compresor', 'EstadoHoraFecha', 'BPresionSistema', 'BHorasUso', 'RegistradoPor', 'FechaRegistro', 'Estado'],
+      ['RC-0001', '2026-11-20', '', 'Yesid Ulloa', '', 'JOY 5', '', '88', '', 'Ana', '2026-11-20T13:00:00.000Z', 'Activo']]);
     const r = await p.evaluate(async () => {
       const espera = ms => new Promise(x => setTimeout(x, ms));
       const avisos = []; window.alert = m => avisos.push(String(m));
@@ -1768,15 +1773,14 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       const llenar = (compresor, valor, horas) => {
         document.getElementById('rc_compresor').value = compresor; _actualizarCamposMedicionesCompresor();
         const campos = _camposReporteCompresor(compresor);
-        campos.forEach(c => { document.getElementById('rc_' + c.id).value = c.id.startsWith('horasUso') ? horas : valor; });
+        campos.forEach(c => { document.getElementById('rc_' + c.id).value = c.horometro ? horas : valor; });
         return campos.length;
       };
       // Baja: JOY 2, con un técnico nuevo escrito en "Otras"
       document.getElementById('rc_tecnico').value = 'Otras';
       document.getElementById('rc_tecnicoOtro').value = 'Técnico Uno';
       out.camposBaja = llenar('JOY 2', '12.5', '45300');
-      out.sinPdt = !document.getElementById('rc_pdtFiltroAire') && !/PDT/.test(document.getElementById('rc_camposMediciones').textContent);
-      out.sinEstator = ['A', 'B', 'C'].every(l => !document.getElementById('rc_tempEstator' + l)) && !/estator/i.test(document.getElementById('rc_camposMediciones').textContent);
+      out.formato = [...document.querySelectorAll('#rc_camposMediciones label')].map(l => l.textContent.replace(/\s*\*$/, '').trim()).join(' | ');
       await guardarReporteCompresor();
       out.msgBaja = document.getElementById('rc_msg').textContent;
       // Alta: CA1, con un operario de la lista. Quien entró por "Otras" no
@@ -1803,15 +1807,18 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       document.getElementById('rc_fecha').value = _isoLocal(new Date()); document.getElementById('rc_fecha').dispatchEvent(new Event('change'));
       document.getElementById('rc_tecnico').value = 'Carlos Peña';
       document.getElementById('rc_compresor').value = 'JOY 4'; _actualizarCamposMedicionesCompresor();
-      document.getElementById('rc_presionSistema').value = 'abc';
+      document.getElementById('rc_z2PresionSistema').value = 'abc';
       await guardarReporteCompresor();
       out.parcialMalo = document.getElementById('rc_msg').textContent;
-      document.getElementById('rc_presionSistema').value = '95';
+      document.getElementById('rc_z2PresionSistema').value = '95';
       const preguntasAntes = preguntas.length;
       await guardarReporteCompresor();
       out.parcial = document.getElementById('rc_msg').textContent;
       out.parcialSinPregunta = preguntas.length === preguntasAntes;
       out.verReporte = _construirHtmlReporteCompresor(allReportesCompresores.find(x => x.Compresor === 'CA1'));
+      // El de antes del formato nuevo se ve con sus valores (y no con casillas vacías del nuevo)
+      const viejo = _construirHtmlReporteCompresor(allReportesCompresores.find(x => x.Codigo === 'RC-0001'));
+      out.viejo = { presion: />88</.test(viejo) && /Presión del sistema/.test(viejo), sinNuevo: !/Presión de carga/.test(viejo) };
       // Zipaquirá 1 sigue con sus 7 reportes técnicos, la franja horaria y sus 7 compresores
       operacionActual = 'zipaquira'; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.zipaquira.spreadsheetId;
       Object.keys(_cacheEncabezadosHoja).forEach(k => delete _cacheEncabezadosHoja[k]); _hojasExistentesCache = null;
@@ -1834,17 +1841,24 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     const col = (filas, n) => filas[0] ? filas[0].indexOf(n) : -1;
     const filaJoy = rep.find(f => f[col(rep, 'Compresor')] === 'JOY 2') || [];
     const filaCa = rep.find(f => f[col(rep, 'Compresor')] === 'CA1') || [];
+    const nuevas = ['Z2PresionSistema', 'Z2PresionCarga', 'Z2Amperaje', 'Z2ValvulaEntrada', 'Z2ValvulaSalida', 'Z2TempAceite', 'Z2PresionAceite',
+      'Z2VibracionEtapa1', 'Z2VibracionEtapa2', 'Z2VibracionEtapa3', 'Z2TempEntradaAgua', 'Z2TempSalidaAgua', 'Z2TempCojineteAcople', 'Z2TempCojineteLibre', 'Z2HorasUso'];
     const horasDe = e => (horas.find(f => f[col(horas, 'Equipo')] === e) || [])[col(horas, 'HorasActuales')];
     check('Reporte de compresores Zipaquirá 2: sus pestañas son Compresores y Máquinas de Formación (Reportes arranca en la entrega de turno), sin franja horaria y con sus 18 compresores sin los IR',
       r.tecnicas === 'Compresores | Máquinas de Formación' && r.abreEn === 'entregasala' && r.horaOculta && r.horaFechaOculta && r.fechaEditable
       && r.grupos === 'Baja Presión:10 | Alta Presión:8' && !r.conIR, r);
-    check('Reporte de compresores Zipaquirá 2: Baja y Alta con los campos de Zipaquirá menos la PDT del filtro de aire y las temperaturas de estator A, B y C, y sin la pregunta de hora/fecha del compresor; se guardan sin hora y las horas pasan al Plan',
-      r.camposBaja === 35 && r.camposAlta === 34 && r.sinPdt && r.sinEstator && filaJoy[col(rep, 'EstadoHoraFecha')] === '' && filaJoy[col(rep, 'BPDTFiltroAire')] === ''
-      && filaJoy[col(rep, 'BTempEstatorA')] === '' && filaJoy[col(rep, 'BTempEstatorC')] === '' && /Horas de JOY 2 actualizadas/.test(r.msgBaja) && /Horas de CA1 actualizadas/.test(r.msgAlta)
-      && rep.length === 4 && filaJoy[col(rep, 'Hora')] === '' && filaJoy[col(rep, 'BHorasUso')] === '45300' && filaJoy[col(rep, 'TecnicoOtro')] === 'Técnico Uno'
-      && filaCa[col(rep, 'HorasUso')] === '30100' && filaCa[col(rep, 'Tecnico')] === 'Carlos Peña' && filaCa[col(rep, 'BHorasUso')] === ''
-      && horasDe('JOY 2') === '45300' && horasDe('CA1') === '30100',
-      { msgBaja: r.msgBaja, msgAlta: r.msgAlta, campos: [r.camposBaja, r.camposAlta], filaJoy, filaCa, horas });
+    check('Reporte de compresores Zipaquirá 2: Baja y Alta con el mismo formato (las 14 variables de la sala, en su orden, y el horómetro), sin la pregunta de hora/fecha del compresor',
+      r.camposBaja === 15 && r.camposAlta === 15
+      && r.formato === 'Presión del sistema [PSI] | Presión de carga [PSI] | Amperaje [Amps] | Posicionamiento válvula de entrada [%] | Posicionamiento válvula de salida [%] | Temperatura de aceite [°C] | Presión de aceite [PSI] | Vibración 1.ª etapa [Mil] | Vibración 2.ª etapa [Mil] | Vibración 3.ª etapa [Mil] | Temperatura de entrada de agua [°C] | Temperatura de salida de agua [°C] | Temperatura cojinete lado acople [°C] | Temperatura cojinete lado libre [°C] | Horas de uso del equipo',
+      { campos: [r.camposBaja, r.camposAlta], formato: r.formato });
+    check('Reporte de compresores Zipaquirá 2: se guarda en las columnas nuevas (la hoja conserva las del formato anterior), sin hora, y las horas pasan al Plan; un reporte de antes se ve con sus valores',
+      nuevas.every(c => col(rep, c) > 0) && col(rep, 'BPresionSistema') > 0 && filaJoy[col(rep, 'EstadoHoraFecha')] === ''
+      && /Horas de JOY 2 actualizadas/.test(r.msgBaja) && /Horas de CA1 actualizadas/.test(r.msgAlta)
+      && rep.length === 5 && filaJoy[col(rep, 'Hora')] === '' && filaJoy[col(rep, 'Z2HorasUso')] === '45300' && filaJoy[col(rep, 'Z2VibracionEtapa3')] === '12.5'
+      && filaJoy[col(rep, 'TecnicoOtro')] === 'Técnico Uno' && filaJoy[col(rep, 'BPresionSistema')] === ''
+      && filaCa[col(rep, 'Z2HorasUso')] === '30100' && filaCa[col(rep, 'Z2PresionCarga')] === '20' && filaCa[col(rep, 'Tecnico')] === 'Carlos Peña'
+      && horasDe('JOY 2') === '45300' && horasDe('CA1') === '30100' && r.viejo.presion && r.viejo.sinNuevo,
+      { msgBaja: r.msgBaja, msgAlta: r.msgAlta, cols: rep[0], filaJoy, filaCa, horas, viejo: r.viejo });
     check('Reporte de compresores Zipaquirá 2: el técnico se elige de sus 5 operarios (o "Otras"), aunque haya reportes con otros nombres',
       r.tecnicos === 'Seleccionar...|Arlins Vela|Carlos Peña|Cristian Rozo|Jefry Gomez|Yesid Ulloa|Otras', r.tecnicos);
     check('Reporte de compresores Zipaquirá 2: la tabla y el reporte muestran la hora en que se guardó y la sede; horómetro que baja pregunta; sin fechas futuras',
@@ -1853,8 +1867,8 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       { tabla: r.tabla, pregunta: r.preguntaHorometro, futura: r.futura });
     const filaJoy4 = rep.find(f => f[col(rep, 'Compresor')] === 'JOY 4') || [];
     check('Reporte de compresores Zipaquirá 2: se guarda aunque falten mediciones (y lo dice); lo que se escribe tiene que ser un número; sin horómetro no pregunta ni toca las horas',
-      /debe tener un número/.test(r.parcialMalo) && /Reporte guardado correctamente\. Quedaron 34 campos vacíos\./.test(r.parcial) && r.parcialSinPregunta
-      && filaJoy4[col(rep, 'BPresionSistema')] === '95' && filaJoy4[col(rep, 'BHorasUso')] === '' && horasDe('JOY 4') === undefined,
+      /debe tener un número/.test(r.parcialMalo) && /Reporte guardado correctamente\. Quedaron 14 campos vacíos\./.test(r.parcial) && r.parcialSinPregunta
+      && filaJoy4[col(rep, 'Z2PresionSistema')] === '95' && filaJoy4[col(rep, 'Z2HorasUso')] === '' && horasDe('JOY 4') === undefined,
       { malo: r.parcialMalo, parcial: r.parcial, filaJoy4: filaJoy4.slice(0, 10) });
     check('Reporte de compresores: Zipaquirá 1 sigue con sus 7 reportes técnicos, la franja horaria, sus 7 compresores, su lista de técnicos, la pregunta de hora/fecha, la PDT y las temperaturas de estator',
       r.zipa1.tecnicas === 7 && r.zipa1.hora && r.zipa1.fechaFija && r.zipa1.compresores === 7 && r.zipa1.tecnicos > 10
@@ -1895,7 +1909,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
         document.getElementById('rc_tecnico').value = 'Otras';
         document.getElementById('rc_tecnicoOtro').value = 'Técnico Uno';
         document.getElementById('rc_compresor').value = compresor; _actualizarCamposMedicionesCompresor();
-        _camposReporteCompresor(compresor).forEach(c => { document.getElementById('rc_' + c.id).value = c.id.startsWith('horasUso') ? horas : '10'; });
+        _camposReporteCompresor(compresor).forEach(c => { document.getElementById('rc_' + c.id).value = c.horometro ? horas : '10'; });
         window._preguntasAntes = window._preguntas.length;
         window._guardado = guardarReporteCompresor();
       };
@@ -2308,7 +2322,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       document.getElementById('rc_tecnico').value = 'Otras'; document.getElementById('rc_tecnico').dispatchEvent(new Event('change'));
       document.getElementById('rc_tecnicoOtro').value = 'Técnico Uno';
       document.getElementById('rc_compresor').value = 'JOY 2'; _actualizarCamposMedicionesCompresor();
-      document.getElementById('rc_presionSistema').value = '95';
+      document.getElementById('rc_z2PresionSistema').value = '95';
       await guardarReporteCompresor();
       return { antes, msg: document.getElementById('rc_msg').textContent, despues: document.getElementById('rc_fecha').value };
     });
@@ -3263,11 +3277,13 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
         entrega('2026-10-05', 'manana', () => 'Operando', { TemperaturaSala: '20' }),
       ];
       const reg = (h, m) => new Date(2026, 9, 1, h, m).toISOString();
-      const filasRc = [['Codigo', 'Fecha', 'Hora', 'Compresor', 'BPresionSistema', 'BAmperajeArrancador', 'FechaRegistro', 'Estado'],
-        ['RC-1', '2026-10-01', '', baja[0], '95', '180', reg(15, 20), 'Activo'],
-        ['RC-2', '2026-10-01', '', baja[0], '90', '170', reg(8, 5), 'Activo'],
-        ['RC-3', '2026-10-01', '', baja[1], '70', '100', reg(9, 0), 'Activo'],
-        ['RC-4', '2026-10-01', '', baja[0], '10', '10', reg(10, 0), 'Eliminada'],
+      // RC-1 a RC-4 son del formato anterior (columnas de Zipaquirá); RC-5, del nuevo.
+      const filasRc = [['Codigo', 'Fecha', 'Hora', 'Compresor', 'BPresionSistema', 'BAmperajeArrancador', 'FechaRegistro', 'Estado', 'Z2PresionSistema', 'Z2Amperaje'],
+        ['RC-1', '2026-10-01', '', baja[0], '95', '180', reg(15, 20), 'Activo', '', ''],
+        ['RC-2', '2026-10-01', '', baja[0], '90', '170', reg(8, 5), 'Activo', '', ''],
+        ['RC-3', '2026-10-01', '', baja[1], '70', '100', reg(9, 0), 'Activo', '', ''],
+        ['RC-4', '2026-10-01', '', baja[0], '10', '10', reg(10, 0), 'Eliminada', '', ''],
+        ['RC-5', '2026-10-01', '', baja[0], '', '', reg(18, 0), 'Activo', '92', '175'],
       ];
       return { filasEntrega, filasRc, baja: baja.slice(0, 2) };
     });
@@ -3312,9 +3328,11 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       };
       // Compresores: JOY 2 con sus dos lecturas en el orden en que se tomaron
       const g1 = await graficar('compresores', EQUIPOS_ZIPAQUIRA2['Baja Presión'][0], '2026-10-01', '2026-10-01');
-      out.rc = { graficas: g1.graficas, campos: _camposReporteCompresor(EQUIPOS_ZIPAQUIRA2['Baja Presión'][0]).length, etiquetas: g1.etiquetas,
-        presion: g1.serie(_camposReporteCompresor(EQUIPOS_ZIPAQUIRA2['Baja Presión'][0]).find(c => c.col === 'BPresionSistema').label),
-        lecturas: /2 lecturas/.test(g1.texto), sinPdt: !g1.titulos.some(t => /PDT|estator de motor [ABC]/i.test(t)), msg: g1.msg };
+      const serieN = i => (i < 0 || !_variablesCharts[i]) ? null : _variablesCharts[i].data.datasets[0].data.map(v => v ?? '').join(',');
+      out.rc = { graficas: g1.graficas, etiquetas: g1.etiquetas, grupos: g1.grupos, titulos: g1.titulos.join(' | '),
+        presionNueva: serieN(g1.titulos.indexOf('Presión del sistema [PSI]')), presionAnterior: serieN(g1.titulos.lastIndexOf('Presión del sistema [PSI]')),
+        lecturas: /3 lecturas/.test(g1.texto), sinPdt: !g1.titulos.some(t => /PDT|estator de motor [ABC]/i.test(t)), msg: g1.msg,
+        catalogo: _catalogoDeVariables().filter(f => f.equipo === EQUIPOS_ZIPAQUIRA2['Baja Presión'][0] && f.hoja === SH.reporteCompresores).map(f => f.columna).join() };
       // Entrega de turno sin hoja todavía: lo dice, sin error
       abrirVariables('entregasala');
       out.opciones = [...document.querySelectorAll('#varEquipo-entregasala option')].map(o => o.value).join(' | ');
@@ -3385,9 +3403,12 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     check('Variables Zipaquirá 2: en el menú y el panel solo Compresores y Entrega de Turno; un apartado que no tiene abre el primero; los compresores de su reporte por grupo y sin los IR',
       r.menu === 'Compresores, Entrega de Turno' && r.pestanas === 'compresores,entregasala' && r.abre === 'compresores'
       && r.gruposEquipo === 'Baja Presión:10 | Alta Presión:8' && !r.conIR, r);
-    check('Variables Zipaquirá 2: un compresor grafica sus campos del formulario (sin PDT ni estator A/B/C), las lecturas ordenadas y rotuladas por la hora en que se guardaron, sin las eliminadas',
-      r.rc.graficas === r.rc.campos && r.rc.campos === 35 && r.rc.etiquetas === '01/10 8:05a.m.,01/10 3:20p.m.' && r.rc.presion === '90,95'
+    check('Variables Zipaquirá 2: un compresor grafica las variables de su formato y, con reportes de antes, las del formato anterior que tienen datos (rotuladas); lecturas ordenadas por la hora en que se guardaron, sin las eliminadas',
+      r.rc.graficas === 4 && r.rc.grupos === 'Presiones | Motor | Arrancador (Baja Presión) (formato anterior) | Sistema (Baja Presión) (formato anterior)'
+      && r.rc.etiquetas === '01/10 8:05a.m.,01/10 3:20p.m.,01/10 6p.m.' && r.rc.presionNueva === ',,92' && r.rc.presionAnterior === '90,95,'
       && r.rc.lecturas && r.rc.sinPdt && r.rc.msg === '', r.rc);
+    check('Variables Zipaquirá 2: el catálogo de variables del bot lleva las del formato nuevo',
+      r.rc.catalogo === 'Z2PresionSistema,Z2PresionCarga,Z2Amperaje,Z2ValvulaEntrada,Z2ValvulaSalida,Z2TempAceite,Z2PresionAceite,Z2VibracionEtapa1,Z2VibracionEtapa2,Z2VibracionEtapa3,Z2TempEntradaAgua,Z2TempSalidaAgua,Z2TempCojineteAcople,Z2TempCojineteLibre,Z2HorasUso', r.rc.catalogo);
     check('Variables Zipaquirá 2: la entrega de turno se elige por parte (resumen y cada sección); sin entregas todavía lo dice sin error',
       r.etiquetaLista === 'Qué graficar'
       && r.opciones === 'Resumen del turno | Compresores de Baja Presión | Compresores de Alta Presión | Bombas de agua · Línea verde | Bombas de agua · Línea roja | Temperaturas | Bombas de vacío | Secadores de Alta Presión | Secadores de Baja Presión'

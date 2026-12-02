@@ -191,10 +191,9 @@ const VARIABLES_APARTADOS = [
       preparar: (filas) => _reportesTecnicosDe(operacionActual).conHora ? filas : _variablesHoraDeRegistro(filas),
       // Alta y Baja comparten hoja pero miden cosas distintas, asi que el
       // juego de campos depende del equipo elegido. Son los mismos campos
-      // del formulario de la sede (Zipaquirá 2 no lleva PDT ni estator A/B/C).
-      // Solo se grafican números: no el estado, el nivel de aceite ni las
-      // observaciones de Perú.
-      campos: (equipo) => _camposReporteCompresor(equipo).filter(c => !c.opciones && !c.texto),
+      // del formulario de la sede (Zipaquirá 2 tiene su formato, y los
+      // reportes de antes se grafican con el anterior).
+      campos: (equipo, lecturas) => _camposVariablesCompresor(equipo, lecturas),
     }] },
   { key: 'secadores',   label: 'Secadores', sedes: ['zipaquira'], lista: () => _secadoresReporteZipaquira(),
     fuentes: [{
