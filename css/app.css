@@ -1919,3 +1919,54 @@ a[data-visor-foto] { cursor: zoom-in; }
 .visor-anterior { left: 12px; }
 .visor-siguiente { right: 12px; }
 @media (prefers-reduced-motion: no-preference) { .visor-img { transition: transform .08s linear; } }
+
+/* ══ Configuración de la operación (configuracion.js) ══ */
+body:not(.puede-configurar) .solo-configurar { display: none !important; }
+.cfg-contador { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  background: var(--estado-alerta-bg, #fff4d6); color: var(--estado-alerta-tx, #7a5200); font-size: 11px; font-weight: 700; line-height: 1; }
+.cfg-contador[hidden] { display: none; }
+.cfg-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.cfg-cabeza { justify-content: space-between; flex-wrap: wrap; row-gap: 6px; }
+.cfg-cabeza-titulo { font-weight: 700; }
+.cfg-cabeza-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cfg-sub { font-size: 12px; font-weight: 400; color: var(--text3); }
+.cfg-tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
+.cfg-tabla th, .cfg-tabla td { padding: 7px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
+.cfg-tabla thead tr { background: var(--surface2); }
+.cfg-der { text-align: right !important; }
+.cfg-nowrap { white-space: nowrap; }
+.cfg-fuerte { font-weight: 600; }
+.cfg-fila-archivada td, .cfg-archivada .card-head { opacity: .6; }
+.cfg-chip { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; background: var(--surface2); color: var(--text2); white-space: nowrap; }
+.cfg-chip-app { background: var(--estado-ok-bg, #e5f5ea); color: var(--estado-ok-tx, #1d6b3a); }
+.cfg-chip-pendiente { background: var(--estado-alerta-bg, #fff4d6); color: var(--estado-alerta-tx, #7a5200); }
+.cfg-chip-archivado { background: var(--surface2); color: var(--text3); }
+.cfg-h3 { margin: 18px 0 6px; font-size: 14px; font-weight: 700; color: var(--brand); }
+.cfg-p { margin: 0 0 10px; max-width: 75ch; }
+.cfg-buscar { width: 100%; max-width: 320px; margin-bottom: 8px; }
+.cfg-equipos { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; max-height: 320px; overflow: auto;
+  padding: 8px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 6px; }
+.cfg-grupo-equipos { border: 0; margin: 0; padding: 0; min-width: 0; }
+.cfg-grupo-equipos legend { font-size: 12px; font-weight: 700; color: var(--text2); padding: 0; margin-bottom: 4px; }
+.cfg-equipo { display: flex; align-items: center; gap: 6px; font-size: 13px; padding: 2px 0; cursor: pointer; }
+.cfg-equipo[hidden], .cfg-grupo-equipos[hidden] { display: none; }
+.cfg-campos { display: grid; gap: 10px; margin-bottom: 10px; }
+.cfg-campo { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; background: var(--surface); }
+.cfg-campo-fila { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.cfg-campo-fila .field { margin: 0; }
+.cfg-c-nombre { flex: 2 1 220px; }
+.cfg-c-tipo { flex: 1 1 150px; }
+.cfg-c-unidad { flex: 0 1 90px; }
+.cfg-c-grupo { flex: 1 1 140px; }
+.cfg-campo-pie { margin-top: 8px; align-items: center; }
+.cfg-check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text2); cursor: pointer; }
+.cfg-campo-botones { margin-left: auto; display: inline-flex; gap: 4px; }
+.cfg-archivados { margin: 10px 0; font-size: 13px; }
+.cfg-archivados summary { cursor: pointer; color: var(--text2); font-weight: 600; }
+.cfg-archivados ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+.cfg-vista-previa { border: 1px dashed var(--border); border-radius: 8px; padding: 12px; margin: 6px 0 12px; background: var(--surface2); }
+.cfg-vp-titulo { font-weight: 700; margin-bottom: 6px; }
+.cfg-motivo { margin-top: 12px; }
+.cfg-prop-cabeza { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.cfg-cambios { margin: 8px 0; padding-left: 18px; font-size: 13px; display: grid; gap: 3px; }
+.cfg-aviso { font-size: 12px; padding: 8px 10px; border-radius: 6px; background: var(--estado-alerta-bg, #fff4d6); color: var(--estado-alerta-tx, #7a5200); margin: 6px 0; }

@@ -632,8 +632,10 @@ async function cargarEquiposAgregados() {
   const sede = operacionActual;
   if (!googleAccessToken) return;
   try {
-    await asegurarHoja(SH.equiposAgregados, EQUIPOS_AGREGADOS_COLS);
-    const filas = (await _leerHojaGenerica(SH.equiposAgregados))
+    // Solo un admin la crea o le completa columnas: a los demás el proxy no
+    // los deja escribirla (es configuración de la sede); la leen tal cual.
+    if (esAdmin()) await asegurarHoja(SH.equiposAgregados, EQUIPOS_AGREGADOS_COLS);
+    const filas = (await _leerHojaSiExiste(SH.equiposAgregados))
       .map(f => Object.fromEntries(EQUIPOS_AGREGADOS_COLS.map(c => [c, String(f[c] ?? '')])));
     if (sede !== operacionActual) return; // se cambió de sede mientras llegaba
     _guardarEquiposAgregadosLocal(sede, filas);
@@ -839,8 +841,8 @@ async function cargarTecnicosOperacion() {
   const sede = operacionActual;
   if (!googleAccessToken) return;
   try {
-    await asegurarHoja(SH.tecnicosOperacion, TECNICOS_OPERACION_COLS);
-    const filas = (await _leerHojaGenerica(SH.tecnicosOperacion))
+    if (esAdmin()) await asegurarHoja(SH.tecnicosOperacion, TECNICOS_OPERACION_COLS); // ver cargarEquiposAgregados
+    const filas = (await _leerHojaSiExiste(SH.tecnicosOperacion))
       .map(f => Object.fromEntries(TECNICOS_OPERACION_COLS.map(c => [c, String(f[c] ?? '')])))
       .filter(f => f.Nombre.trim());
     if (sede !== operacionActual) return; // se cambió de sede mientras llegaba

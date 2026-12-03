@@ -405,6 +405,16 @@ async function _leerHojaGenerica(nombre) {
   return d.values.slice(1).map((row, i) => _filaComoObjeto(cols, row, { _row: i + 2 }));
 }
 
+/** Igual, para una pestaña que puede no existir todavía: si no está, no hay
+ *  filas. La usan quienes solo pueden leer una pestaña (la configuración de
+ *  la sede: el proxy no deja a un operario crearla ni escribirle encabezados). */
+async function _leerHojaSiExiste(nombre) {
+  try { return await _leerHojaGenerica(nombre); } catch (e) {
+    if (/parse range/i.test(e.message)) return [];
+    throw e;
+  }
+}
+
 /** Carga todos los informes de novedad (con sus fotos) desde la hoja de la
  *  sede activa.
  *

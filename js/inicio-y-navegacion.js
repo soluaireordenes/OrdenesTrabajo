@@ -252,7 +252,7 @@ window.addEventListener('load', async () => {
     if (savedUser && savedToken) {
       currentUser = JSON.parse(savedUser);
       googleAccessToken = savedToken; // ahora es el pase de sesión del proxy
-      usuarioRol = (sessionStorage.getItem('gRol') === 'admin') ? 'admin' : 'operario';
+      usuarioRol = _rolValido(sessionStorage.getItem('gRol'));
     }
   } catch (_) { /* almacenamiento bloqueado: se muestra el login */ }
   _aplicarRolUI(); // oculta acciones de admin si el usuario es operario
@@ -369,7 +369,7 @@ window.addEventListener('load', async () => {
    NAVEGACIÓN
 ══════════════════════════════════════════════ */
 
-const PANELES_DE_DATOS = ['nueva', 'pendientes', 'realizadas', 'lista', 'dashboard', 'novedades', 'historico', 'cronograma', 'empalme'];
+const PANELES_DE_DATOS = ['nueva', 'pendientes', 'realizadas', 'lista', 'dashboard', 'novedades', 'historico', 'cronograma', 'empalme', 'configuracion'];
 
 /** Desliza la barrita naranja de abajo del menú superior hasta la pestaña
  *  activa (o la esconde si no hay ninguna, como en la pantalla de Inicio). */
@@ -437,6 +437,7 @@ function _irARuta(ruta, { empujar = false } = {}) {
       showPanel(panel);
       if (sub && panel === 'cronograma') cronMostrarSubTab(sub);
       if (sub && panel === 'empalme') empMostrarSubTab(sub);
+      if (sub && panel === 'configuracion') cfgMostrarSubTab(sub);
     } else showPanel('inicio');
   } finally { _rutaPorHistorial = false; }
 }
@@ -554,6 +555,11 @@ async function showPanel(name) {
     alert('Esta sección es solo para administradores.');
     return;
   }
+  // Configuración: admin y editores (el proxy no deja escribir a nadie más).
+  if (name === 'configuracion' && !puedeConfigurar()) {
+    alert('Esta sección es para administradores y editores.');
+    return;
+  }
   if (name === 'empalme' && !_empalmeDisponible(operacionActual)) {
     alert('El empalme de entrega solo está abierto para las sedes que se están recibiendo.');
     return;
@@ -586,6 +592,7 @@ async function showPanel(name) {
   if (name === 'historico')    inicializarPanelHistorico();
   if (name === 'cronograma')   inicializarPanelCronograma();
   if (name === 'empalme')      inicializarPanelEmpalme();
+  if (name === 'configuracion') inicializarPanelConfiguracion();
   if (typeof renderSidebarOperaciones === 'function') renderSidebarOperaciones();
 }
 

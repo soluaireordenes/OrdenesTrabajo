@@ -374,6 +374,7 @@ async function cargarOrdenes() {
   cargarEquiposEmpresas(); // Antioquia: sus empresas y equipos (en paralelo)
   cargarEquiposAgregados(); // los equipos que la sede agregó (en paralelo)
   cargarTecnicosOperacion(); // y los técnicos que agregó o quitó
+  cargarConfiguracion(); // los formatos de lectura armados en la app
   _aplicarCambiosDeCodigo(); // una sola vez: el historial con los códigos nuevos
   document.getElementById('spinnerLista')?.classList.add('show');
   // Mientras llegan los datos, mostrar skeletons en los contenedores de lista

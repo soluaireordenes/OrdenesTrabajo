@@ -10,7 +10,7 @@
        Navegador  →  ESTE WORKER (secretos + roles)  →  Google Sheets
 
    - El navegador ya NO recibe token de Google. Solo recibe un "pase de
-     sesión" firmado por el Worker, con su rol (operario/admin).
+     sesión" firmado por el Worker, con su rol (operario/editor/admin).
    - El Worker guarda la CUENTA DE SERVICIO de Google (secreto) y con ella
      lee/escribe las hojas. El token de Google nunca baja al navegador.
    - Antes de cada operación, el Worker revisa el pase y el rol:
@@ -21,6 +21,13 @@
          la de Proyectos (HOJAS_SOLO_ADMIN), las pestañas de personal
          "Operarios" y "ObservacionesOperarios", ni "Config" (salvo su celda
          B1, el candado del inventario).
+       • La configuración de cada sede (formatos, listas, alertas y
+         plantillas que se arman en la app, y los equipos y técnicos
+         agregados) la leen todos pero solo la escribe un admin
+         (PESTANAS_CONFIG_SOLO_ADMIN). Un editor (rol "editor" en la hoja
+         Usuarios) puede además dejar propuestas en "CfgPropuestas", que un
+         admin aprueba. En "Mejoras" (las ideas del equipo) los que no son
+         admin solo agregan filas.
        • Cada petición se cruza con la hoja Usuarios (releída cada 5 min):
          quien quede inactivo o borrado pierde el acceso, y un cambio de
          rol aplica sin esperar a que venza el pase.
@@ -45,7 +52,8 @@
    ---------
    • POST /login            body {documento, pin}
          → {ok:true, session, nombre, rol}  |  {ok:false, mensaje}
-         Con un PIN de menos de 6 números trae además cambiarPin:true y un
+         rol: "admin", "editor" u "operario" (cualquier otro valor de la
+         hoja cuenta como operario). Con un PIN de menos de 6 números trae además cambiarPin:true y un
          pase que solo sirve para POST /cambiar-pin.
    • POST /cambiar-pin      body {pinActual, pinNuevo}  (con el pase)
          → {ok:true, session} con un pase normal. PIN de 6 a 8 números, que
@@ -103,7 +111,7 @@ const GOOGLE_SHEETS_BASE = 'https://sheets.googleapis.com';
 // Versión del proxy (fecha del cambio). /ping la devuelve: así se sabe qué
 // código está publicado en Cloudflare sin abrirlo, y el monitor lo vigila.
 // Súbela cada vez que cambie este archivo.
-const VERSION_PROXY = '2026-11-25';
+const VERSION_PROXY = '2026-12-03';
 
 // Hojas de cálculo que SOLO un admin puede abrir (ni leer ni escribir).
 // Proyectos: contratos, valores por alcance, calendario de pagos y montos.
@@ -455,7 +463,9 @@ async function _leerUsuarios(entorno) {
     if (!doc || porDoc.has(doc)) continue; // si se repite, manda la primera fila (como antes)
     const estado = idxAct >= 0 ? String(fila[idxAct] || '').trim().toLowerCase() : '';
     let rol = idxRol >= 0 ? String(fila[idxRol] || '').trim().toLowerCase() : 'operario';
-    if (rol !== 'admin') rol = 'operario'; // cualquier valor que no sea admin = operario
+    // Un editor arma configuración (como propuesta); en todo lo demás es un
+    // operario. Cualquier otro valor = operario.
+    if (rol !== 'admin' && rol !== 'editor') rol = 'operario';
     porDoc.set(doc, {
       nombre: idxNom >= 0 ? String(fila[idxNom] || '').trim() : doc,
       pinHash: String(fila[idxPin] || '').trim(),
@@ -603,7 +613,7 @@ async function _gatewaySheets(peticion, entorno, url, ctx) {
 
   // ── Chequeo de rol: un operario solo puede hacer lo que la app usa ──
   if (sesion.rol !== 'admin') {
-    const motivo = await _motivoNoPermitido(peticion.method, rutaGoogle, cuerpoTexto, spreadsheetId, entorno, token);
+    const motivo = await _motivoNoPermitido(peticion.method, rutaGoogle, cuerpoTexto, spreadsheetId, entorno, token, sesion.rol);
     if (motivo) {
       _evento('accion_negada', { doc: _docOculto(sesion.doc), metodo: peticion.method, hoja: spreadsheetId.slice(0, 8), motivo });
       return _json({ ok: false, mensaje: 'Esta acción es solo para administradores (' + motivo + ').' }, 403);
@@ -660,10 +670,32 @@ async function _gatewaySheets(peticion, entorno, url, ctx) {
      • la pestaña "Config", salvo su celda B1, que es el candado del
        inventario (cada movimiento lo toma y lo suelta). La A1 guarda la
        clave de la sede, que solo se comprueba aquí, en /sede.
+   Y para escribir (ver _motivoPestanaEscritura), nunca sobre la
+   configuración de la sede, salvo un editor en "CfgPropuestas"; en
+   "Mejoras", solo agregar filas.
    Un admin puede todo. Devuelve el motivo del bloqueo, o null. */
 const PESTANAS_SOLO_ADMIN = ['config', 'operarios', 'observacionesoperarios', 'usuarios'];
+// Configuración de la sede: la leen todos (la app la necesita para armar los
+// formularios), pero solo la escribe un admin. Un editor deja propuestas en
+// "CfgPropuestas", y un admin las aprueba (pasan a "CfgPublicada").
+const PESTANAS_CONFIG_SOLO_ADMIN = ['cfgpublicada', 'cfghistorial', 'equiposagregados', 'tecnicosoperacion'];
+const PESTANAS_CONFIG_EDITOR = ['cfgpropuestas'];
+// Las ideas del equipo ("Proponer mejora"): cualquiera agrega la suya; la
+// respuesta y el estado los pone un admin.
+const PESTANAS_SOLO_ANEXAR = ['mejoras'];
 
-async function _motivoNoPermitido(metodo, rutaGoogle, cuerpoTexto, spreadsheetId, entorno, token) {
+/** Si quien no es admin puede hacer esa operación ('crear' la pestaña,
+ *  'anexar' filas, 'escribir' celdas, 'vaciar' o 'borrarFila') en esa
+ *  pestaña. Devuelve el motivo del bloqueo, o null. */
+function _motivoPestanaEscritura(pestana, rol, operacion) {
+  const p = String(pestana || '').trim().toLowerCase();
+  if (PESTANAS_CONFIG_SOLO_ADMIN.includes(p)) return 'configuración de la operación';
+  if (PESTANAS_CONFIG_EDITOR.includes(p) && rol !== 'editor') return 'configuración de la operación';
+  if (PESTANAS_SOLO_ANEXAR.includes(p) && operacion !== 'anexar' && operacion !== 'crear') return 'solo se pueden agregar filas';
+  return null;
+}
+
+async function _motivoNoPermitido(metodo, rutaGoogle, cuerpoTexto, spreadsheetId, entorno, token, rol) {
   if (!spreadsheetId) return 'operación no permitida';
   if (HOJAS_SOLO_ADMIN.includes(spreadsheetId)) return 'hoja de Proyectos';
   if (spreadsheetId === entorno.USUARIOS_SHEET_ID) return 'hoja de usuarios';
@@ -697,14 +729,14 @@ async function _motivoNoPermitido(metodo, rutaGoogle, cuerpoTexto, spreadsheetId
     if (datos.length > MAX_FILAS_POR_PETICION_OPERARIO) return 'demasiadas filas de una vez';
     for (const d of datos) {
       if (!d || typeof d.range !== 'string') return 'operación no permitida';
-      const motivo = _motivoEscritura(d.range, d);
+      const motivo = _motivoEscritura(d.range, d, rol);
       if (motivo) return motivo;
     }
     return null;
   }
 
   if (ruta === base + ':batchUpdate') {
-    return metodo === 'POST' ? _motivoEdicionEstructural(cuerpoTexto, spreadsheetId, token) : 'operación no permitida';
+    return metodo === 'POST' ? _motivoEdicionEstructural(cuerpoTexto, spreadsheetId, token, rol) : 'operación no permitida';
   }
 
   const m = ruta.match(/^\/v4\/spreadsheets\/[^/]+\/values\/([^/]+?)(:append|:clear)?$/);
@@ -719,10 +751,12 @@ async function _motivoNoPermitido(metodo, rutaGoogle, cuerpoTexto, spreadsheetId
     // Vaciar un rango solo en las pestañas que la app limpia (el catálogo
     // de variables); en las demás, un rango abierto se lleva todo.
     if (accion === ':clear' && !PESTANAS_EN_BLOQUE.includes(_pestanaDe(rango))) return 'vaciar datos';
+    if (accion === ':clear') return _motivoPestanaEscritura(_pestanaDe(rango), rol, 'vaciar');
+    if (accion === ':append') return _motivoPestanaEscritura(_pestanaDe(rango), rol, 'anexar');
     if (metodo === 'PUT') {
       let cuerpo;
       try { cuerpo = JSON.parse(cuerpoTexto || '{}'); } catch (_) { return 'cuerpo inválido'; }
-      return _motivoEscritura(rango, cuerpo);
+      return _motivoEscritura(rango, cuerpo, rol);
     }
     return null;
   }
@@ -758,8 +792,8 @@ function _filasEscritas(valores) {
   return v.length;
 }
 
-function _motivoEscritura(rango, valores) {
-  const motivo = _motivoRango(rango);
+function _motivoEscritura(rango, valores, rol) {
+  const motivo = _motivoRango(rango) || _motivoPestanaEscritura(_pestanaDe(rango), rol, 'escribir');
   if (motivo) return motivo;
   if (_filasEscritas(valores) > 1 && !PESTANAS_EN_BLOQUE.includes(_pestanaDe(rango))) return 'demasiadas filas de una vez';
   return null;
@@ -821,7 +855,7 @@ function _motivoRango(rango) {
  *  llamen como las protegidas) o borrar filas de datos de pestañas no
  *  protegidas. Para saber qué pestaña es cada sheetId se piden los nombres
  *  a Google (solo cuando hay filas que borrar). */
-async function _motivoEdicionEstructural(cuerpoTexto, spreadsheetId, token) {
+async function _motivoEdicionEstructural(cuerpoTexto, spreadsheetId, token, rol) {
   let cuerpo;
   try { cuerpo = JSON.parse(cuerpoTexto || '{}'); } catch (_) { return 'cuerpo inválido'; }
   const pedidos = Array.isArray(cuerpo.requests) ? cuerpo.requests : [];
@@ -834,6 +868,8 @@ async function _motivoEdicionEstructural(cuerpoTexto, spreadsheetId, token) {
     if (tipos[0] === 'addSheet') {
       const titulo = String((pedido.addSheet && pedido.addSheet.properties && pedido.addSheet.properties.title) || '').trim().toLowerCase();
       if (!titulo || PESTANAS_SOLO_ADMIN.includes(titulo)) return 'operación no permitida';
+      const motivo = _motivoPestanaEscritura(titulo, rol, 'crear');
+      if (motivo) return motivo;
       continue;
     }
     if (tipos[0] === 'deleteDimension') {
@@ -846,6 +882,8 @@ async function _motivoEdicionEstructural(cuerpoTexto, spreadsheetId, token) {
       if (!nombres) nombres = await _nombresDePestanas(spreadsheetId, token);
       const nombre = nombres.get(Number(r.sheetId));
       if (nombre === undefined || PESTANAS_SOLO_ADMIN.includes(nombre.trim().toLowerCase())) return 'operación no permitida';
+      const motivo = _motivoPestanaEscritura(nombre, rol, 'borrarFila');
+      if (motivo) return motivo;
       continue;
     }
     return 'operación no permitida';

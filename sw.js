@@ -19,7 +19,7 @@
 
 // Sube este número cada vez que publiques una actualización del sistema,
 // así los navegadores descartan el caché viejo y traen la versión nueva.
-const CACHE_VERSION = 'v216';
+const CACHE_VERSION = 'v217';
 const CACHE_NAME = 'solucionaire-shell-' + CACHE_VERSION;
 
 // Cuánto se espera a la red antes de resignarse a mostrar el caché.
@@ -52,36 +52,37 @@ const APP_SHELL = [
   // El estilo y el código de la app, con su huella. Esta parte la escribe
   // scripts-despliegue/sellar-versiones.js: no se edita a mano.
   // <archivos-de-la-app>
-  './css/app.css?v=8f03a1c343',
+  './css/app.css?v=a805263203',
   './js/manejadores.js?v=4f4e8c980d',
   './js/mapa.js?v=c1b9c8f495',
-  './js/arranque.js?v=1d6f8f2861',
+  './js/arranque.js?v=efb6d34b6e',
   './js/sedes.js?v=69672ea6a1',
   './js/inventario-sheets.js?v=059a29f716',
   './js/servicios.js?v=31ed227c99',
   './js/fotos.js?v=cf5a702eb0',
   './js/repuestos.js?v=98a23d3335',
   './js/descuentos.js?v=64cbbdffc2',
-  './js/menu-lateral.js?v=b060de5d20',
-  './js/inicio-y-navegacion.js?v=2f129f12ce',
+  './js/menu-lateral.js?v=8213102140',
+  './js/inicio-y-navegacion.js?v=08453352a3',
   './js/ordenes-paneles.js?v=095ff648f0',
-  './js/equipos.js?v=af1d04f7a7',
+  './js/equipos.js?v=2afa4d5ec4',
   './js/cronograma-datos.js?v=b773b7f890',
   './js/sheets-ordenes.js?v=98467a0d03',
   './js/capacidad-y-archivo.js?v=b7030fce0f',
-  './js/registro-fotografico.js?v=eef3885c95',
-  './js/ordenes.js?v=7f0f187675',
+  './js/registro-fotografico.js?v=19c57d3f18',
+  './js/ordenes.js?v=339bd6791a',
   './js/dashboard.js?v=4a2af4e1c7',
   './js/utilidades.js?v=df97b0cbb2',
   './js/inventario.js?v=ef9ebf9e31',
   './js/informes-por-horas.js?v=b3ef3cbb32',
   './js/lotes.js?v=eac5581db7',
-  './js/novedades.js?v=e66f54be01',
+  './js/novedades.js?v=408d2bd8ec',
   './js/cronograma.js?v=8371726524',
   './js/herramienta.js?v=50c25c01f0',
   './js/entrega-turno.js?v=0e15828b6c',
-  './js/formatos-equipos.js?v=b7ad4576c2',
+  './js/formatos-equipos.js?v=a74de38d3d',
   './js/reportes-tecnicos.js?v=4536c86f61',
+  './js/configuracion.js?v=0c3d23843a',
   './js/historico.js?v=d5cb7a921e',
   './js/hoja-de-vida.js?v=9ffd580f99',
   './js/lector-excel.js?v=24023f901c',
