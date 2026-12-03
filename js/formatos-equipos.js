@@ -227,12 +227,12 @@ const FORMATOS_EQUIPOS = {
     ]) },
 
   // ── Sistema de recirculación ──
-  // Cada bomba se anota encendida o apagada (ON/OFF). En Variables se
-  // grafica como escalón, para ver cuándo cambió.
+  // De cada bomba se anota su presión en psi (confirmado por la operación,
+  // diciembre de 2026: no es encendida/apagada).
   bombasDrycoolers: { titulo: 'Bombas de los drycoolers', lista: 'Bombas Drycoolers', equipos: ['Sistema de Recirculación'],
     campos: _camposLectura('Bdr', [
       ['Presiones', 'PresionSalida', 'Presión de salida'], ['Presiones', 'PresionEntrada', 'Presión de entrada'],
-      ...[1, 2, 3, 4, 5].map(n => ['Bombas', 'Bomba' + n, 'Bomba ' + n, { opciones: ['ON', 'OFF'], escala: ['OFF', 'ON'], escalon: true }]),
+      ...[1, 2, 3, 4, 5].map(n => ['Bombas', 'Bomba' + n, 'Presión bomba ' + n + ' [psi]']),
     ]) },
   variadores: { titulo: 'Variador de la bomba', lista: 'LECT_VARIADORES', equipos: ['B1', 'B2', 'B4', 'B5'],
     campos: _camposLectura('Var', [
@@ -259,8 +259,8 @@ let _lecturasFormato = {}; // pestaña → lecturas leídas de su hoja
 
 // Variables: cada pestaña es también un apartado de Variables de su sede,
 // con sus equipos por formato y las variables numéricas del formato de
-// cada uno, más las de lista con `escala` (ON/OFF de las bombas, como
-// escalón). El estado, las listas de Sí/No y los textos no se grafican.
+// cada uno, más las de lista con `escala` (graficadas como escalón). El
+// estado, las listas de Sí/No y los textos no se grafican.
 // Las lecturas no llevan franja: cada una se ubica a la hora en que se
 // guardó. Van en el catálogo de variables del bot como las demás.
 Object.entries(PESTANAS_FORMATOS_POR_SEDE).forEach(([sede, pestanas]) => pestanas.forEach(p => {
