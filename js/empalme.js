@@ -449,7 +449,7 @@ function empSeleccionarEquipo(equipo) {
 
 function _empHtmlFoto(foto) {
   const id = foto.DriveFileId;
-  return `<span class="emp-foto"><a id="empFotoA_${esc(id)}" href="#" target="_blank" rel="noopener" title="Ver la foto en tamaño completo" data-onclick="return _enlaceConDestino(this)"><img id="empFotoImg_${esc(id)}" alt="Foto de ${esc(foto.Equipo)}"></a>${
+  return `<span class="emp-foto"><a id="empFotoA_${esc(id)}" href="#" target="_blank" rel="noopener" title="Ver la foto en grande" data-visor-foto="${esc(id)}" data-titulo="Foto de ${esc(foto.Equipo)}" data-onclick="return _verFotoEnVisor(this)"><img id="empFotoImg_${esc(id)}" alt="Foto de ${esc(foto.Equipo)}"></a>${
     esAdmin() ? `<button type="button" title="Quitar foto" aria-label="Quitar foto" data-onclick="empEliminarFoto(${_jsArg(id)})">✕</button>` : ''}</span>`;
 }
 
@@ -505,7 +505,7 @@ function empRenderFicha() {
     </div>
     ${seccion('Fotos (placa y estado general)', `
       <div style="grid-column:1/-1">
-        <div class="emp-fotos" id="empf_fotos">${fotos.map(_empHtmlFoto).join('')}</div>
+        <div class="emp-fotos" id="empf_fotos" data-galeria>${fotos.map(_empHtmlFoto).join('')}</div>
         <label class="btn btn-ghost emp-foto-agregar"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg> Agregar foto
           <input type="file" accept="image/*" style="display:none" data-onchange="empSubirFoto(this)"></label>
         <div id="empf_fotoMsg" style="font-size:12px;margin-top:4px"></div>

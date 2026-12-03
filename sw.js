@@ -19,7 +19,7 @@
 
 // Sube este número cada vez que publiques una actualización del sistema,
 // así los navegadores descartan el caché viejo y traen la versión nueva.
-const CACHE_VERSION = 'v214';
+const CACHE_VERSION = 'v215';
 const CACHE_NAME = 'solucionaire-shell-' + CACHE_VERSION;
 
 // Cuánto se espera a la red antes de resignarse a mostrar el caché.
@@ -52,14 +52,14 @@ const APP_SHELL = [
   // El estilo y el código de la app, con su huella. Esta parte la escribe
   // scripts-despliegue/sellar-versiones.js: no se edita a mano.
   // <archivos-de-la-app>
-  './css/app.css?v=1818b9ef31',
+  './css/app.css?v=8f03a1c343',
   './js/manejadores.js?v=4f4e8c980d',
   './js/mapa.js?v=c1b9c8f495',
   './js/arranque.js?v=1d6f8f2861',
   './js/sedes.js?v=69672ea6a1',
   './js/inventario-sheets.js?v=059a29f716',
   './js/servicios.js?v=31ed227c99',
-  './js/fotos.js?v=4095b1a4f4',
+  './js/fotos.js?v=cf5a702eb0',
   './js/repuestos.js?v=98a23d3335',
   './js/descuentos.js?v=64cbbdffc2',
   './js/menu-lateral.js?v=b060de5d20',
@@ -69,7 +69,7 @@ const APP_SHELL = [
   './js/cronograma-datos.js?v=b773b7f890',
   './js/sheets-ordenes.js?v=98467a0d03',
   './js/capacidad-y-archivo.js?v=b7030fce0f',
-  './js/registro-fotografico.js?v=5b618c5bd3',
+  './js/registro-fotografico.js?v=eef3885c95',
   './js/ordenes.js?v=7f0f187675',
   './js/dashboard.js?v=4a2af4e1c7',
   './js/utilidades.js?v=df97b0cbb2',
@@ -77,15 +77,15 @@ const APP_SHELL = [
   './js/informes-por-horas.js?v=b3ef3cbb32',
   './js/lotes.js?v=eac5581db7',
   './js/novedades.js?v=e66f54be01',
-  './js/cronograma.js?v=0c462e0d22',
+  './js/cronograma.js?v=8371726524',
   './js/herramienta.js?v=50c25c01f0',
   './js/entrega-turno.js?v=0e15828b6c',
   './js/formatos-equipos.js?v=331d496803',
   './js/reportes-tecnicos.js?v=4536c86f61',
   './js/historico.js?v=d5cb7a921e',
-  './js/hoja-de-vida.js?v=18b5e5437d',
+  './js/hoja-de-vida.js?v=9ffd580f99',
   './js/lector-excel.js?v=24023f901c',
-  './js/empalme.js?v=ef8a74b4ca',
+  './js/empalme.js?v=6b30883abc',
   './js/plan-mantenimiento.js?v=f0e3b61b82',
   './js/extintores.js?v=dd8b8a37b5',
   './js/proyectos.js?v=2c3b753db3',

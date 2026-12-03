@@ -208,8 +208,9 @@ async function hvdSeleccionarEquipo(equipo) {
   const fijo = hvdModoActual === 'seguridad' ? _otroEquipoFijo(equipo) : null;
   const conComentarios = hvdModoActual === 'seguridad' && !fijo;
 
+  // La foto del equipo se abre en el visor (js/fotos.js) para agrandarla.
   const fotoHtml = specs.FotoDriveFileId
-    ? `<img id="hvdFotoImg" src="" style="width:100%;max-width:320px;border-radius:8px;border:1px solid var(--border)" alt="Foto del equipo">`
+    ? `<a id="hvdFotoA" href="#" target="_blank" rel="noopener" data-visor-foto="${esc(specs.FotoDriveFileId)}" data-titulo="Foto de ${esc(equipo)}" data-onclick="return _verFotoEnVisor(this)" aria-label="Ver la foto del equipo en grande" style="display:block;max-width:320px"><img id="hvdFotoImg" src="" style="width:100%;max-width:320px;border-radius:8px;border:1px solid var(--border);display:block" alt="Foto del equipo"></a>`
     : `<div id="hvdFotoImg" style="width:100%;max-width:320px;height:180px;background:var(--surface2);border:1px dashed var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:13px">Sin foto</div>`;
 
   cont.innerHTML = `
@@ -260,6 +261,8 @@ async function hvdSeleccionarEquipo(equipo) {
     _obtenerDataUrlFoto(specs.FotoDriveFileId).then(url => {
       const img = document.getElementById('hvdFotoImg');
       if (img && url) img.src = url;
+      const a = document.getElementById('hvdFotoA');
+      if (a && url) a.href = url;
     });
   }
 

@@ -313,13 +313,15 @@ function renderFotosOrden(orden, contId, readonly) {
   const fit     = readonly ? 'contain' : 'cover';
   const bg      = readonly ? '#fff' : '#f2f2f2';
 
-  let htmlTexto = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(${minColW}px,1fr));gap:14px;margin-top:8px">`;
+  // data-galeria: al tocar una foto se abre en el visor (js/fotos.js) y se
+  // pasa a las demás de la orden con las flechas.
+  let htmlTexto = `<div data-galeria style="display:grid;grid-template-columns:repeat(auto-fill,minmax(${minColW}px,1fr));gap:14px;margin-top:8px">`;
   fotos.forEach((f, i) => {
     const imgId = `foto-img-${contId}-${i}`;
     const aId   = `foto-a-${contId}-${i}`;
     htmlTexto += `
       <div style="position:relative;border:1px solid var(--border);border-radius:6px;overflow:hidden;page-break-inside:avoid">
-        <a id="${aId}" href="#" target="_blank" rel="noopener" data-onclick="return _enlaceConDestino(this)">
+        <a id="${aId}" href="#" target="_blank" rel="noopener" data-visor-foto="${esc(f.driveFileId)}" data-titulo="${esc(f.tareaDescripcion || 'Foto ' + (i + 1))}" data-onclick="return _verFotoEnVisor(this)" aria-label="Ver la foto en grande">
           <img id="${imgId}" alt="Foto evidencia" style="width:100%;height:${imgH}px;object-fit:${fit};display:block;background:${bg}">
         </a>
         ${readonly ? '' : `<button data-onclick="eliminarFotoOrden(${_jsArg(orden.id||orden.NumeroOrden)},${_jsArg(f.driveFileId)},${_jsArg(contId)})"

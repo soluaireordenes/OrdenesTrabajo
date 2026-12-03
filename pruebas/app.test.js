@@ -6265,6 +6265,94 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
         { otraSede, operario, errs: errs4.slice(0, 2) });
       await ctx4.close();
     }
+    {
+      // Visor de fotos: tocar una foto la abre dentro de la app (no en otra
+      // pestaña con una dirección data:, que Chrome bloquea), para agrandarla.
+      const { ctx: ctxV, p: pV, errs: errsV } = await nuevaPagina(b);
+      const pestanas = []; ctxV.on('page', q => pestanas.push(q.url()));
+      await pV.evaluate(async () => {
+        const espera = ms => new Promise(x => setTimeout(x, ms));
+        const lienzo = (color, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = color; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.fillRect(w / 4, h / 4, w / 2, h / 2); return c.toDataURL('image/png'); };
+        window.__fotos = { F1: lienzo('#c00', 800, 600), F2: lienzo('#06c', 600, 800) };
+        window._obtenerDataUrlFoto = async id => window.__fotos[id] || '';
+        document.getElementById('loginOverlay')?.remove();
+        const cont = document.createElement('div'); cont.id = 'pruebaGaleria'; cont.style.cssText = 'position:fixed;top:80px;right:20px;width:420px;z-index:3000;background:#fff'; document.body.append(cont);
+        renderFotosOrden({ id: 'OT-1', fotos: [{ driveFileId: 'F1', tareaDescripcion: 'Cambio de filtro' }, { driveFileId: 'F2' }, { driveFileId: 'F3' }] }, 'pruebaGaleria', true);
+        await espera(300);
+        window.__estado = () => {
+          const v = document.querySelector('.visor-fotos');
+          if (!v) return null;
+          const img = v.querySelector('.visor-img');
+          const m = /translate\(([-\d.]+)px, ([-\d.]+)px\) scale\(([\d.]+)\)/.exec(img.style.transform) || [];
+          return { titulo: v.querySelector('.visor-titulo').textContent, src: img.getAttribute('src') || '', escala: Number(m[3] || 1), x: Number(m[1] || 0), y: Number(m[2] || 0),
+            estado: v.querySelector('.visor-estado').textContent.trim(), drive: !!v.querySelector('.visor-estado a[href*="drive.google.com"]'),
+            descarga: v.querySelector('[data-visor-accion="descargar"]').getAttribute('download'), descargaData: /^data:image\//.test(v.querySelector('[data-visor-accion="descargar"]').getAttribute('href')),
+            flechas: v.querySelectorAll('.visor-nav').length, overflow: document.body.style.overflow };
+        };
+      });
+      const r = {};
+      r.enlaces = await pV.evaluate(() => [...document.querySelectorAll('#pruebaGaleria a[data-visor-foto]')].map(a => a.getAttribute('href').slice(0, 22)));
+      await pV.click('#pruebaGaleria a[data-visor-foto="F1"]'); await pV.waitForTimeout(150);
+      r.abierto = await pV.evaluate(() => window.__estado());
+      r.esF1 = await pV.evaluate(() => window.__estado().src === window.__fotos.F1);
+      await pV.click('.visor-fotos [data-visor-accion="mas"]'); await pV.waitForTimeout(100);
+      r.mas = (await pV.evaluate(() => window.__estado())).escala;
+      const caja = await pV.locator('.visor-escena').boundingBox();
+      const centro = { x: caja.x + caja.width / 2, y: caja.y + caja.height / 2 };
+      await pV.mouse.move(centro.x + 80, centro.y + 40); await pV.mouse.wheel(0, -400); await pV.waitForTimeout(150);
+      r.rueda = await pV.evaluate(() => window.__estado());
+      // Arrastrar la foto agrandada: se mueve, sin salirse de la pantalla.
+      await pV.mouse.move(centro.x, centro.y); await pV.mouse.down(); await pV.mouse.move(centro.x - 3000, centro.y - 3000, { steps: 5 }); await pV.mouse.up(); await pV.waitForTimeout(100);
+      r.arrastre = await pV.evaluate(() => { const e = window.__estado(); const img = document.querySelector('.visor-img'); const esc = document.querySelector('.visor-escena');
+        return { ...e, maxX: (img.offsetWidth * e.escala - esc.clientWidth) / 2, maxY: Math.max(0, (img.offsetHeight * e.escala - esc.clientHeight) / 2) }; });
+      await pV.click('.visor-fotos [data-visor-accion="ajustar"]'); await pV.waitForTimeout(100);
+      r.ajustar = await pV.evaluate(() => window.__estado());
+      await pV.mouse.dblclick(centro.x, centro.y); await pV.waitForTimeout(150);
+      r.dobleClic = (await pV.evaluate(() => window.__estado())).escala;
+      await pV.mouse.dblclick(centro.x, centro.y); await pV.waitForTimeout(150);
+      r.dobleClicVuelve = (await pV.evaluate(() => window.__estado())).escala;
+      // Pellizcar con dos dedos.
+      r.pinza = await pV.evaluate(() => {
+        const esc = document.querySelector('.visor-escena'); const rc = esc.getBoundingClientRect(); const y = rc.top + rc.height / 2, x = rc.left + rc.width / 2;
+        const ev = (tipo, id, px) => esc.dispatchEvent(new PointerEvent(tipo, { pointerId: id, pointerType: 'touch', clientX: px, clientY: y, bubbles: true }));
+        ev('pointerdown', 11, x - 100); ev('pointerdown', 12, x + 100); ev('pointermove', 12, x + 200); ev('pointermove', 11, x - 200);
+        ev('pointerup', 12, x + 200); ev('pointerup', 11, x - 200);
+        return window.__estado().escala;
+      });
+      await pV.click('.visor-fotos [data-visor-accion="ajustar"]');
+      // Teclado y deslizar: la siguiente; la tercera no carga y lo dice, con el enlace a Drive.
+      await pV.keyboard.press('ArrowRight'); await pV.waitForTimeout(100);
+      r.segunda = await pV.evaluate(() => { const e = window.__estado(); return { titulo: e.titulo, esF2: e.src === window.__fotos.F2 }; });
+      r.deslizar = await pV.evaluate(async () => {
+        const esc = document.querySelector('.visor-escena'); const rc = esc.getBoundingClientRect(); const y = rc.top + rc.height / 2;
+        const ev = (tipo, px) => esc.dispatchEvent(new PointerEvent(tipo, { pointerId: 21, pointerType: 'touch', clientX: px, clientY: y, bubbles: true }));
+        ev('pointerdown', rc.left + rc.width * 0.8); ev('pointermove', rc.left + rc.width * 0.5); ev('pointerup', rc.left + rc.width * 0.2);
+        await new Promise(x => setTimeout(x, 150));
+        return window.__estado();
+      });
+      await pV.keyboard.press('Escape'); await pV.waitForTimeout(100);
+      r.cerrado = await pV.evaluate(() => ({ visor: !!document.querySelector('.visor-fotos'), overflow: document.body.style.overflow }));
+      // "Atrás" con el visor abierto lo cierra (como las demás ventanas); y tocar fuera de la foto también.
+      r.atras = await pV.evaluate(async () => { _verFotoEnVisor(document.querySelector('#pruebaGaleria a[data-visor-foto="F2"]')); const cerro = _cerrarVentanaOMenu(); return cerro && !document.querySelector('.visor-fotos'); });
+      await pV.click('#pruebaGaleria a[data-visor-foto="F2"]'); await pV.waitForTimeout(100);
+      await pV.mouse.click(caja.x + 10, caja.y + caja.height - 10); await pV.waitForTimeout(450);
+      r.fuera = await pV.evaluate(() => !document.querySelector('.visor-fotos'));
+      // Una foto que no cargó sigue llevando a Drive (sin abrir el visor).
+      r.fallida = await pV.evaluate(() => ({ sigue: _verFotoEnVisor(document.querySelector('#pruebaGaleria a[data-visor-foto="F3"]')), visor: !!document.querySelector('.visor-fotos') }));
+      check('Visor de fotos: tocar una foto la abre dentro de la app (sin otra pestaña), con su título, el número de foto, flechas y "Descargar"',
+        r.enlaces[0] === 'data:image/png;base64,' && r.abierto && r.abierto.titulo === 'Cambio de filtro · 1 de 3' && r.esF1 && r.abierto.escala === 1
+        && r.abierto.flechas === 2 && r.abierto.descarga === 'Cambio de filtro.jpg' && r.abierto.descargaData && r.abierto.overflow === 'hidden' && !pestanas.length,
+        { enlaces: r.enlaces, abierto: r.abierto && { ...r.abierto, src: r.abierto.src.slice(0, 30) }, pestanas });
+      check('Visor de fotos: agranda con +, la rueda, doble clic y pellizcando; se arrastra sin salirse; "Ver completa" y otro doble clic vuelven',
+        r.mas === 1.5 && r.rueda.escala > 2 && r.arrastre.x < 0 && Math.abs(Math.abs(r.arrastre.x) - r.arrastre.maxX) < 1 && Math.abs(Math.abs(r.arrastre.y) - r.arrastre.maxY) < 1
+        && r.ajustar.escala === 1 && r.ajustar.x === 0 && r.dobleClic === 2.5 && r.dobleClicVuelve === 1 && r.pinza >= 1.9 && r.pinza <= 2.1,
+        { mas: r.mas, rueda: r.rueda.escala, arrastre: r.arrastre, ajustar: r.ajustar.escala, dobleClic: r.dobleClic, vuelve: r.dobleClicVuelve, pinza: r.pinza });
+      check('Visor de fotos: pasa a la siguiente con el teclado y deslizando; la que no carga lo dice con el enlace a Drive; se cierra con Esc, con "atrás" y tocando fuera',
+        r.segunda.titulo === 'Foto 2 · 2 de 3' && r.segunda.esF2 && r.deslizar.titulo === 'Foto 3 · 3 de 3' && /No se pudo cargar la foto/.test(r.deslizar.estado) && r.deslizar.drive
+        && !r.cerrado.visor && r.cerrado.overflow === '' && r.atras && r.fuera && r.fallida.sigue === true && !r.fallida.visor && !errsV.length,
+        { segunda: r.segunda, deslizar: r.deslizar, cerrado: r.cerrado, atras: r.atras, fuera: r.fuera, fallida: r.fallida, errs: errsV.slice(0, 2) });
+      await ctxV.close();
+    }
     await ctx3.close();
   }
 
