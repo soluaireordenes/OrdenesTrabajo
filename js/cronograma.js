@@ -699,7 +699,7 @@ function _htmlMiniaturaFotoCronograma(foto, actividadId, fecha, conBorrar) {
   const imgId = 'cronFotoImg_' + foto.driveFileId;
   const aId   = 'cronFotoA_' + foto.driveFileId;
   return `<span class="cron-foto-mini" style="position:relative;display:inline-block;width:52px;height:52px">
-    <a id="${esc(aId)}" href="#" target="_blank" rel="noopener" data-onclick="return _enlaceConDestino(this)">
+    <a id="${esc(aId)}" href="#" target="_blank" rel="noopener" data-visor-foto="${esc(foto.driveFileId)}" data-titulo="Foto de la actividad" data-onclick="return _verFotoEnVisor(this)" aria-label="Ver la foto en grande">
       <img id="${esc(imgId)}" style="width:52px;height:52px;object-fit:cover;border-radius:6px;border:1px solid var(--border);background:var(--surface2)" alt="Foto">
     </a>
     ${conBorrar ? `<button type="button" data-onclick="eliminarFotoCronograma(${_jsArg(foto.driveFileId)},${_jsArg(actividadId)},${_jsArg(fecha)},this)"
@@ -759,7 +759,7 @@ function _htmlFilaActividadCronograma(actividadId, texto, turnoId, fecha, reg, f
       <div id="cronTexto_${actividadId}" style="font-size:13px;line-height:1.5">${esc(texto)}</div>
       <div id="cronMarca_${actividadId}" style="font-size:11px;color:var(--estado-ok-tx);font-weight:700;margin-top:3px">${marcaTxt}</div>
       ${botonNoRealizado}
-      <div id="cronFotos_${actividadId}" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${fotosHtml}${botonCamara}</div>
+      <div id="cronFotos_${actividadId}" data-galeria style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${fotosHtml}${botonCamara}</div>
     </div>
   </div>`;
 }

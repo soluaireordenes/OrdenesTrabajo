@@ -286,3 +286,278 @@ async function _prepararFotoParaSubir(file, nombreSugerido) {
 
 let inventarioOperacionActual = null; // qué OPERACIÓN de inventario está abierta
 let planMantOperacionActual    = null; // qué OPERACIÓN de plan de mantenimiento está abierta
+
+/* ══════════════════════════════════════════════
+   VISOR DE FOTOS
+
+   Las fotos se abren dentro de la app, a pantalla completa, para verlas y
+   agrandarlas: rueda del mouse o botones + / −, pellizcar con dos dedos en
+   el celular, doble toque (o doble clic) para acercar o volver, y arrastrar
+   para moverse por la foto agrandada. Con varias fotos del mismo grupo (las
+   de una orden, de una actividad o de un equipo del empalme) se pasa de una
+   a otra con las flechas, el teclado o deslizando. Se cierra con ✕, Esc,
+   tocando fuera de la foto o con "atrás". "Descargar" guarda la foto.
+
+   Antes, tocar una foto abría en otra pestaña una dirección "data:", que
+   Chrome bloquea: salía en blanco y no se podía agrandar.
+══════════════════════════════════════════════ */
+const VISOR_ZOOM_MAX = 6;
+let _visor = null; // el visor abierto, con su estado
+
+const _ICONOS_VISOR = {
+  menos: '<line x1="5" y1="12" x2="19" y2="12"></line>',
+  mas: '<line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line>',
+  ajustar: '<polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line>',
+  descargar: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line>',
+  cerrar: '<line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>',
+  anterior: '<polyline points="15 18 9 12 15 6"></polyline>',
+  siguiente: '<polyline points="9 18 15 12 9 6"></polyline>',
+};
+function _iconoVisor(nombre) {
+  return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + _ICONOS_VISOR[nombre] + '</svg>';
+}
+
+/** Al tocar una foto (un <a data-visor-foto="idDeDrive"> con su <img>): la
+ *  abre en el visor, con las demás del mismo grupo ([data-galeria]). Si la
+ *  foto no se pudo cargar, el enlace ya apunta a Drive y se sigue ahí. */
+function _verFotoEnVisor(a) {
+  const href = a.getAttribute('href') || '#';
+  if (/^https?:/i.test(href)) return true;
+  const grupo = a.closest('[data-galeria]');
+  const enlaces = grupo ? [...grupo.querySelectorAll('a[data-visor-foto]')] : [a];
+  const items = enlaces.map(x => {
+    const h = x.getAttribute('href') || '';
+    return { src: /^data:image\//.test(h) ? h : '', id: x.dataset.visorFoto || '', titulo: x.dataset.titulo || '' };
+  });
+  abrirVisorFotos(items, Math.max(0, enlaces.indexOf(a)));
+  return false;
+}
+
+/** Abre el visor con una lista de fotos: [{ src, id, titulo }]. src es la
+ *  foto ya cargada (data:); si falta, se pide con su id de Drive. */
+function abrirVisorFotos(items, indice = 0) {
+  cerrarVisorFotos();
+  if (!items || !items.length) return;
+  const fondo = document.createElement('div');
+  fondo.className = 'visor-fotos';
+  fondo.setAttribute('role', 'dialog');
+  fondo.setAttribute('aria-modal', 'true');
+  fondo.setAttribute('aria-label', 'Foto');
+  const boton = (accion, etiqueta, clase = 'visor-btn') =>
+    `<button type="button" class="${clase}" data-visor-accion="${accion}" aria-label="${etiqueta}" title="${etiqueta}">${_iconoVisor(accion)}</button>`;
+  fondo.innerHTML = `
+    <div class="visor-barra">
+      <div class="visor-titulo" aria-live="polite"></div>
+      ${boton('menos', 'Alejar')}${boton('ajustar', 'Ver completa')}${boton('mas', 'Acercar')}
+      <a class="visor-btn" data-visor-accion="descargar" aria-label="Descargar" title="Descargar" href="#" download="foto.jpg">${_iconoVisor('descargar')}</a>
+      ${boton('cerrar', 'Cerrar')}
+    </div>
+    <div class="visor-escena"><img class="visor-img" alt="" draggable="false"><div class="visor-estado" role="status"></div></div>
+    ${items.length > 1 ? boton('anterior', 'Foto anterior', 'visor-nav visor-anterior') + boton('siguiente', 'Foto siguiente', 'visor-nav visor-siguiente') : ''}`;
+  document.body.appendChild(fondo);
+
+  const v = _visor = {
+    fondo, items, indice: 0, escala: 1, x: 0, y: 0, punteros: new Map(), pinza: null, toque: null, ultimoToque: null,
+    escena: fondo.querySelector('.visor-escena'), img: fondo.querySelector('.visor-img'),
+    titulo: fondo.querySelector('.visor-titulo'), estado: fondo.querySelector('.visor-estado'),
+    descargar: fondo.querySelector('[data-visor-accion="descargar"]'),
+    foco: document.activeElement, overflow: document.body.style.overflow,
+  };
+  document.body.style.overflow = 'hidden';
+
+  fondo.querySelectorAll('button[data-visor-accion]').forEach(b => b.addEventListener('click', ev => {
+    ev.stopPropagation();
+    const accion = b.dataset.visorAccion;
+    if (accion === 'cerrar') cerrarVisorFotos();
+    else if (accion === 'anterior') _visorIr(v.indice - 1);
+    else if (accion === 'siguiente') _visorIr(v.indice + 1);
+    else if (accion === 'mas') _visorZoomCentro(v.escala * 1.5);
+    else if (accion === 'menos') _visorZoomCentro(v.escala / 1.5);
+    else if (accion === 'ajustar') _visorZoomCentro(1);
+  }));
+  v.descargar.addEventListener('click', ev => { if (v.descargar.getAttribute('href') === '#') ev.preventDefault(); });
+  v.escena.addEventListener('wheel', ev => {
+    ev.preventDefault();
+    _visorZoom(v.escala * Math.exp(-ev.deltaY * 0.0015), ev.clientX, ev.clientY);
+  }, { passive: false });
+  v.escena.addEventListener('pointerdown', _visorPunteroAbajo);
+  v.escena.addEventListener('pointermove', _visorPunteroMueve);
+  v.escena.addEventListener('pointerup', _visorPunteroArriba);
+  v.escena.addEventListener('pointercancel', _visorPunteroArriba);
+  v.teclas = ev => _visorTecla(ev);
+  document.addEventListener('keydown', v.teclas, true);
+  v.alCambiarTamano = () => { _visorLimitar(); _visorAplicar(); };
+  window.addEventListener('resize', v.alCambiarTamano);
+
+  _visorIr(indice);
+  fondo.querySelector('[data-visor-accion="cerrar"]').focus();
+}
+
+function cerrarVisorFotos() {
+  const v = _visor;
+  if (!v) return;
+  _visor = null;
+  document.removeEventListener('keydown', v.teclas, true);
+  window.removeEventListener('resize', v.alCambiarTamano);
+  v.fondo.remove();
+  document.body.style.overflow = v.overflow;
+  if (v.foco && v.foco.isConnected && typeof v.foco.focus === 'function') v.foco.focus();
+}
+
+/** Muestra la foto número i (sin agrandar): la ya cargada o la pide. */
+async function _visorIr(i) {
+  const v = _visor;
+  if (!v) return;
+  const n = v.items.length;
+  v.indice = ((i % n) + n) % n;
+  const item = v.items[v.indice];
+  v.escala = 1; v.x = 0; v.y = 0;
+  _visorAplicar();
+  v.titulo.textContent = (item.titulo || 'Foto') + (n > 1 ? ` · ${v.indice + 1} de ${n}` : '');
+  v.img.alt = item.titulo || 'Foto';
+  const mostrar = src => {
+    v.img.src = src;
+    v.img.style.visibility = '';
+    v.estado.textContent = '';
+    v.descargar.href = src;
+    v.descargar.download = (String(item.titulo || 'foto').replace(/[^\w\-áéíóúñÁÉÍÓÚÑ ]+/g, '').trim() || 'foto') + '.jpg';
+  };
+  if (item.src) { mostrar(item.src); return; }
+  v.img.removeAttribute('src');
+  v.img.style.visibility = 'hidden';
+  v.descargar.href = '#';
+  v.estado.textContent = 'Cargando la foto…';
+  const src = item.id ? await _obtenerDataUrlFoto(item.id) : '';
+  if (_visor !== v || v.items[v.indice] !== item) return; // se cerró o se pasó a otra
+  if (src) { item.src = src; mostrar(src); return; }
+  const motivo = item.id ? _motivoFotoFallida(item.id) : '';
+  v.estado.innerHTML = 'No se pudo cargar la foto' + (motivo ? ': ' + esc(motivo) : '') + '.'
+    + (item.id ? ` <a href="https://drive.google.com/file/d/${encodeURIComponent(item.id)}/view" target="_blank" rel="noopener">Abrir en Drive</a>` : '');
+}
+
+/** Acerca o aleja dejando quieto el punto (cx, cy) de la pantalla. */
+function _visorZoom(nueva, cx, cy) {
+  const v = _visor;
+  if (!v) return;
+  nueva = Math.min(VISOR_ZOOM_MAX, Math.max(1, nueva));
+  const r = v.escena.getBoundingClientRect();
+  const px = cx - (r.left + r.width / 2), py = cy - (r.top + r.height / 2);
+  const k = nueva / v.escala;
+  v.x = px - (px - v.x) * k;
+  v.y = py - (py - v.y) * k;
+  v.escala = nueva;
+  if (nueva === 1) { v.x = 0; v.y = 0; }
+  _visorLimitar();
+  _visorAplicar();
+}
+function _visorZoomCentro(nueva) {
+  const v = _visor;
+  if (!v) return;
+  const r = v.escena.getBoundingClientRect();
+  _visorZoom(nueva, r.left + r.width / 2, r.top + r.height / 2);
+}
+
+/** Que la foto agrandada no se salga de la pantalla al arrastrarla. */
+function _visorLimitar() {
+  const v = _visor;
+  if (!v) return;
+  const maxX = Math.max(0, (v.img.offsetWidth * v.escala - v.escena.clientWidth) / 2);
+  const maxY = Math.max(0, (v.img.offsetHeight * v.escala - v.escena.clientHeight) / 2);
+  v.x = Math.min(maxX, Math.max(-maxX, v.x));
+  v.y = Math.min(maxY, Math.max(-maxY, v.y));
+}
+
+function _visorAplicar() {
+  const v = _visor;
+  if (!v) return;
+  v.img.style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.escala})`;
+  v.escena.classList.toggle('visor-agrandada', v.escala > 1);
+}
+
+function _visorPunteroAbajo(ev) {
+  const v = _visor;
+  if (!v) return;
+  try { v.escena.setPointerCapture(ev.pointerId); } catch (_) { /* puntero que ya no existe */ }
+  v.punteros.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  if (v.punteros.size === 2) {
+    const [a, b] = [...v.punteros.values()];
+    v.pinza = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
+    v.toque = null;
+  } else if (v.punteros.size === 1) {
+    v.toque = { x: ev.clientX, y: ev.clientY, x0: v.x, y0: v.y, t: Date.now(), enFoto: ev.target === v.img, movio: false };
+  }
+}
+
+function _visorPunteroMueve(ev) {
+  const v = _visor;
+  if (!v || !v.punteros.has(ev.pointerId)) return;
+  v.punteros.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  if (v.pinza && v.punteros.size >= 2) {
+    const [a, b] = [...v.punteros.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+    const cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+    v.x += cx - v.pinza.cx;
+    v.y += cy - v.pinza.cy;
+    _visorZoom(v.escala * (d / v.pinza.d), cx, cy);
+    v.pinza = { d, cx, cy };
+    return;
+  }
+  const t = v.toque;
+  if (!t) return;
+  const dx = ev.clientX - t.x, dy = ev.clientY - t.y;
+  if (Math.abs(dx) > 6 || Math.abs(dy) > 6) t.movio = true;
+  if (v.escala > 1) {
+    v.x = t.x0 + dx;
+    v.y = t.y0 + dy;
+    _visorLimitar();
+    _visorAplicar();
+  }
+}
+
+function _visorPunteroArriba(ev) {
+  const v = _visor;
+  if (!v) return;
+  v.punteros.delete(ev.pointerId);
+  if (v.pinza) { if (v.punteros.size < 2) v.pinza = null; v.toque = null; return; }
+  const t = v.toque;
+  v.toque = null;
+  if (!t) return;
+  const dx = ev.clientX - t.x, dy = ev.clientY - t.y, dt = Date.now() - t.t;
+  // Deslizar (sin agrandar): la foto anterior o la siguiente.
+  if (v.escala === 1 && v.items.length > 1 && Math.abs(dx) > 60 && Math.abs(dy) < 80 && dt < 700) {
+    _visorIr(v.indice + (dx < 0 ? 1 : -1));
+    return;
+  }
+  if (t.movio) return;
+  // Doble toque o doble clic: acerca ahí, o vuelve a verla completa.
+  const previo = v.ultimoToque;
+  if (previo && Date.now() - previo.t < 320 && Math.hypot(ev.clientX - previo.x, ev.clientY - previo.y) < 30) {
+    v.ultimoToque = null;
+    if (v.escala > 1) _visorZoom(1, ev.clientX, ev.clientY);
+    else _visorZoom(2.5, ev.clientX, ev.clientY);
+    return;
+  }
+  v.ultimoToque = { t: Date.now(), x: ev.clientX, y: ev.clientY };
+  // Un toque fuera de la foto (sin agrandar) cierra el visor.
+  if (!t.enFoto && v.escala === 1) setTimeout(() => { if (_visor === v && v.ultimoToque && Date.now() - v.ultimoToque.t >= 300) cerrarVisorFotos(); }, 330);
+}
+
+function _visorTecla(ev) {
+  const v = _visor;
+  if (!v) return;
+  const acciones = {
+    Escape: () => cerrarVisorFotos(),
+    ArrowLeft: () => _visorIr(v.indice - 1),
+    ArrowRight: () => _visorIr(v.indice + 1),
+    '+': () => _visorZoomCentro(v.escala * 1.5),
+    '=': () => _visorZoomCentro(v.escala * 1.5),
+    '-': () => _visorZoomCentro(v.escala / 1.5),
+    '0': () => _visorZoomCentro(1),
+  };
+  const accion = acciones[ev.key];
+  if (!accion) return;
+  if ((ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') && v.items.length < 2) return;
+  ev.preventDefault();
+  ev.stopImmediatePropagation();
+  accion();
+}
