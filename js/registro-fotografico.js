@@ -1096,7 +1096,7 @@ async function loginConDocumentoPinClick() {
       email: documento, // no hay correo de Google — se usa el documento como identificador
       initials: (data.nombre || documento).split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase(),
     };
-    usuarioRol = (data.rol === 'admin') ? 'admin' : 'operario';
+    usuarioRol = _rolValido(data.rol);
     try {
       sessionStorage.setItem('gUser', JSON.stringify(currentUser));
       // El "token" que guarda la app ahora es el PASE DE SESIÓN del proxy

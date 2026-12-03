@@ -54,7 +54,8 @@ const escriturasUsuarios = [];
 // alguien, quitarle el rol) para ver que el proxy lo note.
 let hojaUsuarios = [['Documento', 'Nombre', 'PINHash', 'Rol', 'Activo'],
   ['111', 'Op', h('111111'), 'operario', 'SI'], ['222', 'Ad', h('222222'), 'admin', 'SI'], ['333', 'Inactivo', h('333333'), 'operario', 'NO'],
-  ['444', 'Op2', h('444444'), 'operario', 'SI'], ['555', 'Ad2', h('555555'), 'admin', 'SI']];
+  ['444', 'Op2', h('444444'), 'operario', 'SI'], ['555', 'Ad2', h('555555'), 'admin', 'SI'], ['6060', 'Ed', h('606060'), 'Editor', 'SI'],
+  ['7070', 'Raro', h('707070'), 'supervisor', 'SI']];
 globalThis.fetch = async (url, init = {}) => {
   url = String(url);
   if (url.includes('oauth2.googleapis.com')) return new Response(JSON.stringify({ access_token: 'TOKEN_SA', expires_in: 3600 }));
@@ -75,7 +76,8 @@ globalThis.fetch = async (url, init = {}) => {
   llamadas.push({ url, init });
   // Nombres de pestañas (para revisar qué filas se borran)
   if (url.includes('fields=') && url.includes('sheetId')) return new Response(JSON.stringify({ sheets: [
-    { properties: { sheetId: 0, title: 'Config' } }, { properties: { sheetId: 7, title: 'Ordenes' } }, { properties: { sheetId: 9, title: 'Operarios' } }] }));
+    { properties: { sheetId: 0, title: 'Config' } }, { properties: { sheetId: 7, title: 'Ordenes' } }, { properties: { sheetId: 9, title: 'Operarios' } },
+    { properties: { sheetId: 11, title: 'Mejoras' } }, { properties: { sheetId: 12, title: 'CfgPublicada' } }, { properties: { sheetId: 13, title: 'CfgPropuestas' } }] }));
   // Hash de la clave de sede en Config!A1 (la clave es "clave-sede")
   if ((url.includes('HOJASEDEXXXXXXXXXXXXXXXX') || url.includes(INV_ZIPA)) && decodeURIComponent(url).includes('Config!A1:A1')) return new Response(JSON.stringify({ values: [[h('clave-sede').toLowerCase()]] }));
   if (url.includes('/drive/v3/files/')) {
@@ -260,6 +262,43 @@ check('Operario NO escribe llamados de atención en lote (403)', (await req('/sh
   { method: 'POST', headers: { ...H(op.session), 'Content-Type': 'application/json' }, body: cuerpoLote })).status === 403);
 check('Admin SÍ lee Operarios', (await rango(ad.session, 'Operarios!A:E')) === 200);
 check('Operario SÍ lee Observaciones de inventario (no es personal)', (await rango(op.session, 'InventarioEquiposObs!A:C')) === 200);
+
+// Configuración de la sede (formatos, listas, alertas y plantillas armados en
+// la app; equipos y técnicos agregados): todos la leen, solo un admin la
+// escribe. Un editor deja propuestas; en "Mejoras" solo se agregan filas.
+const ed = await login('6060', '606060'); const raro = await login('7070', '707070');
+check('Login: rol "Editor" en la hoja → editor; cualquier otro valor → operario', ed.ok && ed.rol === 'editor' && raro.ok && raro.rol === 'operario', { ed: ed.rol, raro: raro.rol });
+await pedirPase(ed.session);
+const anexar = (s, r) => req(`/sheets/v4/spreadsheets/HOJASEDEXXXXXXXXXXXXXXXX/values/${enc(r)}:append?valueInputOption=RAW`,
+  { method: 'POST', headers: { ...H(s), 'Content-Type': 'application/json' }, body: '{"values":[["x"]]}' }).then(x => x.status);
+const vaciar = (s, r) => req(`/sheets/v4/spreadsheets/HOJASEDEXXXXXXXXXXXXXXXX/values/${enc(r)}:clear`,
+  { method: 'POST', headers: { ...H(s), 'Content-Type': 'application/json' }, body: '{}' }).then(x => x.status);
+const crearPestana = (s, t) => borrarN(s, [{ addSheet: { properties: { title: t } } }]);
+const borrarDe = (s, sheetId) => borrarN(s, [{ deleteDimension: { range: { sheetId, dimension: 'ROWS', startIndex: 3, endIndex: 4 } } }]);
+const escrituras = async (s, pestana, sheetId) => ({
+  put: await put(s, pestana + '!A3:C3', { values: [['a', 'b', 'c']] }), anexar: await anexar(s, pestana + '!A:C'),
+  lote: await lotePut(s, [{ range: pestana + '!A3:C3', values: [['a']] }]), vaciar: await vaciar(s, pestana + '!A3:C3'),
+  crear: await crearPestana(s, pestana.replace(/'/g, '')), borrar: sheetId === undefined ? 0 : await borrarDe(s, sheetId),
+});
+const todas = (x, st) => Object.values(x).every(v => v === st || v === 0);
+const cfgOp = await escrituras(op.session, 'CfgPublicada', 12), cfgEd = await escrituras(ed.session, 'CfgPublicada', 12);
+const histOp = await escrituras(op.session, 'CfgHistorial'), eqOp = await escrituras(op.session, 'EquiposAgregados'), tecEd = await escrituras(ed.session, "'TecnicosOperacion'");
+check('Configuración publicada, su historial, equipos y técnicos agregados: un operario y un editor NO los escriben de ninguna forma (403)',
+  todas(cfgOp, 403) && todas(cfgEd, 403) && todas(histOp, 403) && todas(eqOp, 403) && todas(tecEd, 403), { cfgOp, cfgEd, histOp, eqOp, tecEd });
+check('Configuración publicada: operario y editor SÍ la leen (la app arma los formularios con ella)',
+  (await rango(op.session, 'CfgPublicada!A:ZZ')) === 200 && (await rango(ed.session, 'CfgPublicada!A:ZZ')) === 200
+  && (await rango(op.session, 'EquiposAgregados!A:ZZ')) === 200 && (await rango(op.session, 'CfgPropuestas!A:ZZ')) === 200);
+const propEd = await escrituras(ed.session, 'CfgPropuestas', 13), propOp = await escrituras(op.session, 'CfgPropuestas', 13);
+check('Propuestas de configuración: un editor SÍ las escribe (vaciar un rango, como en cualquier pestaña, no); un operario NO (403)',
+  todas({ ...propEd, vaciar: 0 }, 200) && propEd.vaciar === 403 && todas(propOp, 403), { propEd, propOp });
+const mejOp = await escrituras(op.session, 'Mejoras', 11), mejEd = await escrituras(ed.session, 'Mejoras', 11);
+check('Mejoras: un operario y un editor SÍ agregan su idea (y crean la pestaña), pero NO cambian, vacían ni borran filas (403)',
+  [mejOp, mejEd].every(x => x.anexar === 200 && x.crear === 200 && x.put === 403 && x.lote === 403 && x.vaciar === 403 && x.borrar === 403), { mejOp, mejEd });
+const cfgAd = await escrituras(ad.session, 'CfgPublicada', 12), mejAd = await escrituras(ad.session, 'Mejoras', 11);
+check('Admin SÍ escribe la configuración y responde las mejoras', todas(cfgAd, 200) && todas(mejAd, 200), { cfgAd, mejAd });
+check('Un editor es operario en todo lo demás: no lee personal ni Proyectos, y necesita la clave de la sede',
+  (await rango(ed.session, 'Operarios!A:E')) === 403 && (await st(ed.session, PROY)) === 403
+  && (await req(`/sheets/v4/spreadsheets/${ORD_ZIPA2}/values/${enc('Ordenes!A1')}`, { headers: H(ed.session) })).status === 403);
 
 // Cambios en la hoja Usuarios con el pase ya entregado. El login relee la
 // hoja, así que entrar con otra cuenta refresca lo que el proxy sabe.

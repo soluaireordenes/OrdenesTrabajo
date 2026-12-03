@@ -263,28 +263,62 @@ let _lecturasFormato = {}; // pestaña → lecturas leídas de su hoja
 // estado, las listas de Sí/No y los textos no se grafican.
 // Las lecturas no llevan franja: cada una se ubica a la hora en que se
 // guardó. Van en el catálogo de variables del bot como las demás.
-Object.entries(PESTANAS_FORMATOS_POR_SEDE).forEach(([sede, pestanas]) => pestanas.forEach(p => {
-  const formatos = () => _formatosDePestana(p);
-  VARIABLES_APARTADOS.push({
+// Las pestañas creadas en la app (Configuración) se registran igual, al
+// leer la configuración de la sede (_cfgRegistrarApartadosVariables).
+function _apartadoVariablesDeFormato(sede, p) {
+  const formatos = () => _formatosDePestana(p, sede);
+  return {
     key: p.key, label: p.label, sedes: [sede],
     lista: () => formatos().flatMap(f => f.equipos),
     gruposLista: () => formatos().map(f => ({ grupo: f.titulo, equipos: f.equipos })),
     fuentes: [{
       titulo: p.titulo, hoja: () => p.hoja, colEquipo: 'Equipo', horas: () => [],
       preparar: filas => _variablesHoraDeRegistro(filas),
-      campos: equipo => ((_formatoDeLectura(p, equipo) || {}).campos || []).filter(c => (c.escala || !c.opciones) && !c.texto),
+      campos: equipo => ((_formatoDeLectura(p, equipo, '', sede) || {}).campos || []).filter(c => (c.escala || !c.opciones) && !c.texto),
     }],
-  });
+  };
+}
+Object.entries(PESTANAS_FORMATOS_POR_SEDE).forEach(([sede, pestanas]) => pestanas.forEach(p => {
+  VARIABLES_APARTADOS.push(_apartadoVariablesDeFormato(sede, p));
 }));
 
-function _pestanasFormatosDe(sede) { return PESTANAS_FORMATOS_POR_SEDE[sede] || []; }
+/** Las pestañas de lecturas de la sede: las del sistema y las creadas en
+ *  la app (Configuración, ver configuracion.js). */
+function _pestanasFormatosDe(sede) { return (PESTANAS_FORMATOS_POR_SEDE[sede] || []).concat(_cfgPestanasLectura(sede)); }
 function _pestanaFormato(key) { return _pestanasFormatosDe(operacionActual).find(p => p.key === key) || null; }
-function _formatosDePestana(p) { return p.formatos.map(id => Object.assign({ id }, FORMATOS_EQUIPOS[id])); }
+/** Los formatos de una pestaña: los del sistema (o la versión que se armó en
+ *  la app para reemplazarlos) y los creados en la app para esa pestaña. */
+function _formatosDePestana(p, sede = operacionActual) {
+  const delSistema = (p.formatos || []).map(id => _cfgFormatoQueReemplaza(sede, id) || Object.assign({ id }, FORMATOS_EQUIPOS[id]));
+  return delSistema.concat(_cfgFormatosDePestana(sede, p.key));
+}
+/** Las variables que van en el formulario: sin las archivadas (esas solo se
+ *  ven en las lecturas viejas). */
+function _camposFormulario(f) { return f.campos.filter(c => !c.archivado); }
 /** El formato de una lectura: el de su equipo o, si el equipo ya no está en
  *  ningún formato de la pestaña, el que quedó anotado en la fila. */
-function _formatoDeLectura(p, equipo, titulo) {
-  const formatos = _formatosDePestana(p);
+function _formatoDeLectura(p, equipo, titulo, sede = operacionActual) {
+  const formatos = _formatosDePestana(p, sede);
   return formatos.find(f => f.equipos.includes(equipo)) || formatos.find(f => f.titulo === titulo) || null;
+}
+
+/** La configuración de la sede cambió (se publicó un formato): las pestañas
+ *  de lecturas en Reportes, Variables y el Dashboard se vuelven a armar. Si
+ *  una de ellas estaba abierta, se abre otra vez, ya con lo nuevo. */
+function _formatosRehacer() {
+  const cron = document.getElementById('panel-cronograma');
+  const vars = document.getElementById('panel-variables');
+  const cronActiva = cron?.classList.contains('active') ? cron.querySelector('.inv-subtab.active')?.dataset.crontab : '';
+  const varsActiva = vars?.classList.contains('active') ? variablesApartadoActual : '';
+  const eraFormato = k => !!document.querySelector(`[data-pestana-formato="${k}"], [data-variables-formato="${k}"]`);
+  const rehacerCron = cronActiva && eraFormato(cronActiva);
+  const rehacerVars = varsActiva && eraFormato(varsActiva);
+  document.querySelectorAll('[data-pestana-formato], [data-cumplimiento-formato], [data-variables-formato]').forEach(el => el.remove());
+  // Una variable nueva es una columna nueva: los encabezados se vuelven a
+  // revisar en la próxima lectura que se guarde.
+  _pestanasFormatosDe(operacionActual).forEach(p => { delete _cacheEncabezadosHoja[p.hoja]; });
+  if (rehacerCron) cronMostrarSubTab(cronActiva);
+  if (rehacerVars) abrirVariables(varsActiva);
 }
 
 /** Las columnas de la hoja de una pestaña: las de siempre y una por cada
@@ -414,7 +448,7 @@ function _htmlPanelLecturasFormato(p) {
     <div class="card mb-16">
       <div class="card-head fila-centrada">${html.crudo(_ICONO_LECTURA)} ${p.titulo}</div>
       <div class="card-body relleno-18">
-        <p class="cap-sub" style="margin:0 0 12px">Cada equipo con las variables de su formato (${equipos}). Solo el estado del equipo es obligatorio; lo que se escriba en una medición tiene que ser un número.</p>
+        <p class="cap-sub" style="margin:0 0 12px">Cada equipo con las variables de su formato (${equipos}). Lo marcado con * es obligatorio; lo que se escriba en una medición tiene que ser un número.</p>
         <div class="rejilla-campos">
           <div class="field"><label for="${k}_tecnico">Técnico que realiza la lectura *</label>
             <select id="${k}_tecnico" data-onchange="_mostrarSiValor(this, '${k}_tecnicoOtroWrap', 'Otras')"><option value="">Seleccionar...</option></select></div>
@@ -473,8 +507,9 @@ function _lecturaFormatoCambioEquipo(key) {
   if (!p) return;
   const equipo = document.getElementById(key + '_equipo').value;
   const f = equipo ? _formatoDeLectura(p, equipo) : null;
-  document.getElementById(key + '_formato').textContent = f ? `Formato: ${f.titulo} (${f.campos.length} variables)` : '';
-  document.getElementById(key + '_campos').innerHTML = f ? _htmlCamposReporteCompresor(null, f.campos, key) : '';
+  const campos = f ? _camposFormulario(f) : [];
+  document.getElementById(key + '_formato').textContent = f ? `Formato: ${f.titulo} (${campos.length} variables)` : '';
+  document.getElementById(key + '_campos').innerHTML = f ? _htmlCamposReporteCompresor(null, campos, key) : '';
 }
 
 async function guardarLecturaFormato(key) {
@@ -492,10 +527,13 @@ async function guardarLecturaFormato(key) {
   if (fecha > _isoLocal(new Date())) { msg.textContent = 'La fecha de la lectura no puede ser posterior a hoy.'; return; }
   if (!equipo) { msg.textContent = 'Elige el equipo.'; return; }
   const f = _formatoDeLectura(p, equipo);
-  const mediciones = _medicionesReporteCompresor(f.campos, { medicionesOpcionales: true }, k);
+  if (!f) { msg.textContent = 'Ese equipo ya no está en ningún formato de esta pestaña: vuelve a elegirlo.'; return; }
+  const camposForm = _camposFormulario(f);
+  if (camposForm.some(c => !document.getElementById(k + '_' + c.id))) { _lecturaFormatoCambioEquipo(k); msg.textContent = 'El formato de este equipo cambió: revisa las variables y vuelve a guardar.'; return; }
+  const mediciones = _medicionesReporteCompresor(camposForm, { medicionesOpcionales: true }, k);
   if (mediciones.error) { msg.textContent = mediciones.error; return; }
   const { porColumna, vacios } = mediciones;
-  const campoHoras = f.campos.find(c => c.horometro);
+  const campoHoras = camposForm.find(c => c.horometro);
   const horas = campoHoras ? porColumna[campoHoras.col] : '';
   const boton = document.getElementById(k + '_btnGuardar');
   boton.disabled = true;

@@ -49,36 +49,37 @@
      bajan en paralelo sin frenar el pintado y corren EN ESTE ORDEN cuando la
      página terminó de leerse. Lo que un archivo usa al cargar tiene que
      venir de uno anterior. El ?v= lo pone scripts-despliegue/sellar-versiones.js. -->
-<link rel="stylesheet" href="css/app.css?v=8f03a1c343">
+<link rel="stylesheet" href="css/app.css?v=a805263203">
 <script src="js/manejadores.js?v=4f4e8c980d" defer></script>
 <script src="js/mapa.js?v=c1b9c8f495" defer></script>
-<script src="js/arranque.js?v=1d6f8f2861" defer></script>
+<script src="js/arranque.js?v=efb6d34b6e" defer></script>
 <script src="js/sedes.js?v=69672ea6a1" defer></script>
 <script src="js/inventario-sheets.js?v=059a29f716" defer></script>
 <script src="js/servicios.js?v=31ed227c99" defer></script>
 <script src="js/fotos.js?v=cf5a702eb0" defer></script>
 <script src="js/repuestos.js?v=98a23d3335" defer></script>
 <script src="js/descuentos.js?v=64cbbdffc2" defer></script>
-<script src="js/menu-lateral.js?v=b060de5d20" defer></script>
-<script src="js/inicio-y-navegacion.js?v=2f129f12ce" defer></script>
+<script src="js/menu-lateral.js?v=8213102140" defer></script>
+<script src="js/inicio-y-navegacion.js?v=08453352a3" defer></script>
 <script src="js/ordenes-paneles.js?v=095ff648f0" defer></script>
-<script src="js/equipos.js?v=af1d04f7a7" defer></script>
+<script src="js/equipos.js?v=2afa4d5ec4" defer></script>
 <script src="js/cronograma-datos.js?v=b773b7f890" defer></script>
 <script src="js/sheets-ordenes.js?v=98467a0d03" defer></script>
 <script src="js/capacidad-y-archivo.js?v=b7030fce0f" defer></script>
-<script src="js/registro-fotografico.js?v=eef3885c95" defer></script>
-<script src="js/ordenes.js?v=7f0f187675" defer></script>
+<script src="js/registro-fotografico.js?v=19c57d3f18" defer></script>
+<script src="js/ordenes.js?v=339bd6791a" defer></script>
 <script src="js/dashboard.js?v=4a2af4e1c7" defer></script>
 <script src="js/utilidades.js?v=df97b0cbb2" defer></script>
 <script src="js/inventario.js?v=ef9ebf9e31" defer></script>
 <script src="js/informes-por-horas.js?v=b3ef3cbb32" defer></script>
 <script src="js/lotes.js?v=eac5581db7" defer></script>
-<script src="js/novedades.js?v=e66f54be01" defer></script>
+<script src="js/novedades.js?v=408d2bd8ec" defer></script>
 <script src="js/cronograma.js?v=8371726524" defer></script>
 <script src="js/herramienta.js?v=50c25c01f0" defer></script>
 <script src="js/entrega-turno.js?v=0e15828b6c" defer></script>
-<script src="js/formatos-equipos.js?v=b7ad4576c2" defer></script>
+<script src="js/formatos-equipos.js?v=a74de38d3d" defer></script>
 <script src="js/reportes-tecnicos.js?v=4536c86f61" defer></script>
+<script src="js/configuracion.js?v=0c3d23843a" defer></script>
 <script src="js/historico.js?v=d5cb7a921e" defer></script>
 <script src="js/hoja-de-vida.js?v=9ffd580f99" defer></script>
 <script src="js/lector-excel.js?v=24023f901c" defer></script>
@@ -2723,6 +2724,25 @@
   </div>
 
   <!-- ════════════ PANEL: PLAN DE MANTENIMIENTO ════════════ -->
+  <!-- Configuración de la operación (admin y editores): formatos de lectura
+       armados en la app, propuestas por aprobar e historial (configuracion.js). -->
+  <div id="panel-configuracion" class="panel">
+    <div style="max-width:1100px;margin:0 auto;width:100%">
+      <div class="seccion-encabezado" style="margin-bottom:6px">
+        <h2 class="seccion-titulo"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg> Configuración de la operación</h2>
+      </div>
+      <p class="cap-sub" id="cfgIntro" style="max-width:75ch;margin:0 0 14px"></p>
+      <div class="subtabs" style="margin-bottom:16px;padding-bottom:4px">
+        <button type="button" class="inv-subtab active" data-cfgtab="formatos" data-onclick="cfgMostrarSubTab('formatos')">Formatos de lectura</button>
+        <button type="button" class="inv-subtab" data-cfgtab="aprobar" data-onclick="cfgMostrarSubTab('aprobar')"><span class="cfg-tab-texto">Por aprobar</span> <span id="cfgContadorAprobar" class="cfg-contador" hidden></span></button>
+        <button type="button" class="inv-subtab" data-cfgtab="historial" data-onclick="cfgMostrarSubTab('historial')">Historial</button>
+      </div>
+      <div id="cfgSub-formatos" class="inv-subpanel active"><div id="cfgFormatos"></div></div>
+      <div id="cfgSub-aprobar" class="inv-subpanel"><div id="cfgAprobar"></div></div>
+      <div id="cfgSub-historial" class="inv-subpanel"><div id="cfgHistorial"></div></div>
+    </div>
+  </div>
+
   <div id="panel-planmantenimiento" class="panel">
     <div style="max-width:1100px;margin:0 auto;width:100%">
       <div class="seccion-encabezado">

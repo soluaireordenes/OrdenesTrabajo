@@ -267,11 +267,18 @@ window.addEventListener('unhandledrejection', ev => _reportarError('promesa sin 
     return resp;
   };
 })();
-// Rol del usuario autenticado (operario | admin). Se llena en el login y al
-// restaurar la sesión; sirve para ocultar acciones de admin en la interfaz
-// (el bloqueo REAL lo hace el proxy del lado del servidor).
+// Rol del usuario autenticado (operario | editor | admin). Se llena en el
+// login y al restaurar la sesión; sirve para ocultar acciones de admin en la
+// interfaz (el bloqueo REAL lo hace el proxy del lado del servidor). Un
+// editor es un operario que además arma configuración (formatos de lectura)
+// como propuesta, para que un admin la apruebe (ver configuracion.js).
 let usuarioRol = 'operario';
+const ROLES_APP = ['admin', 'editor', 'operario'];
+function _rolValido(rol) { return ROLES_APP.includes(rol) ? rol : 'operario'; }
 function esAdmin() { return usuarioRol === 'admin'; }
+function esEditor() { return usuarioRol === 'editor'; }
+function puedeConfigurar() { return esAdmin() || esEditor(); }
+function _nombreRol() { return esAdmin() ? 'Admin' : esEditor() ? 'Editor' : 'Operario'; }
 // Secciones solo para administradores (Proyectos también, ver abrirProyectos).
 // Antes pedían una contraseña compartida validada en el navegador; ahora
 // dependen del rol que trae el pase de sesión firmado por el proxy.
@@ -282,10 +289,13 @@ function esAdmin() { return usuarioRol === 'admin'; }
 const PANELES_SOLO_ADMIN = ['nueva', 'dashboard'];
 // Marca el body según el rol: con rol-operario, el CSS oculta todo lo .solo-admin.
 function _aplicarRolUI() {
-  try { document.body.classList.toggle('rol-operario', !esAdmin()); } catch (e) { /* todavía no hay página ni rol: se aplica al cargar */ }
+  try {
+    document.body.classList.toggle('rol-operario', !esAdmin());
+    document.body.classList.toggle('puede-configurar', puedeConfigurar());
+  } catch (e) { /* todavía no hay página ni rol: se aplica al cargar */ }
   // Etiqueta del rol al lado del nombre, en el encabezado.
   const rolEl = document.getElementById('userRol');
-  if (rolEl) { rolEl.textContent = esAdmin() ? 'Admin' : 'Operario'; rolEl.hidden = !googleAccessToken; }
+  if (rolEl) { rolEl.textContent = _nombreRol(); rolEl.hidden = !googleAccessToken; }
   // El menú lateral arma sus entradas según el rol (Nueva Orden y Dashboard
   // solo para admin), y se dibuja una primera vez al arrancar, antes de saber
   // el rol: se vuelve a dibujar con el rol ya aplicado. Solo se llama desde
