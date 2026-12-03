@@ -369,7 +369,7 @@ window.addEventListener('load', async () => {
    NAVEGACIÓN
 ══════════════════════════════════════════════ */
 
-const PANELES_DE_DATOS = ['nueva', 'pendientes', 'realizadas', 'lista', 'dashboard', 'novedades', 'historico', 'cronograma', 'empalme', 'configuracion'];
+const PANELES_DE_DATOS = ['nueva', 'pendientes', 'realizadas', 'lista', 'dashboard', 'novedades', 'historico', 'cronograma', 'empalme', 'configuracion', 'mejoras'];
 
 /** Desliza la barrita naranja de abajo del menú superior hasta la pestaña
  *  activa (o la esconde si no hay ninguna, como en la pantalla de Inicio). */
@@ -446,7 +446,9 @@ function _irARuta(ruta, { empujar = false } = {}) {
  *  #/nueva?sede=peru&equipo=CB3&aceite=Medio bajo&lectura=RC-0012&fecha=…
  *  abre "Nueva orden" con el equipo, la descripción y la tarea de llenado de
  *  aceite ya escritos, para revisarla y guardarla. Prioridad Alta si el nivel
- *  quedó en "Bajo". Es solo para admin, como "Nueva orden", y de su sede. */
+ *  quedó en "Bajo". Es solo para admin, como "Nueva orden", y de su sede.
+ *  El de las alertas de Configuración (avisos-lecturas-apps-script.gs) trae
+ *  en cambio aviso, descripcion, detalle y prioridad (ver _llenarOrdenDeAviso). */
 async function _abrirOrdenDesdeEnlace(params) {
   const sede = params.get('sede') || '';
   if (sede && sede !== operacionActual) {
@@ -465,6 +467,7 @@ async function _abrirOrdenDesdeEnlace(params) {
     if (![...sel.options].some(o => o.value === equipo)) aviso(`El equipo ${equipo} no está en la lista de esta operación: elígelo a mano.`, 'info');
     else { sel.value = equipo; sel.dispatchEvent(new Event('change')); }
   }
+  if (!nivel && params.get('aviso')) { _llenarOrdenDeAviso(params, equipo, lectura, fecha); return; }
   document.getElementById('f_descripcion').value = 'Llenado de aceite' + (equipo ? ' — ' + equipo : '');
   document.getElementById('f_tipo').value = 'Preventivo';
   document.getElementById('f_prioridad').value = /^bajo$/i.test(nivel) ? 'Alta' : 'Media';
@@ -479,6 +482,29 @@ async function _abrirOrdenDesdeEnlace(params) {
     celda.value = 'Llenado de aceite' + (equipo ? ' de ' + equipo : '');
   }
   aviso('La orden de llenado de aceite quedó lista para revisar y guardar.', 'info');
+}
+
+/** Nueva orden desde el correo de una alerta: la descripción, la prioridad,
+ *  lo que marcó la lectura en observaciones y una tarea para revisarlo. */
+function _llenarOrdenDeAviso(params, equipo, lectura, fecha) {
+  const limpio = (v, n) => String(v || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n);
+  const aviso_ = limpio(params.get('aviso'), 60);
+  const descripcion = limpio(params.get('descripcion'), 200) || (aviso_ + (equipo ? ' — ' + equipo : ''));
+  const detalle = limpio(params.get('detalle'), 200);
+  const prioridad = params.get('prioridad');
+  document.getElementById('f_descripcion').value = descripcion;
+  document.getElementById('f_tipo').value = 'Correctivo';
+  if (['Media', 'Alta', 'Urgente', 'Baja'].includes(prioridad)) document.getElementById('f_prioridad').value = prioridad;
+  const obs = document.getElementById('f_observaciones');
+  if (obs) obs.value = `Alerta "${aviso_}"` + (detalle ? `: ${detalle}` : '') + (lectura ? ` en la lectura ${lectura}` : '') + (fecha ? ` del ${fmtFecha(fecha)}` : '') + '.';
+  const tareas = document.getElementById('tbody_tareas');
+  if (tareas) {
+    const vacia = [...tareas.querySelectorAll('tr > td:first-child input[type="text"]')].find(i => !i.value.trim());
+    let celda = vacia;
+    if (!celda) { addRow('tbody_tareas', 'tarea'); celda = tareas.lastElementChild.querySelector('input[type="text"]'); }
+    celda.value = 'Revisar ' + (detalle || aviso_) + (equipo ? ' en ' + equipo : '');
+  }
+  aviso('La orden de la alerta quedó lista para revisar y guardar.', 'info');
 }
 
 /** La ventana de la app que está encima de todo (fija y a pantalla
@@ -593,6 +619,7 @@ async function showPanel(name) {
   if (name === 'cronograma')   inicializarPanelCronograma();
   if (name === 'empalme')      inicializarPanelEmpalme();
   if (name === 'configuracion') inicializarPanelConfiguracion();
+  if (name === 'mejoras')      inicializarPanelMejoras();
   if (typeof renderSidebarOperaciones === 'function') renderSidebarOperaciones();
 }
 

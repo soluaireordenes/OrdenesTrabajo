@@ -5634,6 +5634,236 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     await ctx.close();
   }
   {
+    // Ideas y mejoras: cualquiera propone (con captura), todos las ven con
+    // su estado; un admin responde. Quien no es admin solo AGREGA filas.
+    const fake = sheetsEnMemoria();
+    const { ctx, p, errs } = await nuevaPagina(b, { '**/sheets/v4/**': fake.route });
+    const id = await p.evaluate(() => OPERACIONES.zipaquira2.spreadsheetId);
+    const operario = await p.evaluate(async () => {
+      const espera = ms => new Promise(x => setTimeout(x, ms));
+      document.getElementById('loginOverlay')?.remove();
+      window.alert = () => {}; const avisos = []; window.aviso = m => avisos.push(m);
+      window._postScriptFotos = async c => ({ json: async () => ({ ok: true, driveFileId: 'FOTOIDEA0001xyz', tipo: c.tipo }) });
+      window._prepararFotoParaSubir = async (f, n) => ({ nombreArchivo: n + '.jpg', mimeType: 'image/jpeg', base64: 'AAAA' });
+      googleAccessToken = 'SESS.x'; operacionAutenticada = true; usuarioRol = 'operario'; currentUser = { name: 'Oscar Operario', email: 'o' }; _aplicarRolUI();
+      operacionActual = 'zipaquira2'; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.zipaquira2.spreadsheetId;
+      renderSidebarOperaciones();
+      const out = { menu: [...document.querySelectorAll('#sidebarOperaciones [data-onclick^="showPanel"]')].map(x => x.textContent.trim()).filter(t => /Ideas|Configuración/.test(t)) };
+      await showPanel('mejoras'); await espera(200);
+      out.vacio = document.getElementById('mejorasContenido').textContent.includes('Todavía no hay ideas');
+      document.getElementById('mejTitulo').value = 'x'; await enviarMejora(); out.corta = document.getElementById('mejMsg').textContent;
+      document.getElementById('mejTitulo').value = 'Avisar cuando un compresor pase de 90 °C';
+      await enviarMejora(); out.sinSeccion = document.getElementById('mejMsg').textContent;
+      document.getElementById('mejSeccion').value = 'Variables';
+      document.getElementById('mejDescripcion').value = 'Que llegue un correo <b>al jefe</b>';
+      const dt = new DataTransfer(); dt.items.add(new File(['x'], 'captura.png', { type: 'image/png' }));
+      const inp = document.getElementById('mejFoto'); inp.files = dt.files; inp.dispatchEvent(new Event('change'));
+      await enviarMejora(); await espera(50);
+      out.aviso = avisos.pop();
+      out.lista = document.getElementById('mejorasContenido').textContent.replace(/\s+/g, ' ');
+      out.negrita = !!document.querySelector('#mejorasContenido .mej-texto b');
+      out.foto = !!document.querySelector('#mejorasContenido a[data-visor-foto="FOTOIDEA0001xyz"]');
+      out.adminControles = !!document.querySelector('.mej-admin');
+      return out;
+    });
+    const escrituras = fake.peticiones.filter(x => x.metodo !== 'GET').map(x => x.metodo + ' ' + decodeURIComponent(x.ruta).replace(/\?.*/, ''));
+    const admin = await p.evaluate(async () => {
+      const espera = ms => new Promise(x => setTimeout(x, ms));
+      usuarioRol = 'admin'; currentUser = { name: 'Ana Admin', email: 'a' }; _aplicarRolUI();
+      await cargarMejoras(); renderSidebarOperaciones();
+      const out = { menu: [...document.querySelectorAll('#sidebarOperaciones [data-onclick^="showPanel"]')].map(x => x.textContent.trim().replace(/\s+/g, ' ')).find(t => /^Ideas/.test(t)) };
+      await showPanel('mejoras'); await espera(100);
+      const cod = _mejorasDe('zipaquira2')[0].Codigo;
+      document.getElementById('mejEstado_' + cod).value = 'Aprobada';
+      document.getElementById('mejResp_' + cod).value = 'Lo armamos con las alertas de Configuración';
+      await responderMejora(cod); await espera(50);
+      out.lista = document.getElementById('mejorasContenido').textContent.replace(/\s+/g, ' ');
+      renderSidebarOperaciones();
+      out.menuDespues = [...document.querySelectorAll('#sidebarOperaciones [data-onclick^="showPanel"]')].map(x => x.textContent.trim().replace(/\s+/g, ' ')).find(t => /^Ideas/.test(t));
+      return out;
+    });
+    const hoja = fake.hoja(id, 'Mejoras');
+    check('Ideas y mejoras: cualquiera propone una (pide qué y dónde), con captura; el texto se pinta como texto y la lista dice su estado',
+      operario.menu.join() === 'Ideas y mejoras' && operario.vacio && /Cuenta en una frase/.test(operario.corta) && /Elige en qué parte/.test(operario.sinSeccion)
+      && /tu idea quedó como IDEA-0001/.test(operario.aviso) && /Avisar cuando un compresor pase de 90 °C/.test(operario.lista) && /Nueva/.test(operario.lista)
+      && /<b>al jefe<\/b>/.test(operario.lista) && !operario.negrita && operario.foto && !operario.adminControles, operario);
+    check('Ideas y mejoras: quien no es admin solo agrega filas (crea la pestaña con sus encabezados como primera fila)',
+      escrituras.length === 3 && /^POST :batchUpdate/.test(escrituras[0]) && escrituras.slice(1).every(x => /^POST \/values\/Mejoras!A:\w+:append$/.test(x))
+      && hoja[0].join() === 'Codigo,Fecha,Por,Rol,Seccion,Titulo,Descripcion,FotoId,Estado,Respuesta,RespondidoPor,FechaRespuesta' && hoja[1][2] === 'Oscar Operario' && hoja[1][3] === 'Operario'
+      && hoja[1][7] === 'FOTOIDEA0001xyz', { escrituras, hoja });
+    check('Ideas y mejoras: el admin ve cuántas hay nuevas en el menú y responde (estado y respuesta)',
+      admin.menu === 'Ideas y mejoras 1' && /Aprobada/.test(admin.lista) && /Respuesta de Ana Admin: Lo armamos con las alertas/.test(admin.lista)
+      && admin.menuDespues === 'Ideas y mejoras' && hoja[1][8] === 'Aprobada' && hoja[1][10] === 'Ana Admin', { admin, fila: hoja[1] });
+    check('Ideas y mejoras: sin errores de JS', !errs.length, errs.slice(0, 3));
+    await ctx.close();
+  }
+  {
+    // Configuración → Listas y Plantillas de orden: se agregan tipos de orden
+    // (los del sistema no se tocan; lo agregado se archiva) y una plantilla
+    // llena Nueva orden. Son de la sede: en otra sede no salen.
+    const fake = sheetsEnMemoria();
+    const { ctx, p, errs } = await nuevaPagina(b, { '**/sheets/v4/**': fake.route });
+    const r = await p.evaluate(async () => {
+      const espera = ms => new Promise(x => setTimeout(x, ms));
+      document.getElementById('loginOverlay')?.remove();
+      let preguntas = 0; window.confirmarAccion = async () => { preguntas++; return true; }; window.alert = () => {};
+      const avisos = []; window.aviso = m => avisos.push(m);
+      googleAccessToken = 'SESS.x'; operacionAutenticada = true; usuarioRol = 'admin'; currentUser = { name: 'Ana Admin', email: 'a', initials: 'AA' }; _aplicarRolUI();
+      operacionActual = 'soacha'; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.soacha.spreadsheetId;
+      const valor = (id, v) => { const el = document.getElementById(id); el.value = v; el.dispatchEvent(new Event('change')); };
+      const opciones = id => [...document.getElementById(id).options].map(o => o.value).filter(Boolean).join(',');
+      const out = {};
+      await showPanel('configuracion'); await espera(100);
+      cfgMostrarSubTab('listas'); await espera(50);
+      out.listas = [...document.querySelectorAll('#cfgListas .card-head .cfg-cabeza-titulo')].map(x => x.textContent.trim());
+      cfgEditarLista('tiposOrden');
+      document.getElementById('cfgListaNuevo').value = 'preventivo'; cfgListaAgregar(); out.repetido = document.getElementById('cfgListaMsg').textContent;
+      document.getElementById('cfgListaNuevo').value = 'Lubricación'; cfgListaAgregar();
+      document.getElementById('cfgListaNuevo').value = 'Inspección'; cfgListaAgregar();
+      await cfgGuardarEdicion(); await espera(50);
+      out.fTipo = opciones('f_tipo'); out.eTipo = opciones('e_tipo'); out.filtro = opciones('filtroTipo'); out.dash = _dashTipos().join(',');
+      // Archivar "Inspección": ya no sale para crear, pero sí al editar y en los filtros.
+      cfgEditarLista('tiposOrden'); out.botonQuitar = document.querySelector('.cfg-valores li button').textContent;
+      cfgListaQuitar('Inspección');
+      await cfgGuardarEdicion(); await espera(50);
+      out.fTipo2 = opciones('f_tipo'); out.eTipo2 = opciones('e_tipo');
+      out.cambios = _cfgCambios('lista', { valores: ['Lubricación', 'Inspección'], archivados: [] }, _cfgValoresLista('soacha', 'tiposOrden') && { valores: ['Lubricación'], archivados: ['Inspección'] }, 'editar');
+      // Plantilla de orden.
+      cfgMostrarSubTab('plantillas'); await espera(50);
+      cfgNuevaPlantilla();
+      valor('cfgPlaNombre', 'Lubricación de rodamientos'); valor('cfgPlaTipo', 'Lubricación'); valor('cfgPlaPrioridad', 'Alta');
+      valor('cfgPlaTarea0', 'Limpiar graseras');
+      cfgAgregarTarea(); valor('cfgPlaTarea1', 'Aplicar grasa <b>SKF</b> LGHP 2');
+      const eq = _cfgEquiposDeSede('soacha').flatMap(g => g.equipos)[0];
+      const cb = document.querySelector(`#cfgEquipos input[value="${CSS.escape(eq)}"]`); cb.checked = true; cb.dispatchEvent(new Event('change'));
+      valor('cfgPlaObs', 'Usar guantes');
+      await cfgGuardarEdicion(); await espera(50);
+      out.tablaPlantillas = document.getElementById('cfgPlantillas').textContent.replace(/\s+/g, ' ');
+      const pl = _cfgPlantillas('soacha')[0];
+      // Nueva orden: se elige arriba y llena el formulario.
+      await showPanel('nueva'); await espera(100);
+      out.selector = { visible: !document.getElementById('f_plantillaWrap').hidden, opciones: [...document.getElementById('f_plantilla').options].map(o => o.textContent) };
+      document.getElementById('f_descripcion').value = '';
+      valor('f_plantilla', pl.Id); await espera(100);
+      out.orden = { descripcion: document.getElementById('f_descripcion').value, tipo: document.getElementById('f_tipo').value, prioridad: document.getElementById('f_prioridad').value,
+        obs: document.getElementById('f_observaciones').value, equipo: document.getElementById('f_equipo').value, eq,
+        tareas: [...document.querySelectorAll('#tbody_tareas tr')].map(tr => tr.querySelector('input[type="text"]').value), negrita: !!document.querySelector('#tbody_tareas b') };
+      out.preguntasAntes = preguntas;
+      valor('f_plantilla', pl.Id); await espera(100);
+      out.preguntaSiHayAlgo = preguntas === out.preguntasAntes + 1;
+      // Otra sede: ni la plantilla ni los tipos agregados.
+      operacionActual = 'zipaquira'; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.zipaquira.spreadsheetId;
+      await cargarConfiguracion(); await espera(100);
+      out.otraSede = { selector: document.getElementById('f_plantillaWrap').hidden, fTipo: opciones('f_tipo') };
+      operacionActual = 'soacha'; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.soacha.spreadsheetId;
+      await cargarConfiguracion(); await espera(100);
+      out.vuelve = { selector: !document.getElementById('f_plantillaWrap').hidden, fTipo: opciones('f_tipo') };
+      return out;
+    });
+    check('Listas: los tipos de orden del sistema no se tocan; uno repetido no entra; los agregados salen al crear, al editar, en los filtros y en el Dashboard',
+      r.listas.join(' | ') === 'Tipos de orden de trabajo | Unidades del inventario | Documentos de entrada al inventario' && /ya está en la lista/.test(r.repetido)
+      && r.fTipo === 'Preventivo,Correctivo,Predictivo,Mejora,Lubricación,Inspección' && r.eTipo === r.fTipo && r.filtro === r.fTipo
+      && r.dash === 'Preventivo,Correctivo,Predictivo,Mejora,Lubricación,Inspección', r);
+    check('Listas: un valor publicado se archiva (no se borra): sale de "crear", sigue al editar una orden vieja',
+      r.botonQuitar === 'Archivar' && r.fTipo2 === 'Preventivo,Correctivo,Predictivo,Mejora,Lubricación' && r.eTipo2 === 'Preventivo,Correctivo,Predictivo,Mejora,Lubricación,Inspección'
+      && r.cambios.join(' ') === 'Se archivan: Inspección.', { boton: r.botonQuitar, fTipo2: r.fTipo2, eTipo2: r.eTipo2, cambios: r.cambios });
+    check('Plantillas: una plantilla llena Nueva orden (descripción, tipo, prioridad, observaciones, tareas y su único equipo), y pregunta si ya había algo escrito',
+      /Lubricación de rodamientos/.test(r.tablaPlantillas) && r.selector.visible && r.selector.opciones.some(t => t.startsWith('Lubricación de rodamientos'))
+      && r.orden.descripcion === 'Lubricación de rodamientos' && r.orden.tipo === 'Lubricación' && r.orden.prioridad === 'Alta' && r.orden.obs === 'Usar guantes'
+      && r.orden.equipo === r.orden.eq && r.orden.tareas.join(' | ') === 'Limpiar graseras | Aplicar grasa <b>SKF</b> LGHP 2' && !r.orden.negrita
+      && r.preguntasAntes === 0 && r.preguntaSiHayAlgo, { tabla: r.tablaPlantillas, selector: r.selector, orden: r.orden, preguntas: [r.preguntasAntes, r.preguntaSiHayAlgo] });
+    check('Listas y plantillas son de la sede: en otra no salen, y al volver sí',
+      r.otraSede.selector === true && r.otraSede.fTipo === 'Preventivo,Correctivo,Predictivo,Mejora' && r.vuelve.selector && /Lubricación/.test(r.vuelve.fTipo), { otra: r.otraSede, vuelve: r.vuelve });
+    check('Listas y plantillas: sin errores de JS', !errs.length, errs.slice(0, 3));
+    await ctx.close();
+  }
+  {
+    // Rangos normales y alertas: una variable con su rango normal se marca
+    // al salirse (pregunta antes de guardar, rojo en el documento, líneas en
+    // Variables); una alerta se arma sobre ella y la lectura que la cumple lo
+    // dice; el enlace del correo abre la orden ya llena.
+    const fake = sheetsEnMemoria();
+    const { ctx, p, errs } = await nuevaPagina(b, { '**/sheets/v4/**': fake.route });
+    const r = await p.evaluate(async () => {
+      const espera = ms => new Promise(x => setTimeout(x, ms));
+      document.getElementById('loginOverlay')?.remove();
+      const preguntas = []; let responder = false; window.confirmarAccion = async o => { preguntas.push(o); return responder; }; window.alert = () => {};
+      const avisos = []; window.aviso = m => avisos.push(m);
+      googleAccessToken = 'SESS.x'; operacionAutenticada = true; usuarioRol = 'admin'; currentUser = { name: 'Ana Admin', email: 'a', initials: 'AA' }; _aplicarRolUI();
+      operacionActual = 'soacha'; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.soacha.spreadsheetId;
+      const valor = (id, v) => { const el = document.getElementById(id); el.value = v; el.dispatchEvent(new Event('change')); };
+      const out = {};
+      await showPanel('configuracion'); await espera(100);
+      cfgNuevaPestana(); valor('cfgPesLabel', 'Torres'); await cfgGuardarEdicion(); await espera(50);
+      const clave = _cfgClavePestana(_cfgActivos('soacha', 'pestana')[0]);
+      cfgNuevoFormato(clave); valor('cfgForTitulo', 'Torre Evapco');
+      const eq = _cfgEquiposDeSede('soacha').flatMap(g => g.equipos)[0];
+      const cb = document.querySelector(`#cfgEquipos input[value="${CSS.escape(eq)}"]`); cb.checked = true; cb.dispatchEvent(new Event('change'));
+      cfgAgregarCampo(); valor('cfgC2_label', 'Temperatura de agua'); valor('cfgC2_unidad', '°C');
+      valor('cfgC2_min', '30'); valor('cfgC2_max', '10');
+      await cfgGuardarEdicion(); out.rangoAlReves = document.getElementById('cfgEditorMsg').textContent;
+      valor('cfgC2_min', '10'); valor('cfgC2_max', '30,5');
+      out.vistaPrevia = document.getElementById('cfgVistaPrevia').textContent.replace(/\s+/g, ' ');
+      await cfgGuardarEdicion(); await espera(50);
+      const formato = _cfgActivos('soacha', 'formato')[0];
+      const cTemp = formato.Datos.campos[2].col;
+      out.rango = { min: formato.Datos.campos[2].min, max: formato.Datos.campos[2].max };
+      // Alerta sobre la temperatura (trae su rango normal ya puesto).
+      cfgMostrarSubTab('alertas'); await espera(50);
+      cfgNuevaAlerta(); valor('cfgAleNombre', 'Temperatura de torre');
+      valor('cfgAleVariable', cTemp);
+      out.alertaPrellenada = { condicion: document.getElementById('cfgAleCondicion').value, min: document.getElementById('cfgAleMin').value, max: document.getElementById('cfgAleMax').value };
+      valor('cfgAleCorreos', 'jefe@solucionaire.com, mal-correo');
+      await cfgGuardarEdicion(); out.correoMalo = document.getElementById('cfgEditorMsg').textContent;
+      valor('cfgAleCorreos', 'jefe@solucionaire.com'); valor('cfgAleHoras', '6');
+      await cfgGuardarEdicion(); await espera(50);
+      out.tablaAlertas = document.getElementById('cfgAlertas').textContent.replace(/\s+/g, ' ');
+      // Reportes: un valor fuera de lo normal pregunta; al guardarlo dice que avisa.
+      await showPanel('cronograma'); await espera(200);
+      cronMostrarSubTab(clave); await espera(300);
+      valor(clave + '_tecnico', 'Otras'); document.getElementById(clave + '_tecnicoOtro').value = 'Luis Técnico';
+      valor(clave + '_equipo', eq); await espera(30);
+      out.ayuda = document.getElementById(clave + '_campos').textContent.includes('Normal: 10 - 30.5');
+      valor(`${clave}_${formato.Datos.campos[0].col}`, 'Operando');
+      document.getElementById(`${clave}_${cTemp}`).value = '42';
+      responder = false; await guardarLecturaFormato(clave); await espera(50);
+      out.pregunta = preguntas.length ? preguntas[0].texto : ''; out.noGuardo = !(_lecturasFormato[clave] || []).length;
+      responder = true; await guardarLecturaFormato(clave); await espera(100);
+      out.msg = document.getElementById(clave + '_msg').textContent;
+      out.documento = _htmlDocumentoLecturaFormato(_pestanaFormato(clave), _lecturasFormato[clave][0], false);
+      // Variables: el rango normal se dibuja.
+      const ap = _apartadosVariablesDe('soacha').find(a => a.key === clave);
+      const campoVar = ap.fuentes[0].campos(eq).find(c => c.col === cTemp);
+      out.rangoVariables = _variablesParsearRango(campoVar.hint);
+      // El enlace del correo de la alerta abre la orden llena.
+      location.hash = '#/nueva?sede=soacha&equipo=' + encodeURIComponent(eq) + '&aviso=' + encodeURIComponent('Temperatura de torre')
+        + '&descripcion=' + encodeURIComponent('Temperatura de torre — ' + eq) + '&detalle=' + encodeURIComponent('Temperatura de agua 42 °C')
+        + '&prioridad=Urgente&lectura=LTO-0001&fecha=2026-12-03';
+      _irARuta(location.hash.slice(2)); await espera(300);
+      out.orden = { descripcion: document.getElementById('f_descripcion').value, prioridad: document.getElementById('f_prioridad').value, tipo: document.getElementById('f_tipo').value,
+        equipo: document.getElementById('f_equipo').value, obs: document.getElementById('f_observaciones').value,
+        tareas: [...document.querySelectorAll('#tbody_tareas tr')].map(tr => tr.querySelector('input[type="text"]').value).filter(Boolean) };
+      out.eq = eq;
+      return out;
+    });
+    check('Rangos: el rango normal va de menor a mayor y acepta coma; sale en la ayuda del campo y en la vista previa',
+      /de menor a mayor/.test(r.rangoAlReves) && r.rango.min === 10 && r.rango.max === 30.5 && /Normal: 10 - 30\.5/.test(r.vistaPrevia) && r.ayuda, r);
+    check('Rangos: un valor fuera de lo normal pregunta antes de guardar (con lo normal) y no se guarda si se cancela; guardado, sale en rojo y en Variables',
+      /Temperatura de agua \[°C\]: 42 \(normal 10 – 30\.5\)/.test(r.pregunta) && r.noGuardo && /1 valor quedó fuera de lo normal/.test(r.msg)
+      && /color:#b91c1c" title="Fuera de lo normal \(10 – 30\.5\)">42</.test(r.documento) && r.rangoVariables && r.rangoVariables.min === 10 && r.rangoVariables.max === 30.5,
+      { pregunta: r.pregunta, noGuardo: r.noGuardo, msg: r.msg, rangoVariables: r.rangoVariables });
+    check('Alertas: al elegir una variable con rango normal, la alerta lo trae puesto; los correos se revisan; la lectura que la cumple lo dice',
+      r.alertaPrellenada.condicion === 'fuera' && r.alertaPrellenada.min === '10' && r.alertaPrellenada.max === '30.5' && /Revisa estos correos: mal-correo/.test(r.correoMalo)
+      && /Temperatura de torre/.test(r.tablaAlertas) && /Fuera del rango 10 - 30\.5 °C/.test(r.tablaAlertas) && /No se repite antes de 6 h/.test(r.tablaAlertas)
+      && /Se avisa por correo: Temperatura de torre\./.test(r.msg), { pre: r.alertaPrellenada, malo: r.correoMalo, tabla: r.tablaAlertas, msg: r.msg });
+    check('Alertas: el enlace del correo abre Nueva orden con el equipo, la descripción, la prioridad, lo que marcó la lectura y la tarea de revisarlo',
+      r.orden.descripcion === 'Temperatura de torre — ' + r.eq && r.orden.prioridad === 'Urgente' && r.orden.tipo === 'Correctivo' && r.orden.equipo === r.eq
+      && r.orden.obs === 'Alerta "Temperatura de torre": Temperatura de agua 42 °C en la lectura LTO-0001 del 03/12/2026.'
+      && r.orden.tareas.join() === 'Revisar Temperatura de agua 42 °C en ' + r.eq, r.orden);
+    check('Rangos y alertas: sin errores de JS', !errs.length, errs.slice(0, 3));
+    await ctx.close();
+  }
+  {
     // Una foto que no carga dice por qué (lo que respondieron el proxy y el
     // script de fotos), en vez de un "No se pudo cargar" sin pista: en el
     // celular no hay consola donde mirarlo.

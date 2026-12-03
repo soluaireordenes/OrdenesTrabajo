@@ -87,6 +87,8 @@ const SIDEBAR_SECCIONES_OPERACION = [
   { key: 'novedades',   label: 'Novedades',            icon: '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4Z"></path>' },
   { key: 'historico',   label: 'Histórico por Equipo', icon: '<polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>' },
   { key: 'cronograma',  label: 'Reportes',           icon: '<rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line><path d="M9 16l2 2 4-4"></path>' },
+  // Todos: las ideas del equipo para el sistema (mejoras.js).
+  { key: 'mejoras',     label: 'Ideas y mejoras',      icon: '<path d="M9 18h6"></path><path d="M10 22h4"></path><path d="M12 2a7 7 0 0 0-4 12.74V17h8v-2.26A7 7 0 0 0 12 2z"></path>' },
   // Admin y editores: formatos de lectura armados en la app (configuracion.js).
   { key: 'configuracion', label: 'Configuración',      icon: '<line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line>' },
   // Solo en las sedes que se están recibiendo (EMPALME_SEDES).
@@ -103,7 +105,9 @@ function _sidebarSeccionesOperacion() {
     const activo = document.getElementById('panel-' + s.key)?.classList.contains('active');
     // Configuración: cuántos cambios esperan aprobación (para el admin).
     // (El menú se dibuja una primera vez antes de que cargue configuracion.js.)
-    const pendientes = s.key === 'configuracion' && esAdmin() && typeof _cfgPendientes === 'function' ? _cfgPendientes(operacionActual).length : 0;
+    const pendientes = !esAdmin() ? 0
+      : s.key === 'configuracion' && typeof _cfgPendientes === 'function' ? _cfgPendientes(operacionActual).length
+      : s.key === 'mejoras' && typeof _mejorasNuevas === 'function' ? _mejorasNuevas(operacionActual) : 0;
     return `
       <div data-onclick="showPanel('${s.key}')"
         style="display:flex;align-items:center;gap:9px;padding:9px 16px 9px 38px;cursor:pointer;font-size:13px;

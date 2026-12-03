@@ -9,6 +9,9 @@
    saca todos los números sin tocar la pantalla (se prueba sola), y cada
    función _pintar…/_graficas… dibuja una parte. */
 const DASH_TIPOS     = ['Preventivo','Correctivo','Predictivo','Mejora'];
+/** Los tipos de orden de la sede: los del sistema y los que se agregaron en
+ *  Configuración → Listas (ver _tiposOrdenSede). */
+function _dashTipos() { return typeof _tiposOrdenSede === 'function' ? _tiposOrdenSede() : DASH_TIPOS; }
 const DASH_ESTADOS   = ['Pendiente','En ejecución','Cerrada'];
 const DASH_PRIORIDAD = ['Baja','Media','Alta','Urgente'];
 // Colores — paleta corporativa (tonos más saturados y serios, no
@@ -51,10 +54,11 @@ function _calcularDashboard(ordenes, directos) {
   // Costo por tipo de mantenimiento (con servicios, como los indicadores).
   // Lo cambiado sin orden no tiene tipo: va en su propia barra, para que la
   // suma de la gráfica sea la de los indicadores.
-  d.costoPorTipo = DASH_TIPOS.map(t => cerradas.filter(o => o.TipoMantenimiento === t)
+  const tipos = _dashTipos();
+  d.costoPorTipo = tipos.map(t => cerradas.filter(o => o.TipoMantenimiento === t)
     .reduce((s, o) => s + _sumaCostos(o.repuestos) + _sumaCostos(o.insumos) + _sumaCostos(o.servicios), 0));
   const costoSinOrden = directos.reduce((s, c) => s + c.costo, 0);
-  d.tiposCosto = costoSinOrden > 0 ? [...DASH_TIPOS, 'Sin orden'] : DASH_TIPOS;
+  d.tiposCosto = costoSinOrden > 0 ? [...tipos, 'Sin orden'] : tipos;
   if (costoSinOrden > 0) d.costoPorTipo.push(costoSinOrden);
 
   // Costo por equipo, de mayor a menor (solo los que tienen gasto).
@@ -102,12 +106,13 @@ function _graficaDashboard(hayGraficas) {
 /** Órdenes por tipo, por estado y por prioridad. */
 function _graficasOrdenesDashboard(ordenesFiltradas, makeChart) {
   // ── Gráfica 1: Órdenes por Tipo (con % de cada uno) ──
-  const tipoData = DASH_TIPOS.map(t => ordenesFiltradas.filter(o => o.TipoMantenimiento === t).length);
+  const tiposDash = _dashTipos();
+  const tipoData = tiposDash.map(t => ordenesFiltradas.filter(o => o.TipoMantenimiento === t).length);
   const tipoTotal = tipoData.reduce((a,b) => a+b, 0);
   makeChart('chartTipo','_chartTipo',{
     type: 'bar',
-    data: { labels: DASH_TIPOS, datasets: [{ label: 'Órdenes', data: tipoData,
-      backgroundColor: DASH_TIPOS.map(t => DASH_COLORES[t]||'#797775'), borderRadius: 6, borderSkipped: false }] },
+    data: { labels: tiposDash, datasets: [{ label: 'Órdenes', data: tipoData,
+      backgroundColor: tiposDash.map(t => DASH_COLORES[t] || DASH_COLORES.Otro), borderRadius: 6, borderSkipped: false }] },
     options: { responsive: true, maintainAspectRatio: false, plugins: {
         legend: { display: false },
         tooltip: { callbacks: { label: (ctx) => {

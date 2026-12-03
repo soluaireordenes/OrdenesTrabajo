@@ -49,7 +49,7 @@
      bajan en paralelo sin frenar el pintado y corren EN ESTE ORDEN cuando la
      página terminó de leerse. Lo que un archivo usa al cargar tiene que
      venir de uno anterior. El ?v= lo pone scripts-despliegue/sellar-versiones.js. -->
-<link rel="stylesheet" href="css/app.css?v=a805263203">
+<link rel="stylesheet" href="css/app.css?v=46f088084b">
 <script src="js/manejadores.js?v=4f4e8c980d" defer></script>
 <script src="js/mapa.js?v=c1b9c8f495" defer></script>
 <script src="js/arranque.js?v=efb6d34b6e" defer></script>
@@ -59,16 +59,16 @@
 <script src="js/fotos.js?v=cf5a702eb0" defer></script>
 <script src="js/repuestos.js?v=98a23d3335" defer></script>
 <script src="js/descuentos.js?v=64cbbdffc2" defer></script>
-<script src="js/menu-lateral.js?v=8213102140" defer></script>
-<script src="js/inicio-y-navegacion.js?v=08453352a3" defer></script>
+<script src="js/menu-lateral.js?v=442e57cd59" defer></script>
+<script src="js/inicio-y-navegacion.js?v=d185a9615b" defer></script>
 <script src="js/ordenes-paneles.js?v=095ff648f0" defer></script>
 <script src="js/equipos.js?v=2afa4d5ec4" defer></script>
 <script src="js/cronograma-datos.js?v=b773b7f890" defer></script>
 <script src="js/sheets-ordenes.js?v=98467a0d03" defer></script>
 <script src="js/capacidad-y-archivo.js?v=b7030fce0f" defer></script>
 <script src="js/registro-fotografico.js?v=19c57d3f18" defer></script>
-<script src="js/ordenes.js?v=339bd6791a" defer></script>
-<script src="js/dashboard.js?v=4a2af4e1c7" defer></script>
+<script src="js/ordenes.js?v=c5b34bfa37" defer></script>
+<script src="js/dashboard.js?v=2f8caed448" defer></script>
 <script src="js/utilidades.js?v=df97b0cbb2" defer></script>
 <script src="js/inventario.js?v=ef9ebf9e31" defer></script>
 <script src="js/informes-por-horas.js?v=b3ef3cbb32" defer></script>
@@ -77,9 +77,10 @@
 <script src="js/cronograma.js?v=8371726524" defer></script>
 <script src="js/herramienta.js?v=50c25c01f0" defer></script>
 <script src="js/entrega-turno.js?v=0e15828b6c" defer></script>
-<script src="js/formatos-equipos.js?v=a74de38d3d" defer></script>
-<script src="js/reportes-tecnicos.js?v=4536c86f61" defer></script>
-<script src="js/configuracion.js?v=0c3d23843a" defer></script>
+<script src="js/formatos-equipos.js?v=ebc23478f8" defer></script>
+<script src="js/reportes-tecnicos.js?v=956807db3f" defer></script>
+<script src="js/configuracion.js?v=dc93e55b12" defer></script>
+<script src="js/mejoras.js?v=76f5491f8b" defer></script>
 <script src="js/historico.js?v=d5cb7a921e" defer></script>
 <script src="js/hoja-de-vida.js?v=9ffd580f99" defer></script>
 <script src="js/lector-excel.js?v=24023f901c" defer></script>
@@ -228,6 +229,14 @@
   <div id="panel-nueva" class="panel">
     <div class="seccion-encabezado">
       <h2 class="seccion-titulo"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg> Nueva orden de trabajo</h2>
+    </div>
+
+    <!-- Plantillas de orden de la sede (Configuración → Plantillas de orden). -->
+    <div class="card plantilla-orden" id="f_plantillaWrap" hidden>
+      <div class="card-body fila-centrada" style="flex-wrap:wrap;padding:12px 14px">
+        <label for="f_plantilla" style="font-weight:600">Empezar desde una plantilla</label>
+        <select id="f_plantilla" style="flex:1;min-width:220px" data-onchange="aplicarPlantillaOrden(this.value)"></select>
+      </div>
     </div>
 
     <!-- Identificación -->
@@ -2724,6 +2733,16 @@
   </div>
 
   <!-- ════════════ PANEL: PLAN DE MANTENIMIENTO ════════════ -->
+  <!-- Ideas y mejoras: lo que el equipo propone para el sistema (mejoras.js). -->
+  <div id="panel-mejoras" class="panel">
+    <div style="max-width:1100px;margin:0 auto;width:100%">
+      <div class="seccion-encabezado" style="margin-bottom:10px">
+        <h2 class="seccion-titulo"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"></path><path d="M10 22h4"></path><path d="M12 2a7 7 0 0 0-4 12.74V17h8v-2.26A7 7 0 0 0 12 2z"></path></svg> Ideas y mejoras</h2>
+      </div>
+      <div id="mejorasContenido"></div>
+    </div>
+  </div>
+
   <!-- Configuración de la operación (admin y editores): formatos de lectura
        armados en la app, propuestas por aprobar e historial (configuracion.js). -->
   <div id="panel-configuracion" class="panel">
@@ -2734,10 +2753,16 @@
       <p class="cap-sub" id="cfgIntro" style="max-width:75ch;margin:0 0 14px"></p>
       <div class="subtabs" style="margin-bottom:16px;padding-bottom:4px">
         <button type="button" class="inv-subtab active" data-cfgtab="formatos" data-onclick="cfgMostrarSubTab('formatos')">Formatos de lectura</button>
+        <button type="button" class="inv-subtab" data-cfgtab="listas" data-onclick="cfgMostrarSubTab('listas')">Listas</button>
+        <button type="button" class="inv-subtab" data-cfgtab="plantillas" data-onclick="cfgMostrarSubTab('plantillas')">Plantillas de orden</button>
+        <button type="button" class="inv-subtab" data-cfgtab="alertas" data-onclick="cfgMostrarSubTab('alertas')">Alertas</button>
         <button type="button" class="inv-subtab" data-cfgtab="aprobar" data-onclick="cfgMostrarSubTab('aprobar')"><span class="cfg-tab-texto">Por aprobar</span> <span id="cfgContadorAprobar" class="cfg-contador" hidden></span></button>
         <button type="button" class="inv-subtab" data-cfgtab="historial" data-onclick="cfgMostrarSubTab('historial')">Historial</button>
       </div>
       <div id="cfgSub-formatos" class="inv-subpanel active"><div id="cfgFormatos"></div></div>
+      <div id="cfgSub-listas" class="inv-subpanel"><div id="cfgListas"></div></div>
+      <div id="cfgSub-plantillas" class="inv-subpanel"><div id="cfgPlantillas"></div></div>
+      <div id="cfgSub-alertas" class="inv-subpanel"><div id="cfgAlertas"></div></div>
       <div id="cfgSub-aprobar" class="inv-subpanel"><div id="cfgAprobar"></div></div>
       <div id="cfgSub-historial" class="inv-subpanel"><div id="cfgHistorial"></div></div>
     </div>

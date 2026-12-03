@@ -452,10 +452,15 @@ function _htmlGruposReporte(grupos, r) {
     return `<div style="margin-bottom:14px;border:1px solid #ddd;border-radius:6px;overflow:hidden;page-break-inside:avoid">
       <div style="background:var(--surface2);color:var(--brand);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.4px;padding:6px 10px">${esc(g.nombre)}</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
-        ${filas.map(c => `<div style="padding:8px 10px;border-left:1px solid #eee;font-size:12px">
+        ${filas.map(c => {
+          // Un número fuera de su rango normal ("Normal: 80 - 120") sale en rojo.
+          const rango = c.opciones || c.texto ? null : _variablesParsearRango(c.hint);
+          const fuera = rango && _variablesFueraDeRango(parseFloat(String(r[c.col]).replace(',', '.')), rango);
+          return `<div style="padding:8px 10px;border-left:1px solid #eee;font-size:12px">
           <div style="color:var(--text3);font-size:10px;text-transform:uppercase;letter-spacing:.3px;margin-bottom:2px">${esc(c.label)}</div>
-          <div style="font-weight:700;color:var(--text)">${esc(r[c.col])}</div>
-        </div>`).join('')}
+          <div style="font-weight:700;color:${fuera ? '#b91c1c' : 'var(--text)'}"${fuera ? ` title="Fuera de lo normal (${esc(_variablesTextoRango(rango))})"` : ''}>${esc(r[c.col])}</div>
+        </div>`;
+        }).join('')}
       </div>
     </div>`;
   }).join('');

@@ -533,6 +533,12 @@ async function guardarLecturaFormato(key) {
   const mediciones = _medicionesReporteCompresor(camposForm, { medicionesOpcionales: true }, k);
   if (mediciones.error) { msg.textContent = mediciones.error; return; }
   const { porColumna, vacios } = mediciones;
+  // Lo que se sale del rango normal no se bloquea (puede ser real), pero se
+  // pregunta: casi siempre es un número mal escrito.
+  const fuera = _camposFueraDeRango(camposForm, porColumna);
+  if (fuera.length && !(await confirmarAccion({ titulo: '¿Guardar con valores fuera de lo normal?',
+    texto: fuera.map(x => `${x.campo.label}: ${x.valor} (normal ${_variablesTextoRango(x.rango)})`).join(' · ') + '. Revisa que estén bien escritos; si lo están, se guardan y quedan marcados.',
+    aceptar: 'Guardar igual' }))) return;
   const campoHoras = camposForm.find(c => c.horometro);
   const horas = campoHoras ? porColumna[campoHoras.col] : '';
   const boton = document.getElementById(k + '_btnGuardar');
@@ -552,13 +558,26 @@ async function guardarLecturaFormato(key) {
     const equipoHoras = horas ? await _sincronizarHorasDesdeReporte(equipo, horas) : '';
     await inicializarLecturaFormato(k);
     msg.style.color = 'var(--estado-ok-tx)';
+    const avisos = typeof _cfgAlertasQueDispara === 'function' ? _cfgAlertasQueDispara(operacionActual, p, equipo, porColumna) : [];
     msg.textContent = `Lectura ${codigo} de ${equipo} guardada.` + (equipoHoras ? ` Horas de ${equipoHoras} actualizadas.` : '')
-      + (vacios ? ` Quedaron ${vacios === 1 ? '1 variable vacía' : vacios + ' variables vacías'}.` : '');
+      + (vacios ? ` Quedaron ${vacios === 1 ? '1 variable vacía' : vacios + ' variables vacías'}.` : '')
+      + (fuera.length ? ` ${fuera.length === 1 ? '1 valor quedó' : fuera.length + ' valores quedaron'} fuera de lo normal.` : '')
+      + (avisos.length ? ` Se avisa por correo: ${avisos.join(', ')}.` : '');
   } catch (e) {
     msg.style.color = 'var(--danger)'; msg.textContent = 'Error al guardar: ' + e.message;
   } finally {
     boton.disabled = false;
   }
+}
+
+/** Los valores numéricos que se salen del rango normal de su variable
+ *  ("Normal: 80 - 120" en la ayuda del campo). */
+function _camposFueraDeRango(campos, porColumna) {
+  return campos.map(campo => {
+    const rango = campo.opciones || campo.texto ? null : _variablesParsearRango(campo.hint);
+    const valor = parseFloat(String(porColumna[campo.col] ?? '').replace(',', '.'));
+    return { campo, rango, valor };
+  }).filter(x => x.rango && isFinite(x.valor) && _variablesFueraDeRango(x.valor, x.rango));
 }
 
 function renderTablaLecturasFormato(key) {
