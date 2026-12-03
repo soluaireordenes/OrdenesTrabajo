@@ -5,7 +5,9 @@
    CONFIGURACIÓN DE LA OPERACIÓN
 
    Lo que el equipo arma desde la app, sin tocar el código: las pestañas y
-   los formatos de lectura de Reportes (qué variables lleva cada equipo).
+   los formatos de lectura de Reportes (qué variables lleva cada equipo),
+   las listas que se pueden ampliar (tipos de orden, unidades y documentos
+   del inventario) y las plantillas de órdenes de trabajo.
    Todo es DATO, nunca código: textos, números y listas que la app revisa
    al leerlos (_cfgValidar) y siempre pinta escapados. Lo que no pasa la
    revisión no se aplica.
@@ -35,7 +37,26 @@ const CFG_HOJA_HISTORIAL = 'CfgHistorial';
 const CFG_COLS_PUBLICADA = ['Id', 'Tipo', 'Nombre', 'Version', 'Datos', 'Estado', 'Por', 'Fecha'];
 const CFG_COLS_PROPUESTAS = ['Codigo', 'Id', 'Tipo', 'Nombre', 'Accion', 'Datos', 'VersionBase', 'Motivo', 'Estado', 'Por', 'Fecha', 'RevisadoPor', 'FechaRevision', 'Nota'];
 const CFG_COLS_HISTORIAL = ['Id', 'Version', 'Tipo', 'Nombre', 'Accion', 'Estado', 'Datos', 'Por', 'AprobadoPor', 'Motivo', 'Fecha'];
-const CFG_TIPOS = { pestana: 'Pestaña de lecturas', formato: 'Formato de lectura' };
+const CFG_TIPOS = { pestana: 'Pestaña de lecturas', formato: 'Formato de lectura', lista: 'Lista', plantilla: 'Plantilla de orden', alerta: 'Alerta por correo' };
+const CFG_CONDICIONES = { menor: 'Menor que', mayor: 'Mayor que', fuera: 'Fuera del rango', igual: 'Queda en' };
+const CFG_RE_CORREO = /^[^\s@<>,;"'()]+@[^\s@<>,;"'()]+\.[A-Za-z]{2,}$/;
+const CFG_PRIORIDADES = ['Media', 'Alta', 'Urgente', 'Baja'];
+// Las listas que el equipo puede ampliar. Sus valores del sistema no se
+// tocan (de ellos dependen filtros, gráficas e informes): solo se agregan
+// otros, y uno agregado que ya no se use se archiva (las órdenes y
+// movimientos viejos lo conservan). "nuevos": la lista para crear, donde
+// lo archivado ya no sale.
+const LISTAS_EDITABLES = {
+  tiposOrden: { titulo: 'Tipos de orden de trabajo', ayuda: 'Los de "Tipo de mantenimiento" al crear o editar una orden, sus filtros y las gráficas del Dashboard.',
+    selects: [{ id: 'f_tipo', nuevos: true }, { id: 'e_tipo' }, { id: 'filtroPendTipo' }, { id: 'filtroRealTipo' }, { id: 'filtroTipo' }] },
+  unidadesInventario: { titulo: 'Unidades del inventario', ayuda: 'La unidad de cada producto del inventario.', selects: [{ id: 'invp_unidad' }] },
+  documentosInventario: { titulo: 'Documentos de entrada al inventario', ayuda: 'El documento que respalda un ingreso al inventario.', selects: [{ id: 'invm_tipoDocumento' }] },
+};
+/** Los valores del sistema de una lista: los que trae su primera lista en pantalla. */
+function _cfgBaseLista(clave) {
+  const sel = document.getElementById(LISTAS_EDITABLES[clave].selects[0].id);
+  return sel ? [...sel.options].filter(o => o.value && !o.dataset.cfg).map(o => o.value) : [];
+}
 const CFG_ACCIONES = { crear: 'Crear', editar: 'Cambiar', archivar: 'Archivar', activar: 'Volver a activar' };
 const CFG_TIPOS_CAMPO = { numero: 'Número', lista: 'Lista de opciones', sino: 'Sí / No', estado: 'Estado del equipo', texto: 'Texto' };
 // Una celda de Google guarda hasta 50.000 caracteres.
@@ -78,7 +99,12 @@ function _cfgValidarCampo(c) {
   const tipo = Object.prototype.hasOwnProperty.call(CFG_TIPOS_CAMPO, c.tipo) ? c.tipo : 'numero';
   const label = _cfgTexto(c.label, 80);
   if (!label) return null;
-  const campo = { col: String(c.col), label, grupo: _cfgTexto(c.grupo, 40) || 'Variables', tipo,
+  // Rango normal (opcional) de un número: lo de afuera se marca en rojo y
+  // se dibuja en Variables; una alerta lo puede usar.
+  const num = v => (v === '' || v === null || v === undefined || !isFinite(Number(v)) ? null : Number(v));
+  let min = tipo === 'numero' ? num(c.min) : null, max = tipo === 'numero' ? num(c.max) : null;
+  if (min !== null && max !== null && min > max) { min = null; max = null; }
+  const campo = { col: String(c.col), label, grupo: _cfgTexto(c.grupo, 40) || 'Variables', tipo, min, max,
     unidad: tipo === 'numero' ? _cfgTexto(c.unidad, 12).replace(/[[\]]/g, '') : '',
     opciones: tipo === 'lista' ? _cfgListaTextos(c.opciones, 40, 30) : [],
     requerido: c.requerido === true, archivado: c.archivado === true,
@@ -104,9 +130,82 @@ function _cfgValidarFormato(d) {
   return { titulo, pestana, base, prefijo, equipos, campos };
 }
 
+function _cfgValidarLista(d) {
+  if (!d || typeof d !== 'object' || !Object.prototype.hasOwnProperty.call(LISTAS_EDITABLES, d.lista)) return null;
+  const base = new Set(_cfgBaseLista(d.lista).map(x => x.toLowerCase()));
+  const valores = _cfgListaTextos(d.valores, 40, 40).filter(v => !base.has(v.toLowerCase()));
+  const activos = new Set(valores.map(v => v.toLowerCase()));
+  const archivados = _cfgListaTextos(d.archivados, 40, 80).filter(v => !base.has(v.toLowerCase()) && !activos.has(v.toLowerCase()));
+  return { lista: d.lista, valores, archivados };
+}
+
+function _cfgValidarPlantilla(d) {
+  if (!d || typeof d !== 'object') return null;
+  const nombre = _cfgTexto(d.nombre, 60);
+  const tareas = (Array.isArray(d.tareas) ? d.tareas : []).map(t => _cfgTexto(t, 200)).filter(Boolean).slice(0, 60);
+  if (!nombre || !tareas.length) return null;
+  return { nombre, descripcion: _cfgTexto(d.descripcion, 200), tipo: _cfgTexto(d.tipo, 40),
+    prioridad: CFG_PRIORIDADES.includes(d.prioridad) ? d.prioridad : 'Media', equipos: _cfgListaTextos(d.equipos, 60, 300),
+    tareas, observaciones: String(d.observaciones ?? '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').trim().slice(0, 500) };
+}
+
+/** Una alerta por correo: cuando una lectura de una pestaña de lecturas
+ *  cumple la condición, el script de avisos (avisos-lecturas-apps-script.gs)
+ *  manda un correo con el enlace para crear la orden de trabajo. */
+function _cfgValidarAlerta(d) {
+  if (!d || typeof d !== 'object') return null;
+  const nombre = _cfgTexto(d.nombre, 60);
+  const hoja = String(d.hoja || '');
+  const pestana = String(d.pestana || '');
+  const col = String(d.col || '');
+  const tipoCampo = d.tipoCampo === 'lista' ? 'lista' : 'numero';
+  const condicion = Object.prototype.hasOwnProperty.call(CFG_CONDICIONES, d.condicion) ? d.condicion : '';
+  if (!nombre || !/^[A-Za-z][A-Za-z0-9]{1,60}$/.test(hoja) || !CFG_RE_CLAVE.test(pestana) || !CFG_RE_COL.test(col) || !condicion) return null;
+  const num = v => (v === '' || v === null || v === undefined || !isFinite(Number(v)) ? null : Number(v));
+  const a = { nombre, pestana, hoja, col, label: _cfgTexto(d.label, 80) || col, unidad: _cfgTexto(d.unidad, 12), tipoCampo, condicion,
+    valor: num(d.valor), min: num(d.min), max: num(d.max), opciones: _cfgListaTextos(d.opciones, 40, 30),
+    equipos: _cfgListaTextos(d.equipos, 60, 300), correos: _cfgListaTextos(d.correos, 120, 10).filter(c => CFG_RE_CORREO.test(c)),
+    horas: Math.min(168, Math.max(1, parseInt(d.horas, 10) || 12)), prioridad: CFG_PRIORIDADES.includes(d.prioridad) ? d.prioridad : 'Alta' };
+  if (tipoCampo === 'lista' ? condicion !== 'igual' || !a.opciones.length
+    : condicion === 'igual' || (condicion === 'fuera' ? a.min === null && a.max === null : a.valor === null)) return null;
+  if (!a.correos.length) return null;
+  return a;
+}
+
+/** ¿Esa lectura cumple la condición de la alerta? (La misma regla que el script.) */
+function _cfgAlertaSeCumple(a, valor) {
+  const t = String(valor ?? '').trim();
+  if (!t) return false;
+  if (a.tipoCampo === 'lista') return a.opciones.some(o => o.toLowerCase() === t.toLowerCase());
+  const v = parseFloat(t.replace(',', '.'));
+  if (!isFinite(v)) return false;
+  if (a.condicion === 'menor') return v < a.valor;
+  if (a.condicion === 'mayor') return v > a.valor;
+  return (a.min !== null && v < a.min) || (a.max !== null && v > a.max);
+}
+
+/** Las alertas que dispara una lectura que se acaba de guardar (para
+ *  decirlo en pantalla; el correo lo manda el script de avisos). */
+function _cfgAlertasQueDispara(sede, p, equipo, porColumna) {
+  return _cfgActivos(sede, 'alerta').map(x => x.Datos)
+    .filter(a => a.hoja === p.hoja && (!a.equipos.length || a.equipos.includes(equipo)) && _cfgAlertaSeCumple(a, porColumna[a.col]))
+    .map(a => a.nombre);
+}
+
+/** "Menor que 80 psi", "Fuera del rango 80 - 120 °C", "Queda en Bajo o Medio bajo". */
+function _cfgTextoCondicion(a) {
+  const u = a.unidad ? ' ' + a.unidad : '';
+  if (a.condicion === 'igual') return 'Queda en ' + a.opciones.join(' o ');
+  if (a.condicion === 'fuera') return 'Fuera del rango ' + _cfgTextoRango(a.min, a.max) + u;
+  return CFG_CONDICIONES[a.condicion] + ' ' + a.valor + u;
+}
+
 function _cfgValidar(tipo, datos) {
+  if (tipo === 'alerta') return _cfgValidarAlerta(datos);
   if (tipo === 'pestana') return _cfgValidarPestana(datos);
   if (tipo === 'formato') return _cfgValidarFormato(datos);
+  if (tipo === 'lista') return _cfgValidarLista(datos);
+  if (tipo === 'plantilla') return _cfgValidarPlantilla(datos);
   return null;
 }
 
@@ -134,7 +233,10 @@ function _cfgParsearPropuesta(fila) {
 }
 
 function _cfgNombreDe(tipo, datos) {
-  return tipo === 'pestana' ? datos.label : datos.titulo;
+  if (tipo === 'pestana') return datos.label;
+  if (tipo === 'lista') return LISTAS_EDITABLES[datos.lista].titulo;
+  if (tipo === 'plantilla' || tipo === 'alerta') return datos.nombre;
+  return datos.titulo;
 }
 
 /* ── Lo publicado de cada sede ── */
@@ -172,7 +274,18 @@ function _cfgCampoMotor(c) {
   if (c.horometro) campo.horometro = true;
   if (c.entero) campo.entero = true;
   if (c.archivado) campo.archivado = true;
+  const rango = _cfgTextoRango(c.min, c.max);
+  if (rango) campo.hint = 'Normal: ' + rango; // así lo leen Variables y el documento
   return campo;
+}
+
+/** "80 - 120", "≤120" o "≥80" (sin unidad: así lo entiende _variablesParsearRango). */
+function _cfgTextoRango(min, max) {
+  const hay = v => v !== null && v !== undefined && v !== '' && isFinite(Number(v));
+  if (hay(min) && hay(max)) return `${Number(min)} - ${Number(max)}`;
+  if (hay(max)) return `≤${Number(max)}`;
+  if (hay(min)) return `≥${Number(min)}`;
+  return '';
 }
 
 /** Los formatos creados en la app para una pestaña (sin los que cambian uno del sistema). */
@@ -226,6 +339,7 @@ async function cargarConfiguracion({ forzar = false } = {}) {
   const sede = operacionActual;
   if (!googleAccessToken || !sede) return;
   const actual = _cfgSedes[sede];
+  if (_cfgSedeEnPantalla !== sede) _cfgAplicarEnPantalla(false); // se entró a otra sede: sus listas y plantillas
   if (!forzar && actual && actual.leidoEn && Date.now() - actual.leidoEn < CFG_RELEER_MS) return;
   try {
     const [publicada, propuestas] = await Promise.all([
@@ -242,18 +356,113 @@ async function cargarConfiguracion({ forzar = false } = {}) {
 
 // Firma de lo que se aplicó por sede: si no cambió, no se rehace nada.
 var _cfgFirmaAplicada = {};
+// La sede cuya configuración está puesta en pantalla (listas, plantillas).
+var _cfgSedeEnPantalla = null;
 
 /** Aplica la configuración de la sede: sus pestañas y formatos de lectura en
- *  Reportes, Variables y el Dashboard. */
+ *  Reportes, Variables y el Dashboard; sus listas y sus plantillas. */
 function _cfgAplicar(sede) {
   const firma = JSON.stringify(_cfgDe(sede).publicada.map(x => [x.Id, x.Version, x.Estado]));
-  if (_cfgFirmaAplicada[sede] === firma) return;
+  if (_cfgFirmaAplicada[sede] === firma && _cfgSedeEnPantalla === operacionActual) return;
+  const cambio = _cfgFirmaAplicada[sede] !== firma;
   _cfgFirmaAplicada[sede] = firma;
-  _cfgRegistrarApartadosVariables(sede);
-  if (sede === operacionActual) {
-    try { _formatosRehacer(); } catch (e) { console.warn('Formatos:', e.message); }
-    try { renderSidebarOperaciones(); } catch (_) { /* el menú se dibuja al terminar de cargar */ }
+  if (cambio) _cfgRegistrarApartadosVariables(sede);
+  if (sede === operacionActual) _cfgAplicarEnPantalla(cambio);
+}
+
+/** Lo que va en la pantalla de la sede activa: sus listas, sus plantillas y
+ *  (si cambiaron) sus pestañas de lecturas. */
+function _cfgAplicarEnPantalla(cambioFormatos) {
+  _cfgSedeEnPantalla = operacionActual;
+  try { _cfgAplicarListas(operacionActual); } catch (e) { console.warn('Listas:', e.message); }
+  try { _cfgPintarSelectorPlantillas(); } catch (e) { console.warn('Plantillas:', e.message); }
+  if (cambioFormatos) { try { _formatosRehacer(); } catch (e) { console.warn('Formatos:', e.message); } }
+  try { renderSidebarOperaciones(); } catch (_) { /* el menú se dibuja al terminar de cargar */ }
+}
+
+/* ── Listas ── */
+
+/** Los valores agregados de una lista en la sede: { activos, archivados }. */
+function _cfgValoresLista(sede, clave) {
+  const item = _cfgActivos(sede, 'lista').find(x => x.Datos.lista === clave);
+  return { activos: item ? item.Datos.valores : [], archivados: item ? item.Datos.archivados : [] };
+}
+
+/** Pone los valores agregados en las listas de la pantalla (y quita los de
+ *  otra sede). Lo que estaba elegido sigue elegido. */
+function _cfgAplicarListas(sede) {
+  Object.entries(LISTAS_EDITABLES).forEach(([clave, def]) => {
+    const { activos, archivados } = _cfgValoresLista(sede, clave);
+    def.selects.forEach(({ id, nuevos }) => {
+      const sel = document.getElementById(id);
+      if (!sel) return;
+      const elegido = sel.value;
+      sel.querySelectorAll('option[data-cfg]').forEach(o => o.remove());
+      (nuevos ? activos : activos.concat(archivados)).forEach(v => {
+        const o = document.createElement('option');
+        o.value = v; o.textContent = v; o.dataset.cfg = '1';
+        sel.appendChild(o);
+      });
+      if ([...sel.options].some(o => o.value === elegido)) sel.value = elegido;
+    });
+  });
+}
+
+/** Los tipos de orden de la sede activa (los del sistema y los agregados),
+ *  para el Dashboard. */
+function _tiposOrdenSede() {
+  const { activos, archivados } = _cfgValoresLista(operacionActual, 'tiposOrden');
+  return DASH_TIPOS.concat(activos, archivados.filter(v => (allOrdenes || []).some(o => o.TipoMantenimiento === v)));
+}
+
+/* ── Plantillas de orden ── */
+
+function _cfgPlantillas(sede) {
+  return _cfgActivos(sede, 'plantilla').slice().sort((a, b) => a.Datos.nombre.localeCompare(b.Datos.nombre, 'es'));
+}
+
+/** "Empezar desde una plantilla", arriba de Nueva orden: solo si la sede tiene plantillas. */
+function _cfgPintarSelectorPlantillas() {
+  const wrap = document.getElementById('f_plantillaWrap');
+  const sel = document.getElementById('f_plantilla');
+  if (!wrap || !sel) return;
+  const plantillas = _cfgPlantillas(operacionActual);
+  wrap.hidden = !plantillas.length;
+  sel.innerHTML = String(html`<option value="">Elegir una plantilla…</option>${plantillas.map(p => html`<option value="${p.Id}">${p.Datos.nombre}${p.Datos.equipos.length ? ' — ' + p.Datos.equipos.slice(0, 3).join(', ') + (p.Datos.equipos.length > 3 ? '…' : '') : ''}</option>`)}`);
+}
+
+/** Llena Nueva orden con una plantilla: descripción, tipo, prioridad,
+ *  observaciones y tareas. Si ya había algo escrito, pregunta antes. */
+async function aplicarPlantillaOrden(id) {
+  const sel = document.getElementById('f_plantilla');
+  const item = id ? _cfgItem(operacionActual, id) : null;
+  if (!item || item.Tipo !== 'plantilla') { if (sel) sel.value = ''; return; }
+  const d = item.Datos;
+  const tareasEscritas = [...document.querySelectorAll('#tbody_tareas tr')].some(tr => (tr.querySelector('input[type="text"]')?.value || '').trim());
+  if ((document.getElementById('f_descripcion').value.trim() || tareasEscritas) && !(await confirmarAccion({
+    titulo: `¿Usar la plantilla "${d.nombre}"?`, texto: 'Reemplaza la descripción, el tipo, la prioridad y las tareas que ya escribiste.', aceptar: 'Usar la plantilla' }))) {
+    sel.value = '';
+    return;
   }
+  document.getElementById('f_descripcion').value = d.descripcion || d.nombre;
+  const tipo = document.getElementById('f_tipo');
+  if (d.tipo && [...tipo.options].some(o => o.value === d.tipo)) tipo.value = d.tipo;
+  document.getElementById('f_prioridad').value = d.prioridad;
+  if (d.observaciones) document.getElementById('f_observaciones').value = d.observaciones;
+  const tbody = document.getElementById('tbody_tareas');
+  tbody.innerHTML = '';
+  d.tareas.forEach(t => {
+    addRow('tbody_tareas', 'tarea');
+    const input = tbody.lastElementChild.querySelector('input[type="text"]');
+    if (input) input.value = t;
+  });
+  const equipo = document.getElementById('f_equipo');
+  if (d.equipos.length === 1 && equipo && !equipo.value && [...equipo.options].some(o => o.value === d.equipos[0])) {
+    equipo.value = d.equipos[0];
+    equipo.dispatchEvent(new Event('change'));
+  }
+  sel.value = '';
+  aviso(`Plantilla "${d.nombre}" aplicada: revisa y completa la orden.`, 'exito');
 }
 
 /** Las pestañas de Variables de las pestañas de lecturas creadas en la app. */
@@ -365,7 +574,7 @@ function inicializarPanelConfiguracion() {
 }
 
 function cfgMostrarSubTab(nombre) {
-  if (!['formatos', 'aprobar', 'historial'].includes(nombre)) nombre = 'formatos';
+  if (!['formatos', 'listas', 'plantillas', 'alertas', 'aprobar', 'historial'].includes(nombre)) nombre = 'formatos';
   _cfgSubActual = nombre;
   _rutaSubpestana('configuracion', nombre);
   const panel = document.getElementById('panel-configuracion');
@@ -390,6 +599,9 @@ function renderConfiguracion() {
   const tabAprobar = document.querySelector('#panel-configuracion .inv-subtab[data-cfgtab="aprobar"] .cfg-tab-texto');
   if (tabAprobar) tabAprobar.textContent = esAdmin() ? 'Por aprobar' : 'Mis propuestas';
   if (_cfgSubActual === 'formatos') renderCfgFormatos();
+  if (_cfgSubActual === 'listas') renderCfgListas();
+  if (_cfgSubActual === 'plantillas') renderCfgPlantillas();
+  if (_cfgSubActual === 'alertas') renderCfgAlertas();
   if (_cfgSubActual === 'aprobar') renderCfgPropuestas();
 }
 
@@ -427,7 +639,8 @@ function _cfgDesdeFormatoCodigo(idBase, pestana) {
     campos: f.campos.map(c => {
       const tipo = c.texto ? 'texto' : c.opciones ? (igual(c.opciones, SI_NO_LECTURA) ? 'sino' : igual(c.opciones, ESTADOS_EQUIPO_LECTURA) ? 'estado' : 'lista') : 'numero';
       const m = tipo === 'numero' ? /^(.*?)\s*\[([^\]]+)\]$/.exec(c.label) : null;
-      return { col: c.col, label: m ? m[1] : c.label, unidad: m ? m[2] : '', grupo: c.grupo, tipo,
+      const rango = tipo === 'numero' ? _variablesParsearRango(c.hint) : null;
+      return { col: c.col, label: m ? m[1] : c.label, unidad: m ? m[2] : '', grupo: c.grupo, tipo, min: rango?.min ?? null, max: rango?.max ?? null,
         opciones: tipo === 'lista' ? c.opciones.slice() : [], requerido: !!c.requerido, horometro: !!c.horometro,
         entero: !!(c.entero || c.horometro), grafica: !!c.escala, archivado: false };
     }),
@@ -441,7 +654,7 @@ function _cfgPendienteDe(sede, id) {
 function renderCfgFormatos() {
   const cont = document.getElementById('cfgFormatos');
   if (!cont) return;
-  if (_cfgEdicion) { cont.innerHTML = String(_cfgHtmlEditor()); _cfgPintarVistaPrevia(); return; }
+  if (_cfgEdicion && _cfgEdicion.sub === 'formatos') { cont.innerHTML = String(_cfgHtmlEditor()); _cfgPintarVistaPrevia(); return; }
   const sede = operacionActual;
   const pestanas = _cfgPestanasParaEditar(sede);
   const etiquetaGuardar = esAdmin() ? '' : ' (queda como propuesta)';
@@ -508,7 +721,7 @@ function _cfgPascal(texto, max = 30) {
 }
 
 function cfgNuevaPestana() {
-  _cfgEdicion = { tipo: 'pestana', id: _cfgNuevoId(), nuevo: true, versionBase: 0, datos: { label: '', titulo: '', hoja: '', codigo: '' } };
+  _cfgEdicion = { sub: 'formatos', tipo: 'pestana', id: _cfgNuevoId(), nuevo: true, versionBase: 0, datos: { label: '', titulo: '', hoja: '', codigo: '' } };
   renderCfgFormatos();
 }
 
@@ -516,7 +729,7 @@ function cfgEditarPestana(id) {
   const item = _cfgItem(operacionActual, id);
   if (!item) return;
   if (_cfgAvisarPendiente(id)) return;
-  _cfgEdicion = { tipo: 'pestana', id, nuevo: false, versionBase: item.Version, datos: JSON.parse(JSON.stringify(item.Datos)) };
+  _cfgEdicion = { sub: 'formatos', tipo: 'pestana', id, nuevo: false, versionBase: item.Version, datos: JSON.parse(JSON.stringify(item.Datos)) };
   renderCfgFormatos();
 }
 
@@ -533,7 +746,7 @@ function cfgNuevoFormato(clavePestana) {
   const sede = operacionActual;
   const pestanas = _cfgPestanasParaEditar(sede).filter(p => !p.archivada);
   const id = _cfgNuevoId();
-  _cfgEdicion = { tipo: 'formato', id, nuevo: true, versionBase: 0, datos: {
+  _cfgEdicion = { sub: 'formatos', tipo: 'formato', id, nuevo: true, versionBase: 0, datos: {
     titulo: '', pestana: clavePestana || (pestanas[0] || {}).key || '', base: '', prefijo: 'C' + id.slice(4, 8), equipos: [],
     campos: [
       { col: 'C' + id.slice(4, 8) + 'Estado', label: 'Estado del equipo', grupo: 'Estado', tipo: 'estado', unidad: '', opciones: [], requerido: true, archivado: false },
@@ -546,7 +759,7 @@ function cfgNuevoFormato(clavePestana) {
 function cfgEditarFormato(id) {
   const item = _cfgItem(operacionActual, id);
   if (!item || _cfgAvisarPendiente(id)) return;
-  _cfgEdicion = { tipo: 'formato', id, nuevo: false, versionBase: item.Version, datos: JSON.parse(JSON.stringify(item.Datos)) };
+  _cfgEdicion = { sub: 'formatos', tipo: 'formato', id, nuevo: false, versionBase: item.Version, datos: JSON.parse(JSON.stringify(item.Datos)) };
   _cfgEdicion.publicados = new Set(item.Datos.campos.map(c => c.col));
   renderCfgFormatos();
 }
@@ -559,9 +772,9 @@ function cfgEditarFormatoSistema(clavePestana, idBase) {
   if (item) {
     if (_cfgAvisarPendiente(item.Id)) return;
     const datos = item.Estado === 'Archivado' ? _cfgDesdeFormatoCodigo(idBase, clavePestana) : JSON.parse(JSON.stringify(item.Datos));
-    _cfgEdicion = { tipo: 'formato', id: item.Id, nuevo: false, versionBase: item.Version, datos, volverActivo: item.Estado === 'Archivado' };
+    _cfgEdicion = { sub: 'formatos', tipo: 'formato', id: item.Id, nuevo: false, versionBase: item.Version, datos, volverActivo: item.Estado === 'Archivado' };
   } else {
-    _cfgEdicion = { tipo: 'formato', id: _cfgNuevoId(), nuevo: true, versionBase: 0, datos: _cfgDesdeFormatoCodigo(idBase, clavePestana) };
+    _cfgEdicion = { sub: 'formatos', tipo: 'formato', id: _cfgNuevoId(), nuevo: true, versionBase: 0, datos: _cfgDesdeFormatoCodigo(idBase, clavePestana) };
   }
   _cfgEdicion.publicados = new Set(_cfgEdicion.datos.campos.map(c => c.col));
   renderCfgFormatos();
@@ -569,7 +782,7 @@ function cfgEditarFormatoSistema(clavePestana, idBase) {
 
 function cfgCancelarEdicion() {
   _cfgEdicion = null;
-  renderCfgFormatos();
+  renderConfiguracion();
 }
 
 /* ── El editor ── */
@@ -579,17 +792,37 @@ function _cfgEquiposDeSede(sede) {
   return Object.entries(grupos).map(([grupo, items]) => ({ grupo, equipos: items.map(i => String(Array.isArray(i) ? i[0] : i)) }));
 }
 
-function _cfgHtmlEditor() {
-  const e = _cfgEdicion;
-  const accionTexto = esAdmin() ? 'Publicar' : 'Enviar para aprobación';
-  const pie = html`
+/** El pie de todos los editores: el motivo y los botones. */
+function _cfgHtmlPieEditor() {
+  return html`
     <div class="field cfg-motivo"><label for="cfgMotivo">Por qué el cambio${esAdmin() ? ' (opcional)' : ''}</label>
       <input id="cfgMotivo" maxlength="300" placeholder="${esAdmin() ? 'Queda en el historial' : 'Lo ve el administrador que lo revisa'}"></div>
     <div id="cfgEditorMsg" class="mensaje-error" role="status"></div>
     <div class="cfg-acciones">
-      <button type="button" class="btn btn-primary" id="cfgBtnGuardar" data-onclick="cfgGuardarEdicion()">${accionTexto}</button>
+      <button type="button" class="btn btn-primary" id="cfgBtnGuardar" data-onclick="cfgGuardarEdicion()">${esAdmin() ? 'Publicar' : 'Enviar para aprobación'}</button>
       <button type="button" class="btn btn-ghost" data-onclick="cfgCancelarEdicion()">Cancelar</button>
     </div>`;
+}
+
+/** Los equipos de la sede para marcar (los del editor que no están en la
+ *  lista de la sede salen aparte, marcados). */
+function _cfgHtmlEquipos(elegidos) {
+  const grupos = _cfgEquiposDeSede(operacionActual);
+  const enLista = new Set(grupos.flatMap(g => g.equipos));
+  const otros = elegidos.filter(x => !enLista.has(x));
+  const casilla = (eq, marcado) => html`<label class="cfg-equipo" data-equipo="${eq.toLowerCase()}"><input type="checkbox" value="${eq}"${marcado ? html.crudo(' checked') : ''} data-onchange="_cfgMarcarEquipo(this.value, this.checked)"> ${eq}</label>`;
+  return html`
+    <input id="cfgBuscarEquipo" class="cfg-buscar" placeholder="Buscar equipo…" aria-label="Buscar equipo" data-oninput="_cfgFiltrarEquipos(this.value)">
+    <div class="cfg-equipos" id="cfgEquipos">
+      ${grupos.filter(g => g.equipos.length).map(g => html`<fieldset class="cfg-grupo-equipos"><legend>${g.grupo}</legend>${g.equipos.map(eq => casilla(eq, elegidos.includes(eq)))}</fieldset>`)}
+      ${otros.length ? html`<fieldset class="cfg-grupo-equipos"><legend>Otros (ya estaban elegidos)</legend>${otros.map(eq => casilla(eq, true))}</fieldset>` : ''}
+    </div>
+    <div class="cap-sub" id="cfgEquiposResumen">${elegidos.length} equipo${elegidos.length === 1 ? '' : 's'} elegido${elegidos.length === 1 ? '' : 's'}.</div>`;
+}
+
+function _cfgHtmlEditor() {
+  const e = _cfgEdicion;
+  const pie = _cfgHtmlPieEditor();
   if (e.tipo === 'pestana') {
     return html`
       <div class="card"><div class="card-head">${e.nuevo ? 'Nueva pestaña de lecturas' : 'Cambiar la pestaña'}</div>
@@ -606,10 +839,6 @@ function _cfgHtmlEditor() {
   const d = e.datos;
   const pestanas = _cfgPestanasParaEditar(sede).filter(p => !p.archivada || p.key === d.pestana);
   const pestanaActual = pestanas.find(p => p.key === d.pestana);
-  const grupos = _cfgEquiposDeSede(sede);
-  const enLista = new Set(grupos.flatMap(g => g.equipos));
-  const otros = d.equipos.filter(x => !enLista.has(x));
-  const marcado = eq => d.equipos.includes(eq);
   const activos = d.campos.map((c, i) => ({ c, i })).filter(x => !x.c.archivado);
   const archivados = d.campos.map((c, i) => ({ c, i })).filter(x => x.c.archivado);
   return html`
@@ -626,16 +855,7 @@ function _cfgHtmlEditor() {
 
         <h3 class="cfg-h3">Equipos que usan este formato *</h3>
         <p class="cap-sub cfg-p">Al elegir uno de estos equipos en Reportes, el formulario muestra las variables de abajo. Un equipo va en un solo formato de la pestaña. Los equipos nuevos se agregan en Histórico por Equipo → "Equipos y técnicos de la operación".</p>
-        <input id="cfgBuscarEquipo" class="cfg-buscar" placeholder="Buscar equipo…" aria-label="Buscar equipo" data-oninput="_cfgFiltrarEquipos(this.value)">
-        <div class="cfg-equipos" id="cfgEquipos">
-          ${grupos.filter(g => g.equipos.length).map(g => html`<fieldset class="cfg-grupo-equipos"><legend>${g.grupo}</legend>
-            ${g.equipos.map(eq => html`<label class="cfg-equipo" data-equipo="${eq.toLowerCase()}"><input type="checkbox" value="${eq}"${marcado(eq) ? html.crudo(' checked') : ''} data-onchange="_cfgMarcarEquipo(this.value, this.checked)"> ${eq}</label>`)}
-          </fieldset>`)}
-          ${otros.length ? html`<fieldset class="cfg-grupo-equipos"><legend>Otros (ya estaban en el formato)</legend>
-            ${otros.map(eq => html`<label class="cfg-equipo" data-equipo="${eq.toLowerCase()}"><input type="checkbox" value="${eq}" checked data-onchange="_cfgMarcarEquipo(this.value, this.checked)"> ${eq}</label>`)}
-          </fieldset>` : ''}
-        </div>
-        <div class="cap-sub" id="cfgEquiposResumen">${d.equipos.length} equipo${d.equipos.length === 1 ? '' : 's'} elegido${d.equipos.length === 1 ? '' : 's'}.</div>
+        ${_cfgHtmlEquipos(d.equipos)}
 
         <h3 class="cfg-h3">Variables *</h3>
         <p class="cap-sub cfg-p">Lo que se anota de cada equipo. Un número puede llevar su unidad (psi, °C, A…). Una variable que ya se publicó no se borra: se archiva, para no perder sus lecturas.</p>
@@ -658,7 +878,9 @@ function _cfgHtmlCampo(c, i, n, total) {
       <div class="cfg-campo-fila">
         <div class="field cfg-c-nombre"><label for="cfgC${i}_label">Nombre *</label><input id="cfgC${i}_label" maxlength="80" value="${c.label}" data-onchange="_cfgCampoValor(${i}, 'label', this.value)"></div>
         <div class="field cfg-c-tipo"><label for="cfgC${i}_tipo">Tipo</label><select id="cfgC${i}_tipo" data-onchange="_cfgCampoValor(${i}, 'tipo', this.value)">${opcionesTipo}</select></div>
-        ${c.tipo === 'numero' ? html`<div class="field cfg-c-unidad"><label for="cfgC${i}_unidad">Unidad</label><input id="cfgC${i}_unidad" maxlength="12" value="${c.unidad}" placeholder="psi" data-onchange="_cfgCampoValor(${i}, 'unidad', this.value)"></div>` : ''}
+        ${c.tipo === 'numero' ? html`<div class="field cfg-c-unidad"><label for="cfgC${i}_unidad">Unidad</label><input id="cfgC${i}_unidad" maxlength="12" value="${c.unidad}" placeholder="psi" data-onchange="_cfgCampoValor(${i}, 'unidad', this.value)"></div>
+          <div class="field cfg-c-rango"><label for="cfgC${i}_min">Normal desde</label><input id="cfgC${i}_min" inputmode="decimal" value="${c.min ?? ''}" placeholder="—" data-onchange="_cfgCampoValor(${i}, 'min', this.value)"></div>
+          <div class="field cfg-c-rango"><label for="cfgC${i}_max">hasta</label><input id="cfgC${i}_max" inputmode="decimal" value="${c.max ?? ''}" placeholder="—" data-onchange="_cfgCampoValor(${i}, 'max', this.value)"></div>` : ''}
         <div class="field cfg-c-grupo"><label for="cfgC${i}_grupo">Grupo</label><input id="cfgC${i}_grupo" maxlength="40" value="${c.grupo}" placeholder="Variables" data-onchange="_cfgCampoValor(${i}, 'grupo', this.value)"></div>
       </div>
       ${c.tipo === 'lista' ? html`<div class="field"><label for="cfgC${i}_opciones">Opciones (separadas por coma) *</label><input id="cfgC${i}_opciones" maxlength="600" value="${c.opciones.join(', ')}" placeholder="Alto, Medio, Bajo" data-onchange="_cfgCampoValor(${i}, 'opciones', this.value)"></div>` : ''}
@@ -686,6 +908,7 @@ function _cfgCampoValor(i, clave, valor) {
   const c = _cfgEdicion && _cfgEdicion.datos.campos[i];
   if (!c) return;
   if (clave === 'opciones') valor = String(valor).split(',').map(x => x.trim()).filter(Boolean);
+  if (clave === 'min' || clave === 'max') valor = String(valor).trim().replace(',', '.');
   if (clave === 'horometro' && valor) _cfgEdicion.datos.campos.forEach(x => { x.horometro = false; });
   c[clave] = valor;
   if (clave === 'tipo' || clave === 'horometro') { _cfgRepintarEditor(); return; }
@@ -697,7 +920,7 @@ function _cfgCampoValor(i, clave, valor) {
 function _cfgRepintarEditor() {
   const motivo = document.getElementById('cfgMotivo')?.value || '';
   const y = window.scrollY;
-  renderCfgFormatos();
+  renderConfiguracion();
   const m = document.getElementById('cfgMotivo');
   if (m) m.value = motivo;
   window.scrollTo(0, y);
@@ -778,6 +1001,14 @@ function _cfgColumnasUsadas(sede, clavePestana, sinId) {
   return usadas;
 }
 
+/** Qué está mal en el rango normal de una variable, o '' si está bien. */
+function _cfgErrorRango(c) {
+  const vacio = v => v === '' || v === null || v === undefined;
+  if (['min', 'max'].some(k => !vacio(c[k]) && !isFinite(Number(c[k])))) return 'el rango normal tiene que ser un número (usa punto para decimales).';
+  if (!vacio(c.min) && !vacio(c.max) && Number(c.min) > Number(c.max)) return 'el rango normal va de menor a mayor.';
+  return '';
+}
+
 /** Revisa lo que se armó y lo deja listo para guardar, o devuelve el error. */
 function _cfgPrepararFormato(sede, e) {
   const d = e.datos;
@@ -804,6 +1035,8 @@ function _cfgPrepararFormato(sede, e) {
     if (nombres.has(clave)) return { error: `Hay dos variables "${label}".` };
     nombres.add(clave);
     if (c.tipo === 'lista' && _cfgListaTextos(c.opciones, 40, 30).length < 2) return { error: `La lista "${label}" necesita al menos dos opciones.` };
+    const rangoMal = c.tipo === 'numero' && _cfgErrorRango(c);
+    if (rangoMal) return { error: `En "${label}", ${rangoMal}` };
   }
   // Las variables nuevas reciben su columna (una que la hoja no use).
   const usadas = _cfgColumnasUsadas(sede, d.pestana, e.id);
@@ -854,7 +1087,8 @@ async function cfgGuardarEdicion() {
   const msg = document.getElementById('cfgEditorMsg');
   const boton = document.getElementById('cfgBtnGuardar');
   msg.style.color = 'var(--danger)';
-  const listo = e.tipo === 'pestana' ? _cfgPrepararPestana(sede, e) : _cfgPrepararFormato(sede, e);
+  const preparar = { pestana: _cfgPrepararPestana, formato: _cfgPrepararFormato, lista: _cfgPrepararLista, plantilla: _cfgPrepararPlantilla, alerta: _cfgPrepararAlerta }[e.tipo];
+  const listo = preparar(sede, e);
   if (listo.error) { msg.textContent = listo.error; return; }
   const motivo = document.getElementById('cfgMotivo')?.value || '';
   if (!esAdmin() && !_cfgTexto(motivo, 300)) { msg.textContent = 'Cuenta en una línea por qué el cambio: lo ve quien lo revisa.'; return; }
@@ -882,8 +1116,10 @@ async function cfgArchivar(id) {
   const titulo = archivar ? (esBase ? `¿Volver al formato original de "${item.Nombre}"?` : `¿Archivar "${item.Nombre}"?`) : `¿Volver a activar "${item.Nombre}"?`;
   const texto = archivar
     ? (esBase ? 'Los cambios hechos en la app dejan de aplicarse; quedan en el historial.' : item.Tipo === 'pestana'
-      ? 'La pestaña sale de Reportes y de Variables. Sus lecturas no se borran.' : 'El formato sale de Reportes. Sus lecturas no se borran.')
-    : 'Vuelve a salir en Reportes.';
+      ? 'La pestaña sale de Reportes y de Variables. Sus lecturas no se borran.' : item.Tipo === 'plantilla'
+      ? 'Deja de salir en Nueva orden. Las órdenes que se hicieron con ella no cambian.' : item.Tipo === 'alerta'
+      ? 'Deja de mandar correos.' : 'El formato sale de Reportes. Sus lecturas no se borran.')
+    : item.Tipo === 'plantilla' ? 'Vuelve a salir en Nueva orden.' : item.Tipo === 'alerta' ? 'Vuelve a mandar correos.' : 'Vuelve a salir en Reportes.';
   if (!(await confirmarAccion({ titulo, texto: texto + (esAdmin() ? '' : ' Queda como propuesta hasta que un administrador la apruebe.'), aceptar: archivar ? 'Archivar' : 'Activar', peligro: archivar }))) return;
   try {
     const r = await _cfgGuardarCambio(sede, { Id: id, Tipo: item.Tipo, Datos: item.Datos, Estado: archivar ? 'Archivado' : 'Activo' },
@@ -895,47 +1131,474 @@ async function cfgArchivar(id) {
   }
 }
 
+/* ── Listas ── */
+
+function renderCfgListas() {
+  const cont = document.getElementById('cfgListas');
+  if (!cont) return;
+  if (_cfgEdicion && _cfgEdicion.sub === 'listas') { cont.innerHTML = String(_cfgHtmlEditorLista()); return; }
+  const sede = operacionActual;
+  cont.innerHTML = String(html`
+    <p class="cap-sub cfg-p">Los valores del sistema no se cambian (de ellos dependen filtros, gráficas e informes). Se pueden agregar otros, y uno agregado que ya no se use se archiva: lo que se registró con él lo conserva.</p>
+    ${Object.entries(LISTAS_EDITABLES).map(([clave, def]) => {
+      const item = _cfgDe(sede).publicada.find(x => x.Tipo === 'lista' && x.Datos.lista === clave);
+      const { activos, archivados } = _cfgValoresLista(sede, clave);
+      return html`
+        <div class="card mb-16">
+          <div class="card-head fila-centrada cfg-cabeza"><span class="cfg-cabeza-titulo">${def.titulo}</span>
+            <span class="cfg-cabeza-acciones">${item ? _cfgHtmlEstadoItem(sede, item) : ''}
+              <button type="button" class="btn btn-ghost btn-sm" data-onclick="cfgEditarLista(${html.arg(clave)})">Agregar o archivar</button></span></div>
+          <div class="card-body relleno-14">
+            <div class="cap-sub">${def.ayuda}</div>
+            <div class="cfg-chips">${_cfgBaseLista(clave).map(v => html`<span class="cfg-chip" title="Del sistema">${v}</span>`)}${activos.map(v => html`<span class="cfg-chip cfg-chip-app" title="Agregado en la app">${v}</span>`)}</div>
+            ${archivados.length ? html`<div class="cap-sub">Archivados: ${archivados.join(', ')}</div>` : ''}
+          </div>
+        </div>`;
+    })}`);
+}
+
+function cfgEditarLista(clave) {
+  if (!Object.prototype.hasOwnProperty.call(LISTAS_EDITABLES, clave)) return;
+  const sede = operacionActual;
+  const item = _cfgDe(sede).publicada.find(x => x.Tipo === 'lista' && x.Datos.lista === clave);
+  if (item && _cfgAvisarPendiente(item.Id)) return;
+  _cfgEdicion = { sub: 'listas', tipo: 'lista', id: item ? item.Id : _cfgNuevoId(), nuevo: !item, versionBase: item ? item.Version : 0,
+    datos: item ? JSON.parse(JSON.stringify(item.Datos)) : { lista: clave, valores: [], archivados: [] } };
+  _cfgEdicion.publicados = new Set(item ? item.Datos.valores.concat(item.Datos.archivados) : []);
+  renderCfgListas();
+}
+
+function _cfgHtmlEditorLista() {
+  const e = _cfgEdicion, d = e.datos, def = LISTAS_EDITABLES[d.lista];
+  return html`
+    <div class="card"><div class="card-head">${def.titulo}</div>
+      <div class="card-body relleno-18">
+        <p class="cap-sub cfg-p">${def.ayuda}</p>
+        <div class="cap-sub">Del sistema (no se cambian):</div>
+        <div class="cfg-chips">${_cfgBaseLista(d.lista).map(v => html`<span class="cfg-chip">${v}</span>`)}</div>
+        <h3 class="cfg-h3">Agregados</h3>
+        ${d.valores.length ? html`<ul class="cfg-valores">${d.valores.map(v => html`<li><span>${v}</span>
+          <button type="button" class="btn btn-ghost btn-sm" data-onclick="cfgListaQuitar(${html.arg(v)})">${e.publicados.has(v) ? 'Archivar' : 'Quitar'}</button></li>`)}</ul>`
+          : html`<div class="cap-sub">Todavía no hay valores agregados.</div>`}
+        <div class="cfg-agregar"><input id="cfgListaNuevo" maxlength="40" placeholder="Nuevo valor" aria-label="Nuevo valor" data-onkeydown="if (event.key === 'Enter') cfgListaAgregar()">
+          <button type="button" class="btn btn-ghost btn-sm" data-onclick="cfgListaAgregar()">+ Agregar</button></div>
+        <div id="cfgListaMsg" class="mensaje-error" role="status"></div>
+        ${d.archivados.length ? html`<h3 class="cfg-h3">Archivados</h3><ul class="cfg-valores">${d.archivados.map(v => html`<li><span>${v}</span>
+          <button type="button" class="btn btn-ghost btn-sm" data-onclick="cfgListaActivar(${html.arg(v)})">Volver a activar</button></li>`)}</ul>` : ''}
+        ${_cfgHtmlPieEditor()}
+      </div></div>`;
+}
+
+function cfgListaAgregar() {
+  const d = _cfgEdicion && _cfgEdicion.datos;
+  const input = document.getElementById('cfgListaNuevo');
+  if (!d || !input) return;
+  const v = _cfgTexto(input.value, 40);
+  const msg = document.getElementById('cfgListaMsg');
+  if (!v) { msg.textContent = 'Escribe el valor.'; return; }
+  const igual = x => x.toLowerCase() === v.toLowerCase();
+  if (_cfgBaseLista(d.lista).some(igual) || d.valores.some(igual)) { msg.textContent = `"${v}" ya está en la lista.`; return; }
+  const archivado = d.archivados.find(igual);
+  if (archivado) { cfgListaActivar(archivado); return; }
+  d.valores.push(v);
+  _cfgRepintarEditor();
+  document.getElementById('cfgListaNuevo')?.focus();
+}
+
+function cfgListaQuitar(v) {
+  const d = _cfgEdicion.datos;
+  d.valores = d.valores.filter(x => x !== v);
+  if (_cfgEdicion.publicados.has(v) && !d.archivados.includes(v)) d.archivados.push(v);
+  _cfgRepintarEditor();
+}
+
+function cfgListaActivar(v) {
+  const d = _cfgEdicion.datos;
+  d.archivados = d.archivados.filter(x => x !== v);
+  if (!d.valores.includes(v)) d.valores.push(v);
+  _cfgRepintarEditor();
+}
+
+function _cfgPrepararLista(sede, e) {
+  const datos = _cfgValidarLista(e.datos);
+  if (!datos) return { error: 'Revisa la lista.' };
+  const antes = _cfgItem(sede, e.id);
+  if (antes && JSON.stringify(antes.Datos) === JSON.stringify(datos)) return { error: 'No hay cambios para guardar.' };
+  if (!antes && !datos.valores.length) return { error: 'Agrega al menos un valor.' };
+  return { datos };
+}
+
+/* ── Plantillas de orden ── */
+
+function renderCfgPlantillas() {
+  const cont = document.getElementById('cfgPlantillas');
+  if (!cont) return;
+  if (_cfgEdicion && _cfgEdicion.sub === 'plantillas') { cont.innerHTML = String(_cfgHtmlEditorPlantilla()); return; }
+  const sede = operacionActual;
+  const todas = _cfgDe(sede).publicada.filter(x => x.Tipo === 'plantilla').sort((a, b) => a.Datos.nombre.localeCompare(b.Datos.nombre, 'es'));
+  cont.innerHTML = String(html`
+    <p class="cap-sub cfg-p">Una plantilla llena "Nueva orden" con la descripción, el tipo, la prioridad y las tareas de un trabajo que se repite (por ejemplo, el cambio de filtros de un compresor). Se elige arriba del formulario y después se completa lo demás.</p>
+    <div class="cfg-acciones"><button type="button" class="btn btn-primary" data-onclick="cfgNuevaPlantilla()">Nueva plantilla${esAdmin() ? '' : ' (queda como propuesta)'}</button></div>
+    ${todas.length ? html`<div class="card"><div class="card-body relleno-14"><div class="desplazable"><table class="tabla-datos cfg-tabla">
+      <thead><tr><th>Plantilla</th><th>Tipo y prioridad</th><th>Equipos</th><th>Tareas</th><th>Estado</th><th class="cfg-der">Acciones</th></tr></thead>
+      <tbody>${todas.map(it => html`<tr${it.Estado === 'Archivado' ? html.crudo(' class="cfg-fila-archivada"') : ''}>
+        <td class="cfg-fuerte">${it.Datos.nombre}${it.Datos.descripcion ? html`<br><span class="cfg-sub">${it.Datos.descripcion}</span>` : ''}</td>
+        <td>${it.Datos.tipo || '—'} · ${it.Datos.prioridad}</td>
+        <td>${it.Datos.equipos.length ? it.Datos.equipos.join(', ') : 'Cualquiera'}</td>
+        <td>${it.Datos.tareas.length}</td>
+        <td>${_cfgHtmlEstadoItem(sede, it)}</td>
+        <td class="cfg-der cfg-nowrap">${it.Estado === 'Archivado' ? '' : html`<button type="button" class="btn btn-ghost btn-sm" data-onclick="cfgEditarPlantilla(${html.arg(it.Id)})">Cambiar</button>`}
+          <button type="button" class="btn btn-ghost btn-sm" data-onclick="cfgArchivar(${html.arg(it.Id)})">${it.Estado === 'Archivado' ? 'Volver a activar' : 'Archivar'}</button></td>
+      </tr>`)}</tbody></table></div></div></div>`
+      : html`<div class="card"><div class="card-body relleno-18 cap-sub">Todavía no hay plantillas en esta operación.</div></div>`}`);
+}
+
+function cfgNuevaPlantilla() {
+  _cfgEdicion = { sub: 'plantillas', tipo: 'plantilla', id: _cfgNuevoId(), nuevo: true, versionBase: 0,
+    datos: { nombre: '', descripcion: '', tipo: 'Preventivo', prioridad: 'Media', equipos: [], tareas: [''], observaciones: '' } };
+  renderCfgPlantillas();
+}
+
+function cfgEditarPlantilla(id) {
+  const item = _cfgItem(operacionActual, id);
+  if (!item || _cfgAvisarPendiente(id)) return;
+  _cfgEdicion = { sub: 'plantillas', tipo: 'plantilla', id, nuevo: false, versionBase: item.Version, datos: JSON.parse(JSON.stringify(item.Datos)) };
+  renderCfgPlantillas();
+}
+
+function _cfgHtmlEditorPlantilla() {
+  const e = _cfgEdicion, d = e.datos;
+  const tipos = [...(document.getElementById('f_tipo')?.options || [])].filter(o => o.value).map(o => o.value);
+  if (d.tipo && !tipos.includes(d.tipo)) tipos.push(d.tipo);
+  return html`
+    <div class="card"><div class="card-head">${e.nuevo ? 'Nueva plantilla de orden' : 'Cambiar la plantilla'}</div>
+      <div class="card-body relleno-18">
+        <div class="rejilla-campos">
+          <div class="field"><label for="cfgPlaNombre">Nombre de la plantilla *</label><input id="cfgPlaNombre" maxlength="60" value="${d.nombre}" placeholder="Cambio de filtros de aire" data-onchange="_cfgEditarValor('nombre', this.value)"></div>
+          <div class="field"><label for="cfgPlaDescripcion">Descripción de la orden</label><input id="cfgPlaDescripcion" maxlength="200" value="${d.descripcion}" placeholder="Si se deja vacía, va el nombre" data-onchange="_cfgEditarValor('descripcion', this.value)"></div>
+          <div class="field"><label for="cfgPlaTipo">Tipo de mantenimiento</label><select id="cfgPlaTipo" data-onchange="_cfgEditarValor('tipo', this.value)">
+            <option value="">Sin tipo</option>${tipos.map(t => html`<option value="${t}"${t === d.tipo ? html.crudo(' selected') : ''}>${t}</option>`)}</select></div>
+          <div class="field"><label for="cfgPlaPrioridad">Prioridad</label><select id="cfgPlaPrioridad" data-onchange="_cfgEditarValor('prioridad', this.value)">
+            ${CFG_PRIORIDADES.map(p => html`<option value="${p}"${p === d.prioridad ? html.crudo(' selected') : ''}>${p}</option>`)}</select></div>
+        </div>
+        <h3 class="cfg-h3">Tareas *</h3>
+        <ol class="cfg-tareas">${d.tareas.map((t, i) => html`<li>
+          <input id="cfgPlaTarea${i}" maxlength="200" value="${t}" aria-label="Tarea ${i + 1}" placeholder="Descripción de la tarea" data-onchange="_cfgTareaValor(${i}, this.value)">
+          <button type="button" class="btn btn-ghost btn-sm" aria-label="Subir la tarea ${i + 1}" data-onclick="cfgMoverTarea(${i}, -1)"${i === 0 ? html.crudo(' disabled') : ''}>↑</button>
+          <button type="button" class="btn btn-ghost btn-sm" aria-label="Bajar la tarea ${i + 1}" data-onclick="cfgMoverTarea(${i}, 1)"${i === d.tareas.length - 1 ? html.crudo(' disabled') : ''}>↓</button>
+          <button type="button" class="btn btn-ghost btn-sm" aria-label="Quitar la tarea ${i + 1}" data-onclick="cfgQuitarTarea(${i})">✕</button></li>`)}</ol>
+        <button type="button" class="btn btn-ghost btn-sm" data-onclick="cfgAgregarTarea()">+ Agregar tarea</button>
+        <h3 class="cfg-h3">Equipos (opcional)</h3>
+        <p class="cap-sub cfg-p">Si no eliges ninguno, sirve para cualquier equipo. Con uno solo, ese equipo queda elegido al usarla.</p>
+        ${_cfgHtmlEquipos(d.equipos)}
+        <div class="field" style="margin-top:12px"><label for="cfgPlaObs">Observaciones (opcional)</label><textarea id="cfgPlaObs" rows="2" maxlength="500" data-onchange="_cfgEditarValor('observaciones', this.value)">${d.observaciones}</textarea></div>
+        ${_cfgHtmlPieEditor()}
+      </div></div>`;
+}
+
+function _cfgTareaValor(i, valor) {
+  const d = _cfgEdicion && _cfgEdicion.datos;
+  if (d && i >= 0 && i < d.tareas.length) d.tareas[i] = valor;
+}
+
+function cfgAgregarTarea() {
+  const d = _cfgEdicion.datos;
+  if (d.tareas.length >= 60) { aviso('Una plantilla lleva como mucho 60 tareas.', 'info'); return; }
+  d.tareas.push('');
+  _cfgRepintarEditor();
+  document.getElementById('cfgPlaTarea' + (d.tareas.length - 1))?.focus();
+}
+
+function cfgQuitarTarea(i) {
+  _cfgEdicion.datos.tareas.splice(i, 1);
+  if (!_cfgEdicion.datos.tareas.length) _cfgEdicion.datos.tareas.push('');
+  _cfgRepintarEditor();
+}
+
+function cfgMoverTarea(i, paso) {
+  const t = _cfgEdicion.datos.tareas;
+  const j = i + paso;
+  if (j < 0 || j >= t.length) return;
+  [t[i], t[j]] = [t[j], t[i]];
+  _cfgRepintarEditor();
+}
+
+function _cfgPrepararPlantilla(sede, e) {
+  const d = e.datos;
+  const nombre = _cfgTexto(d.nombre, 60);
+  if (!nombre) return { error: 'Escribe el nombre de la plantilla.' };
+  const otras = _cfgDe(sede).publicada.filter(x => x.Tipo === 'plantilla' && x.Id !== e.id && x.Estado !== 'Archivado');
+  if (otras.some(x => x.Datos.nombre.toLowerCase() === nombre.toLowerCase())) return { error: `Ya hay una plantilla "${nombre}".` };
+  if (!d.tareas.some(t => _cfgTexto(t, 200))) return { error: 'Agrega al menos una tarea.' };
+  const datos = _cfgValidarPlantilla({ ...d, nombre });
+  return datos ? { datos } : { error: 'Revisa la plantilla: falta algún dato.' };
+}
+
+/* ── Alertas por correo ── */
+
+/** Las variables de una pestaña de lecturas que pueden tener alerta: los
+ *  números y las listas de sus formatos (sin las archivadas). */
+function _cfgVariablesParaAlerta(sede, clavePestana) {
+  const p = _pestanasFormatosDe(sede).find(x => x.key === clavePestana);
+  if (!p) return [];
+  const vistas = new Map();
+  _formatosDePestana(p, sede).forEach(f => f.campos.filter(c => !c.archivado && !c.texto && !(c.opciones && c.opciones === ESTADOS_EQUIPO_LECTURA)).forEach(c => {
+    if (vistas.has(c.col)) return;
+    const m = /^(.*?)\s*\[([^\]]+)\]$/.exec(c.label);
+    vistas.set(c.col, { col: c.col, label: m && !c.opciones ? m[1] : c.label, unidad: m && !c.opciones ? m[2] : '', tipoCampo: c.opciones ? 'lista' : 'numero',
+      opciones: c.opciones ? c.opciones.slice() : [], rango: c.opciones ? null : _variablesParsearRango(c.hint), formato: f.titulo, equipos: f.equipos });
+  }));
+  return [...vistas.values()];
+}
+
+function renderCfgAlertas() {
+  const cont = document.getElementById('cfgAlertas');
+  if (!cont) return;
+  if (_cfgEdicion && _cfgEdicion.sub === 'alertas') { cont.innerHTML = String(_cfgHtmlEditorAlerta()); return; }
+  const sede = operacionActual;
+  const todas = _cfgDe(sede).publicada.filter(x => x.Tipo === 'alerta').sort((a, b) => a.Datos.nombre.localeCompare(b.Datos.nombre, 'es'));
+  const hayPestanas = _pestanasFormatosDe(sede).length > 0;
+  cont.innerHTML = String(html`
+    <p class="cap-sub cfg-p">Cuando una lectura cumple la condición, llega un correo con el equipo, el valor y un botón para crear la orden de trabajo ya llena. Los correos los manda el script de avisos de la sede (lo instala un administrador una vez).</p>
+    ${hayPestanas ? html`<div class="cfg-acciones"><button type="button" class="btn btn-primary" data-onclick="cfgNuevaAlerta()">Nueva alerta${esAdmin() ? '' : ' (queda como propuesta)'}</button></div>`
+      : html`<div class="card mb-16"><div class="card-body relleno-18 cap-sub">Las alertas son sobre las lecturas de Reportes: primero crea una pestaña de lecturas con su formato (en "Formatos de lectura").</div></div>`}
+    ${todas.length ? html`<div class="card"><div class="card-body relleno-14"><div class="desplazable"><table class="tabla-datos cfg-tabla">
+      <thead><tr><th>Alerta</th><th>Cuándo avisa</th><th>Equipos</th><th>A quién</th><th>Estado</th><th class="cfg-der">Acciones</th></tr></thead>
+      <tbody>${todas.map(it => { const a = it.Datos; return html`<tr${it.Estado === 'Archivado' ? html.crudo(' class="cfg-fila-archivada"') : ''}>
+        <td class="cfg-fuerte">${a.nombre}</td>
+        <td>${a.label}: ${_cfgTextoCondicion(a)}<br><span class="cfg-sub">No se repite antes de ${a.horas} h · orden ${a.prioridad}</span></td>
+        <td>${a.equipos.length ? a.equipos.join(', ') : 'Todos los de la pestaña'}</td>
+        <td>${a.correos.join(', ')}</td>
+        <td>${_cfgHtmlEstadoItem(sede, it)}</td>
+        <td class="cfg-der cfg-nowrap">${it.Estado === 'Archivado' ? '' : html`<button type="button" class="btn btn-ghost btn-sm" data-onclick="cfgEditarAlerta(${html.arg(it.Id)})">Cambiar</button>`}
+          <button type="button" class="btn btn-ghost btn-sm" data-onclick="cfgArchivar(${html.arg(it.Id)})">${it.Estado === 'Archivado' ? 'Volver a activar' : 'Archivar'}</button></td>
+      </tr>`; })}</tbody></table></div></div></div>`
+      : hayPestanas ? html`<div class="card"><div class="card-body relleno-18 cap-sub">Todavía no hay alertas en esta operación.</div></div>` : ''}`);
+}
+
+function cfgNuevaAlerta() {
+  const sede = operacionActual;
+  const p = _pestanasFormatosDe(sede)[0];
+  if (!p) return;
+  _cfgEdicion = { sub: 'alertas', tipo: 'alerta', id: _cfgNuevoId(), nuevo: true, versionBase: 0,
+    datos: { nombre: '', pestana: p.key, hoja: p.hoja, col: '', label: '', unidad: '', tipoCampo: 'numero', condicion: 'mayor', valor: '', min: '', max: '',
+      opciones: [], equipos: [], correos: [], horas: 12, prioridad: 'Alta' } };
+  renderCfgAlertas();
+}
+
+function cfgEditarAlerta(id) {
+  const item = _cfgItem(operacionActual, id);
+  if (!item || _cfgAvisarPendiente(id)) return;
+  _cfgEdicion = { sub: 'alertas', tipo: 'alerta', id, nuevo: false, versionBase: item.Version, datos: JSON.parse(JSON.stringify(item.Datos)) };
+  renderCfgAlertas();
+}
+
+function _cfgHtmlEditorAlerta() {
+  const e = _cfgEdicion, d = e.datos, sede = operacionActual;
+  const pestanas = _pestanasFormatosDe(sede);
+  const variables = _cfgVariablesParaAlerta(sede, d.pestana);
+  const v = variables.find(x => x.col === d.col);
+  const equiposPestana = [...new Set(variables.flatMap(x => x.equipos))];
+  const condiciones = v && v.tipoCampo === 'lista' ? ['igual'] : ['mayor', 'menor', 'fuera'];
+  return html`
+    <div class="card"><div class="card-head">${e.nuevo ? 'Nueva alerta por correo' : 'Cambiar la alerta'}</div>
+      <div class="card-body relleno-18">
+        <div class="rejilla-campos">
+          <div class="field"><label for="cfgAleNombre">Nombre de la alerta *</label><input id="cfgAleNombre" maxlength="60" value="${d.nombre}" placeholder="Temperatura alta de la torre" data-onchange="_cfgEditarValor('nombre', this.value)"></div>
+          <div class="field"><label for="cfgAlePestana">Lecturas de *</label><select id="cfgAlePestana" data-onchange="_cfgAlertaPestana(this.value)">
+            ${pestanas.map(p => html`<option value="${p.key}"${p.key === d.pestana ? html.crudo(' selected') : ''}>${p.label}</option>`)}</select></div>
+          <div class="field"><label for="cfgAleVariable">Variable *</label><select id="cfgAleVariable" data-onchange="_cfgAlertaVariable(this.value)">
+            <option value="">Elegir…</option>${variables.map(x => html`<option value="${x.col}"${x.col === d.col ? html.crudo(' selected') : ''}>${x.label}${x.unidad ? ` [${x.unidad}]` : ''} (${x.formato})</option>`)}</select></div>
+        </div>
+        ${v ? html`
+          <div class="rejilla-campos">
+            <div class="field"><label for="cfgAleCondicion">Avisar cuando *</label><select id="cfgAleCondicion" data-onchange="_cfgAlertaCondicion(this.value)">
+              ${condiciones.map(c => html`<option value="${c}"${c === d.condicion ? html.crudo(' selected') : ''}>${CFG_CONDICIONES[c]}</option>`)}</select></div>
+            ${d.condicion === 'mayor' || d.condicion === 'menor' ? html`<div class="field"><label for="cfgAleValor">Valor *${v.unidad ? ` (${v.unidad})` : ''}</label><input id="cfgAleValor" inputmode="decimal" value="${d.valor ?? ''}" data-onchange="_cfgAlertaNumero('valor', this.value)"></div>` : ''}
+            ${d.condicion === 'fuera' ? html`<div class="field"><label for="cfgAleMin">Normal desde${v.unidad ? ` (${v.unidad})` : ''}</label><input id="cfgAleMin" inputmode="decimal" value="${d.min ?? ''}" data-onchange="_cfgAlertaNumero('min', this.value)"></div>
+              <div class="field"><label for="cfgAleMax">hasta</label><input id="cfgAleMax" inputmode="decimal" value="${d.max ?? ''}" data-onchange="_cfgAlertaNumero('max', this.value)"></div>` : ''}
+          </div>
+          ${d.condicion === 'igual' ? html`<fieldset class="cfg-grupo-equipos"><legend>Cuando quede en *</legend>
+            ${v.opciones.map(o => html`<label class="cfg-equipo"><input type="checkbox" value="${o}"${d.opciones.includes(o) ? html.crudo(' checked') : ''} data-onchange="_cfgAlertaOpcion(this.value, this.checked)"> ${o}</label>`)}</fieldset>` : ''}
+          <h3 class="cfg-h3">Equipos (opcional)</h3>
+          <p class="cap-sub cfg-p">Si no eliges ninguno, avisa de todos los de la pestaña.</p>
+          <div class="cfg-equipos">${equiposPestana.map(eq => html`<label class="cfg-equipo"><input type="checkbox" value="${eq}"${d.equipos.includes(eq) ? html.crudo(' checked') : ''} data-onchange="_cfgMarcarEquipo(this.value, this.checked)"> ${eq}</label>`)}</div>
+          <div class="rejilla-campos" style="margin-top:12px">
+            <div class="field"><label for="cfgAleCorreos">Correos que reciben el aviso * (separados por coma)</label><input id="cfgAleCorreos" maxlength="1300" value="${d.correos.join(', ')}" placeholder="jefe@empresa.com, turno@empresa.com" data-onchange="_cfgAlertaCorreos(this.value)"></div>
+            <div class="field"><label for="cfgAleHoras">No repetir el aviso del mismo equipo antes de (horas)</label><input id="cfgAleHoras" inputmode="numeric" value="${d.horas}" data-onchange="_cfgEditarValor('horas', this.value)"></div>
+            <div class="field"><label for="cfgAlePrioridad">Prioridad de la orden que propone</label><select id="cfgAlePrioridad" data-onchange="_cfgEditarValor('prioridad', this.value)">
+              ${CFG_PRIORIDADES.map(p => html`<option value="${p}"${p === d.prioridad ? html.crudo(' selected') : ''}>${p}</option>`)}</select></div>
+          </div>` : ''}
+        ${_cfgHtmlPieEditor()}
+      </div></div>`;
+}
+
+function _cfgAlertaPestana(clave) {
+  const p = _pestanasFormatosDe(operacionActual).find(x => x.key === clave);
+  if (!p) return;
+  Object.assign(_cfgEdicion.datos, { pestana: p.key, hoja: p.hoja, col: '', label: '', unidad: '', equipos: [], opciones: [] });
+  _cfgRepintarEditor();
+}
+
+function _cfgAlertaVariable(col) {
+  const d = _cfgEdicion.datos;
+  const v = _cfgVariablesParaAlerta(operacionActual, d.pestana).find(x => x.col === col);
+  Object.assign(d, { col, label: v ? v.label : '', unidad: v ? v.unidad : '', tipoCampo: v ? v.tipoCampo : 'numero', opciones: [], valor: '', min: '', max: '' });
+  if (v && v.tipoCampo === 'lista') d.condicion = 'igual';
+  else if (v && v.rango) Object.assign(d, { condicion: 'fuera', min: v.rango.min ?? '', max: v.rango.max ?? '' }); // su rango normal, ya puesto
+  else d.condicion = 'mayor';
+  _cfgRepintarEditor();
+}
+
+function _cfgAlertaCondicion(c) {
+  _cfgEdicion.datos.condicion = c;
+  _cfgRepintarEditor();
+}
+
+function _cfgAlertaNumero(clave, valor) {
+  _cfgEdicion.datos[clave] = String(valor).trim().replace(',', '.');
+}
+
+function _cfgAlertaCorreos(texto) {
+  _cfgEdicion.datos.correos = String(texto).split(/[,;\s]+/).filter(Boolean);
+}
+
+function _cfgAlertaOpcion(opcion, marcada) {
+  const d = _cfgEdicion.datos;
+  d.opciones = d.opciones.filter(x => x !== opcion);
+  if (marcada) d.opciones.push(opcion);
+}
+
+function _cfgPrepararAlerta(sede, e) {
+  const d = e.datos;
+  if (!_cfgTexto(d.nombre, 60)) return { error: 'Escribe el nombre de la alerta.' };
+  if (!d.col) return { error: 'Elige la variable.' };
+  if (d.condicion === 'igual' && !d.opciones.length) return { error: 'Marca en qué valores avisa.' };
+  if ((d.condicion === 'mayor' || d.condicion === 'menor') && (d.valor === '' || !isFinite(Number(d.valor)))) return { error: 'Escribe el valor (un número; usa punto para decimales).' };
+  if (d.condicion === 'fuera') {
+    const mal = _cfgErrorRango(d);
+    if (mal) return { error: 'En el rango, ' + mal };
+    if ((d.min === '' || d.min == null) && (d.max === '' || d.max == null)) return { error: 'Escribe al menos uno de los límites del rango.' };
+  }
+  const correos = (Array.isArray(d.correos) ? d.correos : []).map(c => String(c).trim()).filter(Boolean);
+  const malos = correos.filter(c => !CFG_RE_CORREO.test(c));
+  if (malos.length) return { error: 'Revisa estos correos: ' + malos.join(', ') + '.' };
+  if (!correos.length) return { error: 'Escribe al menos un correo.' };
+  if (correos.length > 10) return { error: 'Como mucho 10 correos por alerta.' };
+  const datos = _cfgValidarAlerta({ ...d, correos });
+  return datos ? { datos } : { error: 'Revisa la alerta: falta algún dato.' };
+}
+
 /* ── Por aprobar / Mis propuestas ── */
 
 /** Lo que cambia una propuesta respecto a lo publicado, en frases cortas. */
 function _cfgCambios(tipo, antes, despues, accion) {
-  if (accion === 'archivar') return [tipo === 'formato' && despues.base ? 'Volver al formato original del sistema.' : 'Archivarlo (sale de Reportes; los datos no se borran).'];
+  if (accion === 'archivar') return [tipo === 'formato' && despues.base ? 'Volver al formato original del sistema.' : 'Archivarlo (deja de salir; los datos no se borran).'];
   if (accion === 'activar' && antes && JSON.stringify(antes) === JSON.stringify(despues)) return ['Volver a activarlo.'];
-  if (!antes) {
-    if (tipo === 'pestana') return [`Pestaña nueva "${despues.label}" (${despues.titulo}).`];
-    return [`Formato nuevo con ${despues.campos.filter(c => !c.archivado).length} variables para ${despues.equipos.join(', ')}.`];
-  }
+  const cambios = tipo === 'lista' ? _cfgCambiosLista(antes || { valores: [], archivados: [] }, despues)
+    : !antes ? _cfgCambiosNuevo(tipo, despues)
+    : tipo === 'pestana' ? _cfgCambiosPestana(antes, despues)
+    : tipo === 'plantilla' ? _cfgCambiosPlantilla(antes, despues)
+    : tipo === 'alerta' ? _cfgCambiosAlerta(antes, despues)
+    : _cfgCambiosFormato(antes, despues);
+  return cambios.length ? cambios : ['Sin cambios en lo que se ve.'];
+}
+
+function _cfgCambiosNuevo(tipo, d) {
+  if (tipo === 'pestana') return [`Pestaña nueva "${d.label}" (${d.titulo}).`];
+  if (tipo === 'plantilla') return [`Plantilla nueva "${d.nombre}" con ${d.tareas.length} tarea${d.tareas.length === 1 ? '' : 's'}${d.equipos.length ? ' para ' + d.equipos.join(', ') : ''}.`];
+  if (tipo === 'alerta') return [`Alerta nueva: ${d.label} — ${_cfgTextoCondicion(d)}${d.equipos.length ? ' en ' + d.equipos.join(', ') : ''}. Correo a: ${d.correos.join(', ')}.`];
+  return [`Formato nuevo con ${d.campos.filter(c => !c.archivado).length} variables para ${d.equipos.join(', ')}.`];
+}
+
+function _cfgCambiosLista(a, d) {
   const cambios = [];
-  if (tipo === 'pestana') {
-    if (antes.label !== despues.label) cambios.push(`Nombre: "${antes.label}" → "${despues.label}".`);
-    if (antes.titulo !== despues.titulo) cambios.push(`Título: "${antes.titulo}" → "${despues.titulo}".`);
-    return cambios.length ? cambios : ['Sin cambios.'];
-  }
-  if (antes.titulo !== despues.titulo) cambios.push(`Nombre: "${antes.titulo}" → "${despues.titulo}".`);
-  const mas = despues.equipos.filter(x => !antes.equipos.includes(x)), menos = antes.equipos.filter(x => !despues.equipos.includes(x));
+  const nuevos = d.valores.filter(v => !a.valores.includes(v) && !a.archivados.includes(v));
+  const vuelven = d.valores.filter(v => a.archivados.includes(v));
+  const salen = a.valores.filter(v => !d.valores.includes(v));
+  if (nuevos.length) cambios.push('Se agregan: ' + nuevos.join(', ') + '.');
+  if (vuelven.length) cambios.push('Vuelven: ' + vuelven.join(', ') + '.');
+  if (salen.length) cambios.push('Se archivan: ' + salen.join(', ') + '.');
+  return cambios;
+}
+
+function _cfgCambiosPestana(a, d) {
+  const cambios = [];
+  if (a.label !== d.label) cambios.push(`Nombre: "${a.label}" → "${d.label}".`);
+  if (a.titulo !== d.titulo) cambios.push(`Título: "${a.titulo}" → "${d.titulo}".`);
+  return cambios;
+}
+
+/** Equipos que entran y que salen. */
+function _cfgCambiosEquipos(a, d) {
+  const cambios = [];
+  const mas = d.equipos.filter(x => !a.equipos.includes(x)), menos = a.equipos.filter(x => !d.equipos.includes(x));
   if (mas.length) cambios.push('Equipos que entran: ' + mas.join(', ') + '.');
   if (menos.length) cambios.push('Equipos que salen: ' + menos.join(', ') + '.');
-  const nombre = c => c.label + (c.unidad ? ` [${c.unidad}]` : '');
-  const porCol = new Map(antes.campos.map(c => [c.col, c]));
-  despues.campos.forEach(c => {
-    const a = porCol.get(c.col);
-    if (!a) { if (!c.archivado) cambios.push(`Variable nueva: ${nombre(c)} (${CFG_TIPOS_CAMPO[c.tipo]}${c.requerido ? ', obligatoria' : ''}).`); return; }
-    if (!a.archivado && c.archivado) { cambios.push(`Se archiva: ${nombre(a)}.`); return; }
-    if (a.archivado && !c.archivado) cambios.push(`Vuelve: ${nombre(c)}.`);
-    const dif = [];
-    if (nombre(a) !== nombre(c)) dif.push(`"${nombre(a)}" → "${nombre(c)}"`);
-    if (a.tipo !== c.tipo) dif.push(`tipo ${CFG_TIPOS_CAMPO[a.tipo]} → ${CFG_TIPOS_CAMPO[c.tipo]}`);
-    if (a.opciones.join('|') !== c.opciones.join('|')) dif.push(`opciones: ${c.opciones.join(', ') || '—'}`);
-    if (a.requerido !== c.requerido) dif.push(c.requerido ? 'pasa a obligatoria' : 'deja de ser obligatoria');
-    if (a.grupo !== c.grupo) dif.push(`grupo "${c.grupo}"`);
-    if (a.horometro !== c.horometro) dif.push(c.horometro ? 'pasa a ser el horómetro' : 'deja de ser el horómetro');
-    if (a.grafica !== c.grafica) dif.push(c.grafica ? 'se grafica' : 'no se grafica');
-    if (dif.length) cambios.push(`${nombre(a)}: ${dif.join('; ')}.`);
+  return cambios;
+}
+
+function _cfgCambiosPlantilla(a, d) {
+  const cambios = [];
+  if (a.nombre !== d.nombre) cambios.push(`Nombre: "${a.nombre}" → "${d.nombre}".`);
+  if (a.descripcion !== d.descripcion) cambios.push(`Descripción de la orden: "${d.descripcion || '—'}".`);
+  if (a.tipo !== d.tipo) cambios.push(`Tipo: ${d.tipo || '—'}.`);
+  if (a.prioridad !== d.prioridad) cambios.push(`Prioridad: ${d.prioridad}.`);
+  cambios.push(..._cfgCambiosEquipos(a, d));
+  const mas = d.tareas.filter(x => !a.tareas.includes(x)), menos = a.tareas.filter(x => !d.tareas.includes(x));
+  mas.forEach(t => cambios.push(`Tarea nueva: ${t}`));
+  menos.forEach(t => cambios.push(`Sale la tarea: ${t}`));
+  if (!mas.length && !menos.length && a.tareas.join('|') !== d.tareas.join('|')) cambios.push('Cambia el orden de las tareas.');
+  if (a.observaciones !== d.observaciones) cambios.push('Cambian las observaciones.');
+  return cambios;
+}
+
+function _cfgCambiosAlerta(a, d) {
+  const cambios = [];
+  if (a.nombre !== d.nombre) cambios.push(`Nombre: "${a.nombre}" → "${d.nombre}".`);
+  if (a.col !== d.col || _cfgTextoCondicion(a) !== _cfgTextoCondicion(d)) cambios.push(`Condición: ${d.label} — ${_cfgTextoCondicion(d)}.`);
+  cambios.push(..._cfgCambiosEquipos(a, d));
+  const mas = d.correos.filter(x => !a.correos.includes(x)), menos = a.correos.filter(x => !d.correos.includes(x));
+  if (mas.length) cambios.push('Correos que entran: ' + mas.join(', ') + '.');
+  if (menos.length) cambios.push('Correos que salen: ' + menos.join(', ') + '.');
+  if (a.horas !== d.horas) cambios.push(`No repetir antes de ${d.horas} horas.`);
+  if (a.prioridad !== d.prioridad) cambios.push(`Prioridad de la orden: ${d.prioridad}.`);
+  return cambios;
+}
+
+function _cfgNombreCampo(c) { return c.label + (c.unidad ? ` [${c.unidad}]` : ''); }
+
+/** Lo que cambia de una variable que ya estaba. */
+function _cfgCambiosCampo(a, c) {
+  if (!a.archivado && c.archivado) return [`Se archiva: ${_cfgNombreCampo(a)}.`];
+  const cambios = a.archivado && !c.archivado ? [`Vuelve: ${_cfgNombreCampo(c)}.`] : [];
+  const dif = [];
+  if (_cfgNombreCampo(a) !== _cfgNombreCampo(c)) dif.push(`"${_cfgNombreCampo(a)}" → "${_cfgNombreCampo(c)}"`);
+  if (a.tipo !== c.tipo) dif.push(`tipo ${CFG_TIPOS_CAMPO[a.tipo]} → ${CFG_TIPOS_CAMPO[c.tipo]}`);
+  if (a.opciones.join('|') !== c.opciones.join('|')) dif.push(`opciones: ${c.opciones.join(', ') || '—'}`);
+  if (a.requerido !== c.requerido) dif.push(c.requerido ? 'pasa a obligatoria' : 'deja de ser obligatoria');
+  if (a.grupo !== c.grupo) dif.push(`grupo "${c.grupo}"`);
+  if (a.horometro !== c.horometro) dif.push(c.horometro ? 'pasa a ser el horómetro' : 'deja de ser el horómetro');
+  if (a.grafica !== c.grafica) dif.push(c.grafica ? 'se grafica' : 'no se grafica');
+  if (_cfgTextoRango(a.min, a.max) !== _cfgTextoRango(c.min, c.max)) dif.push(_cfgTextoRango(c.min, c.max) ? `normal ${_cfgTextoRango(c.min, c.max)}` : 'sin rango normal');
+  if (dif.length) cambios.push(`${_cfgNombreCampo(a)}: ${dif.join('; ')}.`);
+  return cambios;
+}
+
+function _cfgCambiosFormato(a, d) {
+  const cambios = [];
+  if (a.titulo !== d.titulo) cambios.push(`Nombre: "${a.titulo}" → "${d.titulo}".`);
+  cambios.push(..._cfgCambiosEquipos(a, d));
+  const porCol = new Map(a.campos.map(c => [c.col, c]));
+  d.campos.forEach(c => {
+    const previo = porCol.get(c.col);
+    if (!previo) { if (!c.archivado) cambios.push(`Variable nueva: ${_cfgNombreCampo(c)} (${CFG_TIPOS_CAMPO[c.tipo]}${c.requerido ? ', obligatoria' : ''}).`); return; }
+    cambios.push(..._cfgCambiosCampo(previo, c));
   });
-  const comunes = despues.campos.filter(c => !c.archivado && porCol.has(c.col) && !porCol.get(c.col).archivado).map(c => c.col);
-  const ordenAntes = antes.campos.filter(c => comunes.includes(c.col)).map(c => c.col);
+  const comunes = d.campos.filter(c => !c.archivado && porCol.has(c.col) && !porCol.get(c.col).archivado).map(c => c.col);
+  const ordenAntes = a.campos.filter(c => comunes.includes(c.col)).map(c => c.col);
   if (comunes.join('|') !== ordenAntes.join('|')) cambios.push('Cambia el orden de las variables.');
-  return cambios.length ? cambios : ['Sin cambios en lo que se ve.'];
+  return cambios;
 }
 
 /** Lo que había publicado antes de una propuesta (para comparar). */

@@ -35,6 +35,7 @@ jobs:
       - run: node pruebas/fotos-script.test.mjs
       - run: node pruebas/respaldo-script.test.mjs
       - run: node pruebas/avisos-aceite-script.test.mjs
+      - run: node pruebas/avisos-lecturas-script.test.mjs
 
   # Armar y subir el paquete del sitio. Va en su propio trabajo, separado de
   # la publicación, como en la plantilla de GitHub: publicando en el mismo
