@@ -192,17 +192,23 @@ function _htmlCamposReporteCompresor(existente, campos, prefijo = 'rc') {
     if (!g) { g = { nombre: c.grupo, campos: [] }; grupos.push(g); }
     g.campos.push(c);
   });
+  // Los formatos armados en la app traen además: una ayuda para el técnico,
+  // variables que solo salen según otra (mostrarSi) y cálculos que se llenan
+  // solos (ver _formularioDinamico en formatos-equipos.js).
   return grupos.map(g => `
-    <div style="border-top:1px solid var(--border);padding-top:12px;margin-bottom:12px">
+    <div style="border-top:1px solid var(--border);padding-top:12px;margin-bottom:12px" data-grupo-campos>
       <div style="font-weight:700;color:var(--brand);margin-bottom:8px;font-size:13px">${esc(g.nombre)}</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
-        ${g.campos.map(c => `<div class="field"${c.texto === true ? ' style="grid-column:1/-1"' : ''}>
+        ${g.campos.map(c => `<div class="field"${c.texto === true ? ' style="grid-column:1/-1"' : ''} data-campo-col="${esc(c.col || c.id)}">
           <label for="${prefijo}_${c.id}">${esc(c.label)}${c.requerido ? ' *' : ''}</label>
-          ${c.opciones
-            ? `<select id="${prefijo}_${c.id}">${_esOpciones(c.opciones, existente?.[c.col])}</select>`
-            : c.texto === true
-              ? `<textarea id="${prefijo}_${c.id}" rows="2" placeholder="Opcional">${esc(existente?.[c.col] || '')}</textarea>`
-              : `<input id="${prefijo}_${c.id}" placeholder="${esc(c.label)}" value="${esc(existente?.[c.col] || '')}"${c.texto ? '' : ' inputmode="decimal"'}>`}
+          ${c.calculado
+            ? `<input id="${prefijo}_${c.id}" class="campo-calculado" readonly tabindex="-1" placeholder="Se calcula solo" value="${esc(existente?.[c.col] || '')}">`
+            : c.opciones
+              ? `<select id="${prefijo}_${c.id}">${_esOpciones(c.opciones, existente?.[c.col])}</select>`
+              : c.texto === true
+                ? `<textarea id="${prefijo}_${c.id}" rows="2" placeholder="Opcional">${esc(existente?.[c.col] || '')}</textarea>`
+                : `<input id="${prefijo}_${c.id}" placeholder="${esc(c.label)}" value="${esc(existente?.[c.col] || '')}"${c.texto ? '' : ' inputmode="decimal"'}>`}
+          ${c.ayuda ? `<div class="campo-ayuda">${esc(c.ayuda)}</div>` : ''}
           ${c.hint ? `<div style="font-size:11px;color:var(--text3);margin-top:2px">${esc(c.hint)}</div>` : ''}
         </div>`).join('')}
       </div>

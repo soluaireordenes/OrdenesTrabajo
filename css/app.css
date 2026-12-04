@@ -2003,3 +2003,24 @@ body:not(.puede-configurar) .solo-configurar { display: none !important; }
 .cfg-subir:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
 .cfg-origen { margin-bottom: 12px; }
 .cfg-origen ul { margin: 6px 0 0; padding-left: 18px; }
+
+/* ── Formularios profesionales (etapa 1) ── */
+[data-campo-col][hidden], [data-grupo-campos][hidden] { display: none !important; }
+.campo-ayuda { font-size: 11px; color: var(--text2); margin-top: 3px; line-height: 1.4; }
+.campo-calculado { background: var(--surface2) !important; color: var(--text2); font-weight: 600; cursor: default; }
+.cfg-arrastre { cursor: grab; user-select: none; font-size: 18px; color: var(--text3); padding: 0 2px 10px 0; line-height: 1; touch-action: none; }
+.cfg-arrastre:active { cursor: grabbing; }
+.cfg-campo.cfg-arrastrando { opacity: .5; }
+.cfg-campo.cfg-soltar { outline: 2px dashed var(--brand); outline-offset: 2px; }
+.cfg-campo-condicional { border-left: 3px solid var(--brand); }
+.cfg-avanzado { margin-top: 8px; font-size: 13px; }
+.cfg-avanzado summary { cursor: pointer; color: var(--text2); font-weight: 600; font-size: 12px; }
+.cfg-avanzado > .field, .cfg-avanzado > .cfg-campo-fila { margin-top: 8px; }
+.cfg-formula { margin-top: 8px; }
+.cfg-formula .field { flex: 1 1 160px; margin: 0; }
+.cfg-si-valores { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+.cfg-vp-cabeza { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.cfg-vp-modos { display: inline-flex; gap: 4px; }
+.cfg-vp-modos .btn.activo { background: var(--brand); color: #fff; }
+.cfg-vista-previa.cfg-vp-celular { max-width: 390px; margin-left: auto; margin-right: auto; }
+.cfg-avanzado .cfg-c-rango { flex: 1 1 160px; }
