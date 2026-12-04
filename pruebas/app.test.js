@@ -5998,6 +5998,154 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     await ctx.close();
   }
   {
+    // Formularios profesionales: biblioteca de variables, límites duros,
+    // decimales, contra la lectura anterior (no baja / cambio grande),
+    // variables con condición, cálculos, arrastrar para ordenar y la vista
+    // previa que se puede probar.
+    const fake = sheetsEnMemoria();
+    const { ctx, p, errs } = await nuevaPagina(b, { '**/sheets/v4/**': fake.route });
+    const id = await p.evaluate(() => OPERACIONES.soacha.spreadsheetId);
+    const r = await p.evaluate(async () => {
+      const espera = ms => new Promise(x => setTimeout(x, ms));
+      document.getElementById('loginOverlay')?.remove();
+      const preguntas = []; window.confirmarAccion = async o => { preguntas.push(o.texto || ''); return true; }; window.alert = () => {};
+      const avisos = []; window.aviso = m => avisos.push(m);
+      googleAccessToken = 'SESS.x'; operacionAutenticada = true; usuarioRol = 'admin'; currentUser = { name: 'Ana Admin', email: 'a', initials: 'AA' }; _aplicarRolUI();
+      operacionActual = 'soacha'; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.soacha.spreadsheetId;
+      const valor = (id, v) => { const el = document.getElementById(id); el.value = v; el.dispatchEvent(new Event('change')); };
+      const marcar = (sel, si = true) => { const el = document.querySelector(sel); el.checked = si; el.dispatchEvent(new Event('change')); };
+      const indice = etiqueta => _cfgEdicion.datos.campos.findIndex(c => c.label === etiqueta);
+      const out = {};
+      await showPanel('configuracion'); await espera(100);
+      cfgNuevaPestana(); valor('cfgPesLabel', 'Compresores'); await cfgGuardarEdicion(); await espera(50);
+      // Biblioteca: una variable estándar.
+      cfgMostrarSubTab('biblioteca'); await espera(50);
+      cfgNuevaVariable();
+      valor('cfgC0_label', 'Presión de descarga'); valor('cfgC0_unidad', 'psi'); valor('cfgC0_min', '90'); valor('cfgC0_max', '120');
+      document.querySelector('#cfgBiblioteca .cfg-avanzado').open = true;
+      valor('cfgC0_minDuro', '0'); valor('cfgC0_maxDuro', '300'); valor('cfgC0_decimales', '1'); valor('cfgC0_ayuda', 'En el manómetro de la descarga, con el equipo en carga');
+      out.sinCalculoEnBiblioteca = ![...document.getElementById('cfgC0_tipo').options].some(o => o.value === 'calculado');
+      await cfgGuardarEdicion(); await espera(50);
+      const lib = _cfgActivos('soacha', 'variable')[0];
+      out.biblioteca = lib && { nombre: lib.Nombre, decimales: lib.Datos.decimales, limites: [lib.Datos.minDuro, lib.Datos.maxDuro], ayuda: lib.Datos.ayuda };
+      out.tablaBiblioteca = document.getElementById('cfgBiblioteca').textContent.replace(/\s+/g, ' ');
+      // Formato: desde la biblioteca, un número, un contador, un cálculo y una condición.
+      cfgMostrarSubTab('formatos'); await espera(50);
+      const clave = _cfgClavePestana(_cfgActivos('soacha', 'pestana')[0]);
+      cfgNuevoFormato(clave); valor('cfgForTitulo', 'Compresor Atlas');
+      const eq = _cfgEquiposDeSede('soacha').flatMap(g => g.equipos)[0];
+      marcar(`#cfgEquipos input[value="${CSS.escape(eq)}"]`);
+      cfgAgregarDesdeBiblioteca(lib.Id);
+      cfgAgregarCampo(); let n = _cfgEdicion.datos.campos.length - 1;
+      valor(`cfgC${n}_label`, 'Presión de succión'); valor(`cfgC${n}_unidad`, 'psi');
+      cfgAgregarCampo(); n = _cfgEdicion.datos.campos.length - 1;
+      valor(`cfgC${n}_label`, 'Contador de arranques'); document.querySelector(`[data-campo="${n}"] .cfg-avanzado`).open = true;
+      marcar(`[data-campo="${n}"] .cfg-avanzado input[type="checkbox"]`); valor(`cfgC${n}_salto`, '50'); valor(`cfgC${n}_decimales`, '0');
+      cfgAgregarCampo(); n = _cfgEdicion.datos.campos.length - 1;
+      valor(`cfgC${n}_tipo`, 'calculado'); valor(`cfgC${n}_label`, 'Diferencia de presión'); valor(`cfgC${n}_unidad`, 'psi');
+      out.opcionesCalculo = [...document.getElementById(`cfgC${n}_a`).options].map(o => o.textContent).filter(t => t !== 'Elegir…');
+      valor(`cfgC${n}_op`, 'resta'); valor(`cfgC${n}_a`, _cfgEdicion.datos.campos[indice('Presión de descarga')].uid); valor(`cfgC${n}_b`, _cfgEdicion.datos.campos[indice('Presión de succión')].uid);
+      cfgAgregarCampo(); n = _cfgEdicion.datos.campos.length - 1;
+      valor(`cfgC${n}_tipo`, 'texto'); valor(`cfgC${n}_label`, 'Motivo de la parada'); marcar(`[data-campo="${n}"] .cfg-campo-pie input[type="checkbox"]`);
+      document.querySelector(`[data-campo="${n}"] .cfg-avanzado`).open = true;
+      valor(`cfgC${n}_si`, _cfgEdicion.datos.campos[indice('Estado del equipo')].uid);
+      await cfgGuardarEdicion(); out.sinValoresCondicion = document.getElementById('cfgEditorMsg').textContent;
+      marcar(`[data-campo="${n}"] .cfg-si-valores input[value="No operando"]`);
+      // Arrastrar "Observaciones" al final (soltándola sobre el último).
+      const lista = document.querySelector('#cfgFormatos .cfg-campos');
+      const iObs = indice('Observaciones');
+      const asa = lista.querySelector(`[data-campo="${iObs}"] .cfg-arrastre`);
+      const destino = lista.querySelector(`[data-campo="${_cfgEdicion.datos.campos.length - 1}"]`);
+      const dt = new DataTransfer();
+      asa.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt }));
+      destino.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt }));
+      destino.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+      await espera(50);
+      out.orden = _cfgEdicion.datos.campos.map(c => c.label);
+      // Vista previa: se puede probar (condición y cálculo).
+      const vp = document.getElementById('cfgVistaPrevia');
+      const vpCampo = etq => [...vp.querySelectorAll('[data-campo-col]')].find(x => x.querySelector('label').textContent.startsWith(etq));
+      out.vpMotivoAntes = vpCampo('Motivo de la parada').hidden;
+      const vpEstado = vpCampo('Estado del equipo').querySelector('select'); vpEstado.value = 'No operando'; vpEstado.dispatchEvent(new Event('change', { bubbles: true }));
+      out.vpMotivoDespues = vpCampo('Motivo de la parada').hidden;
+      const vpIn = etq => vpCampo(etq).querySelector('input');
+      vpIn('Presión de descarga').value = '110'; vpIn('Presión de descarga').dispatchEvent(new Event('input', { bubbles: true }));
+      vpIn('Presión de succión').value = '35.5'; vpIn('Presión de succión').dispatchEvent(new Event('input', { bubbles: true }));
+      out.vpCalculo = vpIn('Diferencia de presión').value;
+      out.vpAyuda = vpCampo('Presión de descarga').textContent.includes('En el manómetro de la descarga');
+      cfgVistaComo(true); out.vpCelular = document.getElementById('cfgVistaPrevia').classList.contains('cfg-vp-celular');
+      await cfgGuardarEdicion(); await espera(50);
+      const f = _cfgActivos('soacha', 'formato')[0];
+      const col = etq => f.Datos.campos.find(c => c.label === etq).col;
+      out.publicado = f && { motivoSi: f.Datos.campos.find(c => c.label === 'Motivo de la parada').mostrarSi, estadoCol: col('Estado del equipo'),
+        formula: f.Datos.campos.find(c => c.label === 'Diferencia de presión').formula, descarga: col('Presión de descarga'), succion: col('Presión de succión'),
+        ref: f.Datos.campos.find(c => c.label === 'Presión de descarga').ref === lib.Id, sinUid: f.Datos.campos.every(c => !('uid' in c)) };
+      out.usos = _cfgUsosVariable('soacha', lib.Id);
+      // Reportes: el formulario vivo y sus validaciones.
+      await showPanel('cronograma'); await espera(200);
+      cronMostrarSubTab(clave); await espera(300);
+      valor(clave + '_tecnico', 'Otras'); document.getElementById(clave + '_tecnicoOtro').value = 'Luis Técnico';
+      valor(clave + '_equipo', eq); await espera(30);
+      const campo = etq => document.getElementById(clave + '_' + col(etq));
+      const caja = etq => document.querySelector(`#${clave}_campos [data-campo-col="${col(etq)}"]`);
+      const escribir = (etq, v) => { const el = campo(etq); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); };
+      const guardar = async () => { await guardarLecturaFormato(clave); await espera(80); return document.getElementById(clave + '_msg').textContent; };
+      out.motivoOculto = caja('Motivo de la parada').hidden;
+      escribir('Estado del equipo', 'No operando');
+      out.motivoVisible = !caja('Motivo de la parada').hidden;
+      out.faltaMotivo = await guardar();
+      escribir('Motivo de la parada', 'Mantenimiento programado');
+      escribir('Presión de descarga', '350'); out.limite = await guardar();
+      escribir('Presión de descarga', '100.55'); out.decimales = await guardar();
+      escribir('Presión de descarga', '100.5'); escribir('Presión de succión', '30');
+      out.calculado = campo('Diferencia de presión').value;
+      escribir('Contador de arranques', '100.5'); out.entero = await guardar();
+      escribir('Contador de arranques', '100');
+      out.guardada1 = await guardar();
+      // Segunda lectura: el contador no puede bajar; un salto grande pregunta.
+      valor(clave + '_tecnico', 'Otras'); document.getElementById(clave + '_tecnicoOtro').value = 'Luis Técnico';
+      valor(clave + '_equipo', eq); await espera(30);
+      escribir('Estado del equipo', 'Operando'); escribir('Motivo de la parada', '');
+      escribir('Presión de descarga', '105'); escribir('Presión de succión', '31');
+      escribir('Contador de arranques', '90'); out.baja = await guardar();
+      escribir('Contador de arranques', '200'); preguntas.length = 0;
+      out.guardada2 = await guardar(); out.preguntaSalto = preguntas.join(' ');
+      out.cols = { motivo: col('Motivo de la parada'), calc: col('Diferencia de presión'), contador: col('Contador de arranques') };
+      out.hoja = _cfgActivos('soacha', 'pestana')[0].Datos.hoja;
+      // Lo que cambia, en el resumen de una propuesta.
+      const cambiado = JSON.parse(JSON.stringify(f.Datos)); cambiado.campos.find(c => c.label === 'Presión de succión').ayuda = 'En la entrada';
+      out.cambios = _cfgCambios('formato', f.Datos, cambiado, 'editar');
+      return out;
+    });
+    const hoja = fake.hoja(id, r.hoja), enc = hoja[0] || [], c = k => enc.indexOf(k);
+    check('Biblioteca de variables: una variable estándar con rango, límites, decimales y ayuda (sin cálculos), y se ve dónde se usa',
+      r.sinCalculoEnBiblioteca && r.biblioteca && r.biblioteca.nombre === 'Presión de descarga [psi]' && r.biblioteca.decimales === 1
+      && r.biblioteca.limites.join() === '0,300' && /manómetro/.test(r.biblioteca.ayuda) && /Presión de descarga \[psi\]/.test(r.tablaBiblioteca) && r.usos.join() === 'Compresor Atlas',
+      { biblioteca: r.biblioteca, usos: r.usos });
+    check('Formularios profesionales: la condición pide sus valores; arrastrar ordena; el cálculo solo ofrece números; la vista previa se prueba (condición, cálculo, ayuda, celular)',
+      /marca con qué valores/.test(r.sinValoresCondicion) && r.orden[r.orden.length - 1] === 'Observaciones'
+      && r.opcionesCalculo.join(' | ') === 'Presión de descarga [psi] | Presión de succión [psi] | Contador de arranques'
+      && r.vpMotivoAntes === true && r.vpMotivoDespues === false && r.vpCalculo === '74.5' && r.vpAyuda && r.vpCelular,
+      { condicion: r.sinValoresCondicion, orden: r.orden, opciones: r.opcionesCalculo, vp: [r.vpMotivoAntes, r.vpMotivoDespues, r.vpCalculo, r.vpAyuda, r.vpCelular] });
+    check('Formularios profesionales: al publicar, la condición y el cálculo apuntan a las columnas, y la variable queda enlazada a la biblioteca',
+      r.publicado && r.publicado.motivoSi.col === r.publicado.estadoCol && r.publicado.motivoSi.valores.join() === 'No operando'
+      && r.publicado.formula.op === 'resta' && r.publicado.formula.a === r.publicado.descarga && r.publicado.formula.b === r.publicado.succion && r.publicado.ref && r.publicado.sinUid,
+      r.publicado);
+    check('Reportes: la variable con condición sale solo cuando aplica y entonces es obligatoria; límites duros y decimales no dejan guardar; el cálculo se llena solo',
+      r.motivoOculto && r.motivoVisible && /Completa el campo "Motivo de la parada"/.test(r.faltaMotivo) && /no puede ser 350: va de 0 a 300/.test(r.limite)
+      && /como mucho 1 decimal/.test(r.decimales) && r.calculado === '70.5' && /número entero/.test(r.entero) && /guardada/.test(r.guardada1),
+      { faltaMotivo: r.faltaMotivo, limite: r.limite, decimales: r.decimales, calculado: r.calculado, entero: r.entero, guardada1: r.guardada1 });
+    check('Reportes: contra la lectura anterior, el contador no puede bajar y un cambio grande pregunta; lo oculto no se guarda y el cálculo sí',
+      /no puede ser menor que la lectura anterior \(100/.test(r.baja) && /guardada/.test(r.guardada2) && /Contador de arranques: 200 \(la anterior fue 100, cambió 100 %\)/.test(r.preguntaSalto)
+      && hoja.length === 3 && hoja[1][c(r.cols.motivo)] === 'Mantenimiento programado' && hoja[1][c(r.cols.calc)] === '70.5'
+      && (hoja[2][c(r.cols.motivo)] || '') === '' && hoja[2][c(r.cols.calc)] === '74' && hoja[2][c(r.cols.contador)] === '200',
+      { baja: r.baja, guardada2: r.guardada2, pregunta: r.preguntaSalto, filas: hoja.slice(1) });
+    check('Formularios profesionales: el resumen de una propuesta dice lo que cambió en las opciones avanzadas',
+      r.cambios.some(x => /Presión de succión \[psi\]: ayuda: "En la entrada"/.test(x)), r.cambios);
+    check('Formularios profesionales: sin errores de JS', !errs.length, errs.slice(0, 3));
+    await ctx.close();
+  }
+  {
     // Una foto que no carga dice por qué (lo que respondieron el proxy y el
     // script de fotos), en vez de un "No se pudo cargar" sin pista: en el
     // celular no hay consola donde mirarlo.

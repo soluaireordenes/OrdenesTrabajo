@@ -295,6 +295,112 @@ function _formatosDePestana(p, sede = operacionActual) {
 /** Las variables que van en el formulario: sin las archivadas (esas solo se
  *  ven en las lecturas viejas). */
 function _camposFormulario(f) { return f.campos.filter(c => !c.archivado); }
+
+/* ── Formulario dinámico (formatos armados en la app) ──
+   Una variable puede salir solo según lo que se elija en otra (mostrarSi:
+   "el motivo, solo si el equipo quedó No operando") y una calculada se
+   llena sola con dos de arriba (diferencia, promedio, %…). Lo que no se ve
+   no se pide ni se guarda. */
+
+/** Lo escrito en el formulario, por columna. */
+function _valoresFormulario(campos, prefijo) {
+  const v = {};
+  campos.forEach(c => { const el = document.getElementById(prefijo + '_' + c.id); if (el) v[c.col] = String(el.value || '').trim(); });
+  return v;
+}
+
+/** ¿Se ve la variable? Si depende de otra, esa tiene que verse y tener uno
+ *  de los valores que la muestran. */
+function _campoVisibleEn(c, porCol, valores, vistos = new Set()) {
+  if (!c.mostrarSi) return true;
+  const ctl = porCol.get(c.mostrarSi.col);
+  if (!ctl || vistos.has(c.col)) return true;
+  vistos.add(c.col);
+  if (!_campoVisibleEn(ctl, porCol, valores, vistos)) return false;
+  const valor = String(valores[ctl.col] ?? '').trim().toLowerCase();
+  return c.mostrarSi.valores.some(v => v.toLowerCase() === valor);
+}
+
+/** El valor de una variable calculada ('' si le falta alguno de los dos). */
+function _calcularCampo(c, valores) {
+  const n = k => { const x = parseFloat(String(valores[k] ?? '').replace(',', '.')); return String(valores[k] ?? '').trim() !== '' && isFinite(x) ? x : null; };
+  const a = n(c.formula.a), b = n(c.formula.b);
+  if (a === null || b === null) return '';
+  const r = { resta: a - b, suma: a + b, multiplicacion: a * b, division: b === 0 ? NaN : a / b, promedio: (a + b) / 2,
+    porcentaje: b === 0 ? NaN : a / b * 100 }[c.formula.op];
+  if (!isFinite(r)) return '';
+  return String(Number(r.toFixed(Number.isInteger(c.decimales) ? c.decimales : 2)));
+}
+
+/** Deja el formulario "vivo": al escribir o elegir, se muestran u ocultan las
+ *  variables con condición y se llenan las calculadas. */
+function _formularioDinamico(cont, campos, prefijo) {
+  if (!cont) return;
+  cont._dinamico = { campos, prefijo };
+  if (!cont.dataset.dinamico) {
+    cont.dataset.dinamico = '1';
+    const alCambiar = () => _actualizarFormularioDinamico(cont);
+    cont.addEventListener('input', alCambiar);
+    cont.addEventListener('change', alCambiar);
+  }
+  _actualizarFormularioDinamico(cont);
+}
+
+function _actualizarFormularioDinamico(cont) {
+  const { campos, prefijo } = cont._dinamico || {};
+  if (!campos || !campos.some(c => c.mostrarSi || c.calculado)) return;
+  const valores = _valoresFormulario(campos, prefijo);
+  const porCol = new Map(campos.map(c => [c.col, c]));
+  campos.filter(c => c.calculado).forEach(c => {
+    const v = _calcularCampo(c, valores);
+    valores[c.col] = v;
+    const el = document.getElementById(prefijo + '_' + c.id);
+    if (el && el.value !== v) el.value = v;
+  });
+  campos.forEach(c => {
+    const el = cont.querySelector(`[data-campo-col="${CSS.escape(c.col)}"]`);
+    if (el) el.hidden = !_campoVisibleEn(c, porCol, valores);
+  });
+  cont.querySelectorAll('[data-grupo-campos]').forEach(g => { g.hidden = ![...g.querySelectorAll('[data-campo-col]')].some(x => !x.hidden); });
+}
+
+/** La última lectura del equipo (antes de esa fecha) con valor en esa columna. */
+function _lecturaAnterior(key, equipo, col, fecha) {
+  const filas = (_lecturasFormato[key] || []).filter(r => r.Equipo === equipo && String(r[col] ?? '').trim() !== ''
+    && isFinite(parseFloat(String(r[col]).replace(',', '.'))) && (!fecha || String(r.Fecha || '') <= fecha));
+  filas.sort((a, b) => (String(b.Fecha) + String(b.FechaRegistro)).localeCompare(String(a.Fecha) + String(a.FechaRegistro)));
+  return filas[0] ? { valor: parseFloat(String(filas[0][col]).replace(',', '.')), fecha: filas[0].Fecha, codigo: filas[0].Codigo } : null;
+}
+
+/** Las validaciones de los formatos armados en la app: { error } si algo no
+ *  se puede guardar (fuera de los límites, más decimales de los debidos, un
+ *  contador que bajó) y { confirmar: [...] } con lo que cambió mucho desde
+ *  la lectura anterior. */
+function _validarLecturaFormato(key, equipo, fecha, campos, porColumna) {
+  const confirmar = [];
+  for (const c of campos) {
+    const texto = String(porColumna[c.col] ?? '').trim();
+    if (!texto || c.opciones || c.texto) continue;
+    const v = parseFloat(texto.replace(',', '.'));
+    if (!isFinite(v)) continue;
+    const limite = (c.minDuro !== undefined ? c.minDuro : null), techo = (c.maxDuro !== undefined ? c.maxDuro : null);
+    if ((limite !== null && v < limite) || (techo !== null && v > techo)) {
+      return { error: `"${c.label}" no puede ser ${v}: ${limite !== null && techo !== null ? `va de ${limite} a ${techo}` : limite !== null ? `mínimo ${limite}` : `máximo ${techo}`}.` };
+    }
+    const dec = (/[.,](\d+)$/.exec(texto) || ['', ''])[1].length;
+    if (Number.isInteger(c.decimales) && !c.calculado && dec > c.decimales) {
+      return { error: `"${c.label}" lleva ${c.decimales === 0 ? 'un número entero' : 'como mucho ' + c.decimales + (c.decimales === 1 ? ' decimal' : ' decimales')}.` };
+    }
+    if (!c.noBaja && !c.saltoMax) continue;
+    const ant = _lecturaAnterior(key, equipo, c.col, fecha);
+    if (!ant) continue;
+    if (c.noBaja && v < ant.valor) return { error: `"${c.label}" no puede ser menor que la lectura anterior (${ant.valor} el ${fmtFecha(ant.fecha)}).` };
+    if (c.saltoMax && ant.valor !== 0 && Math.abs(v - ant.valor) / Math.abs(ant.valor) * 100 > c.saltoMax) {
+      confirmar.push(`${c.label}: ${v} (la anterior fue ${ant.valor}, cambió ${Math.round(Math.abs(v - ant.valor) / Math.abs(ant.valor) * 100)} %)`);
+    }
+  }
+  return { confirmar };
+}
 /** El formato de una lectura: el de su equipo o, si el equipo ya no está en
  *  ningún formato de la pestaña, el que quedó anotado en la fila. */
 function _formatoDeLectura(p, equipo, titulo, sede = operacionActual) {
@@ -510,6 +616,7 @@ function _lecturaFormatoCambioEquipo(key) {
   const campos = f ? _camposFormulario(f) : [];
   document.getElementById(key + '_formato').textContent = f ? `Formato: ${f.titulo} (${campos.length} variables)` : '';
   document.getElementById(key + '_campos').innerHTML = f ? _htmlCamposReporteCompresor(null, campos, key) : '';
+  _formularioDinamico(document.getElementById(key + '_campos'), campos, key);
 }
 
 async function guardarLecturaFormato(key) {
@@ -530,16 +637,25 @@ async function guardarLecturaFormato(key) {
   if (!f) { msg.textContent = 'Ese equipo ya no está en ningún formato de esta pestaña: vuelve a elegirlo.'; return; }
   const camposForm = _camposFormulario(f);
   if (camposForm.some(c => !document.getElementById(k + '_' + c.id))) { _lecturaFormatoCambioEquipo(k); msg.textContent = 'El formato de este equipo cambió: revisa las variables y vuelve a guardar.'; return; }
-  const mediciones = _medicionesReporteCompresor(camposForm, { medicionesOpcionales: true }, k);
+  // Solo lo que se ve (una variable con condición que no aplica no se pide
+  // ni se guarda); las calculadas se llenan aquí, con lo escrito.
+  const porColCampos = new Map(camposForm.map(c => [c.col, c]));
+  const valoresForm = _valoresFormulario(camposForm, k);
+  const visibles = camposForm.filter(c => _campoVisibleEn(c, porColCampos, valoresForm));
+  const mediciones = _medicionesReporteCompresor(visibles.filter(c => !c.calculado), { medicionesOpcionales: true }, k);
   if (mediciones.error) { msg.textContent = mediciones.error; return; }
   const { porColumna, vacios } = mediciones;
+  visibles.filter(c => c.calculado).forEach(c => { const v = _calcularCampo(c, porColumna); if (v !== '') porColumna[c.col] = v; });
+  const revision = _validarLecturaFormato(k, equipo, fecha, visibles, porColumna);
+  if (revision.error) { msg.textContent = revision.error; return; }
   // Lo que se sale del rango normal no se bloquea (puede ser real), pero se
   // pregunta: casi siempre es un número mal escrito.
-  const fuera = _camposFueraDeRango(camposForm, porColumna);
-  if (fuera.length && !(await confirmarAccion({ titulo: '¿Guardar con valores fuera de lo normal?',
-    texto: fuera.map(x => `${x.campo.label}: ${x.valor} (normal ${_variablesTextoRango(x.rango)})`).join(' · ') + '. Revisa que estén bien escritos; si lo están, se guardan y quedan marcados.',
+  const fuera = _camposFueraDeRango(visibles, porColumna);
+  const dudas = fuera.map(x => `${x.campo.label}: ${x.valor} (normal ${_variablesTextoRango(x.rango)})`).concat(revision.confirmar);
+  if (dudas.length && !(await confirmarAccion({ titulo: fuera.length ? '¿Guardar con valores fuera de lo normal?' : '¿Guardar con un cambio tan grande?',
+    texto: dudas.join(' · ') + '. Revisa que estén bien escritos; si lo están, se guardan' + (fuera.length ? ' y quedan marcados.' : '.'),
     aceptar: 'Guardar igual' }))) return;
-  const campoHoras = camposForm.find(c => c.horometro);
+  const campoHoras = visibles.find(c => c.horometro);
   const horas = campoHoras ? porColumna[campoHoras.col] : '';
   const boton = document.getElementById(k + '_btnGuardar');
   boton.disabled = true;

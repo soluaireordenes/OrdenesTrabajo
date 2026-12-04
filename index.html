@@ -49,7 +49,7 @@
      bajan en paralelo sin frenar el pintado y corren EN ESTE ORDEN cuando la
      página terminó de leerse. Lo que un archivo usa al cargar tiene que
      venir de uno anterior. El ?v= lo pone scripts-despliegue/sellar-versiones.js. -->
-<link rel="stylesheet" href="css/app.css?v=fb0ec11b78">
+<link rel="stylesheet" href="css/app.css?v=d1ac82a6cd">
 <script src="js/manejadores.js?v=4f4e8c980d" defer></script>
 <script src="js/mapa.js?v=c1b9c8f495" defer></script>
 <script src="js/arranque.js?v=ba19ec5b66" defer></script>
@@ -77,9 +77,9 @@
 <script src="js/cronograma.js?v=8371726524" defer></script>
 <script src="js/herramienta.js?v=50c25c01f0" defer></script>
 <script src="js/entrega-turno.js?v=0e15828b6c" defer></script>
-<script src="js/formatos-equipos.js?v=ebc23478f8" defer></script>
-<script src="js/reportes-tecnicos.js?v=956807db3f" defer></script>
-<script src="js/configuracion.js?v=4159f17d1e" defer></script>
+<script src="js/formatos-equipos.js?v=1601a4481d" defer></script>
+<script src="js/reportes-tecnicos.js?v=c128c796a2" defer></script>
+<script src="js/configuracion.js?v=ba8d1b3725" defer></script>
 <script src="js/mejoras.js?v=76f5491f8b" defer></script>
 <script src="js/historico.js?v=8417b75c2f" defer></script>
 <script src="js/hoja-de-vida.js?v=9ffd580f99" defer></script>
@@ -2753,6 +2753,7 @@
       <p class="cap-sub" id="cfgIntro" style="max-width:75ch;margin:0 0 14px"></p>
       <div class="subtabs" style="margin-bottom:16px;padding-bottom:4px">
         <button type="button" class="inv-subtab active" data-cfgtab="formatos" data-onclick="cfgMostrarSubTab('formatos')">Formatos de lectura</button>
+        <button type="button" class="inv-subtab" data-cfgtab="biblioteca" data-onclick="cfgMostrarSubTab('biblioteca')">Biblioteca de variables</button>
         <button type="button" class="inv-subtab" data-cfgtab="listas" data-onclick="cfgMostrarSubTab('listas')">Listas</button>
         <button type="button" class="inv-subtab" data-cfgtab="plantillas" data-onclick="cfgMostrarSubTab('plantillas')">Plantillas de orden</button>
         <button type="button" class="inv-subtab" data-cfgtab="alertas" data-onclick="cfgMostrarSubTab('alertas')">Alertas</button>
@@ -2760,6 +2761,7 @@
         <button type="button" class="inv-subtab" data-cfgtab="historial" data-onclick="cfgMostrarSubTab('historial')">Historial</button>
       </div>
       <div id="cfgSub-formatos" class="inv-subpanel active"><div id="cfgFormatos"></div></div>
+      <div id="cfgSub-biblioteca" class="inv-subpanel"><div id="cfgBiblioteca"></div></div>
       <div id="cfgSub-listas" class="inv-subpanel"><div id="cfgListas"></div></div>
       <div id="cfgSub-plantillas" class="inv-subpanel"><div id="cfgPlantillas"></div></div>
       <div id="cfgSub-alertas" class="inv-subpanel"><div id="cfgAlertas"></div></div>
