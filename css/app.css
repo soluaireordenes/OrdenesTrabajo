@@ -1990,6 +1990,13 @@ body:not(.puede-configurar) .solo-configurar { display: none !important; }
 .cfg-notas[hidden] { display: none; }
 .cfg-notas > ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 6px; }
 .cfg-notas .cfg-cambios { margin: 4px 0 0; }
+/* ══ Automatización (automatizacion.js) ══ */
+.auto-sla { background: var(--estado-info-bg); color: var(--estado-info-tx); }
+.auto-sla-cerca { background: var(--estado-alerta-bg); color: var(--estado-alerta-tx); }
+.auto-sla-vencida { background: var(--estado-peligro-bg); color: var(--estado-peligro-tx); }
+.auto-sla-resumen { margin: 0 0 10px; padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; background: var(--estado-peligro-bg); color: var(--estado-peligro-tx); }
+.auto-sla-resumen[hidden] { display: none; }
+.cfg-auto-fila { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
 .cfg-notas-cabeza { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--estado-info-tx); }
 
 /* ══ Ideas y mejoras (mejoras.js) ══ */

@@ -508,6 +508,7 @@ function filtrarOrdenes() {
           <span class="order-num">${esc(o.NumeroOrden||'—')}</span>
           <span class="badge ${badgeClass(o.Estado)}">${esc(o.Estado||'Borrador')}</span>
           ${o.Prioridad==='Urgente' ? '<span class="badge" style="background:var(--estado-peligro-bg);color:var(--estado-peligro-tx);display:inline-flex;align-items:center;gap:4px"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg> Urgente</span>' : ''}
+          ${typeof _autoHtmlSla === 'function' ? _autoHtmlSla(o) : ''}
         </div>
         <div class="order-desc">${esc(o.Title||'Sin descripción')}</div>
         <div class="order-meta">
@@ -806,9 +807,13 @@ function campo(label, val) {
    MARCAR COMO REALIZADA
 ══════════════════════════════════════════════ */
 async function marcarRealizada(id) {
-  if (!(await confirmarAccion({ titulo: '¿Marcar esta orden como realizada?', aceptar: 'Marcar como realizada' }))) return;
   const o = allOrdenes.find(x => String(x.id) === String(id) || x.NumeroOrden === id);
   if (!o) return;
+  // Si la sede exige algo para cerrar (firma, horas, tareas…), se cierra
+  // desde "Completar", donde se registra.
+  const requisitos = o.Estado !== 'Cerrada' && typeof _autoRequisitosCierre === 'function' ? _autoRequisitosCierre(o) : null;
+  if (requisitos) { alert(`Para cerrar esta orden se exige: ${_autoTextoRequisitos(requisitos)}. Ciérrala desde "Completar", donde se registra.`); return; }
+  if (!(await confirmarAccion({ titulo: '¿Marcar esta orden como realizada?', aceptar: 'Marcar como realizada' }))) return;
   const yaEstabaCerrada = o.Estado === 'Cerrada';
   // Misma revisión de stock que al cerrar desde el editor (antes este
   // camino no la hacía y la orden se cerraba aunque no alcanzara).

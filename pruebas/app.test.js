@@ -6317,6 +6317,142 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     await ctx.close();
   }
   {
+    // Automatización sin código: reglas sobre las lecturas (valor y "cada N"
+    // del contador) que proponen una orden ya llena o le dicen algo al
+    // técnico, sin repetir la orden abierta; tiempos de atención por
+    // prioridad; requisitos para cerrar una orden.
+    const fake = sheetsEnMemoria();
+    const { ctx, p, errs } = await nuevaPagina(b, { '**/sheets/v4/**': fake.route });
+    const r = await p.evaluate(async () => {
+      const espera = ms => new Promise(x => setTimeout(x, ms));
+      document.getElementById('loginOverlay')?.remove();
+      const preguntas = []; window.confirmarAccion = async o => { preguntas.push((o.titulo || '') + ' | ' + (o.texto || '')); return true; };
+      const alertas = []; window.alert = m => alertas.push(String(m));
+      const avisos = []; window.aviso = m => avisos.push(m);
+      googleAccessToken = 'SESS.x'; operacionAutenticada = true; usuarioRol = 'admin'; currentUser = { name: 'Ana Admin', email: 'a', initials: 'AA' }; _aplicarRolUI();
+      operacionActual = 'soacha'; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.soacha.spreadsheetId;
+      const valor = (id, v) => { const el = document.getElementById(id); el.value = v; el.dispatchEvent(new Event('change')); };
+      const marcar = (sel, si = true) => { const el = document.querySelector(sel); el.checked = si; el.dispatchEvent(new Event('change')); };
+      const texto = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
+      const out = {};
+      await showPanel('configuracion'); await espera(100);
+      cfgNuevaPestana(); valor('cfgPesLabel', 'Compresores'); await cfgGuardarEdicion(); await espera(50);
+      const clave = _cfgClavePestana(_cfgActivos('soacha', 'pestana')[0]);
+      cfgNuevoFormato(clave); valor('cfgForTitulo', 'Compresor Atlas');
+      const eq = _cfgEquiposDeSede('soacha').flatMap(g => g.equipos)[0];
+      marcar(`#cfgEquipos input[value="${CSS.escape(eq)}"]`);
+      cfgAgregarCampo(); let n = _cfgEdicion.datos.campos.length - 1;
+      valor(`cfgC${n}_label`, 'Horas de marcha'); valor(`cfgC${n}_unidad`, 'h');
+      cfgAgregarCampo(); n = _cfgEdicion.datos.campos.length - 1;
+      valor(`cfgC${n}_tipo`, 'lista'); valor(`cfgC${n}_label`, 'Nivel de aceite'); valor(`cfgC${n}_opciones`, 'Alto, Normal, Bajo');
+      await cfgGuardarEdicion(); await espera(50);
+      const fmt = _cfgActivos('soacha', 'formato')[0];
+      const col = etq => fmt.Datos.campos.find(c => c.label === etq).col;
+      const plantillaId = _cfgNuevoId();
+      await _cfgPublicar('soacha', { Id: plantillaId, Tipo: 'plantilla', Datos: { nombre: 'Cambio de aceite', descripcion: 'Cambio de aceite del compresor', tipo: 'Preventivo',
+        prioridad: 'Media', observaciones: 'Usar aceite sintético', tareas: ['Drenar el aceite', 'Cambiar el filtro'], equipos: [] } }, { accion: 'crear' });
+      // Regla "cada 2000 h" con plantilla.
+      cfgMostrarSubTab('automatizacion'); await espera(30);
+      cfgNuevaRegla(); valor('cfgAlePestana', clave); valor('cfgRegNombre', 'Cambio de aceite cada 2000 h');
+      await cfgGuardarEdicion(); out.sinVariable = texto(document.getElementById('cfgEditorMsg'));
+      valor('cfgAleVariable', col('Horas de marcha')); valor('cfgAleCondicion', 'cada');
+      out.condiciones = [...document.getElementById('cfgAleCondicion').options].map(o => o.textContent);
+      valor('cfgRegCada', '2000'); valor('cfgRegPlantilla', plantillaId);
+      await cfgGuardarEdicion(); await espera(50);
+      // Regla de lista que solo le dice algo al técnico.
+      cfgNuevaRegla(); valor('cfgAlePestana', clave); valor('cfgRegNombre', 'Aceite bajo');
+      valor('cfgAleVariable', col('Nivel de aceite'));
+      marcar('#cfgAutomatizacion fieldset input[value="Bajo"]'); marcar('#cfgRegOrden', false);
+      await cfgGuardarEdicion(); out.sinAccion = texto(document.getElementById('cfgEditorMsg'));
+      valor('cfgRegMensaje', 'Completa el aceite antes de arrancar');
+      await cfgGuardarEdicion(); await espera(50);
+      // Tiempos de atención y requisitos para cerrar.
+      cfgEditarSla(); valor('cfgSlaBaja', ''); await cfgGuardarEdicion(); await espera(50);
+      cfgEditarCierre(); await cfgGuardarEdicion(); await espera(50);
+      out.panel = texto(document.getElementById('cfgAutomatizacion'));
+      out.reglas = _cfgActivos('soacha', 'regla').map(x => ({ nombre: x.Datos.nombre, condicion: x.Datos.condicion, cada: x.Datos.cada, plantilla: x.Datos.plantilla === plantillaId, orden: x.Datos.orden }));
+      out.sla = (_cfgActivos('soacha', 'sla')[0] || {}).Datos;
+      // Reportes: tres lecturas del mismo equipo.
+      await showPanel('cronograma'); await espera(200);
+      cronMostrarSubTab(clave); await espera(300);
+      const lectura = async (horas, nivel) => {
+        valor(clave + '_tecnico', 'Otras'); document.getElementById(clave + '_tecnicoOtro').value = 'Luis Técnico';
+        valor(clave + '_equipo', eq); await espera(30);
+        const est = document.getElementById(clave + '_' + col('Estado del equipo'));
+        est.value = [...est.options].map(o => o.value).find(Boolean); est.dispatchEvent(new Event('change', { bubbles: true }));
+        const h = document.getElementById(clave + '_' + col('Horas de marcha')); h.value = horas; h.dispatchEvent(new Event('input', { bubbles: true }));
+        const a = document.getElementById(clave + '_' + col('Nivel de aceite')); a.value = nivel; a.dispatchEvent(new Event('change', { bubbles: true }));
+        preguntas.length = 0;
+        await guardarLecturaFormato(clave); await espera(120);
+        return { msg: texto(document.getElementById(clave + '_msg')), preguntas: preguntas.slice() };
+      };
+      out.l1 = await lectura('1990', 'Normal');
+      avisos.length = 0;
+      out.l2 = await lectura('2010', 'Bajo');
+      out.avisosL2 = avisos.slice();
+      out.orden = { panel: document.querySelector('.panel.active')?.id, descripcion: document.getElementById('f_descripcion').value, tipo: document.getElementById('f_tipo').value,
+        equipo: document.getElementById('f_equipo').value, obs: document.getElementById('f_observaciones').value,
+        tareas: [...document.querySelectorAll('#tbody_tareas tr')].map(tr => tr.querySelector('input[type="text"]').value) };
+      // Ya hay una orden abierta de esa regla: no se propone otra.
+      allOrdenes.push({ id: 'OT-0901', NumeroOrden: 'OT-0901', Estado: 'Pendiente', Equipo: eq, Prioridad: 'Media', Title: 'Cambio de aceite', Observaciones: out.orden.obs, FechaCreacion: new Date().toISOString() });
+      await showPanel('cronograma'); await espera(150); cronMostrarSubTab(clave); await espera(200);
+      out.l3 = await lectura('4010', 'Normal');
+      // Tiempos de atención en Pendientes.
+      const hace = h => new Date(Date.now() - h * 3600e3).toISOString();
+      await showPanel('pendientes'); await espera(300);
+      allOrdenes = [
+        { id: 'OT-1', NumeroOrden: 'OT-1', Estado: 'Pendiente', Prioridad: 'Urgente', Title: 'Fuga', Equipo: eq, TipoMantenimiento: 'Correctivo', FechaCreacion: hace(6) },
+        { id: 'OT-2', NumeroOrden: 'OT-2', Estado: 'Aprobada', Prioridad: 'Alta', Title: 'Ruido', Equipo: eq, TipoMantenimiento: 'Correctivo', FechaCreacion: hace(2),
+          tareas: [{ descripcion: 'Revisar rodamientos', ok: false }, { descripcion: 'Ajustar correas', ok: false }] },
+        { id: 'OT-3', NumeroOrden: 'OT-3', Estado: 'Pendiente', Prioridad: 'Baja', Title: 'Pintura', Equipo: eq, TipoMantenimiento: 'Mejora', FechaCreacion: hace(500) },
+        { id: 'OT-4', NumeroOrden: 'OT-4', Estado: 'Cerrada', Prioridad: 'Urgente', Title: 'Vieja', Equipo: eq, TipoMantenimiento: 'Correctivo', FechaCreacion: hace(900) },
+      ];
+      renderPendientes(); await espera(100);
+      const tarjeta = id => texto(document.getElementById('pend-' + id));
+      out.slaChips = { ot1: tarjeta('OT-1'), ot2: tarjeta('OT-2'), ot3: tarjeta('OT-3') };
+      out.slaResumen = { visible: !document.getElementById('pendSla').hidden, texto: texto(document.getElementById('pendSla')) };
+      // Requisitos para cerrar: el atajo no deja; el cierre completo dice qué falta.
+      await marcarRealizada('OT-2'); out.atajo = alertas.slice(-1)[0] || '';
+      out.ot2Estado = allOrdenes.find(o => o.id === 'OT-2').Estado;
+      abrirModalCompletar('OT-2'); await espera(400);
+      document.getElementById('mFechaEjecucion').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('mEjecutadoPor').value = 'Luis Técnico';
+      document.getElementById('mObsCierre').value = 'Se cambiaron los rodamientos';
+      await guardarCierre(); await espera(100);
+      out.cierre = texto(document.getElementById('alertEditor'));
+      out.ot2EstadoTrasCierre = allOrdenes.find(o => o.id === 'OT-2').Estado;
+      out.faltaNada = _autoFaltaParaCerrar({ TipoMantenimiento: 'Correctivo' }, { firma: 'data:x', horas: '', tiempo: '', tareasHechas: 2, tareasTotal: 2 });
+      out.cambiosRegla = _cfgCambios('regla', null, _cfgActivos('soacha', 'regla')[0].Datos, 'crear');
+      return out;
+    });
+    check('Automatización: la regla pide su variable y una acción; con un número ofrece "Cada (contador u horómetro)"; los tiempos y requisitos se guardan',
+      /Elige la variable/.test(r.sinVariable) && /proponer una orden o decirle algo/.test(r.sinAccion) && r.condiciones.includes('Cada (contador u horómetro)')
+      && r.reglas.length === 2 && r.reglas.some(x => x.condicion === 'cada' && x.cada === 2000 && x.plantilla && x.orden) && r.reglas.some(x => x.condicion === 'igual' && !x.orden)
+      && r.sla && r.sla.horas.Urgente === 4 && r.sla.horas.Alta === 24 && r.sla.horas.Baja === null
+      && /Cambio de aceite cada 2000 h/.test(r.panel) && /Cada 2000 h/.test(r.panel) && /plantilla "Cambio de aceite"/.test(r.panel) && /Urgente: 4 h/.test(r.panel)
+      && /firma de quien recibe, todas las tareas marcadas como hechas/.test(r.panel) && /Regla nueva/.test(r.cambiosRegla[0] || ''),
+      { sinVariable: r.sinVariable, sinAccion: r.sinAccion, reglas: r.reglas, sla: r.sla, panel: r.panel.slice(0, 600) });
+    check('Reglas en Reportes: "cada 2000 h" no se cumple sin lectura anterior; al pasar las 2000 h propone la orden y la abre llena con la plantilla; el mensaje sale al técnico',
+      r.l1.preguntas.length === 0 && /guardada/.test(r.l1.msg)
+      && r.l2.preguntas.length === 1 && /Regla "Cambio de aceite cada 2000 h"/.test(r.l2.preguntas[0]) && /Horas de marcha llegó a 2010 h en /.test(r.l2.preguntas[0])
+      && r.avisosL2.some(a => /Aceite bajo: Completa el aceite antes de arrancar/.test(a))
+      && r.orden.panel === 'panel-nueva' && r.orden.descripcion === 'Cambio de aceite del compresor' && r.orden.tipo === 'Preventivo' && r.orden.equipo
+      && /Usar aceite sintético/.test(r.orden.obs) && /Regla "Cambio de aceite cada 2000 h": Horas de marcha llegó a 2010 h en la lectura /.test(r.orden.obs)
+      && r.orden.tareas.join(' | ') === 'Drenar el aceite | Cambiar el filtro',
+      { l1: r.l1, l2: r.l2, avisos: r.avisosL2, orden: r.orden });
+    check('Reglas: si ya hay una orden abierta de la regla para el equipo, no se propone otra',
+      r.l3.preguntas.length === 0 && /ya está abierta la orden OT-0901/.test(r.l3.msg), r.l3);
+    check('Tiempos de atención: las órdenes abiertas dicen cuánto les falta o desde cuándo están fuera de tiempo, y Pendientes cuenta las vencidas',
+      /Fuera de tiempo hace 2 h/.test(r.slaChips.ot1) && /Vence en 22 h/.test(r.slaChips.ot2) && !/Vence|Fuera de tiempo/.test(r.slaChips.ot3)
+      && r.slaResumen.visible && /^1 orden está fuera del tiempo de atención/.test(r.slaResumen.texto), { chips: r.slaChips, resumen: r.slaResumen });
+    check('Requisitos para cerrar: el atajo "realizada" no cierra y dice qué se exige; el cierre completo dice qué falta (firma, tareas) y no cierra',
+      /se exige: firma de quien recibe, todas las tareas marcadas como hechas/.test(r.atajo) && r.ot2Estado === 'Aprobada'
+      && /Para cerrar la orden falta: la firma de quien recibe, marcar todas las tareas \(van 0 de 2\)/.test(r.cierre) && r.ot2EstadoTrasCierre !== 'Cerrada' && r.faltaNada === '',
+      { atajo: r.atajo, cierre: r.cierre, estado: r.ot2EstadoTrasCierre, nada: r.faltaNada });
+    check('Automatización: sin errores de JS', !errs.length, errs.slice(0, 3));
+    await ctx.close();
+  }
+  {
     // Una foto que no carga dice por qué (lo que respondieron el proxy y el
     // script de fotos), en vez de un "No se pudo cargar" sin pista: en el
     // celular no hay consola donde mirarlo.

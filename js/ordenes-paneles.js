@@ -21,6 +21,10 @@ function renderPendientes() {
   const div = document.getElementById('pendientesContainer');
   // Update counter on tab
   actualizarContadorTab();
+  // Las que se pasaron del tiempo de atención de su prioridad.
+  const resumenSla = document.getElementById('pendSla');
+  const fuera = typeof _autoFueraDeTiempo === 'function' ? _autoFueraDeTiempo(items) : 0;
+  if (resumenSla) { resumenSla.hidden = !fuera; resumenSla.textContent = fuera ? `${fuera === 1 ? '1 orden está' : fuera + ' órdenes están'} fuera del tiempo de atención.` : ''; }
 
   if (!items.length) {
     div.innerHTML = _estadoVacio({ icono: 'listo', titulo: 'No hay órdenes pendientes', detalle: 'Todo al día. Las órdenes nuevas aparecerán aquí.' });
@@ -36,6 +40,7 @@ function renderPendientes() {
           <span class="order-num">${esc(o.NumeroOrden||'—')}</span>
           <span class="badge ${badgeClass(o.Estado)}">${esc(o.Estado||'Borrador')}</span>
           ${o.Prioridad==='Urgente' ? '<span class="badge" style="background:var(--estado-peligro-bg);color:var(--estado-peligro-tx);display:inline-flex;align-items:center;gap:4px"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg> Urgente</span>' : ''}
+          ${typeof _autoHtmlSla === 'function' ? _autoHtmlSla(o) : ''}
         </div>
         <div style="font-size:13px;font-weight:600;margin-bottom:3px">${esc(o.Title||'Sin descripción')}</div>
         <div class="order-meta">
@@ -644,6 +649,16 @@ async function guardarCierre() {
   let resumenInventario = '';
   if (o) {
     const yaEstabaCerrada = o.Estado === 'Cerrada';
+
+    // Lo que la sede exige para cerrar (Configuración → Automatización).
+    const falta = !yaEstabaCerrada && typeof _autoFaltaParaCerrar === 'function' ? _autoFaltaParaCerrar({ ...o, ...datos }, {
+      firma: sigDataUrl('sigCierre'), horas: document.getElementById('mHorasEquipo').value, tiempo: document.getElementById('mTiempoReal').value, ..._autoTareasDelEditor() }) : '';
+    if (falta) {
+      alerta.className = 'alert alert-err show';
+      alerta.textContent = falta;
+      alerta.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
 
     // Antes de cerrar (solo la primera vez), verificar que haya stock
     // suficiente para cada repuesto/insumo — si algo pide más de lo que

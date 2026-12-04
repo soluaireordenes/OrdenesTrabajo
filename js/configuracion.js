@@ -40,7 +40,8 @@ const CFG_HOJA_HISTORIAL = 'CfgHistorial';
 const CFG_COLS_PUBLICADA = ['Id', 'Tipo', 'Nombre', 'Version', 'Datos', 'Estado', 'Por', 'Fecha', 'Desde', 'DatosProximos', 'EstadoProximo', 'Nota', 'Cambios'];
 const CFG_COLS_PROPUESTAS = ['Codigo', 'Id', 'Tipo', 'Nombre', 'Accion', 'Datos', 'VersionBase', 'Motivo', 'Estado', 'Por', 'Fecha', 'RevisadoPor', 'FechaRevision', 'Nota'];
 const CFG_COLS_HISTORIAL = ['Id', 'Version', 'Tipo', 'Nombre', 'Accion', 'Estado', 'Datos', 'Por', 'AprobadoPor', 'Motivo', 'Fecha', 'Desde'];
-const CFG_TIPOS = { pestana: 'Pestaña de lecturas', formato: 'Formato de lectura', lista: 'Lista', plantilla: 'Plantilla de orden', alerta: 'Alerta por correo', variable: 'Variable de la biblioteca' };
+const CFG_TIPOS = { pestana: 'Pestaña de lecturas', formato: 'Formato de lectura', lista: 'Lista', plantilla: 'Plantilla de orden', alerta: 'Alerta por correo', variable: 'Variable de la biblioteca',
+  regla: 'Regla automática', sla: 'Tiempos de atención', cierre: 'Requisitos para cerrar' };
 const CFG_CONDICIONES = { menor: 'Menor que', mayor: 'Mayor que', fuera: 'Fuera del rango', igual: 'Queda en' };
 const CFG_RE_CORREO = /^[^\s@<>,;"'()]+@[^\s@<>,;"'()]+\.[A-Za-z]{2,}$/;
 const CFG_PRIORIDADES = ['Media', 'Alta', 'Urgente', 'Baja'];
@@ -284,6 +285,7 @@ function _cfgValidarVariable(d) {
 }
 
 function _cfgValidar(tipo, datos) {
+  if (AUTO_TIPOS.includes(tipo)) return _autoValidar(tipo, datos); // automatizacion.js
   if (tipo === 'variable') return _cfgValidarVariable(datos);
   if (tipo === 'alerta') return _cfgValidarAlerta(datos);
   if (tipo === 'pestana') return _cfgValidarPestana(datos);
@@ -365,7 +367,7 @@ function _cfgFechaHora(iso) {
 function _cfgNombreDe(tipo, datos) {
   if (tipo === 'pestana') return datos.label;
   if (tipo === 'lista') return LISTAS_EDITABLES[datos.lista].titulo;
-  if (tipo === 'plantilla' || tipo === 'alerta') return datos.nombre;
+  if (tipo === 'plantilla' || tipo === 'alerta' || AUTO_TIPOS.includes(tipo)) return datos.nombre;
   if (tipo === 'variable') return datos.label + (datos.unidad ? ` [${datos.unidad}]` : '');
   return datos.titulo;
 }
@@ -545,7 +547,7 @@ function _cfgAplicarEnPantalla(cambioFormatos) {
    su equipo) y vuelve a salir si hay otro cambio. */
 
 const _LS_NOTAS = 'cfgNotasVistas';
-const CFG_TIPOS_CON_NOTAS = ['formato', 'pestana', 'lista', 'plantilla'];
+const CFG_TIPOS_CON_NOTAS = ['formato', 'pestana', 'lista', 'plantilla', 'regla', 'sla', 'cierre'];
 const _CFG_SEMANA = 7 * 24 * 3600 * 1000;
 
 function _cfgNotasVistas() {
@@ -791,7 +793,7 @@ function inicializarPanelConfiguracion() {
 }
 
 function cfgMostrarSubTab(nombre) {
-  if (!['formatos', 'biblioteca', 'listas', 'plantillas', 'alertas', 'aprobar', 'historial'].includes(nombre)) nombre = 'formatos';
+  if (!['formatos', 'biblioteca', 'listas', 'plantillas', 'alertas', 'automatizacion', 'aprobar', 'historial'].includes(nombre)) nombre = 'formatos';
   _cfgSubActual = nombre;
   _rutaSubpestana('configuracion', nombre);
   const panel = document.getElementById('panel-configuracion');
@@ -820,6 +822,7 @@ function renderConfiguracion() {
   if (_cfgSubActual === 'biblioteca') renderCfgBiblioteca();
   if (_cfgSubActual === 'plantillas') renderCfgPlantillas();
   if (_cfgSubActual === 'alertas') renderCfgAlertas();
+  if (_cfgSubActual === 'automatizacion') renderCfgAutomatizacion();
   if (_cfgSubActual === 'aprobar') renderCfgPropuestas();
 }
 
@@ -1597,7 +1600,7 @@ async function cfgGuardarEdicion() {
   const boton = document.getElementById('cfgBtnGuardar');
   msg.style.color = 'var(--danger)';
   const preparar = { pestana: _cfgPrepararPestana, formato: _cfgPrepararFormato, lista: _cfgPrepararLista, plantilla: _cfgPrepararPlantilla, alerta: _cfgPrepararAlerta,
-    variable: _cfgPrepararVariable }[e.tipo];
+    variable: _cfgPrepararVariable, regla: _autoPrepararRegla, sla: _autoPrepararSla, cierre: _autoPrepararCierre }[e.tipo];
   const listo = preparar(sede, e);
   if (listo.error) { msg.textContent = listo.error; return; }
   const motivo = document.getElementById('cfgMotivo')?.value || '';
@@ -1637,8 +1640,9 @@ async function cfgArchivar(id) {
     ? (esBase ? 'Los cambios hechos en la app dejan de aplicarse; quedan en el historial.' : item.Tipo === 'pestana'
       ? 'La pestaña sale de Reportes y de Variables. Sus lecturas no se borran.' : item.Tipo === 'plantilla'
       ? 'Deja de salir en Nueva orden. Las órdenes que se hicieron con ella no cambian.' : item.Tipo === 'alerta'
-      ? 'Deja de mandar correos.' : 'El formato sale de Reportes. Sus lecturas no se borran.')
-    : item.Tipo === 'plantilla' ? 'Vuelve a salir en Nueva orden.' : item.Tipo === 'alerta' ? 'Vuelve a mandar correos.' : 'Vuelve a salir en Reportes.';
+      ? 'Deja de mandar correos.' : AUTO_TIPOS.includes(item.Tipo) ? 'Deja de aplicarse.' : 'El formato sale de Reportes. Sus lecturas no se borran.')
+    : item.Tipo === 'plantilla' ? 'Vuelve a salir en Nueva orden.' : item.Tipo === 'alerta' ? 'Vuelve a mandar correos.'
+      : AUTO_TIPOS.includes(item.Tipo) ? 'Vuelve a aplicarse.' : 'Vuelve a salir en Reportes.';
   const impacto = archivar ? _cfgImpacto(sede, { Id: id, Tipo: item.Tipo, Datos: item.Datos, Estado: 'Archivado' }, item.Datos) : [];
   if (!(await confirmarAccion({ titulo, texto: [texto].concat(impacto).join(' ') + (esAdmin() ? '' : ' Queda como propuesta hasta que un administrador la apruebe.'),
     aceptar: archivar ? 'Archivar' : 'Activar', peligro: archivar }))) return;
@@ -1736,6 +1740,7 @@ function _cfgImpactoLista(antes, d, estado) {
 
 function _cfgNombreBorrador(e) {
   const d = e.datos || {};
+  if (e.tipo === 'sla' || e.tipo === 'cierre') return CFG_TIPOS[e.tipo];
   const nombre = e.tipo === 'lista' ? LISTAS_EDITABLES[d.lista]?.titulo : e.tipo === 'variable' ? (d.campos?.[0]?.label) : (d.titulo || d.nombre || d.label);
   return _cfgTexto(nombre, 80) || `${CFG_TIPOS[e.tipo]} sin nombre`;
 }
@@ -1787,7 +1792,8 @@ function cfgSeguirBorrador(codigo) {
   const b = _cfgMisBorradores(sede).find(x => x.Codigo === codigo);
   if (!b) return;
   const e = JSON.parse(JSON.stringify(b.edicion));
-  const sub = { pestana: 'formatos', formato: 'formatos', variable: 'biblioteca', lista: 'listas', plantilla: 'plantillas', alerta: 'alertas' }[b.Tipo];
+  const sub = { pestana: 'formatos', formato: 'formatos', variable: 'biblioteca', lista: 'listas', plantilla: 'plantillas', alerta: 'alertas',
+    regla: 'automatizacion', sla: 'automatizacion', cierre: 'automatizacion' }[b.Tipo];
   Object.assign(e, { tipo: b.Tipo, sub, borrador: b.Codigo, publicados: new Set(Array.isArray(e.publicados) ? e.publicados : []), nuevo: !!e.nuevo,
     versionBase: parseInt(e.versionBase, 10) || 0 });
   const item = _cfgItem(sede, e.id);
@@ -2520,7 +2526,8 @@ function _cfgPrepararAlerta(sede, e) {
 function _cfgCambios(tipo, antes, despues, accion) {
   if (accion === 'archivar') return [tipo === 'formato' && despues.base ? 'Volver al formato original del sistema.' : 'Archivarlo (deja de salir; los datos no se borran).'];
   if (accion === 'activar' && antes && JSON.stringify(antes) === JSON.stringify(despues)) return ['Volver a activarlo.'];
-  const cambios = tipo === 'lista' ? _cfgCambiosLista(antes || { valores: [], archivados: [] }, despues)
+  const cambios = AUTO_TIPOS.includes(tipo) ? _autoCambios(tipo, antes, despues)
+    : tipo === 'lista' ? _cfgCambiosLista(antes || { valores: [], archivados: [] }, despues)
     : !antes ? _cfgCambiosNuevo(tipo, despues)
     : tipo === 'pestana' ? _cfgCambiosPestana(antes, despues)
     : tipo === 'plantilla' ? _cfgCambiosPlantilla(antes, despues)
