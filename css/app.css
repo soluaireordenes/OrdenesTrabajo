@@ -1990,6 +1990,27 @@ body:not(.puede-configurar) .solo-configurar { display: none !important; }
 .cfg-notas[hidden] { display: none; }
 .cfg-notas > ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 6px; }
 .cfg-notas .cfg-cambios { margin: 4px 0 0; }
+/* ══ Datos maestros (activos.js) ══ */
+.act-crit { font-size: 10px; padding: 1px 6px; vertical-align: 1px; }
+.act-crit-a { background: var(--estado-peligro-bg); color: var(--estado-peligro-tx); }
+.act-crit-b { background: var(--estado-alerta-bg); color: var(--estado-alerta-tx); }
+.act-crit-c { background: var(--surface2); color: var(--text2); }
+.act-tabla td { padding: 4px 6px; }
+.act-tabla input, .act-tabla select { min-width: 110px; width: 100%; }
+.act-tabla tr[hidden] { display: none; }
+.act-arbol { font-size: 13px; }
+.act-sede { font-weight: 700; color: var(--brand); margin-bottom: 4px; }
+.act-arbol ul { list-style: none; margin: 0; padding-left: 18px; border-left: 1px dashed var(--border); }
+.act-arbol > ul { border-left: 0; padding-left: 0; }
+.act-arbol li { padding: 3px 0; }
+.act-sistema { font-weight: 700; color: var(--text2); }
+.act-modos { margin: 0 0 8px; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; }
+.act-modos-editor { display: grid; gap: 8px; margin-bottom: 8px; }
+.act-modo { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; }
+.act-modo .field { margin: 0; flex: 1 1 180px; }
+.act-modo .act-causas { flex: 2 1 280px; }
+#mFallaCaja[hidden] { display: none; }
+
 /* ══ Automatización (automatizacion.js) ══ */
 .auto-sla { background: var(--estado-info-bg); color: var(--estado-info-tx); }
 .auto-sla-cerca { background: var(--estado-alerta-bg); color: var(--estado-alerta-tx); }

@@ -512,7 +512,7 @@ function filtrarOrdenes() {
         </div>
         <div class="order-desc">${esc(o.Title||'Sin descripción')}</div>
         <div class="order-meta">
-          <span><strong>${esc(o.Equipo||'—')}</strong></span>
+          <span><strong>${esc(o.Equipo||'—')}</strong>${typeof _actHtmlCriticidad === 'function' ? ' ' + _actHtmlCriticidad(o.Equipo) : ''}</span>
           <span>${esc(o.TipoMantenimiento||'—')}</span>
           <span>Responsable: ${esc(o.Responsable||'—')}</span>
           <span>Inicio: ${fmtFecha(o.FechaInicio)}</span>

@@ -6430,7 +6430,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       && r.reglas.length === 2 && r.reglas.some(x => x.condicion === 'cada' && x.cada === 2000 && x.plantilla && x.orden) && r.reglas.some(x => x.condicion === 'igual' && !x.orden)
       && r.sla && r.sla.horas.Urgente === 4 && r.sla.horas.Alta === 24 && r.sla.horas.Baja === null
       && /Cambio de aceite cada 2000 h/.test(r.panel) && /Cada 2000 h/.test(r.panel) && /plantilla "Cambio de aceite"/.test(r.panel) && /Urgente: 4 h/.test(r.panel)
-      && /firma de quien recibe, todas las tareas marcadas como hechas/.test(r.panel) && /Regla nueva/.test(r.cambiosRegla[0] || ''),
+      && /firma del técnico que la ejecuta, todas las tareas marcadas como hechas/.test(r.panel) && /Regla nueva/.test(r.cambiosRegla[0] || ''),
       { sinVariable: r.sinVariable, sinAccion: r.sinAccion, reglas: r.reglas, sla: r.sla, panel: r.panel.slice(0, 600) });
     check('Reglas en Reportes: "cada 2000 h" no se cumple sin lectura anterior; al pasar las 2000 h propone la orden y la abre llena con la plantilla; el mensaje sale al técnico',
       r.l1.preguntas.length === 0 && /guardada/.test(r.l1.msg)
@@ -6446,10 +6446,112 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       /Fuera de tiempo hace 2 h/.test(r.slaChips.ot1) && /Vence en 22 h/.test(r.slaChips.ot2) && !/Vence|Fuera de tiempo/.test(r.slaChips.ot3)
       && r.slaResumen.visible && /^1 orden está fuera del tiempo de atención/.test(r.slaResumen.texto), { chips: r.slaChips, resumen: r.slaResumen });
     check('Requisitos para cerrar: el atajo "realizada" no cierra y dice qué se exige; el cierre completo dice qué falta (firma, tareas) y no cierra',
-      /se exige: firma de quien recibe, todas las tareas marcadas como hechas/.test(r.atajo) && r.ot2Estado === 'Aprobada'
-      && /Para cerrar la orden falta: la firma de quien recibe, marcar todas las tareas \(van 0 de 2\)/.test(r.cierre) && r.ot2EstadoTrasCierre !== 'Cerrada' && r.faltaNada === '',
+      /se exige: firma del técnico que la ejecuta, todas las tareas marcadas como hechas/.test(r.atajo) && r.ot2Estado === 'Aprobada'
+      && /Para cerrar la orden falta: la firma del técnico que la ejecuta, marcar todas las tareas \(van 0 de 2\)/.test(r.cierre) && r.ot2EstadoTrasCierre !== 'Cerrada' && r.faltaNada === '',
       { atajo: r.atajo, cierre: r.cierre, estado: r.ot2EstadoTrasCierre, nada: r.faltaNada });
     check('Automatización: sin errores de JS', !errs.length, errs.slice(0, 3));
+    await ctx.close();
+  }
+  {
+    // Datos maestros: árbol de activos (sistema, ubicación, "es parte de",
+    // criticidad) y catálogo de fallas que se pide al cerrar una correctiva.
+    const fake = sheetsEnMemoria();
+    const { ctx, p, errs } = await nuevaPagina(b, { '**/sheets/v4/**': fake.route });
+    const id = await p.evaluate(() => OPERACIONES.soacha.spreadsheetId);
+    const r = await p.evaluate(async () => {
+      const espera = ms => new Promise(x => setTimeout(x, ms));
+      document.getElementById('loginOverlay')?.remove();
+      window.confirmarAccion = async () => true; window.alert = () => {};
+      const avisos = []; window.aviso = m => avisos.push(m);
+      googleAccessToken = 'SESS.x'; operacionAutenticada = true; usuarioRol = 'admin'; currentUser = { name: 'Ana Admin', email: 'a', initials: 'AA' }; _aplicarRolUI();
+      operacionActual = 'soacha'; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.soacha.spreadsheetId;
+      const valor = (id, v) => { const el = document.getElementById(id); el.value = v; el.dispatchEvent(new Event('change')); };
+      const texto = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
+      const out = {};
+      const [eq1, eq2] = _cfgEquiposDeSede('soacha').flatMap(g => g.equipos);
+      out.eqs = [eq1, eq2];
+      await showPanel('configuracion'); await espera(100);
+      cfgMostrarSubTab('activos'); await espera(30);
+      cfgEditarActivos(); await espera(20);
+      const fila = eq => document.querySelector(`.act-tabla tr[data-equipo="${CSS.escape(eq.toLowerCase())}"]`);
+      const cambiar = (el, v) => { el.value = v; el.dispatchEvent(new Event('change')); };
+      cambiar(fila(eq1).querySelectorAll('input')[0], 'Aire comprimido');
+      cambiar(fila(eq1).querySelectorAll('input')[1], 'Sala de compresores');
+      cambiar(fila(eq1).querySelectorAll('select')[1], 'A');
+      cambiar(fila(eq1).querySelectorAll('input')[2], 'Atlas Copco');
+      cambiar(fila(eq2).querySelectorAll('select')[0], eq1);
+      cambiar(fila(eq2).querySelectorAll('select')[1], 'C');
+      document.getElementById('cfgBuscarEquipo').value = eq2; _actFiltrar(eq2);
+      const filas = [...document.querySelectorAll('.act-tabla tbody tr')];
+      out.filtro = { total: filas.length, vistas: filas.filter(tr => !tr.hidden).map(tr => tr.dataset.equipo) };
+      await cfgGuardarEdicion(); await espera(50);
+      const arbol = _cfgActivos('soacha', 'activos')[0];
+      out.ficha = arbol && arbol.Datos.equipos[eq1];
+      out.hijo = arbol && arbol.Datos.equipos[eq2];
+      const nodo1 = [...document.querySelectorAll('#cfgActivos .act-arbol li')].find(li => li.querySelector(':scope > .act-nodo')?.textContent.startsWith(eq1));
+      out.arbol = { texto: texto(document.querySelector('#cfgActivos .act-arbol')), hijoDentro: !!nodo1 && [...nodo1.querySelectorAll('li .act-nodo')].some(x => x.textContent.startsWith(eq2)) };
+      out.ciclo = _actValidarActivos({ equipos: { X: { padre: 'Y' }, Y: { padre: 'X' } } }).equipos;
+      // Catálogo de fallas.
+      cfgEditarFallas(); await espera(20);
+      out.modosIniciales = _cfgEdicion.datos.modos.length;
+      valor('actModo0', 'Fuga de aire');
+      document.getElementById('actExigir').checked = true; document.getElementById('actExigir').dispatchEvent(new Event('change'));
+      _actAgregarModo(); await espera(10); valor('actModo4', 'vibración alta');
+      await cfgGuardarEdicion(); out.repetido = texto(document.getElementById('cfgEditorMsg'));
+      _actQuitarModo(4); await espera(10);
+      await cfgGuardarEdicion(); await espera(50);
+      out.catalogo = (_cfgActivos('soacha', 'fallas')[0] || {}).Datos;
+      // Una correctiva de eq1: criticidad en Pendientes y la falla al cerrar.
+      await showPanel('pendientes'); await espera(300);
+      const o = { id: 'OT-0777', NumeroOrden: 'OT-0777', Title: 'Fuga en el compresor', Equipo: eq1, TipoMantenimiento: 'Correctivo', Prioridad: 'Alta', Estado: 'Aprobada',
+        FechaCreacion: new Date().toISOString(), tareas: [], repuestos: [], insumos: [], servicios: [], UserEmail: 'a' };
+      const prev = { ...o, id: 'OT-0778', NumeroOrden: 'OT-0778', TipoMantenimiento: 'Preventivo', Equipo: eq2, Title: 'Lubricación' };
+      allOrdenes = [o, prev];
+      await guardarOrdenEnSheets(o);
+      renderPendientes(); await espera(80);
+      out.critPend = texto(document.getElementById('pend-OT-0777'));
+      out.critHijo = texto(document.getElementById('pend-OT-0778'));
+      abrirModalCompletar('OT-0778'); await espera(300);
+      out.preventivaSinFalla = document.getElementById('mFallaCaja').hidden;
+      abrirModalCompletar('OT-0777'); await espera(300);
+      out.caja = { visible: !document.getElementById('mFallaCaja').hidden, etiqueta: document.getElementById('mFallaEtiqueta').textContent,
+        modos: [...document.getElementById('mModoFalla').options].map(x => x.textContent) };
+      document.getElementById('mFechaEjecucion').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('mEjecutadoPor').value = 'Luis Técnico';
+      document.getElementById('mObsCierre').value = 'Se cambió el empaque';
+      await guardarCierre(); await espera(80); out.sinModo = texto(document.getElementById('alertEditor'));
+      valor('mModoFalla', 'Fuga de aire');
+      out.causas = [...document.getElementById('mCausaFalla').options].map(x => x.textContent);
+      await guardarCierre(); await espera(80); out.sinCausa = texto(document.getElementById('alertEditor'));
+      valor('mCausaFalla', 'Empaque dañado');
+      await guardarCierre(); await espera(300);
+      out.cerrada = { estado: allOrdenes.find(x => x.id === 'OT-0777').Estado, modo: allOrdenes.find(x => x.id === 'OT-0777').ModoFalla, causa: allOrdenes.find(x => x.id === 'OT-0777').CausaFalla };
+      out.hojaOrdenes = SH.ordenes;
+      await showPanel('configuracion'); await espera(80); cfgMostrarSubTab('activos'); await espera(30);
+      out.resumen = { titulo: texto(document.getElementById('cfgActivos')).includes('Lo que más falla'),
+        filas: [...document.querySelectorAll('#cfgActivos table tbody tr')].map(tr => [...tr.cells].map(td => td.textContent.trim()).join(' | ')) };
+      return out;
+    });
+    const ordenes = fake.hoja(id, r.hojaOrdenes), enc = ordenes[0] || [];
+    const filaOT = ordenes.find(f => f[enc.indexOf('NumeroOrden')] === 'OT-0777') || [];
+    check('Árbol de activos: sistema, ubicación, criticidad, fabricante y "es parte de" se guardan; el árbol anida el componente bajo su equipo; un círculo se corta',
+      r.ficha && r.ficha.sistema === 'Aire comprimido' && r.ficha.ubicacion === 'Sala de compresores' && r.ficha.criticidad === 'A' && r.ficha.fabricante === 'Atlas Copco'
+      && r.hijo && r.hijo.padre === r.eqs[0] && r.hijo.criticidad === 'C'
+      && r.filtro.vistas.length < r.filtro.total && r.filtro.vistas.includes(r.eqs[1].toLowerCase()) && r.filtro.vistas.every(x => x.includes(r.eqs[1].toLowerCase()))
+      && /Aire comprimido/.test(r.arbol.texto) && r.arbol.hijoDentro && (r.ciclo.X.padre === '' || r.ciclo.Y.padre === ''),
+      { ficha: r.ficha, hijo: r.hijo, filtro: r.filtro, arbol: r.arbol, ciclo: r.ciclo });
+    check('Catálogo de fallas: trae modos de ejemplo, no deja dos con el mismo nombre y se guarda obligatorio',
+      r.modosIniciales === 4 && /mismo nombre/.test(r.repetido) && r.catalogo && r.catalogo.exigir === true && r.catalogo.modos[0].nombre === 'Fuga de aire' && r.catalogo.modos.length === 4,
+      { iniciales: r.modosIniciales, repetido: r.repetido, catalogo: r.catalogo });
+    check('Órdenes: la criticidad sale junto al equipo; al cerrar una correctiva se pide el modo y la causa (no en una preventiva) y quedan en la hoja',
+      /Crit\. A/.test(r.critPend) && /Crit\. C/.test(r.critHijo) && r.preventivaSinFalla && r.caja.visible && r.caja.etiqueta === 'Modo de falla *' && r.caja.modos.includes('Fuga de aire')
+      && /Elige el modo de falla/.test(r.sinModo) && r.causas.includes('Empaque dañado') && /Elige la causa/.test(r.sinCausa)
+      && r.cerrada.estado === 'Cerrada' && r.cerrada.modo === 'Fuga de aire' && r.cerrada.causa === 'Empaque dañado'
+      && filaOT[enc.indexOf('ModoFalla')] === 'Fuga de aire' && filaOT[enc.indexOf('CausaFalla')] === 'Empaque dañado',
+      { pend: r.critPend.slice(0, 120), caja: r.caja, sinModo: r.sinModo, sinCausa: r.sinCausa, cerrada: r.cerrada, fila: [filaOT[enc.indexOf('ModoFalla')], filaOT[enc.indexOf('CausaFalla')]] });
+    check('Datos maestros: "Lo que más falla" junta las fallas de las órdenes cerradas por modo, equipo y causa',
+      r.resumen.titulo && r.resumen.filas.join() === `Fuga de aire | 1 | ${r.eqs[0]} (1) | Empaque dañado (1)`, r.resumen);
+    check('Datos maestros: sin errores de JS', !errs.length, errs.slice(0, 3));
     await ctx.close();
   }
   {

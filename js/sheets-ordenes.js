@@ -77,7 +77,10 @@ const SHEETS_COLS = [
   // Cuándo y quién guardó la orden por última vez (auditoría D-03): con esto
   // el editor nota si otra persona la cambió mientras se editaba, en vez de
   // borrar sus cambios sin aviso.
-  'ActualizadoEn', 'ActualizadoPor'
+  'ActualizadoEn', 'ActualizadoPor',
+  // El modo y la causa de la falla de una orden correctiva (catálogo de
+  // fallas de la sede, Configuración → Activos y fallas).
+  'ModoFalla', 'CausaFalla'
 ];
 const TAREAS_COLS    = ['NumeroOrden','#','Descripcion','TiempoReal','OK','Responsable','ObservacionCierre'];
 const REPUESTOS_COLS = ['NumeroOrden','#','Codigo','Nombre','Cantidad','Unidades','CostoUnitario','Subtotal'];

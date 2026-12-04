@@ -27,7 +27,7 @@
 const AUTO_TIPOS = ['regla', 'sla', 'cierre'];
 const AUTO_CONDICIONES = { mayor: 'Mayor que', menor: 'Menor que', fuera: 'Fuera del rango', igual: 'Queda en', cada: 'Cada (contador u horómetro)' };
 const AUTO_ESTADOS_ABIERTOS = ['Borrador', 'Pendiente', 'Aprobada', 'En ejecución'];
-const AUTO_REQUISITOS = { firma: 'Firma de quien recibe', horas: 'Horas del equipo (horómetro)', tiempo: 'Tiempo real del trabajo', tareas: 'Todas las tareas marcadas como hechas' };
+const AUTO_REQUISITOS = { firma: 'Firma del técnico que la ejecuta', horas: 'Horas del equipo (horómetro)', tiempo: 'Tiempo real del trabajo', tareas: 'Todas las tareas marcadas como hechas' };
 
 /* ── Revisión de lo que se lee de la hoja ── */
 
@@ -196,7 +196,7 @@ function _autoFaltaParaCerrar(o, { firma, horas, tiempo, tareasHechas = 0, tarea
   const d = _autoRequisitosCierre(o);
   if (!d) return '';
   const falta = [];
-  if (d.firma && !firma) falta.push('la firma de quien recibe');
+  if (d.firma && !firma) falta.push('la firma del técnico que la ejecuta');
   if (d.horas && !String(horas || '').trim()) falta.push('las horas del equipo');
   if (d.tiempo && !String(tiempo || '').trim()) falta.push('el tiempo real del trabajo');
   if (d.tareas && tareasHechas < tareasTotal) falta.push(`marcar todas las tareas (van ${tareasHechas} de ${tareasTotal})`);
