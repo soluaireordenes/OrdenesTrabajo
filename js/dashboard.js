@@ -269,6 +269,8 @@ function _pintarTablaEquiposDashboard(equipos) {
 }
 
 async function cargarDashboard() {
+  // Los indicadores de la sede (con meta y semáforo), arriba.
+  try { if (typeof _infPintarTablero === 'function') _infPintarTablero(); } catch (e) { console.warn('Indicadores:', e.message); }
   // Chart.js se pide la primera vez que hace falta (ver _cargarGraficas). Si
   // no se pudo bajar (por ejemplo, sin señal), no se dibujan gráficas — pero
   // los indicadores sí. Antes la función salía aquí mismo y el panel quedaba
