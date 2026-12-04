@@ -964,76 +964,82 @@ async function descargarOrdenPDF(id) {
 </div>`;
   }
 
+  // El diseño del PDF de la sede (Configuración → Informes y tableros).
+  const cfg = typeof _infPdfDe === 'function' ? _infPdfDe() : null;
+  _entregarDocumentoImprimible(_htmlOrdenPdf(o, fotosHtml, cfg), ventana);
+}
+
+/** Una sección de datos del PDF: título y pares etiqueta / valor (ya escapados). */
+function _pdfCaja(titulo, campos) {
+  return `<div class="section-title">${titulo}</div>
+<div class="grid">
+${campos.map(([etiqueta, valor]) => `  <div class="field"><div class="label">${etiqueta}</div><div class="val">${valor}</div></div>`).join('\n')}
+</div>`;
+}
+
+function _pdfTexto(titulo, texto) {
+  return `<div class="section-title">${titulo}</div>
+<div style="padding:10px;background:#f5f5f5;border-radius:6px;margin-bottom:16px;white-space:pre-wrap;font-size:12px">${esc(texto || '—')}</div>`;
+}
+
+/** Las secciones del PDF de la orden que el diseño de la sede deja ver. */
+function _pdfSeccionesOrden(o, fotosHtml, ver) {
+  const t = v => esc(v || '—');
+  const partes = [];
+  if (ver('identificacion')) partes.push(_pdfCaja('Identificación', [['Descripción', t(o.Title)], ['Equipo / Activo', t(o.Equipo)], ['Tipo de mantenimiento', t(o.TipoMantenimiento)],
+    ['Prioridad', t(o.Prioridad)], ['Solicitada por', t(o.SolicitadaPor)], ['Autorizada por', t(o.AutorizadaPor)]]));
+  if (ver('responsables')) partes.push(_pdfCaja('Responsables y Fechas', [['Responsable', t(o.Responsable)], ['Fecha inicio', fmtFecha(o.FechaInicio)],
+    ['Supervisor', t(o.Supervisor)], ['Fecha fin estimada', fmtFecha(o.FechaFin)]]));
+  if (ver('cierre')) partes.push(_pdfCaja('Ejecución y Cierre', [['Ejecutado por', t(o.EjecutadoPor || o.Responsable)], ['Fecha de cierre', fmtFecha(o.FechaCierre || o.FechaFin)],
+    ['Tiempo real empleado', t(o.TiempoReal)], ['Costo real total', o.CostoReal ? '$' + Number(o.CostoReal).toLocaleString('es-CO') : '—']]));
+  if (ver('falla') && (o.ModoFalla || o.CausaFalla)) partes.push(_pdfCaja('Falla', [['Modo de falla', t(o.ModoFalla)], ['Causa', t(o.CausaFalla)]]));
+  if (ver('tablas')) partes.push(_tablasOrdenParaPdf(o));
+  if (ver('observaciones')) partes.push(_pdfTexto('Observaciones de cierre', o.ObsCierre || o.Observaciones));
+  if (ver('seguridad')) partes.push(_pdfTexto('Medidas de Seguridad', o.MedidasSeguridad));
+  if (ver('fotos')) partes.push(fotosHtml);
+  if (ver('firmas')) partes.push(_bloqueFirmaPdf(o, 'FirmaCreador', 'Firma del solicitante') + _bloqueFirmaPdf(o, 'FirmaCierre', 'Firma del técnico ejecutor'));
+  return partes.join('\n\n');
+}
+
+/** El documento de una orden (para imprimir o guardar en PDF). Con `cfg`
+ *  (el diseño de la sede, ya revisado: el color es uno de la lista) cambian
+ *  el título, el encabezado, el código, el color, el pie y las secciones. */
+function _htmlOrdenPdf(o, fotosHtml = '', cfg = null) {
+  const ver = k => !cfg || cfg.secciones[k] !== false;
+  const color = cfg ? cfg.color : '#02457A';
   // La sede va en el documento: Zipaquirá 1 y 2 tienen equipos con el mismo
   // nombre (CA1, CB1…), y un PDF reenviado o impreso no decía de cuál era.
   const nombreSede = OPERACIONES[operacionActual]?.nombre || '';
-  const htmlTexto = `<!DOCTYPE html><html lang="es"><head>
+  return `<!DOCTYPE html><html lang="es"><head>
 <meta charset="UTF-8">
 <title>Orden ${esc(o.NumeroOrden)}${nombreSede ? ' — ' + esc(nombreSede) : ''}</title>
 <style>
   body{font-family:Arial,sans-serif;font-size:12px;color:#222;margin:0;padding:24px}
-  h1{font-size:18px;color:#02457A;margin-bottom:4px}
+  h1{font-size:18px;color:${color};margin-bottom:4px}
+  .encabezado{font-size:12px;font-weight:700;color:#444;margin-bottom:2px}
   .sub{font-size:11px;color:#666;margin-bottom:20px}
   table{width:100%;border-collapse:collapse;margin-bottom:16px}
-  th{background:#02457A;color:#fff;padding:6px 10px;text-align:left;font-size:11px;text-transform:uppercase}
+  th{background:${color};color:#fff;padding:6px 10px;text-align:left;font-size:11px;text-transform:uppercase}
   td{padding:6px 10px;border-bottom:1px solid #eee;font-size:12px}
   .label{font-size:10px;color:#888;text-transform:uppercase;font-weight:700;margin-bottom:2px}
   .val{font-size:13px;font-weight:600;color:#222}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
   .field{padding:8px;background:#f5f5f5;border-radius:6px}
-  .section-title{background:#e8eef7;color:#02457A;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;padding:6px 10px;margin-bottom:10px;border-left:3px solid #02457A}
+  .section-title{background:#f1f3f6;color:${color};font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;padding:6px 10px;margin-bottom:10px;border-left:3px solid ${color}}
   .badge{display:inline-block;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:700;background:#dff6dd;color:var(--estado-ok-tx)}
   .footer{margin-top:30px;padding-top:10px;border-top:1px solid #ddd;font-size:10px;color:#aaa;text-align:center}
   @media print{body{padding:0}}
 </style>
 </head><body>
-<h1>Orden de Trabajo — ${esc(o.NumeroOrden||'—')}</h1>
-<div class="sub">${nombreSede ? '<b>' + esc(nombreSede) + '</b> · ' : ''}Generada el ${new Date().toLocaleString('es-CO')} · <span class="badge">${esc(o.Estado)}</span></div>
+${cfg && cfg.encabezado ? `<div class="encabezado">${esc(cfg.encabezado)}</div>` : ''}
+<h1>${esc(cfg ? cfg.titulo : 'Orden de Trabajo')} — ${esc(o.NumeroOrden||'—')}</h1>
+<div class="sub">${nombreSede ? '<b>' + esc(nombreSede) + '</b> · ' : ''}${cfg && cfg.codigo ? esc(cfg.codigo) + ' · ' : ''}Generada el ${new Date().toLocaleString('es-CO')} · <span class="badge">${esc(o.Estado)}</span></div>
 
-<div class="section-title">Identificación</div>
-<div class="grid">
-  <div class="field"><div class="label">Descripción</div><div class="val">${esc(o.Title||'—')}</div></div>
-  <div class="field"><div class="label">Equipo / Activo</div><div class="val">${esc(o.Equipo||'—')}</div></div>
-  <div class="field"><div class="label">Tipo de mantenimiento</div><div class="val">${esc(o.TipoMantenimiento||'—')}</div></div>
-  <div class="field"><div class="label">Prioridad</div><div class="val">${esc(o.Prioridad||'—')}</div></div>
-  <div class="field"><div class="label">Solicitada por</div><div class="val">${esc(o.SolicitadaPor||'—')}</div></div>
-  <div class="field"><div class="label">Autorizada por</div><div class="val">${esc(o.AutorizadaPor||'—')}</div></div>
-</div>
+${_pdfSeccionesOrden(o, fotosHtml, ver)}
 
-<div class="section-title">Responsables y Fechas</div>
-<div class="grid">
-  <div class="field"><div class="label">Responsable</div><div class="val">${esc(o.Responsable||'—')}</div></div>
-  <div class="field"><div class="label">Fecha inicio</div><div class="val">${fmtFecha(o.FechaInicio)}</div></div>
-  <div class="field"><div class="label">Supervisor</div><div class="val">${esc(o.Supervisor||'—')}</div></div>
-  <div class="field"><div class="label">Fecha fin estimada</div><div class="val">${fmtFecha(o.FechaFin)}</div></div>
-</div>
-
-<div class="section-title">Ejecución y Cierre</div>
-<div class="grid">
-  <div class="field"><div class="label">Ejecutado por</div><div class="val">${esc(o.EjecutadoPor||o.Responsable||'—')}</div></div>
-  <div class="field"><div class="label">Fecha de cierre</div><div class="val">${fmtFecha(o.FechaCierre||o.FechaFin)}</div></div>
-  <div class="field"><div class="label">Tiempo real empleado</div><div class="val">${esc(o.TiempoReal||'—')}</div></div>
-  <div class="field"><div class="label">Costo real total</div><div class="val">${o.CostoReal ? '$' + Number(o.CostoReal).toLocaleString('es-CO') : '—'}</div></div>
-</div>
-
-${_tablasOrdenParaPdf(o)}
-
-<div class="section-title">Observaciones de cierre</div>
-<div style="padding:10px;background:#f5f5f5;border-radius:6px;margin-bottom:16px;white-space:pre-wrap;font-size:12px">${esc(o.ObsCierre||o.Observaciones||'—')}</div>
-
-<div class="section-title">Medidas de Seguridad</div>
-<div style="padding:10px;background:#f5f5f5;border-radius:6px;margin-bottom:16px;white-space:pre-wrap;font-size:12px">${esc(o.MedidasSeguridad||'—')}</div>
-
-${fotosHtml}
-
-${_bloqueFirmaPdf(o, 'FirmaCreador', 'Firma del solicitante')}
-${_bloqueFirmaPdf(o, 'FirmaCierre', 'Firma del técnico ejecutor')}
-
-<div class="footer">${esc(o.NumeroOrden||'—')}${nombreSede ? ' · ' + esc(nombreSede) : ''} · Sistema de Órdenes de Trabajo · ${new Date().toLocaleString('es-CO')}</div>
+<div class="footer">${cfg && cfg.pie ? esc(cfg.pie) + '<br>' : ''}${esc(o.NumeroOrden||'—')}${nombreSede ? ' · ' + esc(nombreSede) : ''} · Sistema de Órdenes de Trabajo · ${new Date().toLocaleString('es-CO')}</div>
 <script>window.onload=()=>window.print()<\/script>
 </body></html>`;
-
-  _entregarDocumentoImprimible(htmlTexto, ventana);
 }
 
 /* ══════════════════════════════════════════════

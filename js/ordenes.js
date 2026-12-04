@@ -491,6 +491,8 @@ function _completarFiltroEstado() {
 
 function filtrarOrdenes() {
   _completarFiltroEstado();
+  // Las vistas guardadas de este equipo (informes.js), la primera vez.
+  if (typeof pintarVistasOrdenes === 'function' && !document.getElementById('filtroVista')?.options.length) pintarVistasOrdenes();
   const filtered = _ordenesFiltradasLista();
 
   const div = document.getElementById('listaContainer');

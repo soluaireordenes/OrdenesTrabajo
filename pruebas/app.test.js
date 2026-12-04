@@ -6555,6 +6555,94 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     await ctx.close();
   }
   {
+    // Informes y tableros: indicadores con meta y semáforo en el Dashboard,
+    // diseño del PDF de la orden (con vista previa: la última orden cerrada)
+    // y vistas guardadas.
+    const fake = sheetsEnMemoria();
+    const { ctx, p, errs } = await nuevaPagina(b, { '**/sheets/v4/**': fake.route });
+    const r = await p.evaluate(async () => {
+      const espera = ms => new Promise(x => setTimeout(x, ms));
+      document.getElementById('loginOverlay')?.remove();
+      window.confirmarAccion = async () => true; window.alert = () => {};
+      const avisos = []; window.aviso = m => avisos.push(m);
+      window.pedirDatos = async () => ({ nombre: 'Cerradas del mes' });
+      let documento = ''; window._mostrarDocumentoEnVisor = h => { documento = h; };
+      googleAccessToken = 'SESS.x'; operacionAutenticada = true; usuarioRol = 'admin'; currentUser = { name: 'Ana Admin', email: 'a', initials: 'AA' }; _aplicarRolUI();
+      operacionActual = 'soacha'; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.soacha.spreadsheetId;
+      try { localStorage.removeItem('vistasOrdenes_soacha'); } catch (_) { /* sin almacenamiento */ }
+      const valor = (id, v) => { const el = document.getElementById(id); el.value = v; el.dispatchEvent(new Event('change')); };
+      const texto = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
+      const out = {};
+      const hace = h => new Date(Date.now() - h * 3600e3).toISOString();
+      const ordenes = () => [
+        { id: 'OT-A', NumeroOrden: 'OT-A', Title: 'Lubricación', Equipo: 'CA1', TipoMantenimiento: 'Preventivo', Prioridad: 'Alta', Estado: 'Cerrada', FechaCreacion: hace(6), FechaCierre: hace(1), CostoReal: 100000,
+          ModoFalla: 'Fuga', CausaFalla: 'Empaque', MedidasSeguridad: 'Bloqueo y etiquetado', tareas: [], repuestos: [], insumos: [], servicios: [] },
+        { id: 'OT-B', NumeroOrden: 'OT-B', Title: 'Ruido', Equipo: 'CA2', TipoMantenimiento: 'Correctivo', Prioridad: 'Alta', Estado: 'Cerrada', FechaCreacion: hace(120), FechaCierre: hace(24), CostoReal: 50000 },
+        { id: 'OT-C', NumeroOrden: 'OT-C', Title: 'Fuga', Equipo: 'CA3', TipoMantenimiento: 'Correctivo', Prioridad: 'Urgente', Estado: 'Pendiente', FechaCreacion: hace(10) },
+      ];
+      allOrdenes = ordenes();
+      await _cfgPublicar('soacha', { Id: _cfgNuevoId(), Tipo: 'sla', Datos: { horas: { Urgente: 4, Alta: 24, Media: 72, Baja: 168 } } }, { accion: 'crear' });
+      await showPanel('configuracion'); await espera(100);
+      cfgMostrarSubTab('informes'); await espera(30);
+      // Indicadores.
+      cfgNuevoKpi(); valor('infKpiMeta', ''); await cfgGuardarEdicion(); out.sinMeta = texto(document.getElementById('cfgEditorMsg'));
+      valor('infKpiMeta', '90'); await cfgGuardarEdicion(); await espera(40);
+      cfgNuevoKpi(); valor('infKpiMedida', 'cerradas'); valor('infKpiMeta', '2'); valor('infKpiNombre', 'Cerradas en el mes'); await cfgGuardarEdicion(); await espera(40);
+      cfgNuevoKpi(); valor('infKpiMedida', 'preventivas'); valor('infKpiMeta', '60'); valor('infKpiTolerancia', '20'); await cfgGuardarEdicion(); await espera(40);
+      cfgNuevoKpi(); valor('infKpiMedida', 'mttr'); valor('infKpiMeta', '24'); valor('infKpiDias', '7'); await cfgGuardarEdicion(); await espera(40);
+      out.sentidoMttr = (_cfgActivos('soacha', 'kpi').find(x => x.Datos.medida === 'mttr') || {}).Datos?.sentido;
+      out.tabla = texto(document.getElementById('cfgInformes'));
+      await showPanel('dashboard'); await espera(300);
+      allOrdenes = ordenes(); _infPintarTablero();
+      const tab = document.getElementById('kpiTablero');
+      out.tablero = { visible: !tab.hidden, tiles: [...tab.querySelectorAll('.inf-kpi')].map(x => ({ clase: [...x.classList].find(c => /^inf-kpi-(verde|amarillo|rojo|gris)$/.test(c)),
+        nombre: texto(x.querySelector('.inf-kpi-nombre')), valor: texto(x.querySelector('.inf-kpi-valor')), meta: texto(x.querySelector('.inf-kpi-meta')) })) };
+      // Diseño del PDF.
+      await showPanel('configuracion'); await espera(80); cfgMostrarSubTab('informes'); await espera(30);
+      cfgEditarPdf();
+      valor('infPdf_titulo', 'Orden de Mantenimiento'); valor('infPdf_codigo', 'FO-MT-01'); valor('infPdf_color', '#0F766E'); valor('infPdf_pie', 'Documento controlado');
+      const sec = document.querySelector('#cfgInformes fieldset input[value="seguridad"]'); sec.checked = false; sec.dispatchEvent(new Event('change'));
+      infVerPdf(); out.previa = documento;
+      await cfgGuardarEdicion(); await espera(40);
+      const o = ordenes()[0];
+      out.pdf = _htmlOrdenPdf(o, '', _infPdfDe());
+      out.pdfBase = _htmlOrdenPdf(o, '', null);
+      // Vistas guardadas.
+      await showPanel('lista'); await espera(300);
+      allOrdenes = ordenes(); filtrarOrdenes();
+      avisos.length = 0; await guardarVistaOrdenes(); out.sinFiltro = avisos.join(' ');
+      valor('filtroEstado', 'Cerrada'); await guardarVistaOrdenes();
+      out.vistas = [...document.getElementById('filtroVista').options].map(x => x.textContent);
+      valor('filtroEstado', ''); filtrarOrdenes();
+      out.todas = document.querySelectorAll('#listaContainer .order-item').length;
+      valor('filtroVista', '0');
+      out.aplicada = { estado: document.getElementById('filtroEstado').value, filas: document.querySelectorAll('#listaContainer .order-item').length,
+        borrar: !document.getElementById('btnBorrarVista').hidden };
+      await borrarVistaOrdenes(); out.trasBorrar = document.getElementById('filtroVista').hidden;
+      return out;
+    });
+    const tile = n => r.tablero.tiles.find(t => t.nombre === n) || {};
+    check('Indicadores: piden su meta; en el Dashboard salen con su valor y el semáforo (a tiempo 50 % rojo, cerradas 2 verde, preventivas 50 % amarillo, tiempo medio para cerrar)',
+      /Escribe la meta/.test(r.sinMeta) && r.tablero.visible && r.tablero.tiles.length === 4
+      && tile('Cerradas a tiempo').valor === '50 %' && tile('Cerradas a tiempo').clase === 'inf-kpi-rojo' && /Meta ≥ 90 %/.test(tile('Cerradas a tiempo').meta)
+      && tile('Cerradas en el mes').valor === '2' && tile('Cerradas en el mes').clase === 'inf-kpi-verde'
+      && tile('Preventivas sobre el total').valor === '50 %' && tile('Preventivas sobre el total').clase === 'inf-kpi-amarillo'
+      && r.sentidoMttr === 'menor' && /^\d/.test(tile('Tiempo medio para cerrar').valor) && /Últimos 7 días/.test(tile('Tiempo medio para cerrar').meta)
+      && /Cerradas en el mes/.test(r.tabla),
+      { sinMeta: r.sinMeta, tablero: r.tablero });
+    check('Diseño del PDF: título, código, color, pie y secciones cambian el PDF de la orden (y se ve antes de publicar); sin diseño sale el de siempre',
+      /Orden de Mantenimiento — OT-B/.test(r.previa) && /Orden de Mantenimiento — OT-A/.test(r.pdf) && /FO-MT-01/.test(r.pdf) && /#0F766E/.test(r.pdf) && /Documento controlado/.test(r.pdf)
+      && !/Medidas de Seguridad/.test(r.pdf) && /Modo de falla/.test(r.pdf) && /Fuga/.test(r.pdf)
+      && /Orden de Trabajo — OT-A/.test(r.pdfBase) && /Medidas de Seguridad/.test(r.pdfBase) && /#02457A/.test(r.pdfBase) && !/FO-MT-01/.test(r.pdfBase),
+      { previa: (r.previa || '').slice(0, 200), pdf: (r.pdf || '').length });
+    check('Vistas guardadas: sin filtros no guarda; guarda los filtros con un nombre, los vuelve a poner con un toque y se borra',
+      /Primero pon algún filtro/.test(r.sinFiltro) && r.vistas.join() === 'Vistas guardadas…,Cerradas del mes' && r.todas === 3
+      && r.aplicada.estado === 'Cerrada' && r.aplicada.filas === 2 && r.aplicada.borrar && r.trasBorrar,
+      { sinFiltro: r.sinFiltro, vistas: r.vistas, todas: r.todas, aplicada: r.aplicada, trasBorrar: r.trasBorrar });
+    check('Informes y tableros: sin errores de JS', !errs.length, errs.slice(0, 3));
+    await ctx.close();
+  }
+  {
     // Una foto que no carga dice por qué (lo que respondieron el proxy y el
     // script de fotos), en vez de un "No se pudo cargar" sin pista: en el
     // celular no hay consola donde mirarlo.
