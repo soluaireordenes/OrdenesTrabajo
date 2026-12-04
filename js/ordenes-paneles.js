@@ -44,7 +44,7 @@ function renderPendientes() {
         </div>
         <div style="font-size:13px;font-weight:600;margin-bottom:3px">${esc(o.Title||'Sin descripción')}</div>
         <div class="order-meta">
-          <span><strong>${esc(o.Equipo||'—')}</strong></span>
+          <span><strong>${esc(o.Equipo||'—')}</strong>${typeof _actHtmlCriticidad === 'function' ? ' ' + _actHtmlCriticidad(o.Equipo) : ''}</span>
           <span>${esc(o.TipoMantenimiento||'—')}</span>
           <span>Responsable: ${esc(o.Responsable||'—')}</span>
           <span>Inicio: ${fmtFecha(o.FechaInicio)}</span>
@@ -277,6 +277,7 @@ function abrirModalCompletar(id) {
   document.getElementById('mCostoReal').value      = o.CostoReal || '';
   document.getElementById('mHorasEquipo').value    = o.HorasEquipo || '';
   document.getElementById('mObsCierre').value      = o.ObsCierre || '';
+  if (typeof _actPrepararCierre === 'function') _actPrepararCierre(o);
   document.getElementById('alertEditor').className = 'alert';
 
   // Init firma nueva solicitante
@@ -653,9 +654,11 @@ async function guardarCierre() {
     // Lo que la sede exige para cerrar (Configuración → Automatización).
     const falta = !yaEstabaCerrada && typeof _autoFaltaParaCerrar === 'function' ? _autoFaltaParaCerrar({ ...o, ...datos }, {
       firma: sigDataUrl('sigCierre'), horas: document.getElementById('mHorasEquipo').value, tiempo: document.getElementById('mTiempoReal').value, ..._autoTareasDelEditor() }) : '';
-    if (falta) {
+    // El modo y la causa de la falla (catálogo de fallas de la sede).
+    const falla = typeof _actFallaDelCierre === 'function' ? _actFallaDelCierre({ ...o, ...datos }) : {};
+    if (falta || falla.error) {
       alerta.className = 'alert alert-err show';
-      alerta.textContent = falta;
+      alerta.textContent = falta || falla.error;
       alerta.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
@@ -700,6 +703,7 @@ async function guardarCierre() {
     o.TiempoReal   = tiempoReal;
     o.HorasEquipo  = horasEquipo;
     if (firmaCierre) o.FirmaCierre = firmaCierre;
+    if (falla.ModoFalla !== undefined) { o.ModoFalla = falla.ModoFalla; o.CausaFalla = falla.CausaFalla; }
 
     guardarLocal();
 
@@ -714,6 +718,8 @@ async function guardarCierre() {
           FechaCierre:  fechaEj,
           TiempoReal:   tiempoReal,
           HorasEquipo:  horasEquipo,
+          ModoFalla:    o.ModoFalla || '',
+          CausaFalla:   o.CausaFalla || '',
           tareas:       o.tareas    || [],
           repuestos:    o.repuestos || [],
           insumos:      o.insumos   || [],
