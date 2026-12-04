@@ -655,6 +655,9 @@ async function guardarLecturaFormato(key) {
   if (dudas.length && !(await confirmarAccion({ titulo: fuera.length ? '¿Guardar con valores fuera de lo normal?' : '¿Guardar con un cambio tan grande?',
     texto: dudas.join(' · ') + '. Revisa que estén bien escritos; si lo están, se guardan' + (fuera.length ? ' y quedan marcados.' : '.'),
     aceptar: 'Guardar igual' }))) return;
+  // Las reglas automáticas se miran ahora: "cada N" compara con la lectura
+  // anterior, que deja de serlo al guardar esta.
+  const reglas = typeof _autoReglasQueSeCumplen === 'function' ? _autoReglasQueSeCumplen(operacionActual, p, equipo, fecha, porColumna) : [];
   const campoHoras = visibles.find(c => c.horometro);
   const horas = campoHoras ? porColumna[campoHoras.col] : '';
   const boton = document.getElementById(k + '_btnGuardar');
@@ -679,6 +682,11 @@ async function guardarLecturaFormato(key) {
       + (vacios ? ` Quedaron ${vacios === 1 ? '1 variable vacía' : vacios + ' variables vacías'}.` : '')
       + (fuera.length ? ` ${fuera.length === 1 ? '1 valor quedó' : fuera.length + ' valores quedaron'} fuera de lo normal.` : '')
       + (avisos.length ? ` Se avisa por correo: ${avisos.join(', ')}.` : '');
+    if (reglas.length) {
+      const textoBase = msg.textContent;
+      const textos = await _autoDespuesDeLectura(reglas, { equipo, codigo, fecha });
+      msg.textContent = textoBase + (textos.length ? ' Reglas: ' + textos.join(' ') : '');
+    }
   } catch (e) {
     msg.style.color = 'var(--danger)'; msg.textContent = 'Error al guardar: ' + e.message;
   } finally {
