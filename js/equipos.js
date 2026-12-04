@@ -656,10 +656,12 @@ function _guardarEquiposAgregadosLocal(sede, filas) {
 function renderEquiposAgregados() {
   const cont = document.getElementById('eqAgrContenido');
   if (!cont) return;
-  if (!esAdmin()) {
+  if (!puedeConfigurar()) {
     cont.innerHTML = html`<div class="cap-sub">Solo un administrador puede agregar equipos y técnicos a la operación.</div>`;
     return;
   }
+  // Un editor ve las dos listas, sin los formularios ni "Quitar".
+  const admin = esAdmin();
   const sede = operacionActual;
   const grupos = Object.keys(EQUIPOS_POR_SEDE[sede] || EQUIPOS_LISTADO_GENERAL);
   const formato = _formatoListaSede(sede);
@@ -672,7 +674,7 @@ function renderEquiposAgregados() {
     <section aria-labelledby="eqAgrTitulo">
       <h3 class="cap-titulo" id="eqAgrTitulo" style="margin:0 0 6px">Equipos</h3>
       <p class="cap-sub" style="margin:0 0 14px">Los equipos que se agreguen aquí entran a todas las listas de equipos de ${OPERACIONES[sede]?.nombre || sede}: órdenes de trabajo, inventario, Hoja de Vida, Histórico, Plan de Mantenimiento y reportes técnicos. El tipo decide dónde sale: un compresor de Alta, por ejemplo, va al reporte de compresores con las mediciones de Alta. Queda registrado quién lo agregó y cuándo.</p>
-      <div class="rejilla-campos" style="margin-bottom:12px">
+      ${admin ? html`<div class="rejilla-campos" style="margin-bottom:12px">
         <div class="field"><label for="eqAgrTipo">Tipo de equipo *</label>
           <select id="eqAgrTipo" data-onchange="_eqAgrTipoCambio()">
             <option value="">Seleccionar…</option>
@@ -690,15 +692,15 @@ function renderEquiposAgregados() {
       </div>
       <div id="eqAgrDestino" class="cap-sub" style="margin:-4px 0 10px" aria-live="polite"></div>
       <button type="button" class="btn btn-primary" id="eqAgrBoton" data-onclick="agregarEquipoOperacion()">Agregar a la operación</button>
-      <div id="eqAgrMsg" class="cap-sub" style="margin-top:8px" role="status"></div>
+      <div id="eqAgrMsg" class="cap-sub" style="margin-top:8px" role="status"></div>` : html`<div class="solo-lectura-aviso">Solo lectura: los equipos y técnicos los agrega o quita un administrador.</div>`}
       <div class="cap-titulo" style="margin:18px 0 8px">Equipos agregados (${activas.length})</div>
       ${activas.length ? html`<div class="desplazable"><table class="tabla-datos" style="width:100%;border-collapse:collapse;font-size:13px">
-        <thead><tr style="background:var(--surface2)">${th(rotuloGrupo)}${th(rotuloCodigo)}${formato === 'par' ? th('Marca y modelo') : ''}${th('Tipo')}${th('Agregado por')}${th('Fecha')}<th style="padding:7px 10px;text-align:right">Acciones</th></tr></thead>
+        <thead><tr style="background:var(--surface2)">${th(rotuloGrupo)}${th(rotuloCodigo)}${formato === 'par' ? th('Marca y modelo') : ''}${th('Tipo')}${th('Agregado por')}${th('Fecha')}${admin ? html`<th style="padding:7px 10px;text-align:right">Acciones</th>` : ''}</tr></thead>
         <tbody>${activas.map(f => html`<tr style="border-bottom:1px solid var(--border)">
           <td style="padding:7px 10px">${f.Grupo}</td><td style="padding:7px 10px;font-weight:600">${f.Codigo}</td>${formato === 'par' ? html`<td style="padding:7px 10px">${f.Modelo || '—'}</td>` : ''}
           <td style="padding:7px 10px">${_nombreTipoEquipo(f.Tipo) || '—'}</td>
           <td style="padding:7px 10px">${f.AgregadoPor}</td><td style="padding:7px 10px">${fmtFecha(f.Fecha)}</td>
-          <td style="padding:7px 10px;text-align:right"><button type="button" class="btn btn-ghost btn-sm" data-onclick="quitarEquipoAgregado(${html.arg(f.Codigo)})">Quitar</button></td>
+          ${admin ? html`<td style="padding:7px 10px;text-align:right"><button type="button" class="btn btn-ghost btn-sm" data-onclick="quitarEquipoAgregado(${html.arg(f.Codigo)})">Quitar</button></td>` : ''}
         </tr>`)}</tbody></table></div>` : html`<div class="cap-sub">Todavía no se ha agregado ningún equipo a esta operación.</div>`}
     </section>
     <hr style="border:0;border-top:1px solid var(--border);margin:24px 0 20px">
@@ -868,6 +870,7 @@ function _llenarListaResponsables() {
 
 /** El apartado "Técnicos" de "Equipos y técnicos de la operación". */
 function _htmlTecnicosOperacion(sede) {
+  const admin = esAdmin(); // un editor ve la lista, sin el formulario ni "Quitar"
   const filas = _tecnicosOperacionFilas[sede] || [];
   const filaDe = n => filas.find(f => _claveNombreOperario(f.Nombre) === _claveNombreOperario(n));
   const tecnicos = tecnicosDeOperacion(sede);
@@ -876,20 +879,20 @@ function _htmlTecnicosOperacion(sede) {
     <section aria-labelledby="tecOpTitulo">
       <h3 class="cap-titulo" id="tecOpTitulo" style="margin:0 0 6px">Técnicos</h3>
       <p class="cap-sub" style="margin:0 0 14px">Son los que se eligen en los reportes técnicos y en la Entrega de Turno de ${OPERACIONES[sede]?.nombre || sede}, y los que sugiere "Responsable ejecución" en las órdenes. Quien no esté en la lista se escribe en "Otras", pero no queda en ella: para eso se agrega aquí.</p>
-      <div class="rejilla-campos" style="margin-bottom:12px">
+      ${admin ? html`<div class="rejilla-campos" style="margin-bottom:12px">
         <div class="field"><label for="tecOpNombre">Nombre y apellido *</label><input id="tecOpNombre" maxlength="60" autocomplete="off" placeholder="Nombre Apellido" data-onkeydown="if (event.key === 'Enter') agregarTecnicoOperacion()"></div>
       </div>
       <button type="button" class="btn btn-primary" id="tecOpBoton" data-onclick="agregarTecnicoOperacion()">Agregar técnico</button>
-      <div id="tecOpMsg" class="cap-sub" style="margin-top:8px" role="status"></div>
+      <div id="tecOpMsg" class="cap-sub" style="margin-top:8px" role="status"></div>` : ''}
       <div class="cap-titulo" style="margin:18px 0 8px">Técnicos de la operación (${tecnicos.length})</div>
       ${tecnicos.length ? html`<div class="desplazable"><table class="tabla-datos" style="width:100%;border-collapse:collapse;font-size:13px">
-        <thead><tr style="background:var(--surface2)"><th style="padding:7px 10px;text-align:left">Nombre</th><th style="padding:7px 10px;text-align:left">Agregado</th><th style="padding:7px 10px;text-align:right">Acciones</th></tr></thead>
+        <thead><tr style="background:var(--surface2)"><th style="padding:7px 10px;text-align:left">Nombre</th><th style="padding:7px 10px;text-align:left">Agregado</th>${admin ? html`<th style="padding:7px 10px;text-align:right">Acciones</th>` : ''}</tr></thead>
         <tbody>${tecnicos.map(n => { const f = filaDe(n); return html`<tr style="border-bottom:1px solid var(--border)">
           <td style="padding:7px 10px;font-weight:600">${n}</td>
           <td style="padding:7px 10px">${f ? `${f.Por || '—'} · ${fmtFecha(f.Fecha)}` : 'Desde el inicio'}</td>
-          <td style="padding:7px 10px;text-align:right"><button type="button" class="btn btn-ghost btn-sm" data-onclick="quitarTecnicoOperacion(${html.arg(n)})">Quitar</button></td>
+          ${admin ? html`<td style="padding:7px 10px;text-align:right"><button type="button" class="btn btn-ghost btn-sm" data-onclick="quitarTecnicoOperacion(${html.arg(n)})">Quitar</button></td>` : ''}
         </tr>`; })}</tbody></table></div>` : html`<div class="cap-sub">Todavía no hay técnicos en esta operación.</div>`}
-      ${quitados.length ? html`<div class="cap-sub" style="margin-top:10px">Quitados: ${quitados.join(', ')}. Para volver a ponerlo, se escribe el nombre y "Agregar técnico".</div>` : ''}
+      ${quitados.length ? html`<div class="cap-sub" style="margin-top:10px">Quitados: ${quitados.join(', ')}.${admin ? ' Para volver a ponerlo, se escribe el nombre y "Agregar técnico".' : ''}</div>` : ''}
     </section>`;
 }
 

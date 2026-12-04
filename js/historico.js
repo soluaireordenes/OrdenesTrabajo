@@ -25,14 +25,15 @@ async function inicializarPanelHistorico() {
 
 /** Alterna entre la vista de "Equipos" (histórico de órdenes) y la nueva
  *  vista de "Inventario de Equipos" (ficha de cada activo). */
-/** "Equipos y técnicos de la operación" es solo para administradores: a un
- *  operario no le aparece en el selector. Se quita la opción (esconderla
- *  con CSS no sirve en el iPhone) y vuelve cuando entra un admin. */
+/** "Equipos y técnicos de la operación" es para administradores (y para ver,
+ *  sin cambiar nada, los editores): a un operario no le aparece en el
+ *  selector. Se quita la opción (esconderla con CSS no sirve en el iPhone) y
+ *  vuelve cuando entra un admin o un editor. */
 function _histOpcionAgregarSegunRol() {
   const sel = document.getElementById('histSelectorVista');
   if (!sel) return;
   let op = sel.querySelector('option[value="agregar"]');
-  if (esAdmin()) {
+  if (puedeConfigurar()) {
     if (!op) { op = document.createElement('option'); op.value = 'agregar'; op.textContent = 'Equipos y técnicos de la operación'; sel.appendChild(op); }
     return;
   }
@@ -44,7 +45,7 @@ function _histOpcionAgregarSegunRol() {
 
 function histCambiarVista() {
   const sel = document.getElementById('histSelectorVista');
-  if (sel.value === 'agregar' && !esAdmin()) sel.value = 'equipos';
+  if (sel.value === 'agregar' && !puedeConfigurar()) sel.value = 'equipos';
   const vista = sel.value;
   document.getElementById('histVistaEquipos').style.display     = vista === 'equipos' ? 'block' : 'none';
   document.getElementById('histVistaInventario').style.display  = vista === 'inventario' ? 'block' : 'none';

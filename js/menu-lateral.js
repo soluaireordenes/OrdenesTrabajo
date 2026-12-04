@@ -99,7 +99,7 @@ function _sidebarSeccionesOperacion() {
   // Las pestañas de arriba esconden "Nueva Orden" y "Dashboard" al operario
   // con la clase solo-admin; este menú se arma aparte y tiene que aplicar
   // la misma regla, o el operario ve dos entradas que después no le abren.
-  return SIDEBAR_SECCIONES_OPERACION.filter(s => (esAdmin() || !PANELES_SOLO_ADMIN.includes(s.key))
+  return SIDEBAR_SECCIONES_OPERACION.filter(s => _puedeVerPanel(s.key)
     && (s.key !== 'empalme' || _empalmeDisponible(operacionActual))
     && (s.key !== 'configuracion' || puedeConfigurar())).map(s => {
     const activo = document.getElementById('panel-' + s.key)?.classList.contains('active');

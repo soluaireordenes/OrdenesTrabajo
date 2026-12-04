@@ -958,7 +958,9 @@ body.autenticado #btnBuscarGlobal {
    operario (el body lleva la clase rol-operario). El bloqueo REAL de usuarios
    y configuración lo hace el proxy del lado del servidor; esto es la capa de
    interfaz para no mostrarles botones que no les corresponden. */
-body.rol-operario .solo-admin { display: none !important; }
+body.rol-operario .solo-admin:not(.ver-editor) { display: none !important; }
+/* Lo de admin que un editor puede ver (en solo lectura): para él no se esconde. */
+body.rol-operario:not(.rol-editor) .solo-admin.ver-editor { display: none !important; }
 
 /* Visor de documentos imprimibles (informes, órdenes, reportes). En celular
    la pestaña nueva con blob: se queda en blanco o abre un visor que nunca
@@ -1990,3 +1992,14 @@ body:not(.puede-configurar) .solo-configurar { display: none !important; }
 .plantilla-orden { margin-bottom: 14px; }
 .plantilla-orden[hidden] { display: none; }
 .cfg-c-rango { flex: 0 1 100px; }
+.solo-lectura-aviso { font-size: 12px; padding: 8px 10px; border-radius: 6px; margin: 0 0 12px; background: var(--surface2); color: var(--text2); border-left: 3px solid var(--brand); }
+.cfg-subir { position: relative; overflow: hidden; cursor: pointer; }
+.cfg-subir input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.cfg-subir:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
+.cfg-origen ul { margin: 6px 0 0; padding-left: 18px; }
+.cfg-origen { margin-bottom: 12px; }
+.cfg-subir { position: relative; overflow: hidden; cursor: pointer; }
+.cfg-subir input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.cfg-subir:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
+.cfg-origen { margin-bottom: 12px; }
+.cfg-origen ul { margin: 6px 0 0; padding-left: 18px; }

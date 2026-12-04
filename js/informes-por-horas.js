@@ -108,6 +108,7 @@ async function pmRenderHoraBase() {
       <button class="btn btn-primary" data-onclick="pmGuardarHoraBase()">Guardar horas base</button>
       <span id="pmHoraBaseMsg" style="font-size:12px"></span>
     </div>`;
+  _soloLecturaEditor(cont); // el editor la ve, pero no la cambia
 }
 
 async function pmGuardarHoraBase() {
@@ -232,6 +233,7 @@ async function pmRenderActividadesInforme(frecuencia, tipo) {
     </div>`;
 
   _pmPintarFilasActividad(lista);
+  _soloLecturaEditor(cont, { dejar: ['pmActFrecuencia', 'pmActTipo'] });
 }
 
 function _pmFilaActividadHtml(a) {

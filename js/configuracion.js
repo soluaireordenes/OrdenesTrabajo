@@ -655,13 +655,16 @@ function renderCfgFormatos() {
   const cont = document.getElementById('cfgFormatos');
   if (!cont) return;
   if (_cfgEdicion && _cfgEdicion.sub === 'formatos') { cont.innerHTML = String(_cfgHtmlEditor()); _cfgPintarVistaPrevia(); return; }
+  if (_cfgImportacion) { cont.innerHTML = String(_cfgHtmlImportacion()); return; }
   const sede = operacionActual;
   const pestanas = _cfgPestanasParaEditar(sede);
   const etiquetaGuardar = esAdmin() ? '' : ' (queda como propuesta)';
   cont.innerHTML = String(html`
     <div class="cfg-acciones">
       <button type="button" class="btn btn-primary" data-onclick="cfgNuevaPestana()">Nueva pestaña de lecturas${etiquetaGuardar}</button>
-      ${pestanas.length ? html`<button type="button" class="btn btn-ghost" data-onclick="cfgNuevoFormato('')">Nuevo formato${etiquetaGuardar}</button>` : ''}
+      ${pestanas.length ? html`<button type="button" class="btn btn-ghost" data-onclick="cfgNuevoFormato('')">Nuevo formato${etiquetaGuardar}</button>
+        <label class="btn btn-ghost cfg-subir" title="Una ficha (Columna, Tipo, Opciones) o lecturas exportadas (una columna por variable)">Crear desde Excel o CSV
+          <input type="file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" aria-label="Crear un formato desde un Excel o CSV" data-onchange="cfgFormatoDesdeExcel(this)"></label>` : ''}
     </div>
     ${pestanas.length ? '' : html`<div class="card"><div class="card-body relleno-18 cap-sub">${OPERACIONES[sede]?.nombre || sede} todavía no tiene pestañas de lecturas en Reportes. Crea la primera: por ejemplo "Torres de enfriamiento", y después sus formatos (qué variables se anotan de cada equipo).</div></div>`}
     ${pestanas.map(p => _cfgHtmlTarjetaPestana(sede, p))}`);
@@ -782,6 +785,7 @@ function cfgEditarFormatoSistema(clavePestana, idBase) {
 
 function cfgCancelarEdicion() {
   _cfgEdicion = null;
+  _cfgImportacion = null;
   renderConfiguracion();
 }
 
@@ -844,6 +848,7 @@ function _cfgHtmlEditor() {
   return html`
     <div class="card"><div class="card-head">${e.nuevo ? (d.base ? 'Cambiar un formato del sistema' : 'Nuevo formato de lectura') : 'Cambiar el formato'}${d.base ? html` <span class="cfg-sub">(el original sigue guardado: "Volver al original" lo trae de vuelta)</span>` : ''}</div>
       <div class="card-body relleno-18">
+        ${e.origen ? _cfgHtmlOrigenExcel(e.origen) : ''}
         <div class="rejilla-campos">
           <div class="field"><label for="cfgForTitulo">Nombre del formato *</label><input id="cfgForTitulo" maxlength="60" value="${d.titulo}" placeholder="Torre Evapco" data-onchange="_cfgEditarValor('titulo', this.value)"></div>
           <div class="field"><label for="cfgForPestana">Pestaña de Reportes *</label>
@@ -1131,7 +1136,258 @@ async function cfgArchivar(id) {
   }
 }
 
-/* ── Listas ── */
+/* ── Formato desde Excel ──
+   Un editor o un admin sube un Excel (.xlsx) o un CSV y la app arma el
+   formato para revisarlo en el constructor (no se publica solo). Entiende
+   dos clases de archivo:
+     • una FICHA del formato: una fila por variable, con su nombre y su tipo
+       (como Libro1.xlsx: "Columna | Tipo | Opciones", "FORMATO PARA
+       CA3/CB1/CB2"); los tipos de SharePoint (Número, Elección, Sí/No,
+       Una línea de texto…) pasan a los del constructor;
+     • una EXPORTACIÓN de lecturas: una columna por variable y una fila por
+       lectura; el tipo sale de los valores (todos números → número; pocos
+       valores que se repiten → lista con esas opciones).
+   En los dos, las columnas de control (fecha, hora, técnico, equipo, ID,
+   creado por…) no son variables, la unidad sale del nombre ("Presión
+   [psi]", "Temp (°C)"), y los equipos del archivo se buscan en la lista de
+   la sede. Si las variables vienen por equipo ("CA1 - Amperaje L1", "CA2 -
+   Amperaje L1"…), se juntan: las variables una vez y los equipos aparte. */
+
+const _CFG_META = new Set(['id', 'idejecucion', 'ejecucion', 'fecha', 'hora', 'fechayhora', 'fechahora', 'equipo', 'equipos', 'compresor', 'tecnico',
+  'tecnicofinalizacion', 'tecnicoinicio', 'operario', 'responsable', 'title', 'titulo', 'creado', 'creadopor', 'modificado', 'modificadopor', 'created',
+  'createdby', 'modified', 'modifiedby', 'author', 'autor', 'editor', 'elemento', 'tipodeelemento', 'ruta', 'path', 'codigo', 'registradopor',
+  'fecharegistro', 'formato', 'estadodelregistro']);
+const _cfgClaveTexto = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/** "PRESION SISTEMA (psi)" → { label: 'PRESION SISTEMA', unidad: 'psi' }. */
+function _cfgSepararUnidad(nombre) {
+  const t = _cfgTexto(nombre, 80);
+  const m = /^(.*?)\s*[[(]([^\])]{1,12})[\])]\s*$/.exec(t);
+  return m && m[1] ? { label: m[1], unidad: m[2].trim() } : { label: t, unidad: '' };
+}
+
+/** El tipo del constructor para un tipo de columna de SharePoint o Excel
+ *  ('' si no es una variable: fechas, búsquedas, personas). */
+function _cfgTipoDeTexto(tipo) {
+  const k = _cfgClaveTexto(tipo);
+  if (/^(numero|number|moneda|currency|decimal|entero|integer)/.test(k)) return 'numero';
+  if (/^(eleccion|choice|opcion|opciones|lista|seleccion|desplegable)/.test(k)) return 'lista';
+  if (/^(sino|yesno|booleano|boolean|verdaderofalso)/.test(k)) return 'sino';
+  if (/^(fecha|date|hora|time|busqueda|lookup|persona|person|usuario|user)/.test(k)) return '';
+  return 'texto';
+}
+
+/** "CA3/CB1/CB2", "Alto, Medio; Bajo" → ['CA3', 'CB1', 'CB2']. */
+function _cfgPartirOpciones(texto) {
+  return _cfgListaTextos(String(texto || '').split(/[/,;|\n]+/), 40, 30);
+}
+
+function _cfgEsNumero(v) { return /^-?\d+(?:[.,]\d+)?$/.test(String(v).trim()); }
+
+/** Analiza una hoja: { titulo, modo, campos, equiposArchivo, avisos } o null
+ *  si no se ve ninguna variable. */
+function _cfgAnalizarHojaFormato(hoja) {
+  const filas = hoja.filas || [];
+  if (!filas.length) return null;
+  // ¿Es una ficha? Una fila con "Columna"/"Variable"/"Campo"/"Nombre" y "Tipo".
+  let iFicha = -1, cNombre = -1, cTipo = -1;
+  for (let i = 0; i < Math.min(filas.length, 15) && iFicha < 0; i++) {
+    const claves = filas[i].map(_cfgClaveTexto);
+    const n = claves.findIndex(k => /^(columna|variable|campo|nombre|parametro)/.test(k));
+    const t = claves.findIndex(k => /^tipo/.test(k));
+    if (n >= 0 && t >= 0 && n !== t) { iFicha = i; cNombre = n; cTipo = t; }
+  }
+  const r = iFicha >= 0 ? _cfgLeerFicha(filas, iFicha, cNombre, cTipo) : _cfgLeerExportacion(filas);
+  if (!r || !r.campos.length) return null;
+  _cfgJuntarPorEquipo(r);
+  r.titulo = _cfgTexto(hoja.nombre, 60) || 'Formato';
+  return r;
+}
+
+/** Un número de una celda, con coma o punto ('' si no es un número). */
+function _cfgNumeroDeCelda(v) { return _cfgEsNumero(v) ? String(v).trim().replace(',', '.') : ''; }
+
+/** Una ficha: una fila por variable. */
+function _cfgLeerFicha(filas, iEnc, cNombre, cTipo) {
+  const enc = filas[iEnc].map(_cfgClaveTexto);
+  const col = re => enc.findIndex(k => re.test(k));
+  const c = { opc: col(/^opcion/), req: col(/^(requerid|obligator)/), uni: col(/^unidad/), grupo: col(/^(grupo|seccion)/),
+    min: col(/^(minimo|min|normaldesde|desde)$/), max: col(/^(maximo|max|normalhasta|hasta)$/) };
+  const avisos = [];
+  let equiposArchivo = [];
+  // "FORMATO PARA | CA3/CB1/CB2" (en cualquier fila de arriba).
+  filas.slice(0, iEnc).forEach(f => f.forEach((celda, j) => {
+    if (/^formatopara/.test(_cfgClaveTexto(celda))) equiposArchivo = equiposArchivo.concat(_cfgPartirOpciones(f.slice(j + 1).find(Boolean)));
+  }));
+  const campos = [];
+  filas.slice(iEnc + 1).forEach(f => {
+    const nombre = _cfgTexto(f[cNombre], 80);
+    const clave = _cfgClaveTexto(nombre);
+    if (!clave) return;
+    if (clave === 'equipo' || clave === 'equipos') { if (c.opc >= 0) equiposArchivo = equiposArchivo.concat(_cfgPartirOpciones(f[c.opc])); return; }
+    if (_CFG_META.has(clave)) return;
+    const campo = _cfgCampoDeFicha(f, nombre, _cfgTipoDeTexto(f[cTipo]), c);
+    if (campo.aviso) avisos.push(campo.aviso);
+    if (campo.tipo) campos.push(campo);
+  });
+  return { modo: 'ficha', campos, equiposArchivo: _cfgListaTextos(equiposArchivo, 60, 300), avisos };
+}
+
+/** Una fila de la ficha como variable del constructor. */
+function _cfgCampoDeFicha(f, nombre, tipo, c) {
+  if (!tipo) return {}; // fechas, búsquedas, personas: los pone la app
+  const { label, unidad } = _cfgSepararUnidad(nombre);
+  let opciones = tipo === 'lista' && c.opc >= 0 ? _cfgPartirOpciones(f[c.opc]) : [];
+  let aviso = '';
+  if (tipo === 'lista' && opciones.length < 2) {
+    aviso = `"${label}" es una lista sin opciones en el archivo: quedó como texto; ponle sus opciones en el constructor.`;
+    tipo = 'texto'; opciones = [];
+  }
+  const numero = tipo === 'numero';
+  return { label, tipo, opciones, aviso,
+    unidad: numero ? (_cfgTexto(c.uni >= 0 ? f[c.uni] : '', 12) || unidad) : '',
+    grupo: c.grupo >= 0 ? _cfgTexto(f[c.grupo], 40) : '',
+    requerido: c.req >= 0 && /^(si|yes|x|true|verdadero|1|obligatori)/.test(_cfgClaveTexto(f[c.req])),
+    min: numero && c.min >= 0 ? _cfgNumeroDeCelda(f[c.min]) : '', max: numero && c.max >= 0 ? _cfgNumeroDeCelda(f[c.max]) : '' };
+}
+
+/** Una exportación: una columna por variable, una fila por lectura. */
+function _cfgLeerExportacion(filas) {
+  const iEnc = filas.findIndex(f => f.filter(Boolean).length >= 2);
+  if (iEnc < 0) return null;
+  const datos = filas.slice(iEnc + 1);
+  const avisos = [];
+  let equiposArchivo = [];
+  const campos = [];
+  filas[iEnc].forEach((nombre, j) => {
+    const clave = _cfgClaveTexto(nombre);
+    if (!clave) return;
+    const valores = datos.map(f => String(f[j] ?? '').trim()).filter(Boolean);
+    if (['equipo', 'equipos', 'compresor', 'title', 'titulo'].includes(clave)) { equiposArchivo = equiposArchivo.concat(valores); return; }
+    if (_CFG_META.has(clave)) return;
+    const { label, unidad } = _cfgSepararUnidad(nombre);
+    const { tipo, opciones } = _cfgTipoDeValores(valores);
+    if (!valores.length) avisos.push(`"${label}" no trae datos: quedó como número; cámbialo si no lo es.`);
+    campos.push({ label, unidad: tipo === 'numero' ? unidad : '', tipo, opciones, grupo: '', requerido: false, min: '', max: '' });
+  });
+  return { modo: 'lecturas', campos, equiposArchivo: _cfgListaTextos(equiposArchivo, 60, 300), avisos };
+}
+
+/** El tipo de una columna por sus valores: todos números → número; Sí/No;
+ *  pocos valores que se repiten → lista (la opción más usada primero). */
+function _cfgTipoDeValores(valores) {
+  if (!valores.length || valores.every(_cfgEsNumero)) return { tipo: 'numero', opciones: [] };
+  const distintos = [...new Set(valores)];
+  if (distintos.every(v => /^(si|sí|no|yes)$/i.test(v))) return { tipo: 'sino', opciones: [] };
+  if (distintos.length >= 2 && distintos.length <= 12 && distintos.length < valores.length) {
+    const veces = v => valores.filter(x => x === v).length;
+    return { tipo: 'lista', opciones: distintos.sort((a, b) => veces(b) - veces(a)) };
+  }
+  return { tipo: 'texto', opciones: [] };
+}
+
+/** "CA1 - Amperaje L1", "CA2 - Amperaje L1"…: las mismas variables para
+ *  varios equipos. Se dejan una vez, y los equipos pasan a la lista. */
+function _cfgJuntarPorEquipo(r) {
+  const partes = r.campos.map(c => /^([A-Za-z]{1,6}\d{1,4}[A-Za-z]?)\s*[-–:]\s*(.+)$/.exec(c.label));
+  if (partes.some(m => !m)) return;
+  const porEquipo = {};
+  partes.forEach((m, i) => { const eq = m[1].toUpperCase(); (porEquipo[eq] = porEquipo[eq] || []).push({ ...r.campos[i], label: m[2].trim() }); });
+  const equipos = Object.keys(porEquipo);
+  if (equipos.length < 2) return;
+  const firma = l => l.map(c => _cfgClaveTexto(c.label) + ':' + c.tipo).join('|');
+  if (equipos.some(e => firma(porEquipo[e]) !== firma(porEquipo[equipos[0]]))) {
+    r.avisos.push('Las variables cambian de un equipo a otro: quedaron las del primero (' + equipos[0] + '). Revisa las de los demás.');
+  }
+  r.campos = porEquipo[equipos[0]];
+  r.equiposArchivo = _cfgListaTextos(r.equiposArchivo.concat(equipos), 60, 300);
+}
+
+let _cfgImportacion = null; // { archivo, hojas: [{ nombre, r }] }
+
+/** El archivo elegido en "Crear desde Excel o CSV": se leen sus hojas. */
+async function cfgFormatoDesdeExcel(input) {
+  const file = input.files && input.files[0];
+  input.value = '';
+  if (!file) return;
+  try {
+    const hojas = await _leerHojasDeArchivo(file);
+    const sinExtension = file.name.replace(/\.(xlsx|csv)$/i, '');
+    const leidas = hojas.map(h => {
+      const nombre = hojas.length > 1 && h.nombre ? h.nombre : sinExtension;
+      return { nombre, r: _cfgAnalizarHojaFormato({ ...h, nombre }) };
+    }).filter(h => h.r);
+    if (!leidas.length) { aviso('No encontré variables en ese archivo. Sirve una ficha (Columna y Tipo) o una exportación de lecturas (una columna por variable).', 'error'); return; }
+    _cfgImportacion = { archivo: file.name, hojas: leidas };
+    _cfgEdicion = null;
+    if (leidas.length === 1) { cfgUsarHojaExcel(0); return; }
+    renderCfgFormatos();
+  } catch (e) {
+    aviso('No se pudo leer el archivo: ' + e.message, 'error');
+  }
+}
+
+/** Arma el formato con una hoja del archivo y lo abre en el constructor. */
+function cfgUsarHojaExcel(i) {
+  const h = _cfgImportacion && _cfgImportacion.hojas[i];
+  if (!h) return;
+  const sede = operacionActual;
+  const pestanas = _cfgPestanasParaEditar(sede).filter(p => !p.archivada);
+  const enSede = _cfgEquiposDeSede(sede).flatMap(g => g.equipos);
+  const buscar = eq => enSede.find(x => x.toUpperCase() === eq.toUpperCase()) || enSede.find(x => x.toUpperCase().startsWith(eq.toUpperCase() + ' '));
+  const equipos = [], sinSede = [];
+  h.r.equiposArchivo.forEach(eq => { const x = buscar(eq); if (!x) sinSede.push(eq); else if (!equipos.includes(x)) equipos.push(x); });
+  const id = _cfgNuevoId();
+  const prefijo = 'C' + id.slice(4, 8);
+  const nombres = h.r.campos.map(c => _cfgClaveTexto(c.label));
+  // El estado y las observaciones van siempre, salvo que el archivo ya los traiga.
+  const estado = nombres.some(n => /^estado(delequipo|equipo)?$/.test(n)) ? [] : [{ col: prefijo + 'Estado', label: 'Estado del equipo', grupo: 'Estado', tipo: 'estado', unidad: '', opciones: [], requerido: true, archivado: false }];
+  const obs = nombres.some(n => /^(observacion|comentario|informacioncomplementaria|nota)/.test(n)) ? []
+    : [{ col: prefijo + 'Observaciones', label: 'Observaciones', grupo: 'Observaciones', tipo: 'texto', unidad: '', opciones: [], requerido: false, archivado: false }];
+  _cfgEdicion = { sub: 'formatos', tipo: 'formato', id, nuevo: true, versionBase: 0, publicados: new Set(),
+    origen: { archivo: _cfgImportacion.archivo, hoja: h.nombre, modo: h.r.modo, avisos: h.r.avisos.slice(), sinSede },
+    datos: { titulo: h.r.titulo, pestana: (pestanas[0] || {}).key || '', base: '', prefijo, equipos,
+      campos: estado.concat(h.r.campos.map(c => ({ col: '', label: c.label, grupo: c.grupo || 'Variables', tipo: c.tipo, unidad: c.unidad, opciones: c.opciones,
+        requerido: c.requerido, min: c.min, max: c.max, archivado: false, nueva: true })), obs) } };
+  _cfgImportacion = null;
+  renderCfgFormatos();
+}
+
+function cfgCancelarImportacion() {
+  _cfgImportacion = null;
+  renderCfgFormatos();
+}
+
+/** Las hojas del archivo, para elegir con cuál armar el formato. */
+function _cfgHtmlImportacion() {
+  const imp = _cfgImportacion;
+  return html`
+    <div class="card"><div class="card-head">Crear un formato desde ${imp.archivo}</div>
+      <div class="card-body relleno-18">
+        <p class="cap-sub cfg-p">El archivo tiene varias hojas con variables. Elige con cuál armar el formato (después se puede repetir con otra).</p>
+        <div class="desplazable"><table class="tabla-datos cfg-tabla">
+          <thead><tr><th>Hoja</th><th>Variables</th><th>Equipos del archivo</th><th class="cfg-der"></th></tr></thead>
+          <tbody>${imp.hojas.map((h, i) => html`<tr><td class="cfg-fuerte">${h.nombre}<br><span class="cfg-sub">${h.r.modo === 'ficha' ? 'Ficha del formato' : 'Lecturas exportadas'}</span></td>
+            <td>${h.r.campos.length}: <span class="cfg-sub">${h.r.campos.slice(0, 6).map(c => c.label).join(', ')}${h.r.campos.length > 6 ? '…' : ''}</span></td>
+            <td>${h.r.equiposArchivo.join(', ') || '—'}</td>
+            <td class="cfg-der"><button type="button" class="btn btn-primary btn-sm" data-onclick="cfgUsarHojaExcel(${i})">Armar el formato</button></td></tr>`)}</tbody>
+        </table></div>
+        <div class="cfg-acciones" style="margin-top:12px"><button type="button" class="btn btn-ghost" data-onclick="cfgCancelarImportacion()">Cancelar</button></div>
+      </div></div>`;
+}
+
+/** El aviso de arriba del constructor cuando el formato salió de un archivo. */
+function _cfgHtmlOrigenExcel(o) {
+  const hoja = o.hoja && o.hoja !== o.archivo.replace(/\.(xlsx|csv)$/i, '') ? ' — hoja ' + o.hoja : '';
+  return html`<div class="cfg-aviso cfg-origen">
+    <b>Armado desde ${o.archivo}${hoja}</b> (${o.modo === 'ficha' ? 'ficha del formato' : 'lecturas exportadas'}).
+    Revisa el nombre, la pestaña, los equipos y cada variable antes de ${esAdmin() ? 'publicar' : 'enviarlo'}.
+    ${o.sinSede.length ? html`<br>Estos equipos del archivo no están en la lista de la operación (se agregan en Histórico por Equipo → "Equipos y técnicos de la operación"): <b>${o.sinSede.join(', ')}</b>.` : ''}
+    ${o.avisos.length ? html`<ul>${o.avisos.map(a => html`<li>${a}</li>`)}</ul>` : ''}
+  </div>`;
+}
+
+/* ── Listas (pantalla) ── */
 
 function renderCfgListas() {
   const cont = document.getElementById('cfgListas');

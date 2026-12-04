@@ -577,7 +577,7 @@ async function showPanel(name) {
 
   // Nueva orden y Dashboard: solo administradores (los operarios ni ven las
   // pestañas; esto cubre cualquier otra forma de llegar).
-  if (PANELES_SOLO_ADMIN.includes(name) && !esAdmin()) {
+  if (!_puedeVerPanel(name)) {
     alert('Esta sección es solo para administradores.');
     return;
   }
