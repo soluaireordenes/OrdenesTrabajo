@@ -27,6 +27,8 @@
 const AUTO_TIPOS = ['regla', 'sla', 'cierre'];
 const AUTO_CONDICIONES = { mayor: 'Mayor que', menor: 'Menor que', fuera: 'Fuera del rango', igual: 'Queda en', cada: 'Cada (contador u horómetro)' };
 const AUTO_ESTADOS_ABIERTOS = ['Borrador', 'Pendiente', 'Aprobada', 'En ejecución'];
+// Las prioridades de la más a la menos urgente (así se leen los tiempos).
+const AUTO_PRIORIDADES_ORDEN = ['Urgente', 'Alta', 'Media', 'Baja'];
 const AUTO_REQUISITOS = { firma: 'Firma del técnico que la ejecuta', horas: 'Horas del equipo (horómetro)', tiempo: 'Tiempo real del trabajo', tareas: 'Todas las tareas marcadas como hechas' };
 
 /* ── Revisión de lo que se lee de la hoja ── */
@@ -206,6 +208,7 @@ function _autoFaltaParaCerrar(o, { firma, horas, tiempo, tareasHechas = 0, tarea
 function _autoTextoRequisitos(d) {
   return Object.keys(AUTO_REQUISITOS).filter(k => d[k]).map(k => AUTO_REQUISITOS[k].toLowerCase()).join(', ');
 }
+const _autoMayuscula = t => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
 
 /* ── Lo que cambió (para propuestas, historial y notas) ── */
 
@@ -216,7 +219,7 @@ function _autoCambios(tipo, antes, d) {
     return que(antes) === que(d) && antes.nombre === d.nombre ? [] : [`Regla "${d.nombre}": ahora ${que(d)} (antes ${que(antes)}).`];
   }
   if (tipo === 'sla') {
-    const texto = x => CFG_PRIORIDADES.map(p => `${p} ${x.horas[p] ? x.horas[p] + ' h' : 'sin tiempo'}`).join(', ');
+    const texto = x => AUTO_PRIORIDADES_ORDEN.map(p => `${p} ${x.horas[p] ? x.horas[p] + ' h' : 'sin tiempo'}`).join(', ');
     return !antes ? [`Tiempos de atención: ${texto(d)}.`] : texto(antes) === texto(d) ? [] : [`Tiempos de atención: ${texto(d)} (antes ${texto(antes)}).`];
   }
   const texto = x => `${_autoTextoRequisitos(x)}${x.tipos.length ? ' (órdenes de ' + x.tipos.join(', ') + ')' : ' (todas las órdenes)'}`;
@@ -255,7 +258,7 @@ function renderCfgAutomatizacion() {
     <h3 class="cfg-h3">Tiempos de atención</h3>
     <p class="cap-sub cfg-p">Las horas que tiene una orden para cerrarse, según su prioridad. Las órdenes abiertas muestran cuánto les falta o desde cuándo están fuera de tiempo.</p>
     <div class="card mb-16"><div class="card-body relleno-14 cfg-auto-fila">
-      <span>${sla ? html`${CFG_PRIORIDADES.map(p => html`<span class="cfg-chip">${p}: ${sla.Datos.horas[p] ? sla.Datos.horas[p] + ' h' : '—'}</span> `)} ${_cfgHtmlEstadoItem(sede, sla)}` : html`<span class="cap-sub">Sin tiempos definidos.</span>`}</span>
+      <span>${sla ? html`${AUTO_PRIORIDADES_ORDEN.map(p => html`<span class="cfg-chip">${p}: ${sla.Datos.horas[p] ? sla.Datos.horas[p] + ' h' : '—'}</span> `)} ${_cfgHtmlEstadoItem(sede, sla)}` : html`<span class="cap-sub">Sin tiempos definidos.</span>`}</span>
       <span class="cfg-cabeza-acciones"><button type="button" class="btn btn-ghost btn-sm" data-onclick="cfgEditarSla()">${sla ? 'Cambiar' : 'Definir'}${propuesta}</button>
         ${sla ? html`<button type="button" class="btn btn-ghost btn-sm" data-onclick="cfgArchivar(${html.arg(sla.Id)})">${sla.Estado === 'Archivado' ? 'Volver a activar' : 'Quitar'}</button>` : ''}</span>
     </div></div>
@@ -263,7 +266,7 @@ function renderCfgAutomatizacion() {
     <h3 class="cfg-h3">Requisitos para cerrar una orden</h3>
     <p class="cap-sub cfg-p">Lo que una orden tiene que tener para poder cerrarse, además de la fecha, quién la ejecutó y las observaciones.</p>
     <div class="card mb-16"><div class="card-body relleno-14 cfg-auto-fila">
-      <span>${cierre ? html`${_autoTextoRequisitos(cierre.Datos)}${cierre.Datos.tipos.length ? html` <span class="cfg-sub">(órdenes de ${cierre.Datos.tipos.join(', ')})</span>` : html` <span class="cfg-sub">(todas las órdenes)</span>`} ${_cfgHtmlEstadoItem(sede, cierre)}` : html`<span class="cap-sub">Sin requisitos extra.</span>`}</span>
+      <span>${cierre ? html`${_autoMayuscula(_autoTextoRequisitos(cierre.Datos))}${cierre.Datos.tipos.length ? html` <span class="cfg-sub">(órdenes de ${cierre.Datos.tipos.join(', ')})</span>` : html` <span class="cfg-sub">(todas las órdenes)</span>`} ${_cfgHtmlEstadoItem(sede, cierre)}` : html`<span class="cap-sub">Sin requisitos extra.</span>`}</span>
       <span class="cfg-cabeza-acciones"><button type="button" class="btn btn-ghost btn-sm" data-onclick="cfgEditarCierre()">${cierre ? 'Cambiar' : 'Definir'}${propuesta}</button>
         ${cierre ? html`<button type="button" class="btn btn-ghost btn-sm" data-onclick="cfgArchivar(${html.arg(cierre.Id)})">${cierre.Estado === 'Archivado' ? 'Volver a activar' : 'Quitar'}</button>` : ''}</span>
     </div></div>`);
@@ -362,7 +365,7 @@ function _autoHtmlEditorSla(e) {
     <div class="card"><div class="card-head">Tiempos de atención</div>
       <div class="card-body relleno-18">
         <p class="cap-sub cfg-p">Horas que tiene una orden para cerrarse desde que se crea. Deja vacía una prioridad para no medirla.</p>
-        <div class="rejilla-campos">${CFG_PRIORIDADES.map(p => html`<div class="field"><label for="cfgSla${p}">${p} (horas)</label>
+        <div class="rejilla-campos">${AUTO_PRIORIDADES_ORDEN.map(p => html`<div class="field"><label for="cfgSla${p}">${p} (horas)</label>
           <input id="cfgSla${p}" inputmode="decimal" value="${d.horas[p] ?? ''}" data-onchange="_autoSlaHoras(${html.arg(p)}, this.value)"></div>`)}</div>
         ${_cfgHtmlPieEditor()}
       </div></div>`;

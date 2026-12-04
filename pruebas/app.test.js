@@ -6430,7 +6430,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       && r.reglas.length === 2 && r.reglas.some(x => x.condicion === 'cada' && x.cada === 2000 && x.plantilla && x.orden) && r.reglas.some(x => x.condicion === 'igual' && !x.orden)
       && r.sla && r.sla.horas.Urgente === 4 && r.sla.horas.Alta === 24 && r.sla.horas.Baja === null
       && /Cambio de aceite cada 2000 h/.test(r.panel) && /Cada 2000 h/.test(r.panel) && /plantilla "Cambio de aceite"/.test(r.panel) && /Urgente: 4 h/.test(r.panel)
-      && /firma del técnico que la ejecuta, todas las tareas marcadas como hechas/.test(r.panel) && /Regla nueva/.test(r.cambiosRegla[0] || ''),
+      && /Firma del técnico que la ejecuta, todas las tareas marcadas como hechas/.test(r.panel) && /Regla nueva/.test(r.cambiosRegla[0] || ''),
       { sinVariable: r.sinVariable, sinAccion: r.sinAccion, reglas: r.reglas, sla: r.sla, panel: r.panel.slice(0, 600) });
     check('Reglas en Reportes: "cada 2000 h" no se cumple sin lectura anterior; al pasar las 2000 h propone la orden y la abre llena con la plantilla; el mensaje sale al técnico',
       r.l1.preguntas.length === 0 && /guardada/.test(r.l1.msg)
@@ -6718,6 +6718,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       como('editor', 'Eddie Editor', 'eddie@empresa.com');
       cfgMostrarSubTab('formatos'); await espera(20);
       out.formatosSoloLectura = texto(document.querySelector('#cfgFormatos .solo-lectura-aviso'));
+      out.excelOculto = [...document.querySelectorAll('#cfgFormatos label.cfg-subir')].every(l => l.style.display === 'none');
       cfgNuevaPestana(); valor('cfgPesLabel', 'Torres'); await cfgGuardarEdicion(); out.sinPermiso = texto(document.getElementById('cfgEditorMsg')); cfgCancelarEdicion();
       cfgMostrarSubTab('listas'); await espera(20);
       out.listasLibre = !document.querySelector('#cfgListas .solo-lectura-aviso');
@@ -6764,7 +6765,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       { equipos: r.equipos, importacion: r.importacion.filas, importado: r.importado, reimportar: r.reimportar, noEsConfig: r.noEsConfig });
     check('Permisos del editor por módulo: Eddie solo propone en Listas (Formatos en solo lectura y bloqueado), otra editora en nada, y un editor no propone permisos',
       r.permisos && JSON.stringify(r.permisos.editores) === '{"eddie@empresa.com":["listas"]}' && r.permisos.porDefecto === 'ninguno'
-      && /no tienes permiso para proponer cambios aquí/.test(r.formatosSoloLectura) && /No tienes permiso para proponer cambios en "Formatos de lectura"/.test(r.sinPermiso)
+      && /no tienes permiso para proponer cambios aquí/.test(r.formatosSoloLectura) && r.excelOculto && /No tienes permiso para proponer cambios en "Formatos de lectura"/.test(r.sinPermiso)
       && r.listasLibre && /^PR-/.test(r.propuestaEddie || '') && /En esta sede puedes proponer cambios en: Listas/.test(r.resumenEditor)
       && /solo los cambia un administrador/.test(r.editorNoPermisos) && r.otraSoloLectura,
       { permisos: r.permisos, ro: r.formatosSoloLectura, sinPermiso: r.sinPermiso, libre: r.listasLibre, prop: r.propuestaEddie, resumen: r.resumenEditor, noPerm: r.editorNoPermisos, otra: r.otraSoloLectura });
