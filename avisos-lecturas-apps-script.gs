@@ -109,7 +109,9 @@ function _alertaValida(id, datos) {
   return a;
 }
 
-/** Las alertas publicadas y activas de la hoja de la sede. */
+/** Las alertas publicadas y activas de la hoja de la sede. Si una trae un
+ *  cambio programado (Desde, DatosProximos, EstadoProximo) cuya fecha ya
+ *  llegó, rige ese; si todavía no, rige lo de antes (como en la app). */
 function _alertas(libro) {
   var hoja = libro.getSheetByName('CfgPublicada');
   if (!hoja) return [];
@@ -119,11 +121,18 @@ function _alertas(libro) {
   var i = function (n) { return cols.indexOf(n); };
   var porId = {};
   valores.slice(1).forEach(function (fila) {
-    if (String(fila[i('Tipo')] || '') !== 'alerta' || String(fila[i('Estado')] || '') === 'Archivado') return;
+    if (String(fila[i('Tipo')] || '') !== 'alerta') return;
+    var dato = function (n) { return i(n) < 0 ? '' : fila[i(n)]; };
+    var texto = String(dato('Datos') || ''), estado = String(dato('Estado') || '');
+    var desde = String(dato('Desde') || '') ? _instante(dato('Desde')) : 0;
+    if (String(dato('DatosProximos') || '').trim() && desde && desde <= Date.now()) {
+      texto = String(dato('DatosProximos')); estado = String(dato('EstadoProximo') || '');
+    }
+    if (estado === 'Archivado') return;
     var id = String(fila[i('Id')] || '').trim();
     if (!/^cfg-[a-z0-9]{6,16}$/.test(id)) return;
     var datos;
-    try { datos = JSON.parse(String(fila[i('Datos')] || '')); } catch (e) { return; }
+    try { datos = JSON.parse(texto); } catch (e) { return; }
     var version = parseInt(fila[i('Version')], 10) || 1;
     var a = _alertaValida(id, datos);
     if (a && (!porId[id] || porId[id].version < version)) { a.version = version; porId[id] = a; }

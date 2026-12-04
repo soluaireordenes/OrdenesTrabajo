@@ -6146,6 +6146,177 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     await ctx.close();
   }
   {
+    // Control de cambios: notas de versión en Reportes, modo prueba,
+    // análisis de impacto, publicación programada, borradores privados y la
+    // comparación antes/después al revisar (y programar) una propuesta.
+    const fake = sheetsEnMemoria();
+    const { ctx, p, errs } = await nuevaPagina(b, { '**/sheets/v4/**': fake.route });
+    const id = await p.evaluate(() => OPERACIONES.soacha.spreadsheetId);
+    const r = await p.evaluate(async () => {
+      const espera = ms => new Promise(x => setTimeout(x, ms));
+      document.getElementById('loginOverlay')?.remove();
+      let responder = true, fechaPedida = '';
+      const preguntas = []; window.confirmarAccion = async o => { preguntas.push(o.texto || ''); return responder; }; window.alert = () => {};
+      const avisos = []; window.aviso = m => avisos.push(m);
+      window.pedirDatos = async () => ({ desde: fechaPedida });
+      const comoAdmin = () => { usuarioRol = 'admin'; currentUser = { name: 'Ana Admin', email: 'a', initials: 'AA' }; _aplicarRolUI(); };
+      const comoEditor = () => { usuarioRol = 'editor'; currentUser = { name: 'Eddie Editor', email: 'e', initials: 'EE' }; _aplicarRolUI(); };
+      googleAccessToken = 'SESS.x'; operacionAutenticada = true; comoAdmin();
+      operacionActual = 'soacha'; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.soacha.spreadsheetId;
+      try { localStorage.removeItem('cfgNotasVistas'); } catch (_) { /* sin almacenamiento */ }
+      const valor = (id, v) => { const el = document.getElementById(id); el.value = v; el.dispatchEvent(new Event('change')); };
+      const marcar = (sel, si = true) => { const el = document.querySelector(sel); el.checked = si; el.dispatchEvent(new Event('change')); };
+      const indice = etiqueta => _cfgEdicion.datos.campos.findIndex(c => c.label === etiqueta);
+      const local = t => new Date(t - new Date(t).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      const texto = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
+      const out = {};
+      await showPanel('configuracion'); await espera(100);
+      cfgNuevaPestana(); valor('cfgPesLabel', 'Compresores'); await cfgGuardarEdicion(); await espera(50);
+      const clave = _cfgClavePestana(_cfgActivos('soacha', 'pestana')[0]);
+      cfgNuevoFormato(clave); valor('cfgForTitulo', 'Compresor Atlas');
+      const eq = _cfgEquiposDeSede('soacha').flatMap(g => g.equipos)[0];
+      marcar(`#cfgEquipos input[value="${CSS.escape(eq)}"]`);
+      cfgAgregarCampo(); let n = _cfgEdicion.datos.campos.length - 1;
+      valor(`cfgC${n}_label`, 'Presión de descarga'); valor(`cfgC${n}_unidad`, 'psi'); valor(`cfgC${n}_min`, '90'); valor(`cfgC${n}_max`, '120');
+      cfgAgregarCampo(); n = _cfgEdicion.datos.campos.length - 1;
+      valor(`cfgC${n}_label`, 'Contador de arranques');
+      valor('cfgMotivo', 'Formato nuevo para los compresores');
+      await cfgGuardarEdicion(); await espera(50);
+      const fid = _cfgActivos('soacha', 'formato')[0].Id;
+      const col = etq => _cfgItem('soacha', fid).Datos.campos.find(c => c.label === etq).col;
+      const pes = _cfgActivos('soacha', 'pestana')[0];
+      out.hojaLecturas = pes.Datos.hoja;
+      await _cfgPublicar('soacha', { Id: _cfgNuevoId(), Tipo: 'alerta', Datos: { nombre: 'Descarga alta', pestana: clave, hoja: pes.Datos.hoja, col: col('Presión de descarga'),
+        label: 'Presión de descarga', unidad: 'psi', tipoCampo: 'numero', condicion: 'mayor', valor: 130, equipos: [], correos: ['jefe@solucionaire.com'], horas: 12, prioridad: 'Alta' } },
+        { accion: 'crear' });
+      // Notas de versión en Reportes.
+      await showPanel('cronograma'); await espera(200);
+      const notas = document.getElementById('cfgNotasVersion');
+      out.notas = { visible: !notas.hidden, texto: texto(notas) };
+      cfgNotasEntendido();
+      out.notasCerradas = notas.hidden;
+      // Modo prueba en la vista previa: no guarda nada.
+      await showPanel('configuracion'); await espera(100);
+      cfgEditarFormato(fid); await espera(30);
+      const vp = document.getElementById('cfgVistaPrevia');
+      const vpIn = etq => [...vp.querySelectorAll('[data-campo-col]')].find(x => x.querySelector('label').textContent.startsWith(etq)).querySelector('input, select');
+      const est = vpIn('Estado del equipo'); if (est) est.value = est.options ? [...est.options].map(o => o.value).find(Boolean) : '';
+      vpIn('Presión de descarga').value = '150'; vpIn('Contador de arranques').value = '10';
+      cfgProbarLectura();
+      out.prueba = texto(document.getElementById('cfgPruebaResultado'));
+      vpIn('Presión de descarga').value = 'abc'; cfgProbarLectura();
+      out.pruebaMal = texto(document.getElementById('cfgPruebaResultado'));
+      // Impacto: archivar la descarga avisa sus lecturas y su alerta (y se puede no seguir).
+      cfgQuitarCampo(indice('Presión de descarga')); await espera(20);
+      responder = false; preguntas.length = 0;
+      await cfgGuardarEdicion(); await espera(30);
+      out.impacto = preguntas.join(' '); out.versionTrasNo = _cfgItem('soacha', fid).Version;
+      responder = true; cfgCancelarEdicion();
+      // Programar: entra en vigor más tarde.
+      cfgEditarFormato(fid); await espera(30);
+      cfgAgregarCampo(); n = _cfgEdicion.datos.campos.length - 1;
+      valor(`cfgC${n}_label`, 'Temperatura'); valor(`cfgC${n}_unidad`, '°C');
+      marcar('#cfgProgramar');
+      document.getElementById('cfgDesde').value = local(Date.now() - 3600e3);
+      await cfgGuardarEdicion(); out.pasado = texto(document.getElementById('cfgEditorMsg'));
+      document.getElementById('cfgDesde').value = local(Date.now() + 2 * 3600e3);
+      valor('cfgMotivo', 'Se agrega la temperatura');
+      await cfgGuardarEdicion(); await espera(50);
+      const it = _cfgItem('soacha', fid);
+      out.programado = { hay: !!it.Programado, version: it.Version, hoyTemp: it.Datos.campos.some(c => c.label === 'Temperatura'),
+        despuesTemp: !!(it.Programado && it.Programado.datos.campos.some(c => c.label === 'Temperatura')) };
+      out.avisoProgramado = avisos[avisos.length - 1] || '';
+      out.chip = texto(document.querySelector('#cfgFormatos .cfg-chip-programado'));
+      const etiquetas = () => _formatosDePestana(_pestanaFormato(clave)).flatMap(f => f.campos.map(c => c.label));
+      out.formularioHoy = etiquetas().some(l => l.startsWith('Temperatura'));
+      const real = Date.now; Date.now = () => real() + 3 * 3600e3;
+      await cargarConfiguracion(); await espera(30);
+      out.formularioDespues = etiquetas().some(l => l.startsWith('Temperatura'));
+      out.yaSinProgramado = !_cfgItem('soacha', fid).Programado;
+      Date.now = real;
+      await cargarConfiguracion({ forzar: true }); await espera(30);
+      // Borrador privado del editor: se guarda, se sigue y se envía.
+      comoEditor(); _cfgEdicion = null;
+      await showPanel('configuracion'); await espera(80);
+      cfgEditarFormato(fid); await espera(30);
+      out.editorSinProgramar = !document.getElementById('cfgProgramar');
+      out.editorVeTemp = indice('Temperatura') >= 0;
+      marcar(`[data-campo="${indice('Contador de arranques')}"] .cfg-campo-pie input[type="checkbox"]`);
+      await cfgGuardarBorrador(); await espera(50);
+      out.msgBorrador = texto(document.getElementById('cfgEditorMsg'));
+      const codigoBorrador = _cfgEdicion.borrador;
+      await cfgGuardarBorrador(); await espera(30); // otra vez: el mismo borrador
+      cfgCancelarEdicion();
+      cfgMostrarSubTab('aprobar'); await espera(30);
+      out.listaBorradores = texto(document.getElementById('cfgAprobar'));
+      cfgSeguirBorrador(codigoBorrador); await espera(30);
+      out.seguido = { requerido: _cfgEdicion.datos.campos[indice('Contador de arranques')].requerido, sub: _cfgSubActual, borrador: _cfgEdicion.borrador };
+      valor('cfgMotivo', 'Que no se olvide el contador');
+      await cfgGuardarEdicion(); await espera(50);
+      out.propuesta = (_cfgPendientes('soacha')[0] || {}).Codigo;
+      out.borradoresDespues = _cfgMisBorradores('soacha').length;
+      // El admin: no ve borradores ajenos; ve el impacto y compara antes y después; aprueba programado.
+      comoAdmin(); cfgMostrarSubTab('aprobar'); await espera(30);
+      const aprobar = document.getElementById('cfgAprobar');
+      out.adminNoVeBorradores = !/Mis borradores/.test(aprobar.textContent);
+      out.impactoPropuesta = texto(aprobar.querySelector('.cfg-impacto'));
+      cfgVerPropuesta(out.propuesta); await espera(30);
+      out.comparar = [...aprobar.querySelectorAll('.cfg-comparar-titulo')].map(x => x.textContent);
+      out.vistas = [texto(document.getElementById('cfgVistaAntes')), texto(document.getElementById('cfgVistaPropuesta'))];
+      fechaPedida = local(Date.now() + 5 * 3600e3);
+      await cfgAprobarProgramado(out.propuesta); await espera(50);
+      const prop = _cfgDe('soacha').propuestas.find(x => x.Codigo === out.propuesta);
+      out.aprobada = { estado: prop.EstadoPropuesta, nota: prop.Nota };
+      const it2 = _cfgItem('soacha', fid);
+      out.reprogramado = { minutos: it2.Programado ? Math.round((Date.parse(it2.Programado.desde) - Date.parse(fechaPedida)) / 60000) : null,
+        requerido: !!(it2.Programado && it2.Programado.datos.campos.find(c => c.label === 'Contador de arranques').requerido), hoySinTemp: !it2.Datos.campos.some(c => c.label === 'Temperatura') };
+      // Impacto en una lista: un tipo de orden que se archiva y que ya usan órdenes.
+      const ordenesAntes = allOrdenes;
+      allOrdenes = [{ TipoMantenimiento: 'Lubricación' }, { TipoMantenimiento: 'Lubricación' }, { TipoMantenimiento: 'Preventivo' }];
+      const lista = { lista: 'tiposOrden', valores: ['Lubricación', 'Inspección'], archivados: [] };
+      out.impactoLista = _cfgImpacto('soacha', { Tipo: 'lista', Datos: { lista: 'tiposOrden', valores: ['Inspección'], archivados: ['Lubricación'] } }, lista);
+      out.impactoListaSinUso = _cfgImpacto('soacha', { Tipo: 'lista', Datos: { lista: 'tiposOrden', valores: ['Lubricación'], archivados: ['Inspección'] } }, lista);
+      allOrdenes = ordenesAntes;
+      return out;
+    });
+    const pub = fake.hoja(id, 'CfgPublicada'), encP = pub[0] || [];
+    const filaF = pub.find(f => f[encP.indexOf('Tipo')] === 'formato') || [];
+    const hist = fake.hoja(id, 'CfgHistorial'), encH = hist[0] || [];
+    const props = fake.hoja(id, 'CfgPropuestas'), encR = props[0] || [];
+    const borradores = props.filter(f => /^BR-/.test(f[encR.indexOf('Codigo')]));
+    check('Notas de versión: Reportes dice qué cambió en los formularios (con el motivo) hasta que se marca "Entendido"',
+      r.notas.visible && /Compresor Atlas/.test(r.notas.texto) && /Formato nuevo para los compresores/.test(r.notas.texto) && !/Descarga alta/.test(r.notas.texto) && r.notasCerradas,
+      { notas: r.notas, cerradas: r.notasCerradas });
+    check('Modo prueba: lo escrito en la vista previa pasa por las revisiones de una lectura (rango, alertas, errores) sin guardar nada',
+      /Se guardaría/.test(r.prueba) && /Presión de descarga \[psi\] = 150 está fuera de lo normal/.test(r.prueba) && /Avisaría por correo: Descarga alta/.test(r.prueba)
+      && /No se guardaría: .*Presión de descarga/.test(r.pruebaMal) && fake.hoja(id, r.hojaLecturas).length <= 1,
+      { prueba: r.prueba, mal: r.pruebaMal });
+    check('Análisis de impacto: antes de publicar dice que la variable deja de pedirse y que su alerta deja de avisar; si no se sigue, no se publica',
+      /"Presión de descarga \[psi\]" deja de pedirse/.test(r.impacto) && /La alerta "Descarga alta" usa una variable que sale/.test(r.impacto) && r.versionTrasNo === 1,
+      { impacto: r.impacto, version: r.versionTrasNo });
+    check('Publicación programada: rige lo de ahora hasta la hora (chip "Cambia el…") y después lo nuevo, sin volver a abrir la app; la hoja guarda las dos versiones',
+      /más adelante/.test(r.pasado) && r.programado.hay && r.programado.version === 2 && !r.programado.hoyTemp && r.programado.despuesTemp && /entra en vigor el/.test(r.avisoProgramado)
+      && /^Cambia el/.test(r.chip) && !r.formularioHoy && r.formularioDespues && r.yaSinProgramado
+      && !/Temperatura/.test(filaF[encP.indexOf('Datos')]) && /Temperatura/.test(filaF[encP.indexOf('DatosProximos')]) && !!filaF[encP.indexOf('Desde')]
+      && hist.slice(1).some(f => f[encH.indexOf('Motivo')] === 'Se agrega la temperatura' && f[encH.indexOf('Desde')]),
+      { pasado: r.pasado, programado: r.programado, aviso: r.avisoProgramado, chip: r.chip, hoy: r.formularioHoy, despues: r.formularioDespues });
+    check('Borradores: el editor guarda a medias (no puede programar), lo sigue desde "Mis propuestas" y al enviarlo queda "Usado"; el admin no ve borradores ajenos',
+      r.editorSinProgramar && r.editorVeTemp && /Borrador BR-0001(-\w+)? guardado/.test(r.msgBorrador) && /Mis borradores \(1\)/.test(r.listaBorradores) && /Compresor Atlas/.test(r.listaBorradores)
+      && r.seguido.requerido === true && r.seguido.sub === 'formatos' && /^BR-0001/.test(r.seguido.borrador) && /^PR-/.test(r.propuesta || '') && r.borradoresDespues === 0
+      && borradores.length === 1 && borradores[0][encR.indexOf('Estado')] === 'Usado' && r.adminNoVeBorradores,
+      { msg: r.msgBorrador, lista: r.listaBorradores, seguido: r.seguido, propuesta: r.propuesta, despues: r.borradoresDespues, filas: borradores.map(f => f[encR.indexOf('Estado')]) });
+    check('Revisión: la propuesta dice lo que toca, compara antes y después, y se aprueba programada (rige lo de ahora hasta esa hora)',
+      /"Contador de arranques" pasa a ser obligatoria/.test(r.impactoPropuesta) && r.comparar.join() === 'Antes,Con el cambio'
+      && r.vistas.every(v => /Contador de arranques/.test(v)) && r.aprobada.estado === 'Aprobada' && /Programada para el/.test(r.aprobada.nota)
+      && r.reprogramado.minutos === 0 && r.reprogramado.requerido && r.reprogramado.hoySinTemp,
+      { impacto: r.impactoPropuesta, comparar: r.comparar, aprobada: r.aprobada, reprogramado: r.reprogramado });
+    check('Impacto en las listas: archivar un tipo de orden que usan órdenes dice cuántas (y uno sin usar no pregunta)',
+      r.impactoLista.length === 1 && /2 órdenes tienen el tipo Lubricación: no cambian, pero deja de ofrecerse para las nuevas/.test(r.impactoLista[0]) && !r.impactoListaSinUso.length,
+      { impacto: r.impactoLista, sinUso: r.impactoListaSinUso });
+    check('Control de cambios: sin errores de JS', !errs.length, errs.slice(0, 3));
+    await ctx.close();
+  }
+  {
     // Una foto que no carga dice por qué (lo que respondieron el proxy y el
     // script de fotos), en vez de un "No se pudo cargar" sin pista: en el
     // celular no hay consola donde mirarlo.

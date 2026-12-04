@@ -135,6 +135,33 @@ const pestanas = () => ({
   check('quitarAvisos quita la revisión', g.disparadores.length === 0, g.disparadores);
 }
 
+// ── Cambios programados ──
+// Una alerta con versión programada (Desde, DatosProximos, EstadoProximo):
+// rige la de antes hasta esa hora y la nueva después; una alerta nueva
+// programada no avisa antes de tiempo.
+{
+  const cols = ['Id', 'Tipo', 'Nombre', 'Version', 'Datos', 'Estado', 'Por', 'Fecha', 'Desde', 'DatosProximos', 'EstadoProximo', 'Nota', 'Cambios'];
+  const fila = (id, antes, despues, desde, estadoProximo = 'Activo') => [id, 'alerta', 'x', '2', antes ? JSON.stringify(antes) : '', 'Activo', 'Ana', '',
+    desde, despues ? JSON.stringify(despues) : '', estadoProximo, '', '[]'];
+  const alta = { ...base, nombre: 'Temperatura muy alta', col: 'CtTemp', label: 'Temperatura de agua', condicion: 'mayor', valor: 45 };
+  const baja = { ...alta, nombre: 'Temperatura alta (nueva)', valor: 35 };
+  const nueva = { ...base, nombre: 'Ventilador (programada)', col: 'CtVent', label: 'Ventilador', unidad: '', tipoCampo: 'lista', condicion: 'igual', opciones: ['Apagado'] };
+  const conDesde = desde => ({ ...pestanas(), CfgPublicada: [cols,
+    fila('cfg-prog000001', alta, baja, desde),
+    fila('cfg-prog000002', null, nueva, desde),
+    fila('cfg-prog000003', alta, alta, desde, 'Archivado')] });
+  const nombres = desde => {
+    const g = nuevoGoogle({ pestanas: conDesde(desde), propiedades: { SEDE: 'soacha', DOMINIOS_PERMITIDOS: 'solucionaire.com', AVISAR_DESDE: String(INSTALADO) } });
+    AHORA = Date.parse('2026-12-03T15:00:00Z');
+    g.ctx.probarConfiguracion();
+    return g.registro.join(' ');
+  };
+  const antes = nombres('2026-12-03T18:00:00.000Z'), despues = nombres('2026-12-03T14:30:00.000Z');
+  check('Una alerta programada: antes de su hora rige la versión de antes (y la nueva no avisa); después, la nueva (y la que se archiva deja de avisar)',
+    /Temperatura muy alta/.test(antes) && !/Temperatura alta \(nueva\)|Ventilador \(programada\)/.test(antes)
+    && /Temperatura alta \(nueva\)/.test(despues) && /Ventilador \(programada\)/.test(despues) && !/Temperatura muy alta/.test(despues), { antes, despues });
+}
+
 // ── Sin acceso a la hoja ──
 {
   const g = nuevoGoogle({ pestanas: pestanas(), propiedades: { SEDE: 'peru' }, sinAcceso: true });

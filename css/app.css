@@ -1972,6 +1972,25 @@ body:not(.puede-configurar) .solo-configurar { display: none !important; }
 .cfg-prop-cabeza { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
 .cfg-cambios { margin: 8px 0; padding-left: 18px; font-size: 13px; display: grid; gap: 3px; }
 .cfg-aviso { font-size: 12px; padding: 8px 10px; border-radius: 6px; background: var(--estado-alerta-bg, #fff4d6); color: var(--estado-alerta-tx, #7a5200); margin: 6px 0; }
+.cfg-chip-programado { background: var(--estado-info-bg); color: var(--estado-info-tx); }
+.cfg-programar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
+.cfg-programar input[type="datetime-local"] { max-width: 240px; }
+.cfg-impacto { font-size: 12px; padding: 8px 10px; border-radius: 6px; background: var(--estado-info-bg); color: var(--estado-info-tx); margin: 6px 0; }
+.cfg-impacto ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 2px; }
+.cfg-comparar { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.cfg-comparar-titulo { font-size: 12px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: .04em; margin-top: 6px; }
+.cfg-borradores { display: grid; gap: 6px; margin-bottom: 14px; }
+.cfg-borrador { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border: 1px dashed var(--border); border-radius: 8px; font-size: 13px; }
+.cfg-prueba { font-size: 13px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); margin: 0 0 12px; }
+.cfg-prueba ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 3px; }
+.cfg-prueba-ok { color: var(--estado-ok-tx); font-weight: 600; }
+.cfg-prueba-error { color: var(--danger); font-weight: 600; }
+.cfg-prueba-duda { color: var(--estado-alerta-tx, #7a5200); }
+.cfg-notas { margin: 0 0 14px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--estado-info-tx); background: var(--estado-info-bg); color: var(--text); font-size: 13px; }
+.cfg-notas[hidden] { display: none; }
+.cfg-notas > ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 6px; }
+.cfg-notas .cfg-cambios { margin: 4px 0 0; }
+.cfg-notas-cabeza { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--estado-info-tx); }
 
 /* ══ Ideas y mejoras (mejoras.js) ══ */
 .mej-idea { padding: 12px 0; border-bottom: 1px solid var(--border); }

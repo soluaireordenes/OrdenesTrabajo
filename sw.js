@@ -19,7 +19,7 @@
 
 // Sube este número cada vez que publiques una actualización del sistema,
 // así los navegadores descartan el caché viejo y traen la versión nueva.
-const CACHE_VERSION = 'v220';
+const CACHE_VERSION = 'v221';
 const CACHE_NAME = 'solucionaire-shell-' + CACHE_VERSION;
 
 // Cuánto se espera a la red antes de resignarse a mostrar el caché.
@@ -52,7 +52,7 @@ const APP_SHELL = [
   // El estilo y el código de la app, con su huella. Esta parte la escribe
   // scripts-despliegue/sellar-versiones.js: no se edita a mano.
   // <archivos-de-la-app>
-  './css/app.css?v=d1ac82a6cd',
+  './css/app.css?v=b423501be6',
   './js/manejadores.js?v=4f4e8c980d',
   './js/mapa.js?v=c1b9c8f495',
   './js/arranque.js?v=ba19ec5b66',
@@ -72,7 +72,7 @@ const APP_SHELL = [
   './js/registro-fotografico.js?v=19c57d3f18',
   './js/ordenes.js?v=c5b34bfa37',
   './js/dashboard.js?v=2f8caed448',
-  './js/utilidades.js?v=df97b0cbb2',
+  './js/utilidades.js?v=ada6f0b20f',
   './js/inventario.js?v=ef9ebf9e31',
   './js/informes-por-horas.js?v=6a44a30dd0',
   './js/lotes.js?v=eac5581db7',
@@ -82,7 +82,7 @@ const APP_SHELL = [
   './js/entrega-turno.js?v=0e15828b6c',
   './js/formatos-equipos.js?v=1601a4481d',
   './js/reportes-tecnicos.js?v=c128c796a2',
-  './js/configuracion.js?v=ba8d1b3725',
+  './js/configuracion.js?v=10c69609ee',
   './js/mejoras.js?v=76f5491f8b',
   './js/historico.js?v=8417b75c2f',
   './js/hoja-de-vida.js?v=9ffd580f99',

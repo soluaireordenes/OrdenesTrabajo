@@ -49,7 +49,7 @@
      bajan en paralelo sin frenar el pintado y corren EN ESTE ORDEN cuando la
      página terminó de leerse. Lo que un archivo usa al cargar tiene que
      venir de uno anterior. El ?v= lo pone scripts-despliegue/sellar-versiones.js. -->
-<link rel="stylesheet" href="css/app.css?v=d1ac82a6cd">
+<link rel="stylesheet" href="css/app.css?v=b423501be6">
 <script src="js/manejadores.js?v=4f4e8c980d" defer></script>
 <script src="js/mapa.js?v=c1b9c8f495" defer></script>
 <script src="js/arranque.js?v=ba19ec5b66" defer></script>
@@ -69,7 +69,7 @@
 <script src="js/registro-fotografico.js?v=19c57d3f18" defer></script>
 <script src="js/ordenes.js?v=c5b34bfa37" defer></script>
 <script src="js/dashboard.js?v=2f8caed448" defer></script>
-<script src="js/utilidades.js?v=df97b0cbb2" defer></script>
+<script src="js/utilidades.js?v=ada6f0b20f" defer></script>
 <script src="js/inventario.js?v=ef9ebf9e31" defer></script>
 <script src="js/informes-por-horas.js?v=6a44a30dd0" defer></script>
 <script src="js/lotes.js?v=eac5581db7" defer></script>
@@ -79,7 +79,7 @@
 <script src="js/entrega-turno.js?v=0e15828b6c" defer></script>
 <script src="js/formatos-equipos.js?v=1601a4481d" defer></script>
 <script src="js/reportes-tecnicos.js?v=c128c796a2" defer></script>
-<script src="js/configuracion.js?v=ba8d1b3725" defer></script>
+<script src="js/configuracion.js?v=10c69609ee" defer></script>
 <script src="js/mejoras.js?v=76f5491f8b" defer></script>
 <script src="js/historico.js?v=8417b75c2f" defer></script>
 <script src="js/hoja-de-vida.js?v=9ffd580f99" defer></script>
@@ -1220,6 +1220,8 @@
     <div class="seccion-encabezado">
       <h2 class="seccion-titulo"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line><path d="M9 16l2 2 4-4"></path></svg> Reportes</h2>
     </div>
+    <!-- Notas de versión: lo que cambió (o va a cambiar) en los formularios de la sede. -->
+    <div id="cfgNotasVersion" class="cfg-notas" role="region" aria-label="Cambios en los formularios" hidden></div>
 
     <!-- Sub-navegación de Reportes en dos grupos: lo del turno y los reportes
          técnicos de los equipos (los de cada sede, ver
