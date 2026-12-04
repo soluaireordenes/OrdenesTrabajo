@@ -34,9 +34,12 @@
 const CFG_HOJA_PUBLICADA = 'CfgPublicada';
 const CFG_HOJA_PROPUESTAS = 'CfgPropuestas';
 const CFG_HOJA_HISTORIAL = 'CfgHistorial';
-const CFG_COLS_PUBLICADA = ['Id', 'Tipo', 'Nombre', 'Version', 'Datos', 'Estado', 'Por', 'Fecha'];
+// Desde, DatosProximos y EstadoProximo: un cambio programado (entra en
+// vigor en esa fecha; hasta entonces rige Datos). Nota y Cambios: lo que se
+// les cuenta a los técnicos en Reportes (notas de versión).
+const CFG_COLS_PUBLICADA = ['Id', 'Tipo', 'Nombre', 'Version', 'Datos', 'Estado', 'Por', 'Fecha', 'Desde', 'DatosProximos', 'EstadoProximo', 'Nota', 'Cambios'];
 const CFG_COLS_PROPUESTAS = ['Codigo', 'Id', 'Tipo', 'Nombre', 'Accion', 'Datos', 'VersionBase', 'Motivo', 'Estado', 'Por', 'Fecha', 'RevisadoPor', 'FechaRevision', 'Nota'];
-const CFG_COLS_HISTORIAL = ['Id', 'Version', 'Tipo', 'Nombre', 'Accion', 'Estado', 'Datos', 'Por', 'AprobadoPor', 'Motivo', 'Fecha'];
+const CFG_COLS_HISTORIAL = ['Id', 'Version', 'Tipo', 'Nombre', 'Accion', 'Estado', 'Datos', 'Por', 'AprobadoPor', 'Motivo', 'Fecha', 'Desde'];
 const CFG_TIPOS = { pestana: 'Pestaña de lecturas', formato: 'Formato de lectura', lista: 'Lista', plantilla: 'Plantilla de orden', alerta: 'Alerta por correo', variable: 'Variable de la biblioteca' };
 const CFG_CONDICIONES = { menor: 'Menor que', mayor: 'Mayor que', fuera: 'Fuera del rango', igual: 'Queda en' };
 const CFG_RE_CORREO = /^[^\s@<>,;"'()]+@[^\s@<>,;"'()]+\.[A-Za-z]{2,}$/;
@@ -292,16 +295,39 @@ function _cfgValidar(tipo, datos) {
 
 /** Una fila de CfgPublicada (o del historial) como elemento, o null si no
  *  pasa la revisión. */
-function _cfgParsear(fila) {
+/** Los datos de una celda, revisados (null si no sirven). */
+function _cfgDatosDeCelda(tipo, texto) {
+  if (!String(texto || '').trim()) return null;
+  try { return _cfgValidar(tipo, JSON.parse(String(texto))); } catch (_) { return null; }
+}
+
+/** Una fila de CfgPublicada (o del historial) como elemento, o null si no
+ *  pasa la revisión. Si trae un cambio programado cuya fecha ya llegó, rige
+ *  ese; si todavía no, queda en Programado (y un elemento nuevo programado
+ *  no rige hasta esa fecha). */
+function _cfgParsear(fila, ahora = Date.now()) {
   const id = String(fila.Id || '').trim();
   const tipo = String(fila.Tipo || '').trim();
   if (!CFG_RE_ID.test(id) || !Object.prototype.hasOwnProperty.call(CFG_TIPOS, tipo)) return null;
-  let datos;
-  try { datos = JSON.parse(String(fila.Datos || '')); } catch (_) { return null; }
-  const limpio = _cfgValidar(tipo, datos);
-  if (!limpio) return null;
-  return { Id: id, Tipo: tipo, Nombre: _cfgTexto(fila.Nombre, 80) || _cfgNombreDe(tipo, limpio), Version: parseInt(fila.Version, 10) || 1,
-    Datos: limpio, Estado: fila.Estado === 'Archivado' ? 'Archivado' : 'Activo', Por: _cfgTexto(fila.Por, 80), Fecha: String(fila.Fecha || '') };
+  let datos = _cfgDatosDeCelda(tipo, fila.Datos);
+  let estado = fila.Estado === 'Archivado' ? 'Archivado' : 'Activo';
+  let programado = null;
+  const desde = Date.parse(String(fila.Desde || ''));
+  const proximos = isFinite(desde) ? _cfgDatosDeCelda(tipo, fila.DatosProximos) : null;
+  if (proximos) {
+    const estadoProximo = fila.EstadoProximo === 'Archivado' ? 'Archivado' : 'Activo';
+    if (desde <= ahora) { datos = proximos; estado = estadoProximo; }
+    else {
+      programado = { desde: new Date(desde).toISOString(), datos: proximos, estado: estadoProximo };
+      if (!datos) { datos = proximos; estado = 'Programado'; }
+    }
+  }
+  if (!datos) return null;
+  let cambios = [];
+  try { cambios = (JSON.parse(String(fila.Cambios || '[]')) || []).map(x => _cfgTexto(x, 200)).filter(Boolean).slice(0, 10); } catch (_) { cambios = []; }
+  return { Id: id, Tipo: tipo, Nombre: _cfgTexto(fila.Nombre, 80) || _cfgNombreDe(tipo, datos), Version: parseInt(fila.Version, 10) || 1,
+    Datos: datos, Estado: estado, Por: _cfgTexto(fila.Por, 80), Fecha: String(fila.Fecha || ''), Programado: programado,
+    Nota: _cfgTexto(fila.Nota, 300), Cambios: cambios, Vigente: programado || !isFinite(desde) ? String(fila.Fecha || '') : new Date(desde).toISOString() };
 }
 
 function _cfgParsearPropuesta(fila) {
@@ -311,6 +337,29 @@ function _cfgParsearPropuesta(fila) {
     Accion: Object.prototype.hasOwnProperty.call(CFG_ACCIONES, fila.Accion) ? fila.Accion : 'editar',
     Motivo: _cfgTexto(fila.Motivo, 300), EstadoPropuesta: ['Pendiente', 'Aprobada', 'Rechazada', 'Retirada'].includes(fila.Estado) ? fila.Estado : 'Pendiente',
     RevisadoPor: _cfgTexto(fila.RevisadoPor, 80), FechaRevision: String(fila.FechaRevision || ''), Nota: _cfgTexto(fila.Nota, 300) };
+}
+
+/** Un borrador: lo que alguien dejó a medias en el editor (lo ve solo
+ *  quien lo hizo). Se guarda tal cual estaba en el editor, sin revisarlo
+ *  todavía (puede estar incompleto): se revisa al publicarlo o proponerlo,
+ *  y en pantalla siempre se pinta escapado. */
+function _cfgParsearBorrador(fila) {
+  if (!/^BR-\d+/.test(String(fila.Codigo || '')) || fila.Estado !== 'Borrador') return null;
+  let edicion;
+  try { edicion = JSON.parse(String(fila.Datos || '')); } catch (_) { return null; }
+  if (!edicion || typeof edicion !== 'object' || !Object.prototype.hasOwnProperty.call(CFG_TIPOS, edicion.tipo)
+    || !CFG_RE_ID.test(String(edicion.id || '')) || !edicion.datos || typeof edicion.datos !== 'object') return null;
+  return { Codigo: String(fila.Codigo), Tipo: edicion.tipo, Nombre: _cfgTexto(fila.Nombre, 80) || 'Sin nombre', Por: _cfgTexto(fila.Por, 80),
+    Fecha: String(fila.Fecha || ''), edicion };
+}
+
+/** Lo último de un elemento: lo programado si lo hay, o lo vigente. */
+function _cfgUltimosDatos(item) { return item.Programado ? item.Programado.datos : item.Datos; }
+
+/** "08/12/2026, 6:00 a. m." */
+function _cfgFechaHora(iso) {
+  const d = new Date(iso);
+  return isNaN(d) ? '' : d.toLocaleString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 }
 
 function _cfgNombreDe(tipo, datos) {
@@ -325,7 +374,9 @@ function _cfgNombreDe(tipo, datos) {
 
 function _cfgDe(sede) { return _cfgSedes[sede] || { publicada: [], propuestas: [] }; }
 function _cfgItem(sede, id) { return _cfgDe(sede).publicada.find(x => x.Id === id) || null; }
-function _cfgActivos(sede, tipo) { return _cfgDe(sede).publicada.filter(x => x.Tipo === tipo && x.Estado !== 'Archivado'); }
+function _cfgActivos(sede, tipo) { return _cfgDe(sede).publicada.filter(x => x.Tipo === tipo && x.Estado === 'Activo'); }
+/** ¿Hay un cambio programado cuya hora ya llegó? (hay que volver a aplicar). */
+function _cfgLlegoAlgunProgramado(sede) { return _cfgDe(sede).publicada.some(x => x.Programado && Date.parse(x.Programado.desde) <= Date.now()); }
 function _cfgPendientes(sede) { return _cfgDe(sede).propuestas.filter(p => p.EstadoPropuesta === 'Pendiente'); }
 
 /** La clave (la de los ids de la pantalla) de una pestaña creada en la app. */
@@ -398,16 +449,32 @@ function _cfgFilaPlana(f, cols) {
 
 /** Pone en memoria (y en el equipo, para usarla sin señal) la configuración
  *  de la sede, y la aplica. */
-function _cfgGuardarLocal(sede, filasPublicadas, filasPropuestas) {
+function _cfgGuardarLocal(sede, filasPublicadas, filasPropuestas, leidoEn = Date.now()) {
   const porId = new Map();
-  filasPublicadas.map(_cfgParsear).filter(Boolean).forEach(it => {
+  filasPublicadas.map(f => _cfgParsear(f)).filter(Boolean).forEach(it => {
     const antes = porId.get(it.Id);
     if (!antes || it.Version >= antes.Version) porId.set(it.Id, it);
   });
-  _cfgSedes[sede] = { publicada: [...porId.values()], propuestas: filasPropuestas.map(_cfgParsearPropuesta).filter(Boolean), leidoEn: Date.now(),
+  _cfgSedes[sede] = { publicada: [...porId.values()], propuestas: filasPropuestas.map(_cfgParsearPropuesta).filter(Boolean), leidoEn,
+    borradores: filasPropuestas.map(_cfgParsearBorrador).filter(Boolean),
     filas: { publicada: filasPublicadas.map(f => _cfgFilaPlana(f, CFG_COLS_PUBLICADA)), propuestas: filasPropuestas.map(f => _cfgFilaPlana(f, CFG_COLS_PROPUESTAS)) } };
   try { localStorage.setItem(_LS_CFG + sede, JSON.stringify(_cfgSedes[sede].filas)); } catch (_) { /* navegador sin almacenamiento */ }
   _cfgAplicar(sede);
+  _cfgEsperarProgramado(sede);
+}
+
+// Un cambio programado entra en vigor a su hora aunque la app siga abierta.
+var _cfgTemporizador = {};
+function _cfgEsperarProgramado(sede) {
+  clearTimeout(_cfgTemporizador[sede]);
+  const horas = _cfgDe(sede).publicada.filter(x => x.Programado).map(x => Date.parse(x.Programado.desde));
+  if (!horas.length) return;
+  const falta = Math.min(...horas) - Date.now();
+  if (falta > 24 * 3600 * 1000) return; // más lejos: lo revisa la próxima lectura de la hoja
+  _cfgTemporizador[sede] = setTimeout(() => {
+    const a = _cfgSedes[sede];
+    if (a && a.filas) _cfgGuardarLocal(sede, a.filas.publicada, a.filas.propuestas, a.leidoEn);
+  }, Math.max(1000, falta + 1000));
 }
 
 // Al arrancar: la última configuración guardada en este equipo.
@@ -428,6 +495,8 @@ async function cargarConfiguracion({ forzar = false } = {}) {
   if (!googleAccessToken || !sede) return;
   const actual = _cfgSedes[sede];
   if (_cfgSedeEnPantalla !== sede) _cfgAplicarEnPantalla(false); // se entró a otra sede: sus listas y plantillas
+  // Un cambio programado que ya entró en vigor: se aplica con lo que ya hay.
+  if (actual && actual.filas && _cfgLlegoAlgunProgramado(sede)) _cfgGuardarLocal(sede, actual.filas.publicada, actual.filas.propuestas, actual.leidoEn);
   if (!forzar && actual && actual.leidoEn && Date.now() - actual.leidoEn < CFG_RELEER_MS) return;
   try {
     const [publicada, propuestas] = await Promise.all([
@@ -450,7 +519,7 @@ var _cfgSedeEnPantalla = null;
 /** Aplica la configuración de la sede: sus pestañas y formatos de lectura en
  *  Reportes, Variables y el Dashboard; sus listas y sus plantillas. */
 function _cfgAplicar(sede) {
-  const firma = JSON.stringify(_cfgDe(sede).publicada.map(x => [x.Id, x.Version, x.Estado]));
+  const firma = JSON.stringify(_cfgDe(sede).publicada.map(x => [x.Id, x.Version, x.Estado, x.Programado ? x.Programado.desde : '']));
   if (_cfgFirmaAplicada[sede] === firma && _cfgSedeEnPantalla === operacionActual) return;
   const cambio = _cfgFirmaAplicada[sede] !== firma;
   _cfgFirmaAplicada[sede] = firma;
@@ -466,6 +535,56 @@ function _cfgAplicarEnPantalla(cambioFormatos) {
   try { _cfgPintarSelectorPlantillas(); } catch (e) { console.warn('Plantillas:', e.message); }
   if (cambioFormatos) { try { _formatosRehacer(); } catch (e) { console.warn('Formatos:', e.message); } }
   try { renderSidebarOperaciones(); } catch (_) { /* el menú se dibuja al terminar de cargar */ }
+  try { _cfgPintarNotasVersion(); } catch (e) { console.warn('Notas de versión:', e.message); }
+}
+
+/* ── Notas de versión ──
+   En Reportes, arriba: lo que cambió en los formularios de la sede en los
+   últimos 7 días (y lo programado para los próximos 7), con el motivo y la
+   lista de cambios. Cada quien lo cierra con "Entendido" (se recuerda en
+   su equipo) y vuelve a salir si hay otro cambio. */
+
+const _LS_NOTAS = 'cfgNotasVistas';
+const CFG_TIPOS_CON_NOTAS = ['formato', 'pestana', 'lista', 'plantilla'];
+const _CFG_SEMANA = 7 * 24 * 3600 * 1000;
+
+function _cfgNotasVistas() {
+  try { return new Set(JSON.parse(localStorage.getItem(_LS_NOTAS) || '[]')); } catch (_) { return new Set(); }
+}
+
+function _cfgNotasVersion(sede, ahora = Date.now()) {
+  const vistas = _cfgNotasVistas();
+  const out = [];
+  _cfgDe(sede).publicada.filter(x => CFG_TIPOS_CON_NOTAS.includes(x.Tipo) && (x.Nota || x.Cambios.length)).forEach(x => {
+    if (x.Programado) {
+      const t = Date.parse(x.Programado.desde);
+      if (t - ahora < _CFG_SEMANA) out.push({ clave: `${x.Id}:${x.Version}:p`, x, cuando: t, proximo: true });
+      return;
+    }
+    const t = Date.parse(x.Vigente);
+    if (isFinite(t) && t <= ahora && ahora - t < _CFG_SEMANA) out.push({ clave: `${x.Id}:${x.Version}`, x, cuando: t, proximo: false });
+  });
+  return out.filter(n => !vistas.has(n.clave)).sort((a, b) => b.cuando - a.cuando).slice(0, 6);
+}
+
+function _cfgPintarNotasVersion() {
+  const cont = document.getElementById('cfgNotasVersion');
+  if (!cont) return;
+  const notas = operacionActual ? _cfgNotasVersion(operacionActual) : [];
+  cont.hidden = !notas.length;
+  cont.innerHTML = notas.length ? String(html`
+    <div class="cfg-notas-cabeza"><b>Cambios en los formularios</b>
+      <button type="button" class="btn btn-ghost btn-sm" data-onclick="cfgNotasEntendido()">Entendido</button></div>
+    <ul>${notas.map(n => html`<li><b>${n.proximo ? 'Desde el ' + _cfgFechaHora(new Date(n.cuando).toISOString()) : fmtFecha(new Date(n.cuando).toISOString())}</b> ·
+      ${CFG_TIPOS[n.x.Tipo]} "${n.x.Nombre}"${n.x.Nota ? html`: ${n.x.Nota}` : ''}
+      ${n.x.Cambios.length ? html`<ul class="cfg-cambios">${n.x.Cambios.slice(0, 4).map(c => html`<li>${c}</li>`)}</ul>` : ''}</li>`)}</ul>`) : '';
+}
+
+function cfgNotasEntendido() {
+  const vistas = _cfgNotasVistas();
+  _cfgNotasVersion(operacionActual).forEach(n => vistas.add(n.clave));
+  try { localStorage.setItem(_LS_NOTAS, JSON.stringify([...vistas].slice(-200))); } catch (_) { /* navegador sin almacenamiento: vuelven a salir */ }
+  _cfgPintarNotasVersion();
 }
 
 /* ── Listas ── */
@@ -578,12 +697,12 @@ function _cfgDatosComoTexto(datos) {
 /** Publica una versión (solo admin): la deja vigente en CfgPublicada y la
  *  anota en CfgHistorial. Antes de escribir relee la hoja: si otro admin
  *  publicó otra versión mientras tanto, no la pisa. */
-async function _cfgPublicar(sede, { Id, Tipo, Datos, Estado = 'Activo' }, { accion, versionBase, por, aprobadoPor = '', motivo = '' }) {
+async function _cfgPublicar(sede, { Id, Tipo, Datos, Estado = 'Activo' }, { accion, versionBase, por, aprobadoPor = '', motivo = '', desde = '' }) {
   if (!esAdmin()) throw new Error('Solo un administrador puede publicar.');
   const limpio = _cfgValidar(Tipo, Datos);
   if (!limpio) throw new Error('La configuración no es válida.');
   const filas = await _cfgLeerHoja(CFG_HOJA_PUBLICADA);
-  const vigente = filas.map(_cfgParsear).filter(x => x && x.Id === Id).sort((a, b) => b.Version - a.Version)[0];
+  const vigente = filas.map(f => _cfgParsear(f)).filter(x => x && x.Id === Id).sort((a, b) => b.Version - a.Version)[0];
   const versionVigente = vigente ? vigente.Version : 0;
   if (versionBase !== undefined && versionBase !== versionVigente) {
     throw new Error(`Mientras tanto se publicó otra versión (la ${versionVigente}). Vuelve a abrirlo y repite el cambio sobre la versión nueva.`);
@@ -600,16 +719,26 @@ async function _cfgPublicar(sede, { Id, Tipo, Datos, Estado = 'Activo' }, { acci
   const fecha = new Date().toISOString();
   const nombre = _cfgNombreDe(Tipo, limpio);
   const autor = por || _cfgUsuario();
-  await _actualizarFilaPorClave(CFG_HOJA_PUBLICADA, CFG_COLS_PUBLICADA, 'Id', Id,
-    { Id, Tipo, Nombre: nombre, Version: version, Datos: json, Estado, Por: autor, Fecha: fecha });
+  // Las notas de versión: el motivo y lo que cambió, para los técnicos.
+  const cambios = JSON.stringify(_cfgCambios(Tipo, vigente ? vigente.Datos : null, limpio, accion).slice(0, 10));
+  // Programado: rige lo de ahora hasta esa fecha; después, lo nuevo.
+  const programar = desde && Date.parse(desde) > Date.now();
+  // Lo que rige hoy (si ya rige algo): se queda hasta la fecha programada.
+  // Lo que estaba programado antes se reemplaza por lo nuevo.
+  const yaRige = vigente && vigente.Estado !== 'Programado';
+  const fila = programar
+    ? { Id, Tipo, Nombre: yaRige ? vigente.Nombre : nombre, Version: version, Datos: yaRige ? JSON.stringify(vigente.Datos) : '', Estado: yaRige ? vigente.Estado : 'Activo',
+      Por: autor, Fecha: fecha, Desde: new Date(desde).toISOString(), DatosProximos: json, EstadoProximo: Estado, Nota: _cfgTexto(motivo, 300), Cambios: cambios }
+    : { Id, Tipo, Nombre: nombre, Version: version, Datos: json, Estado, Por: autor, Fecha: fecha, Desde: '', DatosProximos: '', EstadoProximo: '', Nota: _cfgTexto(motivo, 300), Cambios: cambios };
+  await _actualizarFilaPorClave(CFG_HOJA_PUBLICADA, CFG_COLS_PUBLICADA, 'Id', Id, fila);
   const colsH = await asegurarHoja(CFG_HOJA_HISTORIAL, CFG_COLS_HISTORIAL);
   await appendHoja(CFG_HOJA_HISTORIAL, [_filaSegunEncabezados(colsH, { Id, Version: version, Tipo, Nombre: nombre, Accion: accion, Estado,
-    Datos: json, Por: autor, AprobadoPor: aprobadoPor || _cfgUsuario(), Motivo: motivo, Fecha: fecha })]);
+    Datos: json, Por: autor, AprobadoPor: aprobadoPor || _cfgUsuario(), Motivo: motivo, Fecha: fecha, Desde: programar ? fila.Desde : '' })]);
   _invalidarCacheHoja(CFG_HOJA_PUBLICADA);
   _invalidarCacheHoja(CFG_HOJA_HISTORIAL);
   const actual = _cfgDe(sede);
   const publicada = (actual.filas?.publicada || []).filter(f => f.Id !== Id)
-    .concat([{ Id, Tipo, Nombre: nombre, Version: String(version), Datos: json, Estado, Por: autor, Fecha: fecha }]);
+    .concat([Object.fromEntries(Object.entries(fila).map(([k, v]) => [k, String(v)]))]);
   _cfgGuardarLocal(sede, publicada, actual.filas?.propuestas || []);
   if (_cfgHistorialCache[sede]) delete _cfgHistorialCache[sede];
   return version;
@@ -639,10 +768,10 @@ async function _cfgMarcarPropuesta(sede, codigo, cambios) {
 }
 
 /** Guarda un cambio: un admin lo publica; un editor lo deja propuesto. */
-async function _cfgGuardarCambio(sede, elemento, { accion, versionBase, motivo }) {
+async function _cfgGuardarCambio(sede, elemento, { accion, versionBase, motivo, desde = '' }) {
   if (esAdmin()) {
-    const version = await _cfgPublicar(sede, elemento, { accion, versionBase, motivo });
-    return { publicado: true, version };
+    const version = await _cfgPublicar(sede, elemento, { accion, versionBase, motivo, desde });
+    return { publicado: true, version, desde };
   }
   if (!esEditor()) throw new Error('Solo un editor o un administrador puede cambiar la configuración.');
   const codigo = await _cfgProponer(sede, elemento, { accion, versionBase, motivo });
@@ -764,6 +893,7 @@ function _cfgHtmlEstadoItem(sede, item, { sistema } = {}) {
   const partes = [];
   if (sistema) partes.push(item && item.Estado !== 'Archivado' ? html`<span class="cfg-chip cfg-chip-app">Cambiado en la app · v${item.Version}</span>` : html`<span class="cfg-chip">Del sistema</span>`);
   else if (item) partes.push(item.Estado === 'Archivado' ? html`<span class="cfg-chip cfg-chip-archivado">Archivado</span>` : html`<span class="cfg-chip cfg-chip-app">Creado en la app · v${item.Version}</span>`);
+  if (item && item.Programado) partes.push(html`<span class="cfg-chip cfg-chip-programado" title="Hasta entonces rige lo de ahora">${item.Estado === 'Programado' ? 'Entra' : 'Cambia'} el ${_cfgFechaHora(item.Programado.desde)}</span>`);
   if (pendiente) partes.push(html`<span class="cfg-chip cfg-chip-pendiente">Propuesta ${pendiente.Codigo} por aprobar</span>`);
   return partes;
 }
@@ -821,7 +951,7 @@ function cfgEditarPestana(id) {
   const item = _cfgItem(operacionActual, id);
   if (!item) return;
   if (_cfgAvisarPendiente(id)) return;
-  _cfgEdicion = { sub: 'formatos', tipo: 'pestana', id, nuevo: false, versionBase: item.Version, datos: JSON.parse(JSON.stringify(item.Datos)) };
+  _cfgEdicion = { sub: 'formatos', tipo: 'pestana', id, nuevo: false, versionBase: item.Version, datos: JSON.parse(JSON.stringify(_cfgUltimosDatos(item))) };
   renderCfgFormatos();
 }
 
@@ -851,8 +981,9 @@ function cfgNuevoFormato(clavePestana) {
 function cfgEditarFormato(id) {
   const item = _cfgItem(operacionActual, id);
   if (!item || _cfgAvisarPendiente(id)) return;
-  _cfgEdicion = { sub: 'formatos', tipo: 'formato', id, nuevo: false, versionBase: item.Version, datos: JSON.parse(JSON.stringify(item.Datos)) };
-  _cfgEdicion.publicados = new Set(item.Datos.campos.map(c => c.col));
+  const ultimos = _cfgUltimosDatos(item);
+  _cfgEdicion = { sub: 'formatos', tipo: 'formato', id, nuevo: false, versionBase: item.Version, datos: JSON.parse(JSON.stringify(ultimos)) };
+  _cfgEdicion.publicados = new Set(item.Datos.campos.concat(ultimos.campos).map(c => c.col));
   renderCfgFormatos();
 }
 
@@ -863,7 +994,7 @@ function cfgEditarFormatoSistema(clavePestana, idBase) {
   const item = _cfgDe(sede).publicada.find(x => x.Tipo === 'formato' && x.Datos.base === idBase);
   if (item) {
     if (_cfgAvisarPendiente(item.Id)) return;
-    const datos = item.Estado === 'Archivado' ? _cfgDesdeFormatoCodigo(idBase, clavePestana) : JSON.parse(JSON.stringify(item.Datos));
+    const datos = item.Estado === 'Archivado' ? _cfgDesdeFormatoCodigo(idBase, clavePestana) : JSON.parse(JSON.stringify(_cfgUltimosDatos(item)));
     _cfgEdicion = { sub: 'formatos', tipo: 'formato', id: item.Id, nuevo: false, versionBase: item.Version, datos, volverActivo: item.Estado === 'Archivado' };
   } else {
     _cfgEdicion = { sub: 'formatos', tipo: 'formato', id: _cfgNuevoId(), nuevo: true, versionBase: 0, datos: _cfgDesdeFormatoCodigo(idBase, clavePestana) };
@@ -890,11 +1021,36 @@ function _cfgHtmlPieEditor() {
   return html`
     <div class="field cfg-motivo"><label for="cfgMotivo">Por qué el cambio${esAdmin() ? ' (opcional)' : ''}</label>
       <input id="cfgMotivo" maxlength="300" placeholder="${esAdmin() ? 'Queda en el historial' : 'Lo ve el administrador que lo revisa'}"></div>
+    ${esAdmin() ? html`<div class="cfg-programar">
+      <label class="cfg-check"><input type="checkbox" id="cfgProgramar" data-onchange="_cfgMostrarProgramar(this.checked)"> Programar: que entre en vigor más tarde (por ejemplo, al cambio de turno)</label>
+      <input type="datetime-local" id="cfgDesde" hidden aria-label="Fecha y hora en que entra en vigor">
+    </div>` : ''}
     <div id="cfgEditorMsg" class="mensaje-error" role="status"></div>
     <div class="cfg-acciones">
       <button type="button" class="btn btn-primary" id="cfgBtnGuardar" data-onclick="cfgGuardarEdicion()">${esAdmin() ? 'Publicar' : 'Enviar para aprobación'}</button>
+      <button type="button" class="btn btn-ghost" data-onclick="cfgGuardarBorrador()" title="Solo lo ves tú; lo sigues cuando quieras desde la pestaña de propuestas">Guardar borrador</button>
       <button type="button" class="btn btn-ghost" data-onclick="cfgCancelarEdicion()">Cancelar</button>
     </div>`;
+}
+
+function _cfgMostrarProgramar(si) {
+  const el = document.getElementById('cfgDesde');
+  if (!el) return;
+  el.hidden = !si;
+  if (si) {
+    const minimo = new Date(Date.now() + 5 * 60000);
+    el.min = new Date(minimo.getTime() - minimo.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    if (!el.value) el.value = el.min;
+  }
+}
+
+/** La fecha de "Programar" del editor ('' si no se programa), o { error }. */
+function _cfgDesdeDelEditor() {
+  if (!document.getElementById('cfgProgramar')?.checked) return '';
+  const t = Date.parse(document.getElementById('cfgDesde')?.value || '');
+  if (!isFinite(t)) return { error: 'Escoge la fecha y la hora en que entra en vigor.' };
+  if (t <= Date.now()) return { error: 'La fecha programada tiene que ser más adelante.' };
+  return new Date(t).toISOString();
 }
 
 /** Los equipos de la sede para marcar (los del editor que no están en la
@@ -973,6 +1129,12 @@ function _cfgHtmlEditor() {
           </span></h3>
         <p class="cap-sub cfg-p">Pruébalo aquí: las condiciones y los cálculos funcionan como en Reportes. Nada de lo que escribas se guarda.</p>
         <div class="cfg-vista-previa${e.vistaCelular ? ' cfg-vp-celular' : ''}" id="cfgVistaPrevia" aria-label="Así se ve el formulario"></div>
+        <div class="cfg-acciones">
+          ${d.equipos.length ? html`<label class="cfg-sub" for="cfgPruebaEquipo">Probar con</label>
+            <select id="cfgPruebaEquipo" aria-label="Equipo para la prueba">${d.equipos.map(eq => html`<option value="${eq}"${eq === e.equipoPrueba ? html.crudo(' selected') : ''}>${eq}</option>`)}</select>` : ''}
+          <button type="button" class="btn btn-ghost btn-sm" data-onclick="cfgProbarLectura()">Probar como lectura</button>
+        </div>
+        <div id="cfgPruebaResultado" class="cfg-prueba" role="status" hidden></div>
         ${pie}
       </div></div>`;
 }
@@ -1176,21 +1338,69 @@ function cfgMoverCampo(i, paso) {
 }
 
 /** La vista previa: el formulario tal como saldrá en Reportes. */
-function _cfgPintarVistaPrevia() {
-  const cont = document.getElementById('cfgVistaPrevia');
-  if (!cont || !_cfgEdicion || _cfgEdicion.tipo !== 'formato') return;
-  const d = _cfgEdicion.datos;
+/** Las variables del editor como las arma el motor (con su clave del editor
+ *  como columna: las nuevas todavía no tienen la suya). */
+function _cfgCamposVistaPrevia(d) {
   _cfgAsegurarUids(d.campos);
   const completa = f => f && f.op && f.a && f.b;
-  const campos = d.campos.filter(c => !c.archivado && _cfgTexto(c.label, 80)).map((c, k) => ({ ..._cfgCampoMotor({ ...c, col: c.uid,
+  return d.campos.filter(c => !c.archivado && _cfgTexto(c.label, 80)).map((c, k) => ({ ..._cfgCampoMotor({ ...c, col: c.uid,
     grupo: _cfgTexto(c.grupo, 40) || 'Variables', label: _cfgTexto(c.label, 80),
     tipo: c.tipo === 'calculado' && !completa(c.formula) ? 'numero' : c.tipo, formula: completa(c.formula) ? c.formula : null,
     opciones: c.tipo === 'lista' ? (c.opciones.length ? c.opciones : ['(sin opciones)']) : c.opciones,
     mostrarSi: c.mostrarSi && c.mostrarSi.valores.length ? c.mostrarSi : null }), id: 'vp' + k }));
+}
+
+function _cfgPintarVistaPrevia() {
+  const cont = document.getElementById('cfgVistaPrevia');
+  if (!cont || !_cfgEdicion || _cfgEdicion.tipo !== 'formato') return;
+  const d = _cfgEdicion.datos;
+  const campos = _cfgCamposVistaPrevia(d);
+  const resultado = document.getElementById('cfgPruebaResultado');
+  if (resultado) resultado.hidden = true;
   cont.innerHTML = campos.length
     ? `<div class="cfg-vp-titulo">${esc(_cfgTexto(d.titulo, 60) || 'Formato sin nombre')}</div>` + _htmlCamposReporteCompresor(null, campos, 'cfgvp')
     : '<div class="cap-sub">Agrega al menos una variable.</div>';
   _formularioDinamico(cont, campos, 'cfgvp');
+}
+
+/** Modo prueba: lo escrito en la vista previa pasa por las mismas
+ *  revisiones que una lectura de verdad (obligatorias, límites, decimales,
+ *  saltos contra la última lectura del equipo, rango normal, alertas que se
+ *  dispararían), sin guardar nada. */
+function cfgProbarLectura() {
+  const e = _cfgEdicion;
+  const cont = document.getElementById('cfgVistaPrevia');
+  const salida = document.getElementById('cfgPruebaResultado');
+  if (!e || e.tipo !== 'formato' || !cont || !salida) return;
+  const campos = _cfgCamposVistaPrevia(e.datos);
+  const equipo = document.getElementById('cfgPruebaEquipo')?.value || '';
+  e.equipoPrueba = equipo;
+  const lineas = _cfgResultadoPrueba(e.datos.pestana, equipo, campos);
+  salida.hidden = false;
+  salida.innerHTML = String(html`<b>Prueba${equipo ? ' con ' + equipo : ''} (no se guardó nada):</b>
+    <ul>${lineas.map(l => html`<li class="cfg-prueba-${l.tipo}">${l.texto}</li>`)}</ul>`);
+}
+
+function _cfgResultadoPrueba(clavePestana, equipo, campos) {
+  const porCol = new Map(campos.map(c => [c.col, c]));
+  const valores = _valoresFormulario(campos, 'cfgvp');
+  const visibles = campos.filter(c => _campoVisibleEn(c, porCol, valores));
+  const lectura = _medicionesReporteCompresor(visibles.filter(c => !c.calculado), { medicionesOpcionales: true }, 'cfgvp');
+  if (lectura.error) return [{ tipo: 'error', texto: 'No se guardaría: ' + lectura.error }];
+  const { porColumna, vacios } = lectura;
+  visibles.filter(c => c.calculado).forEach(c => { const v = _calcularCampo(c, porColumna); if (v !== '') porColumna[c.col] = v; });
+  const revision = _validarLecturaFormato(clavePestana, equipo, _isoLocal(new Date()), visibles, porColumna);
+  if (revision.error) return [{ tipo: 'error', texto: 'No se guardaría: ' + revision.error }];
+  const out = [{ tipo: 'ok', texto: `Se guardaría${vacios ? ` (con ${vacios === 1 ? '1 variable vacía' : vacios + ' variables vacías'})` : ''}.` }];
+  const ocultas = campos.length - visibles.length;
+  if (ocultas) out.push({ tipo: 'info', texto: `${ocultas === 1 ? '1 variable no se pide' : ocultas + ' variables no se piden'} con estas respuestas.` });
+  visibles.filter(c => c.calculado && porColumna[c.col] !== undefined).forEach(c => out.push({ tipo: 'info', texto: `${c.label} = ${porColumna[c.col]}` }));
+  _camposFueraDeRango(visibles, porColumna).forEach(x => out.push({ tipo: 'duda', texto: `Preguntaría: ${x.campo.label} = ${x.valor} está fuera de lo normal (${_variablesTextoRango(x.rango)}).` }));
+  revision.confirmar.forEach(t => out.push({ tipo: 'duda', texto: 'Preguntaría por el salto: ' + t }));
+  const p = _pestanaFormato(clavePestana);
+  const alertas = p ? _cfgAlertasQueDispara(operacionActual, p, equipo, porColumna) : [];
+  if (alertas.length) out.push({ tipo: 'duda', texto: 'Avisaría por correo: ' + alertas.join(', ') + '.' });
+  return out;
 }
 
 function cfgVistaComo(celular) {
@@ -1392,13 +1602,22 @@ async function cfgGuardarEdicion() {
   if (listo.error) { msg.textContent = listo.error; return; }
   const motivo = document.getElementById('cfgMotivo')?.value || '';
   if (!esAdmin() && !_cfgTexto(motivo, 300)) { msg.textContent = 'Cuenta en una línea por qué el cambio: lo ve quien lo revisa.'; return; }
+  const desde = esAdmin() ? _cfgDesdeDelEditor() : '';
+  if (desde && desde.error) { msg.textContent = desde.error; return; }
+  // Antes de guardar: lo que el cambio toca fuera del formulario.
+  const impacto = _cfgImpacto(sede, { Id: e.id, Tipo: e.tipo, Datos: listo.datos, Estado: 'Activo' }, _cfgAntesDeEdicion(sede, e));
+  if (impacto.length && !(await confirmarAccion({ titulo: 'Este cambio toca otras cosas', texto: impacto.join(' '),
+    aceptar: esAdmin() ? (desde ? 'Programar igual' : 'Publicar igual') : 'Enviar igual' }))) return;
   boton.disabled = true; msg.style.color = 'var(--text3)'; msg.textContent = 'Guardando…';
   try {
     const accion = e.nuevo ? 'crear' : e.volverActivo ? 'activar' : 'editar';
-    const r = await _cfgGuardarCambio(sede, { Id: e.id, Tipo: e.tipo, Datos: listo.datos }, { accion, versionBase: e.versionBase, motivo });
+    const r = await _cfgGuardarCambio(sede, { Id: e.id, Tipo: e.tipo, Datos: listo.datos }, { accion, versionBase: e.versionBase, motivo, desde });
+    if (e.borrador) await _cfgCerrarBorrador(sede, e.borrador, 'Usado').catch(() => { /* el borrador queda; se descarta a mano */ });
     _cfgEdicion = null;
     renderConfiguracion();
-    aviso(r.publicado ? `Publicado (versión ${r.version}). Ya se ve en Reportes.` : `Quedó como propuesta ${r.codigo}: un administrador la revisa.`, 'exito');
+    aviso(!r.publicado ? `Quedó como propuesta ${r.codigo}: un administrador la revisa.`
+      : r.desde ? `Programado (versión ${r.version}): entra en vigor el ${_cfgFechaHora(r.desde)} y hasta entonces rige lo de ahora.`
+        : `Publicado (versión ${r.version}). Ya se ve en Reportes.`, 'exito');
   } catch (err) {
     msg.style.color = 'var(--danger)'; msg.textContent = 'No se pudo guardar: ' + err.message;
     boton.disabled = false;
@@ -1420,7 +1639,9 @@ async function cfgArchivar(id) {
       ? 'Deja de salir en Nueva orden. Las órdenes que se hicieron con ella no cambian.' : item.Tipo === 'alerta'
       ? 'Deja de mandar correos.' : 'El formato sale de Reportes. Sus lecturas no se borran.')
     : item.Tipo === 'plantilla' ? 'Vuelve a salir en Nueva orden.' : item.Tipo === 'alerta' ? 'Vuelve a mandar correos.' : 'Vuelve a salir en Reportes.';
-  if (!(await confirmarAccion({ titulo, texto: texto + (esAdmin() ? '' : ' Queda como propuesta hasta que un administrador la apruebe.'), aceptar: archivar ? 'Archivar' : 'Activar', peligro: archivar }))) return;
+  const impacto = archivar ? _cfgImpacto(sede, { Id: id, Tipo: item.Tipo, Datos: item.Datos, Estado: 'Archivado' }, item.Datos) : [];
+  if (!(await confirmarAccion({ titulo, texto: [texto].concat(impacto).join(' ') + (esAdmin() ? '' : ' Queda como propuesta hasta que un administrador la apruebe.'),
+    aceptar: archivar ? 'Archivar' : 'Activar', peligro: archivar }))) return;
   try {
     const r = await _cfgGuardarCambio(sede, { Id: id, Tipo: item.Tipo, Datos: item.Datos, Estado: archivar ? 'Archivado' : 'Activo' },
       { accion: archivar ? 'archivar' : 'activar', versionBase: item.Version, motivo: '' });
@@ -1429,6 +1650,185 @@ async function cfgArchivar(id) {
   } catch (err) {
     aviso('No se pudo: ' + err.message, 'error');
   }
+}
+
+/* ── Análisis de impacto ──
+   Lo que un cambio toca fuera de su propio formulario, para decirlo ANTES
+   de publicarlo (o al revisar la propuesta): variables que dejan de pedirse
+   y sus lecturas, alertas que se quedan sin variable, equipos que salen,
+   variables que pasan a ser obligatorias, valores de una lista que están en
+   uso, formatos que usan una variable de la biblioteca. Son avisos: no
+   bloquean nada. */
+
+/** Lo que rige hoy del elemento que se edita (null si es nuevo). */
+function _cfgAntesDeEdicion(sede, e) {
+  const item = _cfgItem(sede, e.id);
+  if (item) return _cfgUltimosDatos(item);
+  if (e.tipo === 'formato' && e.datos.base) return _cfgDesdeFormatoCodigo(e.datos.base, e.datos.pestana);
+  return null;
+}
+
+function _cfgImpacto(sede, { Id, Tipo, Datos, Estado = 'Activo' }, antes) {
+  if (!antes) return [];
+  try {
+    if (Tipo === 'formato') return _cfgImpactoFormato(sede, antes, Datos, Estado);
+    if (Tipo === 'lista') return _cfgImpactoLista(antes, Datos, Estado);
+    if (Tipo === 'variable') {
+      const usos = _cfgUsosVariable(sede, Id);
+      return usos.length ? [`La usan ${usos.length === 1 ? 'el formato' : usos.length + ' formatos:'} ${usos.join(', ')}. Cada formato guarda su copia: este cambio no los toca (si se quiere allá, se cambia en cada uno).`] : [];
+    }
+    if (Tipo === 'pestana' && Estado === 'Archivado') {
+      const n = _cfgFormatosDePestana(sede, _cfgClavePestana({ Id })).length;
+      return n ? [`Con ella salen de Reportes sus ${n === 1 ? 'un formato' : n + ' formatos'}.`] : [];
+    }
+  } catch (e) { console.warn('Impacto:', e.message); }
+  return [];
+}
+
+/** Cuántas lecturas guardadas tiene una columna (null si la pestaña no se ha cargado). */
+function _cfgLecturasCon(clavePestana, col) {
+  const filas = typeof _lecturasFormato === 'object' ? _lecturasFormato[clavePestana] : null;
+  return Array.isArray(filas) ? filas.filter(r => String(r[col] ?? '').trim() !== '').length : null;
+}
+
+function _cfgImpactoFormato(sede, antes, d, estado) {
+  const out = [];
+  const archivado = estado === 'Archivado';
+  const quedan = new Set(archivado ? [] : d.campos.filter(c => !c.archivado).map(c => c.col));
+  const salen = antes.campos.filter(c => !c.archivado && !quedan.has(c.col));
+  if (!archivado) {
+    salen.forEach(c => {
+      const n = _cfgLecturasCon(d.pestana, c.col);
+      out.push(`"${_cfgNombreCampo(c)}" deja de pedirse${n ? ` (tiene ${n} lectura${n === 1 ? '' : 's'} guardada${n === 1 ? '' : 's'}: se conservan)` : ''}.`);
+    });
+  }
+  const equiposFuera = archivado ? antes.equipos : antes.equipos.filter(x => !d.equipos.includes(x));
+  if (equiposFuera.length) {
+    const lista = equiposFuera.slice(0, 6).join(', ') + (equiposFuera.length > 6 ? ` y ${equiposFuera.length - 6} más` : '');
+    out.push(`${equiposFuera.length === 1 ? 'Se queda' : 'Se quedan'} sin este formulario: ${lista} (si no están en otro formato de la pestaña, ya no se les anotan lecturas ahí).`);
+  }
+  const p = typeof _pestanaFormato === 'function' ? _pestanaFormato(d.pestana) : null;
+  const colsSalen = new Set((archivado ? antes.campos : salen).map(c => c.col));
+  _cfgActivos(sede, 'alerta').map(x => x.Datos).filter(a => colsSalen.has(a.col) && (!p || a.hoja === p.hoja))
+    .forEach(a => out.push(`La alerta "${a.nombre}" usa una variable que sale: deja de avisar.`));
+  if (!archivado) {
+    const antesObligatorias = new Set(antes.campos.filter(c => c.requerido && !c.archivado).map(c => c.col));
+    d.campos.filter(c => c.requerido && !c.archivado && !antesObligatorias.has(c.col))
+      .forEach(c => out.push(`"${_cfgNombreCampo(c)}" pasa a ser obligatoria: no se guarda una lectura sin ella.`));
+  }
+  return out;
+}
+
+/** Un valor que se archiva y que ya usan órdenes: se dice cuántas (no
+ *  cambian; solo deja de ofrecerse para las nuevas). */
+function _cfgImpactoLista(antes, d, estado) {
+  const quedan = new Set(estado === 'Archivado' ? [] : d.valores);
+  const quitados = antes.valores.filter(v => !quedan.has(v));
+  if (!quitados.length || d.lista !== 'tiposOrden' || typeof allOrdenes === 'undefined') return [];
+  const n = allOrdenes.filter(o => quitados.includes(o.TipoMantenimiento)).length;
+  return n ? [`${n === 1 ? 'Una orden tiene' : n + ' órdenes tienen'} ${quitados.length === 1 ? 'el tipo' : 'los tipos'} ${quitados.join(', ')}: no cambia${n === 1 ? '' : 'n'}, pero deja${quitados.length === 1 ? '' : 'n'} de ofrecerse para las nuevas.`] : [];
+}
+
+/* ── Borradores ──
+   Un cambio a medias se guarda como borrador (en CfgPropuestas, con código
+   BR-…): solo lo ve quien lo hizo, no lo revisa nadie y se sigue cuando se
+   quiera. Al publicarlo o enviarlo para aprobación queda "Usado". */
+
+function _cfgNombreBorrador(e) {
+  const d = e.datos || {};
+  const nombre = e.tipo === 'lista' ? LISTAS_EDITABLES[d.lista]?.titulo : e.tipo === 'variable' ? (d.campos?.[0]?.label) : (d.titulo || d.nombre || d.label);
+  return _cfgTexto(nombre, 80) || `${CFG_TIPOS[e.tipo]} sin nombre`;
+}
+
+async function cfgGuardarBorrador() {
+  const e = _cfgEdicion;
+  if (!e) return;
+  const sede = operacionActual;
+  const msg = document.getElementById('cfgEditorMsg');
+  const estado = JSON.stringify({ ...e, publicados: e.publicados ? [...e.publicados] : [], vistaCelular: false });
+  if (estado.length > 48000) { msg.style.color = 'var(--danger)'; msg.textContent = 'Es demasiado grande para guardarlo como borrador.'; return; }
+  msg.style.color = 'var(--text3)'; msg.textContent = 'Guardando el borrador…';
+  try {
+    e.borrador = await _cfgGuardarFilaBorrador(sede, e, estado);
+    msg.style.color = 'var(--estado-ok-tx)';
+    msg.textContent = `Borrador ${e.borrador} guardado. Solo lo ves tú; lo sigues desde "${esAdmin() ? 'Por aprobar' : 'Mis propuestas'}".`;
+  } catch (err) {
+    msg.style.color = 'var(--danger)'; msg.textContent = 'No se pudo guardar el borrador: ' + err.message;
+  }
+}
+
+async function _cfgGuardarFilaBorrador(sede, e, estado) {
+  const cols = await asegurarHoja(CFG_HOJA_PROPUESTAS, CFG_COLS_PROPUESTAS);
+  const actual = _cfgDe(sede);
+  const filas = actual.filas?.propuestas || [];
+  const yaEsta = e.borrador && filas.some(f => f.Codigo === e.borrador);
+  const fila = { Codigo: yaEsta ? e.borrador : _codigoConsecutivoUnico('BR', filas, 4), Id: e.id, Tipo: e.tipo, Nombre: _cfgNombreBorrador(e),
+    Accion: e.nuevo ? 'crear' : 'editar', Datos: estado, VersionBase: e.versionBase || 0, Motivo: '', Estado: 'Borrador', Por: _cfgUsuario(),
+    Fecha: new Date().toISOString(), RevisadoPor: '', FechaRevision: '', Nota: '' };
+  if (yaEsta) await _actualizarFilaPorClave(CFG_HOJA_PROPUESTAS, CFG_COLS_PROPUESTAS, 'Codigo', fila.Codigo, fila);
+  else await appendHoja(CFG_HOJA_PROPUESTAS, [_filaSegunEncabezados(cols, fila)]);
+  _invalidarCacheHoja(CFG_HOJA_PROPUESTAS);
+  const plana = _cfgFilaPlana(fila, CFG_COLS_PROPUESTAS);
+  _cfgGuardarLocal(sede, actual.filas?.publicada || [], yaEsta ? filas.map(f => f.Codigo === fila.Codigo ? plana : f) : filas.concat([plana]));
+  return fila.Codigo;
+}
+
+function _cfgCerrarBorrador(sede, codigo, estado) {
+  return _cfgMarcarPropuesta(sede, codigo, { Estado: estado, FechaRevision: new Date().toISOString() });
+}
+
+function _cfgMisBorradores(sede) {
+  const yo = _cfgUsuario();
+  return (_cfgDe(sede).borradores || []).filter(b => b.Por === yo).sort((a, b) => String(b.Fecha).localeCompare(String(a.Fecha)));
+}
+
+function cfgSeguirBorrador(codigo) {
+  const sede = operacionActual;
+  const b = _cfgMisBorradores(sede).find(x => x.Codigo === codigo);
+  if (!b) return;
+  const e = JSON.parse(JSON.stringify(b.edicion));
+  const sub = { pestana: 'formatos', formato: 'formatos', variable: 'biblioteca', lista: 'listas', plantilla: 'plantillas', alerta: 'alertas' }[b.Tipo];
+  Object.assign(e, { tipo: b.Tipo, sub, borrador: b.Codigo, publicados: new Set(Array.isArray(e.publicados) ? e.publicados : []), nuevo: !!e.nuevo,
+    versionBase: parseInt(e.versionBase, 10) || 0 });
+  const item = _cfgItem(sede, e.id);
+  // Si después se publicó otra versión, el borrador sigue sobre ella (para
+  // poder enviarlo), pero se avisa: lo de esa versión no está en el borrador.
+  if (item && item.Version !== e.versionBase) {
+    aviso(`Ojo: después de este borrador se publicó la versión ${item.Version}. Lo que se cambió ahí no está en el borrador: si lo publicas así, lo reemplaza.`, 'advertencia');
+    e.versionBase = item.Version;
+  }
+  _cfgEdicion = e;
+  try { cfgMostrarSubTab(sub); } catch (err) {
+    _cfgEdicion = null;
+    renderConfiguracion();
+    aviso('Ese borrador está dañado y no se puede abrir: descártalo.', 'error');
+  }
+}
+
+async function cfgDescartarBorrador(codigo) {
+  if (!(await confirmarAccion({ titulo: `¿Descartar el borrador ${codigo}?`, texto: 'Se pierde lo que tenía.', aceptar: 'Descartar', peligro: true }))) return;
+  try {
+    await _cfgCerrarBorrador(operacionActual, codigo, 'Descartado');
+    renderConfiguracion();
+  } catch (err) {
+    aviso('No se pudo: ' + err.message, 'error');
+  }
+}
+
+function _cfgHtmlBorradores(sede) {
+  const lista = _cfgMisBorradores(sede);
+  if (!lista.length) return '';
+  return html`
+    <h3 class="cfg-h3">Mis borradores (${lista.length})</h3>
+    <p class="cap-sub cfg-p">Cambios a medias: solo los ves tú y nadie los revisa hasta que los envíes${esAdmin() ? ' o los publiques' : ''}.</p>
+    <div class="cfg-borradores">${lista.map(b => html`
+      <div class="cfg-borrador">
+        <span><b>${b.Nombre}</b> <span class="cfg-sub">${CFG_TIPOS[b.Tipo]} · ${b.Codigo} · ${fmtFecha(b.Fecha)}</span></span>
+        <span class="cfg-cabeza-acciones">
+          <button type="button" class="btn btn-ghost btn-sm" data-onclick="cfgSeguirBorrador(${html.arg(b.Codigo)})">Seguir</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-onclick="cfgDescartarBorrador(${html.arg(b.Codigo)})">Descartar</button>
+        </span>
+      </div>`)}</div>`;
 }
 
 /* ── Formato desde Excel ──
@@ -1737,7 +2137,7 @@ function cfgEditarVariable(id) {
   const item = _cfgItem(operacionActual, id);
   if (!item || _cfgAvisarPendiente(id)) return;
   _cfgEdicion = { sub: 'biblioteca', tipo: 'variable', id, nuevo: false, versionBase: item.Version, publicados: new Set(),
-    datos: { campos: [{ ...JSON.parse(JSON.stringify(item.Datos)), uid: 'Biblioteca' }] } };
+    datos: { campos: [{ ...JSON.parse(JSON.stringify(_cfgUltimosDatos(item))), uid: 'Biblioteca' }] } };
   renderCfgBiblioteca();
 }
 
@@ -1788,7 +2188,7 @@ function cfgEditarLista(clave) {
   const item = _cfgDe(sede).publicada.find(x => x.Tipo === 'lista' && x.Datos.lista === clave);
   if (item && _cfgAvisarPendiente(item.Id)) return;
   _cfgEdicion = { sub: 'listas', tipo: 'lista', id: item ? item.Id : _cfgNuevoId(), nuevo: !item, versionBase: item ? item.Version : 0,
-    datos: item ? JSON.parse(JSON.stringify(item.Datos)) : { lista: clave, valores: [], archivados: [] } };
+    datos: item ? JSON.parse(JSON.stringify(_cfgUltimosDatos(item))) : { lista: clave, valores: [], archivados: [] } };
   _cfgEdicion.publicados = new Set(item ? item.Datos.valores.concat(item.Datos.archivados) : []);
   renderCfgListas();
 }
@@ -1887,7 +2287,7 @@ function cfgNuevaPlantilla() {
 function cfgEditarPlantilla(id) {
   const item = _cfgItem(operacionActual, id);
   if (!item || _cfgAvisarPendiente(id)) return;
-  _cfgEdicion = { sub: 'plantillas', tipo: 'plantilla', id, nuevo: false, versionBase: item.Version, datos: JSON.parse(JSON.stringify(item.Datos)) };
+  _cfgEdicion = { sub: 'plantillas', tipo: 'plantilla', id, nuevo: false, versionBase: item.Version, datos: JSON.parse(JSON.stringify(_cfgUltimosDatos(item))) };
   renderCfgPlantillas();
 }
 
@@ -2014,7 +2414,7 @@ function cfgNuevaAlerta() {
 function cfgEditarAlerta(id) {
   const item = _cfgItem(operacionActual, id);
   if (!item || _cfgAvisarPendiente(id)) return;
-  _cfgEdicion = { sub: 'alertas', tipo: 'alerta', id, nuevo: false, versionBase: item.Version, datos: JSON.parse(JSON.stringify(item.Datos)) };
+  _cfgEdicion = { sub: 'alertas', tipo: 'alerta', id, nuevo: false, versionBase: item.Version, datos: JSON.parse(JSON.stringify(_cfgUltimosDatos(item))) };
   renderCfgAlertas();
 }
 
@@ -2253,7 +2653,7 @@ function _cfgCambiosFormato(a, d) {
 /** Lo que había publicado antes de una propuesta (para comparar). */
 function _cfgDatosAntes(sede, prop) {
   const item = _cfgItem(sede, prop.Id);
-  if (item) return item.Datos;
+  if (item) return _cfgUltimosDatos(item);
   if (prop.Tipo === 'formato' && prop.Datos.base) return _cfgDesdeFormatoCodigo(prop.Datos.base, prop.Datos.pestana);
   return null;
 }
@@ -2273,6 +2673,8 @@ function renderCfgPropuestas() {
     const abierta = _cfgRevisando === p.Codigo;
     const cambios = _cfgCambios(p.Tipo, _cfgDatosAntes(sede, p), p.Datos, p.Accion);
     const desfasada = p.EstadoPropuesta === 'Pendiente' && (_cfgItem(sede, p.Id)?.Version || 0) !== p.VersionBase;
+    const impacto = p.EstadoPropuesta === 'Pendiente'
+      ? _cfgImpacto(sede, { Id: p.Id, Tipo: p.Tipo, Datos: p.Datos, Estado: p.Accion === 'archivar' ? 'Archivado' : 'Activo' }, _cfgDatosAntes(sede, p)) : [];
     return html`
       <div class="card mb-16 cfg-propuesta">
         <div class="card-body relleno-14">
@@ -2284,10 +2686,15 @@ function renderCfgPropuestas() {
           ${p.EstadoPropuesta !== 'Pendiente' && (p.RevisadoPor || p.Nota) ? html`<div class="cap-sub">${p.EstadoPropuesta} por ${p.RevisadoPor || '—'}${p.FechaRevision ? ' el ' + fmtFecha(p.FechaRevision) : ''}${p.Nota ? html` · "${p.Nota}"` : ''}</div>` : ''}
           <ul class="cfg-cambios">${cambios.map(c => html`<li>${c}</li>`)}</ul>
           ${desfasada ? html`<div class="cfg-aviso">Se hizo sobre otra versión: mientras tanto se publicó un cambio. Al aprobarla, revisa que no deshaga ese cambio.</div>` : ''}
-          ${abierta && p.Tipo === 'formato' ? html`<div class="cfg-vista-previa" id="cfgVistaPropuesta"></div>` : ''}
+          ${impacto.length ? html`<div class="cfg-impacto"><b>Lo que toca:</b><ul>${impacto.map(t => html`<li>${t}</li>`)}</ul></div>` : ''}
+          ${abierta && p.Tipo === 'formato' ? html`<div class="cfg-comparar">
+            <div><div class="cfg-comparar-titulo">Antes</div><div class="cfg-vista-previa" id="cfgVistaAntes"></div></div>
+            <div><div class="cfg-comparar-titulo">Con el cambio</div><div class="cfg-vista-previa" id="cfgVistaPropuesta"></div></div>
+          </div>` : ''}
           ${p.EstadoPropuesta === 'Pendiente' ? html`<div class="cfg-acciones">
-            ${p.Tipo === 'formato' ? html`<button type="button" class="btn btn-ghost btn-sm" data-onclick="cfgVerPropuesta(${html.arg(p.Codigo)})">${abierta ? 'Ocultar vista previa' : 'Ver cómo queda'}</button>` : ''}
+            ${p.Tipo === 'formato' ? html`<button type="button" class="btn btn-ghost btn-sm" data-onclick="cfgVerPropuesta(${html.arg(p.Codigo)})">${abierta ? 'Ocultar la comparación' : 'Comparar antes y después'}</button>` : ''}
             ${esAdmin() ? html`<button type="button" class="btn btn-primary btn-sm" data-onclick="cfgAprobarPropuesta(${html.arg(p.Codigo)})">Aprobar y publicar</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-onclick="cfgAprobarProgramado(${html.arg(p.Codigo)})">Aprobar y programar…</button>
               <button type="button" class="btn btn-ghost btn-sm" data-onclick="cfgRechazarPropuesta(${html.arg(p.Codigo)})">Rechazar</button>` : ''}
             ${p.Por === yo && !esAdmin() ? html`<button type="button" class="btn btn-ghost btn-sm" data-onclick="cfgRetirarPropuesta(${html.arg(p.Codigo)})">Retirar</button>` : ''}
           </div>` : ''}
@@ -2295,17 +2702,27 @@ function renderCfgPropuestas() {
       </div>`;
   };
   cont.innerHTML = String(html`
+    ${_cfgHtmlBorradores(sede)}
     <h3 class="cfg-h3">${esAdmin() ? 'Esperan tu aprobación' : 'Pendientes'} (${pendientes.length})</h3>
     ${pendientes.length ? pendientes.map(fila) : html`<div class="cap-sub mb-16">${esAdmin() ? 'No hay cambios por aprobar.' : 'No tienes propuestas pendientes.'}</div>`}
     ${revisadas.length ? html`<h3 class="cfg-h3">Revisadas</h3>${revisadas.map(fila)}` : ''}`);
   if (_cfgRevisando) {
     const p = lista.find(x => x.Codigo === _cfgRevisando);
-    const v = document.getElementById('cfgVistaPropuesta');
-    if (p && v) {
-      v.innerHTML = _htmlCamposReporteCompresor(null, p.Datos.campos.filter(c => !c.archivado).map(_cfgCampoMotor).map((c, k) => ({ ...c, id: 'pp' + k })), 'cfgpp');
-      v.querySelectorAll('input, select, textarea').forEach(el => { el.disabled = true; });
+    if (p && p.Tipo === 'formato') {
+      _cfgPintarSoloVer(document.getElementById('cfgVistaPropuesta'), p.Datos, 'cfgpp');
+      _cfgPintarSoloVer(document.getElementById('cfgVistaAntes'), _cfgDatosAntes(sede, p), 'cfgpa');
     }
   }
+}
+
+/** Un formato en pantalla, para mirarlo (sin escribir en él). */
+function _cfgPintarSoloVer(cont, datos, prefijo) {
+  if (!cont) return;
+  if (!datos) { cont.innerHTML = '<div class="cap-sub">No existía: es nuevo.</div>'; return; }
+  const campos = datos.campos.filter(c => !c.archivado).map(_cfgCampoMotor).map((c, k) => ({ ...c, id: prefijo + k }));
+  cont.innerHTML = `<div class="cfg-vp-titulo">${esc(datos.titulo)} · ${datos.equipos.length} equipo${datos.equipos.length === 1 ? '' : 's'}</div>`
+    + _htmlCamposReporteCompresor(null, campos, prefijo);
+  cont.querySelectorAll('input, select, textarea').forEach(el => { el.disabled = true; });
 }
 
 function cfgVerPropuesta(codigo) {
@@ -2315,21 +2732,38 @@ function cfgVerPropuesta(codigo) {
 
 async function cfgAprobarPropuesta(codigo) {
   if (!esAdmin()) return;
-  const sede = operacionActual;
-  const p = _cfgDe(sede).propuestas.find(x => x.Codigo === codigo);
+  const p = _cfgDe(operacionActual).propuestas.find(x => x.Codigo === codigo);
   if (!p || p.EstadoPropuesta !== 'Pendiente') return;
-  const vigente = _cfgItem(sede, p.Id)?.Version || 0;
-  const desfasada = vigente !== p.VersionBase;
+  const desfasada = (_cfgItem(operacionActual, p.Id)?.Version || 0) !== p.VersionBase;
   if (!(await confirmarAccion({ titulo: `¿Aprobar y publicar ${codigo}?`,
     texto: (desfasada ? 'Se hizo sobre otra versión: lo que se publicó después se reemplaza con esta propuesta. ' : '') + 'Se aplica de inmediato en Reportes.',
     aceptar: 'Aprobar y publicar' }))) return;
+  await _cfgAprobar(p, '');
+}
+
+/** Aprobar ahora, pero que entre en vigor más tarde (por ejemplo, al cambio de turno). */
+async function cfgAprobarProgramado(codigo) {
+  if (!esAdmin()) return;
+  const p = _cfgDe(operacionActual).propuestas.find(x => x.Codigo === codigo);
+  if (!p || p.EstadoPropuesta !== 'Pendiente') return;
+  const local = t => new Date(t - new Date(t).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  const datos = await pedirDatos({ titulo: `¿Cuándo entra en vigor ${codigo}?`, texto: 'Queda aprobada ya; hasta esa hora rige lo de ahora.', aceptar: 'Aprobar y programar',
+    campos: [{ nombre: 'desde', etiqueta: 'Fecha y hora', tipo: 'fechahora', requerido: true, min: local(Date.now() + 5 * 60000), valor: local(Date.now() + 60 * 60000) }],
+    validar: d => (Date.parse(d.desde) > Date.now() ? '' : 'La fecha tiene que ser más adelante.') });
+  if (!datos) return;
+  await _cfgAprobar(p, new Date(Date.parse(datos.desde)).toISOString());
+}
+
+async function _cfgAprobar(p, desde) {
+  const sede = operacionActual;
   try {
     const estado = p.Accion === 'archivar' ? 'Archivado' : 'Activo';
     await _cfgPublicar(sede, { Id: p.Id, Tipo: p.Tipo, Datos: p.Datos, Estado: estado },
-      { accion: p.Accion, versionBase: vigente, por: p.Por, aprobadoPor: _cfgUsuario(), motivo: p.Motivo });
-    await _cfgMarcarPropuesta(sede, codigo, { Estado: 'Aprobada', RevisadoPor: _cfgUsuario(), FechaRevision: new Date().toISOString() });
+      { accion: p.Accion, versionBase: _cfgItem(sede, p.Id)?.Version || 0, por: p.Por, aprobadoPor: _cfgUsuario(), motivo: p.Motivo, desde });
+    await _cfgMarcarPropuesta(sede, p.Codigo, { Estado: 'Aprobada', RevisadoPor: _cfgUsuario(), FechaRevision: new Date().toISOString(),
+      Nota: desde ? 'Programada para el ' + _cfgFechaHora(desde) : '' });
     renderConfiguracion();
-    aviso(`${codigo} quedó publicada.`, 'exito');
+    aviso(desde ? `${p.Codigo} quedó aprobada y entra en vigor el ${_cfgFechaHora(desde)}` : `${p.Codigo} quedó publicada.`, 'exito');
   } catch (err) {
     aviso('No se pudo aprobar: ' + err.message, 'error');
   }

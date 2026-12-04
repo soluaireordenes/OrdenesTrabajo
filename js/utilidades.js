@@ -215,7 +215,8 @@ function pedirDatos({ titulo, texto = '', campos = [], aceptar = 'Aceptar', canc
         });
       } else {
         control = document.createElement('input');
-        control.type = c.tipo === 'pin' ? 'password' : 'text';
+        control.type = c.tipo === 'pin' ? 'password' : c.tipo === 'fechahora' ? 'datetime-local' : 'text';
+        if (c.min) control.min = c.min;
         if (c.tipo === 'number') control.inputMode = 'decimal';
         if (c.tipo === 'pin') { control.inputMode = 'numeric'; control.maxLength = 8; }
         if (c.placeholder) control.placeholder = c.placeholder;
