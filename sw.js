@@ -19,7 +19,7 @@
 
 // Sube este número cada vez que publiques una actualización del sistema,
 // así los navegadores descartan el caché viejo y traen la versión nueva.
-const CACHE_VERSION = 'v218';
+const CACHE_VERSION = 'v219';
 const CACHE_NAME = 'solucionaire-shell-' + CACHE_VERSION;
 
 // Cuánto se espera a la red antes de resignarse a mostrar el caché.
@@ -52,20 +52,20 @@ const APP_SHELL = [
   // El estilo y el código de la app, con su huella. Esta parte la escribe
   // scripts-despliegue/sellar-versiones.js: no se edita a mano.
   // <archivos-de-la-app>
-  './css/app.css?v=46f088084b',
+  './css/app.css?v=fb0ec11b78',
   './js/manejadores.js?v=4f4e8c980d',
   './js/mapa.js?v=c1b9c8f495',
-  './js/arranque.js?v=efb6d34b6e',
+  './js/arranque.js?v=ba19ec5b66',
   './js/sedes.js?v=69672ea6a1',
   './js/inventario-sheets.js?v=059a29f716',
   './js/servicios.js?v=31ed227c99',
   './js/fotos.js?v=cf5a702eb0',
   './js/repuestos.js?v=98a23d3335',
   './js/descuentos.js?v=64cbbdffc2',
-  './js/menu-lateral.js?v=442e57cd59',
-  './js/inicio-y-navegacion.js?v=d185a9615b',
+  './js/menu-lateral.js?v=614bef6ac2',
+  './js/inicio-y-navegacion.js?v=8a85ebd3a4',
   './js/ordenes-paneles.js?v=095ff648f0',
-  './js/equipos.js?v=2afa4d5ec4',
+  './js/equipos.js?v=04bf52a24c',
   './js/cronograma-datos.js?v=b773b7f890',
   './js/sheets-ordenes.js?v=98467a0d03',
   './js/capacidad-y-archivo.js?v=b7030fce0f',
@@ -74,7 +74,7 @@ const APP_SHELL = [
   './js/dashboard.js?v=2f8caed448',
   './js/utilidades.js?v=df97b0cbb2',
   './js/inventario.js?v=ef9ebf9e31',
-  './js/informes-por-horas.js?v=b3ef3cbb32',
+  './js/informes-por-horas.js?v=6a44a30dd0',
   './js/lotes.js?v=eac5581db7',
   './js/novedades.js?v=408d2bd8ec',
   './js/cronograma.js?v=8371726524',
@@ -82,9 +82,9 @@ const APP_SHELL = [
   './js/entrega-turno.js?v=0e15828b6c',
   './js/formatos-equipos.js?v=ebc23478f8',
   './js/reportes-tecnicos.js?v=956807db3f',
-  './js/configuracion.js?v=dc93e55b12',
+  './js/configuracion.js?v=4159f17d1e',
   './js/mejoras.js?v=76f5491f8b',
-  './js/historico.js?v=d5cb7a921e',
+  './js/historico.js?v=8417b75c2f',
   './js/hoja-de-vida.js?v=9ffd580f99',
   './js/lector-excel.js?v=24023f901c',
   './js/empalme.js?v=6b30883abc',

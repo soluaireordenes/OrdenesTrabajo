@@ -5864,6 +5864,140 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     await ctx.close();
   }
   {
+    // El editor ve lo no delicado del admin en solo lectura (Dashboard,
+    // Equipos y técnicos, configuración de informes del Plan) y arma un
+    // formato desde un Excel o un CSV (ficha o lecturas exportadas).
+    const fake = sheetsEnMemoria();
+    const { ctx, p, errs } = await nuevaPagina(b, { '**/sheets/v4/**': fake.route });
+    const ficha = xlsxDePrueba([
+      ['Nombre de lista de sharepoint', '', 'FORMATO PARA', 'CA1/CA2/XX9'],
+      ['LECT_TORRES'],
+      ['', 'Columna', 'Tipo', 'OPCIONES', 'Requerida'],
+      ['', 'IDEJECUCION', 'Búsqueda'],
+      ['', 'Fecha', 'Fecha y hora'],
+      ['', 'Equipo', 'Una línea de texto', 'CA1/CA2/XX9'],
+      ['', 'TecnicoFinalizacion', 'Una línea de texto'],
+      ['', 'PRESION SISTEMA (psi)', 'Número', '', 'Sí'],
+      ['', 'TEMP DE ACEITE [°C]', 'Número'],
+      ['', 'NivelAceite', 'Elección', 'Alto/Medio/Bajo'],
+      ['', 'Ventilador', 'Elección'],
+      ['', 'Purga automática', 'Sí/No'],
+    ]).toString('base64');
+    const arrancadores = xlsxDePrueba([
+      ['Columna (hacer clic para editar)', 'Tipo', 'Requerida'],
+      ['CA1 - Amperaje L1', 'Número'], ['CA1 - Voltaje L1-L2', 'Número'], ['IDEJECUCION', 'Búsqueda'],
+      ['CA2 - Amperaje L1', 'Número'], ['CA2 - Voltaje L1-L2', 'Número'],
+      ['CA4 - Amperaje L1', 'Número'], ['CA4 - Voltaje L1-L2', 'Número'],
+    ]).toString('base64');
+    const csv = 'ID;Fecha;Equipo;Presión de agua [psi];Estado ventilador;Comentario\n1;2026-11-01;CB1;41,5;Encendido;ok\n2;2026-11-02;CB1;40;Encendido;revisar\n3;2026-11-03;CB2;39;Apagado;sin novedad\n';
+    const r = await p.evaluate(async ({ ficha, arrancadores, csv }) => {
+      const espera = ms => new Promise(x => setTimeout(x, ms));
+      document.getElementById('loginOverlay')?.remove();
+      window.confirmarAccion = async () => true; window.alert = () => {};
+      const avisos = []; window.aviso = m => avisos.push(m);
+      googleAccessToken = 'SESS.x'; operacionAutenticada = true;
+      const como = (rol, nombre) => { usuarioRol = rol; currentUser = { name: nombre, email: nombre, initials: 'XX' }; _aplicarRolUI(); renderSidebarOperaciones(); };
+      const visible = el => !!el && getComputedStyle(el).display !== 'none';
+      const subir = async (b64, nombre, tipo) => {
+        const bytes = typeof b64 === 'string' && tipo !== 'text/csv' ? Uint8Array.from(atob(b64), c => c.charCodeAt(0)) : new TextEncoder().encode(b64);
+        const dt = new DataTransfer(); dt.items.add(new File([bytes], nombre, { type: tipo }));
+        const input = document.querySelector('#cfgFormatos input[type="file"]');
+        input.files = dt.files; input.dispatchEvent(new Event('change')); await espera(400);
+      };
+      const out = {};
+      // ── Solo lectura de lo del admin (Zipaquirá: tiene la configuración de informes del Plan) ──
+      operacionActual = 'zipaquira'; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.zipaquira.spreadsheetId;
+      const menu = () => [...document.querySelectorAll('#sidebarOperaciones [data-onclick^="showPanel"]')].map(x => x.textContent.trim().replace(/\s+/g, ' '));
+      como('operario', 'Oscar Operario');
+      out.operario = { menu: menu().filter(t => /Dashboard|Nueva Orden/.test(t)), tabDash: visible(document.querySelector('.nav-tab[data-onclick="showPanel(\'dashboard\')"]')),
+        opcionAgregar: !!document.querySelector('#histSelectorVista option[value="agregar"]'), tabPlan: visible(document.querySelector('[data-pmtab="configinformes"]')) };
+      como('editor', 'Eva Editora');
+      out.editor = { menu: menu().filter(t => /Dashboard|Nueva Orden/.test(t)), tabDash: visible(document.querySelector('.nav-tab[data-onclick="showPanel(\'dashboard\')"]')),
+        tabNueva: visible(document.querySelector('.nav-tab[data-onclick="showPanel(\'nueva\')"]')),
+        opcionAgregar: !!document.querySelector('#histSelectorVista option[value="agregar"]'), tabPlan: visible(document.querySelector('[data-pmtab="configinformes"]')) };
+      await showPanel('dashboard'); await espera(200);
+      out.editor.abreDash = document.getElementById('panel-dashboard').classList.contains('active');
+      await showPanel('nueva'); out.editor.abreNueva = document.getElementById('panel-nueva').classList.contains('active');
+      await showPanel('historico'); await espera(200);
+      const sel = document.getElementById('histSelectorVista'); sel.value = 'agregar'; histCambiarVista(); await espera(100);
+      const cont = document.getElementById('eqAgrContenido');
+      out.editor.equipos = { aviso: /Solo lectura/.test(cont.textContent), formulario: !!cont.querySelector('#eqAgrTipo, #tecOpNombre'), quitar: [...cont.querySelectorAll('button')].filter(b => /Quitar/.test(b.textContent)).length,
+        tecnicos: tecnicosDeOperacion('zipaquira').length > 0 && cont.textContent.includes(tecnicosDeOperacion('zipaquira')[0]) };
+      abrirPlanMantenimiento('zipaquira'); await espera(200);
+      pmMostrarSubTab('configinformes'); await espera(500);
+      const hb = document.getElementById('pmHoraBaseContenido'), act = document.getElementById('pmActividadesContenido');
+      out.editor.plan = { aviso: /Solo lectura/.test(hb.textContent) && /Solo lectura/.test(act.textContent),
+        camposHabilitados: [...hb.querySelectorAll('input'), ...act.querySelectorAll('input, textarea')].filter(x => !x.disabled).length,
+        campos: hb.querySelectorAll('input').length, botones: [...hb.querySelectorAll('button'), ...act.querySelectorAll('button')].filter(visible).length,
+        filtros: !document.getElementById('pmActFrecuencia').disabled && !document.getElementById('pmActTipo').disabled };
+      como('admin', 'Ana Admin');
+      await showPanel('historico'); await espera(100);
+      document.getElementById('histSelectorVista').value = 'agregar'; histCambiarVista(); await espera(100);
+      out.admin = { formulario: !!document.querySelector('#eqAgrContenido #eqAgrTipo'), quitar: [...document.querySelectorAll('#eqAgrContenido button')].some(b => /Quitar/.test(b.textContent)) };
+      pmMostrarSubTab('configinformes'); await espera(400);
+      out.admin.planBotones = [...document.querySelectorAll('#pmHoraBaseContenido button')].filter(visible).length;
+      // ── Formato desde Excel (Soacha) ──
+      operacionActual = 'soacha'; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.soacha.spreadsheetId;
+      await showPanel('configuracion'); await espera(100);
+      cfgNuevaPestana(); document.getElementById('cfgPesLabel').value = 'Torres'; document.getElementById('cfgPesLabel').dispatchEvent(new Event('change'));
+      await cfgGuardarEdicion(); await espera(50);
+      como('editor', 'Eva Editora');
+      await showPanel('configuracion'); await espera(100);
+      out.botonExcel = !!document.querySelector('#cfgFormatos .cfg-subir input[type="file"]');
+      await subir(ficha, 'Lectura de torres.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      const e1 = _cfgEdicion;
+      out.ficha = { titulo: e1.datos.titulo, equipos: e1.datos.equipos.join(','), sinSede: e1.origen.sinSede.join(','), modo: e1.origen.modo,
+        campos: e1.datos.campos.map(c => c.label + ':' + c.tipo + (c.unidad ? '[' + c.unidad + ']' : '') + (c.opciones.length ? '(' + c.opciones.join('/') + ')' : '') + (c.requerido ? '*' : '')).join(' | '),
+        avisos: e1.origen.avisos.join(' '), banner: document.querySelector('.cfg-origen')?.textContent.replace(/\s+/g, ' ') || '' };
+      document.getElementById('cfgMotivo').value = 'Formato de la lista de SharePoint';
+      await cfgGuardarEdicion(); await espera(50);
+      out.propuesta = avisos.pop();
+      const prop = _cfgPendientes('soacha').find(x => x.Tipo === 'formato');
+      out.colsPropuesta = prop ? prop.Datos.campos.map(c => c.col) : [];
+      // Variables por equipo: se juntan.
+      await subir(arrancadores, 'Arrancadores.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      out.arr = { campos: _cfgEdicion.datos.campos.map(c => c.label).join(' | '), equipos: _cfgEdicion.datos.equipos.join(','), sinSede: _cfgEdicion.origen.sinSede.join(',') };
+      cfgCancelarEdicion();
+      // CSV de lecturas exportadas: el tipo sale de los valores.
+      await subir(csv, 'torres.csv', 'text/csv');
+      out.csv = { modo: _cfgEdicion.origen.modo, campos: _cfgEdicion.datos.campos.map(c => c.label + ':' + c.tipo + (c.unidad ? '[' + c.unidad + ']' : '') + (c.opciones.length ? '(' + c.opciones.join('/') + ')' : '')).join(' | '),
+        equipos: _cfgEdicion.datos.equipos.join(',') };
+      cfgCancelarEdicion();
+      // Un archivo con varias hojas pide elegir; uno sin variables lo dice.
+      _cfgImportacion = { archivo: 'Libro1.xlsx', hojas: [{ nombre: 'A', r: _cfgAnalizarHojaFormato({ nombre: 'A', filas: [['Variable', 'Tipo'], ['Presión', 'Número']] }) },
+        { nombre: 'B', r: _cfgAnalizarHojaFormato({ nombre: 'B', filas: [['Variable', 'Tipo'], ['Temperatura', 'Número']] }) }] };
+      renderCfgFormatos();
+      out.elegir = [...document.querySelectorAll('#cfgFormatos tbody tr')].length;
+      cfgUsarHojaExcel(1); out.elegida = _cfgEdicion.datos.campos.map(c => c.label).join(',');
+      cfgCancelarEdicion();
+      await subir('hola', 'vacio.csv', 'text/csv'); out.vacio = avisos.pop();
+      return out;
+    }, { ficha, arrancadores, csv });
+    check('Editor: ve el Dashboard, "Equipos y técnicos" y la configuración de informes del Plan (el operario no); Nueva orden no',
+      r.operario.menu.length === 0 && !r.operario.tabDash && !r.operario.opcionAgregar && !r.operario.tabPlan
+      && r.editor.menu.join() === 'Dashboard' && r.editor.tabDash && !r.editor.tabNueva && r.editor.opcionAgregar && r.editor.tabPlan && r.editor.abreDash && !r.editor.abreNueva,
+      { operario: r.operario, editor: r.editor });
+    check('Editor: "Equipos y técnicos" y la configuración del Plan en solo lectura (sin formularios, sin "Quitar", campos deshabilitados, sin botones; los filtros sí sirven); el admin sigue con todo',
+      r.editor.equipos.aviso && !r.editor.equipos.formulario && r.editor.equipos.quitar === 0 && r.editor.equipos.tecnicos
+      && r.editor.plan.aviso && r.editor.plan.campos > 0 && r.editor.plan.camposHabilitados === 0 && r.editor.plan.botones === 0 && r.editor.plan.filtros
+      && r.admin.formulario && r.admin.quitar && r.admin.planBotones === 1, { equipos: r.editor.equipos, plan: r.editor.plan, admin: r.admin });
+    check('Formato desde Excel: una ficha (como las listas de SharePoint) se vuelve variables con su tipo, unidad, opciones y obligatoria; salta fecha, ID, equipo y técnico; busca los equipos en la sede',
+      r.botonExcel && r.ficha.modo === 'ficha' && r.ficha.titulo === 'Lectura de torres' && r.ficha.equipos === 'CA1,CA2' && r.ficha.sinSede === 'XX9'
+      && r.ficha.campos === 'Estado del equipo:estado* | PRESION SISTEMA:numero[psi]* | TEMP DE ACEITE:numero[°C] | NivelAceite:lista(Alto/Medio/Bajo) | Ventilador:texto | Purga automática:sino | Observaciones:texto'
+      && /lista sin opciones/.test(r.ficha.avisos) && /Armado desde Lectura de torres\.xlsx/.test(r.ficha.banner) && /XX9/.test(r.ficha.banner),
+      r.ficha);
+    check('Formato desde Excel: el editor lo envía como propuesta y cada variable recibe su columna',
+      /propuesta PR-0001/.test(r.propuesta) && r.colsPropuesta.length === 7 && r.colsPropuesta.every(c => /^C[a-z0-9]{4}[A-Z]/.test(c)) && r.colsPropuesta.some(c => /PRESIONSISTEMA$/.test(c)),
+      { propuesta: r.propuesta, cols: r.colsPropuesta });
+    check('Formato desde Excel: "CA1 - Amperaje L1", "CA2 - …" se juntan (las variables una vez, los equipos aparte); un CSV de lecturas saca el tipo de los valores; varias hojas piden elegir; sin variables lo dice',
+      r.arr.campos === 'Estado del equipo | Amperaje L1 | Voltaje L1-L2 | Observaciones' && r.arr.equipos === 'CA1,CA2' && r.arr.sinSede === 'CA4'
+      && r.csv.modo === 'lecturas' && r.csv.campos === 'Estado del equipo:estado | Presión de agua:numero[psi] | Estado ventilador:lista(Encendido/Apagado) | Comentario:texto' && r.csv.equipos === 'CB1,CB2'
+      && r.elegir === 2 && r.elegida === 'Estado del equipo,Temperatura,Observaciones' && /No encontré variables/.test(r.vacio),
+      { arr: r.arr, csv: r.csv, elegir: r.elegir, elegida: r.elegida, vacio: r.vacio });
+    check('Editor y formato desde Excel: sin errores de JS', !errs.length, errs.slice(0, 3));
+    await ctx.close();
+  }
+  {
     // Una foto que no carga dice por qué (lo que respondieron el proxy y el
     // script de fotos), en vez de un "No se pudo cargar" sin pista: en el
     // celular no hay consola donde mirarlo.

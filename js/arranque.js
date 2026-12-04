@@ -287,10 +287,31 @@ function _nombreRol() { return esAdmin() ? 'Admin' : esEditor() ? 'Editor' : 'Op
 // que el script llegue a esa parte (una "const" no se puede leer antes de su
 // línea, y el error detenía todo el resto de la app).
 const PANELES_SOLO_ADMIN = ['nueva', 'dashboard'];
+// De esos, lo que un editor puede ver (sin cambiar nada). Proyectos y los
+// datos del personal no: siguen siendo solo de admin, también en el proxy.
+const PANELES_VER_EDITOR = ['dashboard'];
+/** Si el rol de ahora puede abrir esa sección. */
+function _puedeVerPanel(name) {
+  return !PANELES_SOLO_ADMIN.includes(name) || esAdmin() || (esEditor() && PANELES_VER_EDITOR.includes(name));
+}
+
+/** Un bloque de admin que el editor ve en solo lectura: los campos quedan
+ *  deshabilitados (menos los de `dejar`, que solo cambian lo que se ve), los
+ *  botones de acción se esconden y arriba se dice por qué. Para el admin no
+ *  hace nada. */
+function _soloLecturaEditor(cont, { dejar = [] } = {}) {
+  if (!cont || esAdmin()) return;
+  cont.querySelectorAll('input, select, textarea').forEach(el => { if (!dejar.includes(el.id)) el.disabled = true; });
+  cont.querySelectorAll('button').forEach(b => { if (!dejar.includes(b.id)) b.style.display = 'none'; });
+  if (!cont.querySelector(':scope > .solo-lectura-aviso')) {
+    cont.insertAdjacentHTML('afterbegin', '<div class="solo-lectura-aviso">Solo lectura: los cambios los hace un administrador.</div>');
+  }
+}
 // Marca el body según el rol: con rol-operario, el CSS oculta todo lo .solo-admin.
 function _aplicarRolUI() {
   try {
     document.body.classList.toggle('rol-operario', !esAdmin());
+    document.body.classList.toggle('rol-editor', esEditor());
     document.body.classList.toggle('puede-configurar', puedeConfigurar());
   } catch (e) { /* todavía no hay página ni rol: se aplica al cargar */ }
   // Etiqueta del rol al lado del nombre, en el encabezado.
