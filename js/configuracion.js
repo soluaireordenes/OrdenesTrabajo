@@ -592,7 +592,7 @@ function _cfgPintarNotasVersion() {
     <div class="cfg-notas-cabeza"><b>Cambios en los formularios</b>
       <button type="button" class="btn btn-ghost btn-sm" data-onclick="cfgNotasEntendido()">Entendido</button></div>
     <ul>${notas.map(n => html`<li><b>${n.proximo ? 'Desde el ' + _cfgFechaHora(new Date(n.cuando).toISOString()) : fmtFecha(new Date(n.cuando).toISOString())}</b> ·
-      ${CFG_TIPOS[n.x.Tipo]} "${n.x.Nombre}"${n.x.Nota ? html`: ${n.x.Nota}` : ''}
+      ${CFG_TIPOS[n.x.Tipo]}${n.x.Nombre !== CFG_TIPOS[n.x.Tipo] ? ` "${n.x.Nombre}"` : ''}${n.x.Nota ? html`: ${n.x.Nota}` : ''}
       ${n.x.Cambios.length ? html`<ul class="cfg-cambios">${n.x.Cambios.slice(0, 4).map(c => html`<li>${c}</li>`)}</ul>` : ''}</li>`)}</ul>`) : '';
 }
 
@@ -828,6 +828,8 @@ function _cfgMarcarSinPermiso() {
   const cont = document.querySelector(`#cfgSub-${_cfgSubActual} > div`);
   if (!cont) return;
   _soloLecturaEditor(cont);
+  // Los botones de subir archivo son etiquetas, no botones: también se esconden.
+  cont.querySelectorAll('label.cfg-subir').forEach(l => { l.style.display = 'none'; });
   const aviso_ = cont.querySelector(':scope > .solo-lectura-aviso');
   if (aviso_) aviso_.textContent = 'Solo lectura: en esta sede no tienes permiso para proponer cambios aquí (Gobierno).';
 }
