@@ -38,11 +38,11 @@ const CFG_HOJA_HISTORIAL = 'CfgHistorial';
 // vigor en esa fecha; hasta entonces rige Datos). Nota y Cambios: lo que se
 // les cuenta a los técnicos en Reportes (notas de versión).
 const CFG_COLS_PUBLICADA = ['Id', 'Tipo', 'Nombre', 'Version', 'Datos', 'Estado', 'Por', 'Fecha', 'Desde', 'DatosProximos', 'EstadoProximo', 'Nota', 'Cambios'];
-const CFG_COLS_PROPUESTAS = ['Codigo', 'Id', 'Tipo', 'Nombre', 'Accion', 'Datos', 'VersionBase', 'Motivo', 'Estado', 'Por', 'Fecha', 'RevisadoPor', 'FechaRevision', 'Nota'];
+const CFG_COLS_PROPUESTAS = ['Codigo', 'Id', 'Tipo', 'Nombre', 'Accion', 'Datos', 'VersionBase', 'Motivo', 'Estado', 'Por', 'Fecha', 'RevisadoPor', 'FechaRevision', 'Nota', 'Aprobaciones'];
 const CFG_COLS_HISTORIAL = ['Id', 'Version', 'Tipo', 'Nombre', 'Accion', 'Estado', 'Datos', 'Por', 'AprobadoPor', 'Motivo', 'Fecha', 'Desde'];
 const CFG_TIPOS = { pestana: 'Pestaña de lecturas', formato: 'Formato de lectura', lista: 'Lista', plantilla: 'Plantilla de orden', alerta: 'Alerta por correo', variable: 'Variable de la biblioteca',
   regla: 'Regla automática', sla: 'Tiempos de atención', cierre: 'Requisitos para cerrar', activos: 'Árbol de activos', fallas: 'Catálogo de fallas',
-  pdf: 'Diseño del PDF', kpi: 'Indicador' };
+  pdf: 'Diseño del PDF', kpi: 'Indicador', permisos: 'Permisos y aprobación' };
 const CFG_CONDICIONES = { menor: 'Menor que', mayor: 'Mayor que', fuera: 'Fuera del rango', igual: 'Queda en' };
 const CFG_RE_CORREO = /^[^\s@<>,;"'()]+@[^\s@<>,;"'()]+\.[A-Za-z]{2,}$/;
 const CFG_PRIORIDADES = ['Media', 'Alta', 'Urgente', 'Baja'];
@@ -289,6 +289,7 @@ function _cfgValidar(tipo, datos) {
   if (AUTO_TIPOS.includes(tipo)) return _autoValidar(tipo, datos); // automatizacion.js
   if (ACT_TIPOS.includes(tipo)) return _actValidar(tipo, datos); // activos.js
   if (INF_TIPOS.includes(tipo)) return _infValidar(tipo, datos); // informes.js
+  if (GOV_TIPOS.includes(tipo)) return _govValidar(tipo, datos); // gobierno.js
   if (tipo === 'variable') return _cfgValidarVariable(datos);
   if (tipo === 'alerta') return _cfgValidarAlerta(datos);
   if (tipo === 'pestana') return _cfgValidarPestana(datos);
@@ -341,7 +342,16 @@ function _cfgParsearPropuesta(fila) {
   return { ...base, Codigo: String(fila.Codigo), VersionBase: parseInt(fila.VersionBase, 10) || 0,
     Accion: Object.prototype.hasOwnProperty.call(CFG_ACCIONES, fila.Accion) ? fila.Accion : 'editar',
     Motivo: _cfgTexto(fila.Motivo, 300), EstadoPropuesta: ['Pendiente', 'Aprobada', 'Rechazada', 'Retirada'].includes(fila.Estado) ? fila.Estado : 'Pendiente',
-    RevisadoPor: _cfgTexto(fila.RevisadoPor, 80), FechaRevision: String(fila.FechaRevision || ''), Nota: _cfgTexto(fila.Nota, 300) };
+    RevisadoPor: _cfgTexto(fila.RevisadoPor, 80), FechaRevision: String(fila.FechaRevision || ''), Nota: _cfgTexto(fila.Nota, 300),
+    Aprobaciones: _cfgAprobacionesDe(fila.Aprobaciones) };
+}
+
+/** Las aprobaciones parciales de una propuesta (cuatro ojos): [{ por, fecha }]. */
+function _cfgAprobacionesDe(texto) {
+  try {
+    const l = JSON.parse(String(texto || '[]'));
+    return Array.isArray(l) ? l.filter(x => x && x.por).map(x => ({ por: _cfgTexto(x.por, 80), fecha: String(x.fecha || '') })).slice(0, 5) : [];
+  } catch (_) { return []; }
 }
 
 /** Un borrador: lo que alguien dejó a medias en el editor (lo ve solo
@@ -370,7 +380,7 @@ function _cfgFechaHora(iso) {
 function _cfgNombreDe(tipo, datos) {
   if (tipo === 'pestana') return datos.label;
   if (tipo === 'lista') return LISTAS_EDITABLES[datos.lista].titulo;
-  if (tipo === 'plantilla' || tipo === 'alerta' || AUTO_TIPOS.includes(tipo) || ACT_TIPOS.includes(tipo) || INF_TIPOS.includes(tipo)) return datos.nombre;
+  if (tipo === 'plantilla' || tipo === 'alerta' || AUTO_TIPOS.includes(tipo) || ACT_TIPOS.includes(tipo) || INF_TIPOS.includes(tipo) || GOV_TIPOS.includes(tipo)) return datos.nombre;
   if (tipo === 'variable') return datos.label + (datos.unidad ? ` [${datos.unidad}]` : '');
   return datos.titulo;
 }
@@ -752,6 +762,7 @@ async function _cfgPublicar(sede, { Id, Tipo, Datos, Estado = 'Activo' }, { acci
 
 /** Deja un cambio como propuesta (editor) para que un admin lo apruebe. */
 async function _cfgProponer(sede, { Id, Tipo, Datos }, { accion, versionBase, motivo }) {
+  if (Tipo === 'permisos' && !esAdmin()) throw new Error('Los permisos solo los cambia un administrador.');
   const limpio = _cfgValidar(Tipo, Datos);
   if (!limpio) throw new Error('La configuración no es válida.');
   const json = _cfgDatosComoTexto(limpio);
@@ -759,7 +770,7 @@ async function _cfgProponer(sede, { Id, Tipo, Datos }, { accion, versionBase, mo
   const actual = _cfgDe(sede);
   const codigo = _codigoConsecutivoUnico('PR', actual.filas?.propuestas || [], 4);
   const fila = { Codigo: codigo, Id, Tipo, Nombre: _cfgNombreDe(Tipo, limpio), Accion: accion, Datos: json, VersionBase: versionBase || 0,
-    Motivo: _cfgTexto(motivo, 300), Estado: 'Pendiente', Por: _cfgUsuario(), Fecha: new Date().toISOString(), RevisadoPor: '', FechaRevision: '', Nota: '' };
+    Motivo: _cfgTexto(motivo, 300), Estado: 'Pendiente', Por: _cfgUsuario(), Fecha: new Date().toISOString(), RevisadoPor: '', FechaRevision: '', Nota: '', Aprobaciones: '' };
   await appendHoja(CFG_HOJA_PROPUESTAS, [_filaSegunEncabezados(cols, fila)]);
   _invalidarCacheHoja(CFG_HOJA_PROPUESTAS);
   _cfgGuardarLocal(sede, actual.filas?.publicada || [], (actual.filas?.propuestas || []).concat([_cfgFilaPlana(fila, CFG_COLS_PROPUESTAS)]));
@@ -775,11 +786,14 @@ async function _cfgMarcarPropuesta(sede, codigo, cambios) {
 
 /** Guarda un cambio: un admin lo publica; un editor lo deja propuesto. */
 async function _cfgGuardarCambio(sede, elemento, { accion, versionBase, motivo, desde = '' }) {
-  if (esAdmin()) {
+  if (!_govPuedeCambiar(elemento.Tipo, sede)) throw new Error(_govMensajeSinPermiso(elemento.Tipo));
+  // Con cuatro ojos (Gobierno), el cambio de un administrador también queda
+  // por aprobar; los permisos no, para no quedar sin poder quitarlos.
+  if (esAdmin() && (!_govCuatroOjos(sede) || elemento.Tipo === 'permisos')) {
     const version = await _cfgPublicar(sede, elemento, { accion, versionBase, motivo, desde });
     return { publicado: true, version, desde };
   }
-  if (!esEditor()) throw new Error('Solo un editor o un administrador puede cambiar la configuración.');
+  if (!esEditor() && !esAdmin()) throw new Error('Solo un editor o un administrador puede cambiar la configuración.');
   const codigo = await _cfgProponer(sede, elemento, { accion, versionBase, motivo });
   return { publicado: false, codigo };
 }
@@ -797,7 +811,7 @@ function inicializarPanelConfiguracion() {
 }
 
 function cfgMostrarSubTab(nombre) {
-  if (!['formatos', 'biblioteca', 'listas', 'plantillas', 'alertas', 'automatizacion', 'activos', 'informes', 'aprobar', 'historial'].includes(nombre)) nombre = 'formatos';
+  if (!['formatos', 'biblioteca', 'listas', 'plantillas', 'alertas', 'automatizacion', 'activos', 'informes', 'gobierno', 'aprobar', 'historial'].includes(nombre)) nombre = 'formatos';
   _cfgSubActual = nombre;
   _rutaSubpestana('configuracion', nombre);
   const panel = document.getElementById('panel-configuracion');
@@ -805,6 +819,17 @@ function cfgMostrarSubTab(nombre) {
   panel.querySelectorAll('.inv-subtab').forEach(b => b.classList.toggle('active', b.dataset.cfgtab === nombre));
   if (nombre === 'historial') renderCfgHistorial();
   else renderConfiguracion();
+}
+
+/** Un editor sin permiso para el módulo abierto (Gobierno) lo ve en solo lectura. */
+function _cfgMarcarSinPermiso() {
+  if (esAdmin() || !Object.prototype.hasOwnProperty.call(GOV_MODULOS, _cfgSubActual)) return;
+  if (_govPuedeCambiar(GOV_MODULOS[_cfgSubActual].tipos[0])) return;
+  const cont = document.querySelector(`#cfgSub-${_cfgSubActual} > div`);
+  if (!cont) return;
+  _soloLecturaEditor(cont);
+  const aviso_ = cont.querySelector(':scope > .solo-lectura-aviso');
+  if (aviso_) aviso_.textContent = 'Solo lectura: en esta sede no tienes permiso para proponer cambios aquí (Gobierno).';
 }
 
 function renderConfiguracion() {
@@ -829,6 +854,8 @@ function renderConfiguracion() {
   if (_cfgSubActual === 'automatizacion') renderCfgAutomatizacion();
   if (_cfgSubActual === 'activos') renderCfgActivos();
   if (_cfgSubActual === 'informes') renderCfgInformes();
+  if (_cfgSubActual === 'gobierno') renderCfgGobierno();
+  _cfgMarcarSinPermiso();
   if (_cfgSubActual === 'aprobar') renderCfgPropuestas();
 }
 
@@ -1607,7 +1634,9 @@ async function cfgGuardarEdicion() {
   msg.style.color = 'var(--danger)';
   const preparar = { pestana: _cfgPrepararPestana, formato: _cfgPrepararFormato, lista: _cfgPrepararLista, plantilla: _cfgPrepararPlantilla, alerta: _cfgPrepararAlerta,
     variable: _cfgPrepararVariable, regla: _autoPrepararRegla, sla: _autoPrepararSla, cierre: _autoPrepararCierre,
-    activos: _actPrepararActivos, fallas: _actPrepararFallas, pdf: _infPrepararPdf, kpi: _infPrepararKpi }[e.tipo];
+    activos: _actPrepararActivos, fallas: _actPrepararFallas, pdf: _infPrepararPdf, kpi: _infPrepararKpi,
+    permisos: _govPrepararPermisos }[e.tipo];
+  if (!_govPuedeCambiar(e.tipo, sede)) { msg.textContent = _govMensajeSinPermiso(e.tipo); return; }
   const listo = preparar(sede, e);
   if (listo.error) { msg.textContent = listo.error; return; }
   const motivo = document.getElementById('cfgMotivo')?.value || '';
@@ -1640,6 +1669,7 @@ async function cfgArchivar(id) {
   const sede = operacionActual;
   const item = _cfgItem(sede, id);
   if (!item || _cfgAvisarPendiente(id)) return;
+  if (!_govPuedeCambiar(item.Tipo, sede)) { aviso(_govMensajeSinPermiso(item.Tipo), 'error'); return; }
   const archivar = item.Estado !== 'Archivado';
   const esBase = item.Tipo === 'formato' && item.Datos.base;
   const titulo = archivar ? (esBase ? `¿Volver al formato original de "${item.Nombre}"?` : `¿Archivar "${item.Nombre}"?`) : `¿Volver a activar "${item.Nombre}"?`;
@@ -1647,9 +1677,9 @@ async function cfgArchivar(id) {
     ? (esBase ? 'Los cambios hechos en la app dejan de aplicarse; quedan en el historial.' : item.Tipo === 'pestana'
       ? 'La pestaña sale de Reportes y de Variables. Sus lecturas no se borran.' : item.Tipo === 'plantilla'
       ? 'Deja de salir en Nueva orden. Las órdenes que se hicieron con ella no cambian.' : item.Tipo === 'alerta'
-      ? 'Deja de mandar correos.' : AUTO_TIPOS.includes(item.Tipo) || ACT_TIPOS.includes(item.Tipo) || INF_TIPOS.includes(item.Tipo) ? 'Deja de aplicarse.' : 'El formato sale de Reportes. Sus lecturas no se borran.')
+      ? 'Deja de mandar correos.' : AUTO_TIPOS.includes(item.Tipo) || ACT_TIPOS.includes(item.Tipo) || INF_TIPOS.includes(item.Tipo) || GOV_TIPOS.includes(item.Tipo) ? 'Deja de aplicarse.' : 'El formato sale de Reportes. Sus lecturas no se borran.')
     : item.Tipo === 'plantilla' ? 'Vuelve a salir en Nueva orden.' : item.Tipo === 'alerta' ? 'Vuelve a mandar correos.'
-      : AUTO_TIPOS.includes(item.Tipo) || ACT_TIPOS.includes(item.Tipo) || INF_TIPOS.includes(item.Tipo) ? 'Vuelve a aplicarse.' : 'Vuelve a salir en Reportes.';
+      : AUTO_TIPOS.includes(item.Tipo) || ACT_TIPOS.includes(item.Tipo) || INF_TIPOS.includes(item.Tipo) || GOV_TIPOS.includes(item.Tipo) ? 'Vuelve a aplicarse.' : 'Vuelve a salir en Reportes.';
   const impacto = archivar ? _cfgImpacto(sede, { Id: id, Tipo: item.Tipo, Datos: item.Datos, Estado: 'Archivado' }, item.Datos) : [];
   if (!(await confirmarAccion({ titulo, texto: [texto].concat(impacto).join(' ') + (esAdmin() ? '' : ' Queda como propuesta hasta que un administrador la apruebe.'),
     aceptar: archivar ? 'Archivar' : 'Activar', peligro: archivar }))) return;
@@ -1747,7 +1777,7 @@ function _cfgImpactoLista(antes, d, estado) {
 
 function _cfgNombreBorrador(e) {
   const d = e.datos || {};
-  if (['sla', 'cierre', 'activos', 'fallas', 'pdf'].includes(e.tipo)) return CFG_TIPOS[e.tipo];
+  if (['sla', 'cierre', 'activos', 'fallas', 'pdf', 'permisos'].includes(e.tipo)) return CFG_TIPOS[e.tipo];
   const nombre = e.tipo === 'lista' ? LISTAS_EDITABLES[d.lista]?.titulo : e.tipo === 'variable' ? (d.campos?.[0]?.label) : (d.titulo || d.nombre || d.label);
   return _cfgTexto(nombre, 80) || `${CFG_TIPOS[e.tipo]} sin nombre`;
 }
@@ -1757,6 +1787,7 @@ async function cfgGuardarBorrador() {
   if (!e) return;
   const sede = operacionActual;
   const msg = document.getElementById('cfgEditorMsg');
+  if (!_govPuedeCambiar(e.tipo, sede)) { msg.style.color = 'var(--danger)'; msg.textContent = _govMensajeSinPermiso(e.tipo); return; }
   const estado = JSON.stringify({ ...e, publicados: e.publicados ? [...e.publicados] : [], vistaCelular: false });
   if (estado.length > 48000) { msg.style.color = 'var(--danger)'; msg.textContent = 'Es demasiado grande para guardarlo como borrador.'; return; }
   msg.style.color = 'var(--text3)'; msg.textContent = 'Guardando el borrador…';
@@ -1800,7 +1831,7 @@ function cfgSeguirBorrador(codigo) {
   if (!b) return;
   const e = JSON.parse(JSON.stringify(b.edicion));
   const sub = { pestana: 'formatos', formato: 'formatos', variable: 'biblioteca', lista: 'listas', plantilla: 'plantillas', alerta: 'alertas',
-    regla: 'automatizacion', sla: 'automatizacion', cierre: 'automatizacion', activos: 'activos', fallas: 'activos', pdf: 'informes', kpi: 'informes' }[b.Tipo];
+    regla: 'automatizacion', sla: 'automatizacion', cierre: 'automatizacion', activos: 'activos', fallas: 'activos', pdf: 'informes', kpi: 'informes', permisos: 'gobierno' }[b.Tipo];
   Object.assign(e, { tipo: b.Tipo, sub, borrador: b.Codigo, publicados: new Set(Array.isArray(e.publicados) ? e.publicados : []), nuevo: !!e.nuevo,
     versionBase: parseInt(e.versionBase, 10) || 0 });
   const item = _cfgItem(sede, e.id);
@@ -2536,6 +2567,7 @@ function _cfgCambios(tipo, antes, despues, accion) {
   const cambios = AUTO_TIPOS.includes(tipo) ? _autoCambios(tipo, antes, despues)
     : ACT_TIPOS.includes(tipo) ? _actCambios(tipo, antes, despues)
     : INF_TIPOS.includes(tipo) ? _infCambios(tipo, antes, despues)
+    : GOV_TIPOS.includes(tipo) ? _govCambios(tipo, antes, despues)
     : tipo === 'lista' ? _cfgCambiosLista(antes || { valores: [], archivados: [] }, despues)
     : !antes ? _cfgCambiosNuevo(tipo, despues)
     : tipo === 'pestana' ? _cfgCambiosPestana(antes, despues)
@@ -2699,6 +2731,7 @@ function renderCfgPropuestas() {
             <span class="cfg-chip ${p.EstadoPropuesta === 'Pendiente' ? 'cfg-chip-pendiente' : p.EstadoPropuesta === 'Aprobada' ? 'cfg-chip-app' : 'cfg-chip-archivado'}">${p.EstadoPropuesta}</span>
           </div>
           <div class="cap-sub">Propuesta por ${p.Por} el ${fmtFecha(p.Fecha)}${p.Motivo ? html` · "${p.Motivo}"` : ''}</div>
+          ${p.EstadoPropuesta === 'Pendiente' && p.Aprobaciones.length ? html`<div class="cap-sub">Aprobada por ${p.Aprobaciones.map(a => a.por).join(', ')} · falta${_govAprobacionesNecesarias(sede) - p.Aprobaciones.length === 1 ? '' : 'n'} ${Math.max(1, _govAprobacionesNecesarias(sede) - p.Aprobaciones.length)}</div>` : ''}
           ${p.EstadoPropuesta !== 'Pendiente' && (p.RevisadoPor || p.Nota) ? html`<div class="cap-sub">${p.EstadoPropuesta} por ${p.RevisadoPor || '—'}${p.FechaRevision ? ' el ' + fmtFecha(p.FechaRevision) : ''}${p.Nota ? html` · "${p.Nota}"` : ''}</div>` : ''}
           <ul class="cfg-cambios">${cambios.map(c => html`<li>${c}</li>`)}</ul>
           ${desfasada ? html`<div class="cfg-aviso">Se hizo sobre otra versión: mientras tanto se publicó un cambio. Al aprobarla, revisa que no deshaga ese cambio.</div>` : ''}
@@ -2712,7 +2745,7 @@ function renderCfgPropuestas() {
             ${esAdmin() ? html`<button type="button" class="btn btn-primary btn-sm" data-onclick="cfgAprobarPropuesta(${html.arg(p.Codigo)})">Aprobar y publicar</button>
               <button type="button" class="btn btn-ghost btn-sm" data-onclick="cfgAprobarProgramado(${html.arg(p.Codigo)})">Aprobar y programar…</button>
               <button type="button" class="btn btn-ghost btn-sm" data-onclick="cfgRechazarPropuesta(${html.arg(p.Codigo)})">Rechazar</button>` : ''}
-            ${p.Por === yo && !esAdmin() ? html`<button type="button" class="btn btn-ghost btn-sm" data-onclick="cfgRetirarPropuesta(${html.arg(p.Codigo)})">Retirar</button>` : ''}
+            ${p.Por === yo ? html`<button type="button" class="btn btn-ghost btn-sm" data-onclick="cfgRetirarPropuesta(${html.arg(p.Codigo)})">Retirar</button>` : ''}
           </div>` : ''}
         </div>
       </div>`;
@@ -2772,11 +2805,27 @@ async function cfgAprobarProgramado(codigo) {
 
 async function _cfgAprobar(p, desde) {
   const sede = operacionActual;
+  // Cuatro ojos: quien propuso no aprueba, y pueden hacer falta dos.
+  if (_govCuatroOjos(sede)) {
+    const yo = _cfgUsuario();
+    if (p.Por === yo) { aviso('No puedes aprobar tu propio cambio: lo aprueba otro administrador.', 'advertencia'); return; }
+    const previas = p.Aprobaciones.filter(a => a.por !== p.Por);
+    if (previas.some(a => a.por === yo)) { aviso('Ya la aprobaste: falta la aprobación de otro administrador.', 'advertencia'); return; }
+    if (previas.length + 1 < _govAprobacionesNecesarias(sede)) {
+      try {
+        await _cfgMarcarPropuesta(sede, p.Codigo, { Aprobaciones: JSON.stringify(previas.concat([{ por: yo, fecha: new Date().toISOString() }])) });
+        renderConfiguracion();
+        aviso(`Aprobación ${previas.length + 1} de ${_govAprobacionesNecesarias(sede)} para ${p.Codigo}: falta la de otro administrador.`, 'exito');
+      } catch (err) { aviso('No se pudo aprobar: ' + err.message, 'error'); }
+      return;
+    }
+    p = { ...p, aprobadores: previas.map(a => a.por).concat([yo]).join(' y ') };
+  }
   try {
     const estado = p.Accion === 'archivar' ? 'Archivado' : 'Activo';
     await _cfgPublicar(sede, { Id: p.Id, Tipo: p.Tipo, Datos: p.Datos, Estado: estado },
-      { accion: p.Accion, versionBase: _cfgItem(sede, p.Id)?.Version || 0, por: p.Por, aprobadoPor: _cfgUsuario(), motivo: p.Motivo, desde });
-    await _cfgMarcarPropuesta(sede, p.Codigo, { Estado: 'Aprobada', RevisadoPor: _cfgUsuario(), FechaRevision: new Date().toISOString(),
+      { accion: p.Accion, versionBase: _cfgItem(sede, p.Id)?.Version || 0, por: p.Por, aprobadoPor: p.aprobadores || _cfgUsuario(), motivo: p.Motivo, desde });
+    await _cfgMarcarPropuesta(sede, p.Codigo, { Estado: 'Aprobada', RevisadoPor: p.aprobadores || _cfgUsuario(), FechaRevision: new Date().toISOString(),
       Nota: desde ? 'Programada para el ' + _cfgFechaHora(desde) : '' });
     renderConfiguracion();
     aviso(desde ? `${p.Codigo} quedó aprobada y entra en vigor el ${_cfgFechaHora(desde)}` : `${p.Codigo} quedó publicada.`, 'exito');
@@ -2854,14 +2903,16 @@ async function cfgVolverAVersion(id, version) {
   const sede = operacionActual;
   const f = (_cfgHistorialCache[sede] || []).find(x => x.Id === id && x.Version === Number(version));
   if (!f) return;
-  if (!(await confirmarAccion({ titulo: `¿Volver a la versión ${f.Version} de "${f.Nombre}"?`, texto: 'Se publica como una versión nueva, igual a esa. Se aplica de inmediato.', aceptar: 'Volver a esa versión' }))) return;
+  const cuatroOjos = _govCuatroOjos(sede) && f.Tipo !== 'permisos';
+  if (!(await confirmarAccion({ titulo: `¿Volver a la versión ${f.Version} de "${f.Nombre}"?`,
+    texto: cuatroOjos ? 'Queda como propuesta: otro administrador la aprueba (cuatro ojos).' : 'Se publica como una versión nueva, igual a esa. Se aplica de inmediato.', aceptar: 'Volver a esa versión' }))) return;
   try {
     const actual = _cfgItem(sede, id);
-    await _cfgPublicar(sede, { Id: id, Tipo: f.Tipo, Datos: f.Datos, Estado: f.Estado }, {
+    const r = await _cfgGuardarCambio(sede, { Id: id, Tipo: f.Tipo, Datos: f.Datos, Estado: f.Estado }, {
       accion: 'editar', versionBase: actual ? actual.Version : 0, motivo: `Vuelve a la versión ${f.Version}` });
     delete _cfgHistorialCache[sede];
     renderCfgHistorial();
-    aviso('Listo: quedó como la versión ' + f.Version + '.', 'exito');
+    aviso(r.publicado ? 'Listo: quedó como la versión ' + f.Version + '.' : `Quedó como propuesta ${r.codigo}: otro administrador la aprueba.`, 'exito');
   } catch (err) {
     aviso('No se pudo: ' + err.message, 'error');
   }

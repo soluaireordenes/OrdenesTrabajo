@@ -6643,6 +6643,141 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     await ctx.close();
   }
   {
+    // Gobierno: exportar e importar la configuración entre sedes (formato
+    // maestro), permisos del editor por módulo y aprobación de cuatro ojos
+    // (doble aprobación).
+    const fake = sheetsEnMemoria();
+    const { ctx, p, errs } = await nuevaPagina(b, { '**/sheets/v4/**': fake.route });
+    const r = await p.evaluate(async () => {
+      const espera = ms => new Promise(x => setTimeout(x, ms));
+      document.getElementById('loginOverlay')?.remove();
+      window.confirmarAccion = async () => true; window.alert = () => {};
+      const avisos = []; window.aviso = m => avisos.push(m);
+      let descarga = null; window._govDescargar = (nombre, texto) => { descarga = { nombre, texto }; };
+      const como = (rol, nombre, email) => { usuarioRol = rol; currentUser = { name: nombre, email, initials: 'XX' }; _aplicarRolUI(); };
+      // Cambiar de sede recarga la página en la app (cambiarOperacion): aquí se limpia lo que se recuerda de las hojas.
+      const enSede = async sede => {
+        Object.keys(_cacheEncabezadosHoja).forEach(k => { delete _cacheEncabezadosHoja[k]; });
+        _hojasExistentesCache = null;
+        ['CfgPublicada', 'CfgPropuestas', 'CfgHistorial'].forEach(h => _invalidarCacheHoja(h));
+        operacionActual = sede; GOOGLE_CONFIG.spreadsheetId = OPERACIONES[sede].spreadsheetId; await cargarConfiguracion({ forzar: true }); await espera(30);
+      };
+      googleAccessToken = 'SESS.x'; operacionAutenticada = true; como('admin', 'Ana Admin', 'ana@empresa.com');
+      operacionActual = 'soacha'; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.soacha.spreadsheetId;
+      const valor = (id, v) => { const el = document.getElementById(id); el.value = v; el.dispatchEvent(new Event('change')); };
+      const marcar = (sel, si = true) => { const el = document.querySelector(sel); el.checked = si; el.dispatchEvent(new Event('change')); };
+      const texto = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
+      const out = {};
+      // Soacha: una pestaña con un formato (un equipo que Zipaquirá no tiene) y una plantilla.
+      await showPanel('configuracion'); await espera(100);
+      cfgNuevaPestana(); valor('cfgPesLabel', 'Compresores'); await cfgGuardarEdicion(); await espera(40);
+      const clave = _cfgClavePestana(_cfgActivos('soacha', 'pestana')[0]);
+      // La otra sede: una que comparta algún equipo con Soacha y no tenga otro.
+      const equiposSoacha = _cfgEquiposDeSede('soacha').flatMap(g => g.equipos);
+      const destino = ['zipaquira2', 'peru', 'mexico', 'zipaquira'].find(sd => {
+        const suyos = new Set(_cfgEquiposDeSede(sd).flatMap(g => g.equipos));
+        return equiposSoacha.some(e => suyos.has(e)) && equiposSoacha.some(e => !suyos.has(e));
+      });
+      const equiposDestino = new Set(_cfgEquiposDeSede(destino).flatMap(g => g.equipos));
+      const comun = equiposSoacha.find(e => equiposDestino.has(e)), propio = equiposSoacha.find(e => !equiposDestino.has(e));
+      out.equipos = { destino, comun, propio };
+      cfgNuevoFormato(clave); valor('cfgForTitulo', 'Compresor maestro');
+      marcar(`#cfgEquipos input[value="${CSS.escape(comun)}"]`); marcar(`#cfgEquipos input[value="${CSS.escape(propio)}"]`);
+      cfgAgregarCampo(); const n = _cfgEdicion.datos.campos.length - 1; valor(`cfgC${n}_label`, 'Presión'); valor(`cfgC${n}_unidad`, 'psi');
+      await cfgGuardarEdicion(); await espera(40);
+      await _cfgPublicar('soacha', { Id: _cfgNuevoId(), Tipo: 'plantilla', Datos: { nombre: 'Revisión semanal', descripcion: 'Revisión semanal', tipo: 'Preventivo', prioridad: 'Media',
+        observaciones: '', tareas: ['Revisar fugas'], equipos: [] } }, { accion: 'crear' });
+      // Exportar.
+      cfgMostrarSubTab('gobierno'); await espera(30);
+      cfgExportarConfiguracion();
+      const exportado = descarga && JSON.parse(descarga.texto);
+      out.export = { nombre: descarga && descarga.nombre, tipos: exportado ? exportado.elementos.map(x => x.Tipo).sort() : [] };
+      // Importar en la otra sede.
+      await enSede(destino);
+      const archivo = new File([descarga.texto], 'config.json', { type: 'application/json' });
+      await cfgImportarConfiguracion({ files: [archivo], value: 'x' }); await espera(20);
+      out.importacion = { filas: _govImportacion.filas.map(f => ({ tipo: f.el.Tipo, accion: f.accion, marcado: f.marcado, avisos: f.avisos.join(' ') })), tabla: texto(document.getElementById('cfgGobierno')) };
+      await cfgAplicarImportacion(); await espera(40);
+      const fz = _cfgActivos(destino, 'formato')[0];
+      out.importado = { formato: fz && fz.Datos.titulo, equipos: fz ? fz.Datos.equipos : [], pestana: _cfgActivos(destino, 'pestana').length, plantilla: _cfgActivos(destino, 'plantilla').length,
+        motivo: (fz || {}).Nota };
+      // Otra vez el mismo archivo: ya está igual.
+      await cfgImportarConfiguracion({ files: [archivo], value: 'x' }); await espera(10);
+      out.reimportar = _govImportacion.filas.map(f => f.accion);
+      cfgCancelarImportacionConfig();
+      out.noEsConfig = (await (async () => { avisos.length = 0; await cfgImportarConfiguracion({ files: [new File(['{"a":1}'], 'x.json')], value: '' }); return avisos.join(' '); })());
+      // Permisos: Eddie solo listas; los demás editores, nada.
+      await enSede('soacha');
+      cfgMostrarSubTab('gobierno'); await espera(20);
+      cfgEditarPermisos();
+      document.getElementById('govNuevoCorreo').value = 'Eddie@Empresa.com'; _govAgregarEditor(); await espera(10);
+      marcar('#cfgGobierno .gov-tabla input[aria-label="Listas para eddie@empresa.com"]');
+      valor('govPorDefecto', 'ninguno');
+      await cfgGuardarEdicion(); await espera(40);
+      out.permisos = (_cfgActivos('soacha', 'permisos')[0] || {}).Datos;
+      como('editor', 'Eddie Editor', 'eddie@empresa.com');
+      cfgMostrarSubTab('formatos'); await espera(20);
+      out.formatosSoloLectura = texto(document.querySelector('#cfgFormatos .solo-lectura-aviso'));
+      cfgNuevaPestana(); valor('cfgPesLabel', 'Torres'); await cfgGuardarEdicion(); out.sinPermiso = texto(document.getElementById('cfgEditorMsg')); cfgCancelarEdicion();
+      cfgMostrarSubTab('listas'); await espera(20);
+      out.listasLibre = !document.querySelector('#cfgListas .solo-lectura-aviso');
+      cfgEditarLista('tiposOrden'); document.getElementById('cfgListaNuevo').value = 'Inspección'; cfgListaAgregar();
+      document.getElementById('cfgMotivo').value = 'Hace falta'; await cfgGuardarEdicion(); await espera(40);
+      out.propuestaEddie = (_cfgPendientes('soacha').find(x => x.Tipo === 'lista') || {}).Codigo;
+      cfgMostrarSubTab('gobierno'); await espera(20);
+      out.resumenEditor = texto(document.getElementById('cfgGobierno'));
+      out.editorNoPermisos = await _cfgProponer('soacha', { Id: _cfgNuevoId(), Tipo: 'permisos', Datos: {} }, { accion: 'crear' }).then(() => 'propuso', e => e.message);
+      como('editor', 'Otra Editora', 'otra@empresa.com');
+      cfgMostrarSubTab('listas'); await espera(20);
+      out.otraSoloLectura = !!document.querySelector('#cfgListas .solo-lectura-aviso');
+      // Cuatro ojos con doble aprobación.
+      como('admin', 'Ana Admin', 'ana@empresa.com');
+      cfgMostrarSubTab('gobierno'); await espera(20);
+      cfgEditarPermisos(); marcar('#govCuatroOjos'); await espera(10); valor('govAprobaciones', '2');
+      await cfgGuardarEdicion(); await espera(40);
+      out.cuatroOjos = (_cfgActivos('soacha', 'permisos')[0] || {}).Datos;
+      cfgMostrarSubTab('plantillas'); await espera(20);
+      cfgNuevaPlantilla(); valor('cfgPlaNombre', 'Cambio de filtros'); valor('cfgPlaTarea0', 'Cambiar filtro');
+      avisos.length = 0; await cfgGuardarEdicion(); await espera(40);
+      out.anaPropone = avisos.join(' ');
+      const codigoAna = (_cfgPendientes('soacha').find(x => x.Tipo === 'plantilla') || {}).Codigo;
+      avisos.length = 0; await cfgAprobarPropuesta(codigoAna); out.anaAprueba = avisos.join(' ');
+      como('admin', 'Beto Admin', 'beto@empresa.com');
+      avisos.length = 0; await cfgAprobarPropuesta(codigoAna); await espera(20); out.beto1 = avisos.join(' ');
+      avisos.length = 0; await cfgAprobarPropuesta(codigoAna); out.beto2 = avisos.join(' ');
+      out.publicadaTrasUna = _cfgActivos('soacha', 'plantilla').some(x => x.Datos.nombre === 'Cambio de filtros');
+      cfgMostrarSubTab('aprobar'); await espera(20);
+      out.tarjeta = texto(document.getElementById('cfgAprobar'));
+      como('admin', 'Carla Admin', 'carla@empresa.com');
+      avisos.length = 0; await cfgAprobarPropuesta(codigoAna); await espera(30); out.carla = avisos.join(' ');
+      const prop = _cfgDe('soacha').propuestas.find(x => x.Codigo === codigoAna);
+      out.final = { estado: prop.EstadoPropuesta, revisado: prop.RevisadoPor, publicada: _cfgActivos('soacha', 'plantilla').some(x => x.Datos.nombre === 'Cambio de filtros') };
+      return out;
+    });
+    check('Exportar: un archivo con lo publicado de la sede (sin los permisos)',
+      /^configuracion-soacha-\d{4}-\d{2}-\d{2}\.json$/.test(r.export.nombre) && r.export.tipos.join() === 'formato,pestana,plantilla', r.export);
+    check('Importar en otra sede (formato maestro): pestaña, formato y plantilla entran; el equipo que esa sede no tiene se quita; lo igual no se vuelve a importar',
+      r.equipos.comun && r.equipos.propio && r.importacion.filas.map(f => f.tipo).join() === 'pestana,plantilla,formato' && r.importacion.filas.every(f => f.accion === 'nuevo' && f.marcado)
+      && new RegExp('Se quita ' + r.equipos.propio.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(r.importacion.filas[2].avisos) && /Necesita la pestaña "Compresores"/.test(r.importacion.filas[2].avisos)
+      && r.importado.formato === 'Compresor maestro' && r.importado.equipos.join() === r.equipos.comun && r.importado.pestana === 1 && r.importado.plantilla === 1
+      && /Importado de O-I SOACHA/.test(r.importado.motivo) && r.reimportar.every(a => a === 'igual') && /no es una configuración exportada/.test(r.noEsConfig),
+      { equipos: r.equipos, importacion: r.importacion.filas, importado: r.importado, reimportar: r.reimportar, noEsConfig: r.noEsConfig });
+    check('Permisos del editor por módulo: Eddie solo propone en Listas (Formatos en solo lectura y bloqueado), otra editora en nada, y un editor no propone permisos',
+      r.permisos && JSON.stringify(r.permisos.editores) === '{"eddie@empresa.com":["listas"]}' && r.permisos.porDefecto === 'ninguno'
+      && /no tienes permiso para proponer cambios aquí/.test(r.formatosSoloLectura) && /No tienes permiso para proponer cambios en "Formatos de lectura"/.test(r.sinPermiso)
+      && r.listasLibre && /^PR-/.test(r.propuestaEddie || '') && /En esta sede puedes proponer cambios en: Listas/.test(r.resumenEditor)
+      && /solo los cambia un administrador/.test(r.editorNoPermisos) && r.otraSoloLectura,
+      { permisos: r.permisos, ro: r.formatosSoloLectura, sinPermiso: r.sinPermiso, libre: r.listasLibre, prop: r.propuestaEddie, resumen: r.resumenEditor, noPerm: r.editorNoPermisos, otra: r.otraSoloLectura });
+    check('Cuatro ojos con doble aprobación: el cambio del admin queda por aprobar; no lo aprueba quien lo hizo ni dos veces el mismo; con dos admins distintos se publica',
+      r.cuatroOjos && r.cuatroOjos.cuatroOjos && r.cuatroOjos.aprobaciones === 2 && /Quedó como propuesta/.test(r.anaPropone)
+      && /No puedes aprobar tu propio cambio/.test(r.anaAprueba) && /Aprobación 1 de 2/.test(r.beto1) && /Ya la aprobaste/.test(r.beto2) && !r.publicadaTrasUna
+      && /Aprobada por Beto Admin · falta 1/.test(r.tarjeta) && /quedó publicada/.test(r.carla)
+      && r.final.estado === 'Aprobada' && r.final.revisado === 'Beto Admin y Carla Admin' && r.final.publicada,
+      { cuatro: r.cuatroOjos, ana: [r.anaPropone, r.anaAprueba], beto: [r.beto1, r.beto2], tarjeta: r.tarjeta.slice(0, 300), carla: r.carla, final: r.final });
+    check('Gobierno: sin errores de JS', !errs.length, errs.slice(0, 3));
+    await ctx.close();
+  }
+  {
     // Una foto que no carga dice por qué (lo que respondieron el proxy y el
     // script de fotos), en vez de un "No se pudo cargar" sin pista: en el
     // celular no hay consola donde mirarlo.
