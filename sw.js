@@ -19,7 +19,7 @@
 
 // Sube este número cada vez que publiques una actualización del sistema,
 // así los navegadores descartan el caché viejo y traen la versión nueva.
-const CACHE_VERSION = 'v226';
+const CACHE_VERSION = 'v227';
 const CACHE_NAME = 'solucionaire-shell-' + CACHE_VERSION;
 
 // Cuánto se espera a la red antes de resignarse a mostrar el caché.
@@ -42,6 +42,7 @@ const APP_SHELL = [
   './icon-512.png',
   './icon-512-maskable.png',
   './favicon.png',
+  './apple-touch-icon.png',
   // Chart.js (las gráficas), servido desde el propio sitio. La app lo pide
   // la primera vez que dibuja una gráfica; aquí queda guardado para que
   // también haya gráficas sin señal.
