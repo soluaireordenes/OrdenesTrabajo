@@ -56,7 +56,7 @@ jobs:
       - name: Armar la carpeta con solo la app
         run: |
           mkdir _sitio
-          cp index.html sw.js manifest.json privacidad.html favicon.png apple-touch-icon.png icon-192.png icon-512.png icon-512-maskable.png _sitio/
+          cp index.html sw.js manifest.json privacidad.html favicon.png apple-touch-icon.png icon-192.png icon-512.png icon-512-maskable.png icono-aire-*.png _sitio/
           # El estilo y el código de la app (auditoría R-02/M-01).
           cp -r css js vendor _sitio/
           # js/LEEME.md es para quien mantiene el código, no para el sitio.
