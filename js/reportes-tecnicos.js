@@ -219,7 +219,87 @@ function _htmlCamposReporteCompresor(existente, campos, prefijo = 'rc') {
  *  Baja Presión tienen paneles de control y mediciones totalmente distintos). */
 function _actualizarCamposMedicionesCompresor() {
   const compresor = document.getElementById('rc_compresor').value;
-  document.getElementById('rc_camposMediciones').innerHTML = compresor ? _htmlCamposReporteCompresor(null, _camposReporteCompresor(compresor)) : '';
+  const campos = compresor ? _camposReporteCompresor(compresor) : [];
+  const cont = document.getElementById('rc_camposMediciones');
+  cont.innerHTML = compresor ? _htmlCamposReporteCompresor(null, campos) : '';
+  _vigilarRangosAlDigitar(cont, campos, 'rc');
+}
+
+/* ── Valores fuera del rango normal ──
+   Los operarios a veces digitan mal una variable (220 por 2200, un punto
+   corrido) y esa lectura dañaba las gráficas de Variables. Al salir de un
+   campo con un valor fuera de su rango normal, el campo queda en rojo; al
+   guardar se pide revisarlo y, si el valor sí es real, una observación de
+   por qué, que queda en el reporte y en la gráfica. */
+
+/** Pone (o quita) la marca roja del campo según su valor y su rango. */
+function _marcarCampoFueraDeRango(input, campo) {
+  const caja = input.closest('.field');
+  if (!caja) return;
+  const rango = campo.opciones || campo.texto ? null : _variablesParsearRango(campo.hint);
+  const texto = input.value.trim();
+  const valor = parseFloat(texto.replace(',', '.'));
+  const fuera = !!rango && texto !== '' && isFinite(valor) && _variablesFueraDeRango(valor, rango);
+  caja.classList.toggle('fuera-de-rango', fuera);
+  if (fuera) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
+  let aviso = caja.querySelector('.aviso-fuera-rango');
+  if (!fuera) { if (aviso) aviso.remove(); return; }
+  if (!aviso) {
+    aviso = document.createElement('div');
+    aviso.className = 'aviso-fuera-rango';
+    aviso.setAttribute('role', 'status');
+    caja.appendChild(aviso);
+  }
+  aviso.textContent = `Fuera del rango normal (${_variablesTextoRango(rango)}): revisa que esté bien digitado.`;
+}
+
+/** La marca sale al terminar de escribir (al dejar el campo), no a mitad de
+ *  un número; si el campo ya está marcado, se quita apenas queda bien. */
+function _vigilarRangosAlDigitar(cont, campos, prefijo) {
+  const revisar = e => {
+    const campo = campos.find(c => e.target.id === prefijo + '_' + c.id);
+    if (campo && (e.type === 'change' || e.target.closest('.fuera-de-rango'))) _marcarCampoFueraDeRango(e.target, campo);
+  };
+  if (cont._revisarRango) ['change', 'input'].forEach(t => cont.removeEventListener(t, cont._revisarRango));
+  cont._revisarRango = revisar;
+  ['change', 'input'].forEach(t => cont.addEventListener(t, revisar));
+}
+
+/** Antes de guardar: los valores fuera de su rango normal. Pide revisarlos
+ *  (casi siempre es un número mal digitado) y, si el técnico confirma que
+ *  son reales, una observación de por qué. Devuelve { ok: true, cuantos,
+ *  columnas } con lo que se guarda en VariablesFueraRango y
+ *  ObservacionFueraRango, o { ok: false, mensaje } si vuelve a corregir o no
+ *  escribe la observación (y entonces no se guarda). */
+async function _revisarFueraDeRangoReporte(campos, porColumna, prefijo) {
+  const fuera = _camposFueraDeRango(campos, porColumna);
+  if (!fuera.length) return { ok: true, cuantos: 0, columnas: {} };
+  const campoEn = x => document.getElementById(prefijo + '_' + x.campo.id);
+  fuera.forEach(x => { if (campoEn(x)) _marcarCampoFueraDeRango(campoEn(x), x.campo); });
+  const uno = fuera.length === 1;
+  const lista = fuera.map(x => `${x.campo.label}: ${x.valor} (normal ${_variablesTextoRango(x.rango)})`).join(' · ');
+  const real = await confirmarAccion({
+    titulo: uno ? 'Revisa este valor' : `Revisa estos ${fuera.length} valores`,
+    texto: `${uno ? 'Está' : 'Están'} fuera del rango normal: ${lista}. ¿${uno ? 'Lo' : 'Los'} digitaste bien?`,
+    aceptar: uno ? 'Sí, el valor es real' : 'Sí, los valores son reales', cancelar: 'Corregir',
+  });
+  if (!real) {
+    campoEn(fuera[0])?.focus();
+    return { ok: false, mensaje: `Corrige ${uno ? 'el valor marcado' : 'los valores marcados'} en rojo y vuelve a guardar.` };
+  }
+  const datos = await pedirDatos({
+    titulo: '¿Por qué está fuera de rango?',
+    texto: `Para guardar ${uno ? 'este valor' : 'estos valores'} escribe qué pasó: ${lista}.`,
+    campos: [{ nombre: 'observacion', etiqueta: 'Observación', tipo: 'textarea', requerido: true,
+      placeholder: 'Ej.: el compresor acababa de arrancar; se avisó al supervisor' }],
+    aceptar: 'Guardar con la observación',
+    validar: d => d.observacion.trim().length < 10 ? 'Explica un poco más qué pasó (al menos 10 letras).' : '',
+  });
+  if (!datos) return { ok: false, mensaje: 'No se guardó: falta la observación de por qué hay valores fuera de rango.' };
+  return { ok: true, cuantos: fuera.length, columnas: {
+    VariablesFueraRango: fuera.map(x => `${x.campo.grupo} · ${x.campo.label}: ${x.valor} (normal ${_variablesTextoRango(x.rango)})`).join('; '),
+    ObservacionFueraRango: datos.observacion.trim().replace(/\s+/g, ' '),
+  } };
 }
 
 /** Los campos de medición de ese compresor (los de Alta o los de Baja) que
@@ -631,9 +711,14 @@ async function guardarReporteCompresor() {
     return;
   }
 
-  const mediciones = _medicionesReporteCompresor(_camposReporteCompresor(compresor), cfgSede);
+  const campos = _camposReporteCompresor(compresor);
+  const mediciones = _medicionesReporteCompresor(campos, cfgSede);
   if (mediciones.error) { msg.textContent = mediciones.error; return; }
   const { porColumna, vacios } = mediciones;
+  // Un valor fuera de su rango normal: se revisa y, si es real, se explica.
+  const revision = await _revisarFueraDeRangoReporte(campos, porColumna, 'rc');
+  if (!revision.ok) { msg.textContent = revision.mensaje; return; }
+  Object.assign(porColumna, revision.columnas);
   const campoHoras = _campoHorometroCompresor(compresor);
   const horasReporte = campoHoras ? porColumna[campoHoras.col] : '';
 
@@ -662,7 +747,8 @@ async function guardarReporteCompresor() {
     await inicializarReporteCompresores();
     msg.style.color = 'var(--estado-ok-tx)';
     msg.textContent = 'Reporte guardado correctamente.' + (_eqHoras ? ` Horas de ${_eqHoras} actualizadas.` : '')
-      + (vacios ? ` Quedaron ${vacios === 1 ? '1 campo vacío' : vacios + ' campos vacíos'}.` : '');
+      + (vacios ? ` Quedaron ${vacios === 1 ? '1 campo vacío' : vacios + ' campos vacíos'}.` : '')
+      + (revision.cuantos ? ` ${revision.cuantos === 1 ? '1 valor quedó' : revision.cuantos + ' valores quedaron'} fuera de rango, con su observación.` : '');
   } catch (e) {
     msg.style.color = 'var(--danger)'; msg.textContent = 'Error al guardar: ' + e.message;
   }
@@ -694,7 +780,10 @@ function _construirHtmlReporteCompresor(r, conTitulo) {
   const anterior = formato === 'zipaquira2' && !_tieneDatosEn(r, REPORTE_COMPRESORES_CAMPOS_ZIPAQUIRA2);
   const campos = formato === 'peru' || (formato === 'zipaquira2' && !anterior) ? _camposReporteCompresor(r.Compresor)
     : REPORTE_COMPRESORES_CAMPOS.concat(REPORTE_COMPRESORES_CAMPOS_BAJA);
-  return _htmlDocumentoReporte(REPORTES_TECNICOS_DEF.compresores, r, conTitulo, _htmlGruposReporte(_agruparCamposReporte(campos), r));
+  // Lo que el técnico confirmó fuera de rango, con su observación.
+  const fueraDeRango = _htmlBloqueTextoReporte('Valores fuera de rango', r.VariablesFueraRango, true)
+    + _htmlBloqueTextoReporte('Observación de los valores fuera de rango', r.ObservacionFueraRango);
+  return _htmlDocumentoReporte(REPORTES_TECNICOS_DEF.compresores, r, conTitulo, _htmlGruposReporte(_agruparCamposReporte(campos), r) + fueraDeRango);
 }
 
 /** true si la fila tiene algún valor en las columnas de esos campos. */

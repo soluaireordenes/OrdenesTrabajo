@@ -1985,6 +1985,125 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     await ctx.close();
   }
   {
+    // Rangos de los compresores de Zipaquirá (tabla "Datos para reportes"):
+    // un valor fuera de rango se marca en rojo al dejar el campo; al guardar
+    // se pide revisarlo ("Corregir" no guarda) y, si es real, una observación
+    // obligatoria que queda en la hoja, en el reporte y en la gráfica.
+    const fake = sheetsEnMemoria();
+    const { ctx, p, errs } = await nuevaPagina(b, { '**/sheets/v4/**': fake.route });
+    const id = await p.evaluate(() => OPERACIONES.zipaquira.spreadsheetId);
+    const r = await p.evaluate(async () => {
+      const espera = ms => new Promise(x => setTimeout(x, ms));
+      window._avisos = []; window.alert = m => window._avisos.push(String(m));
+      googleAccessToken = 'SESS.x'; usuarioRol = 'admin'; currentUser = { name: 'Ana Prueba', email: 'ana@x', initials: 'AP' };
+      operacionActual = 'zipaquira'; operacionAutenticada = true; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.zipaquira.spreadsheetId;
+      // La franja horaria y el horómetro tienen sus propias pruebas.
+      window._motivoReporteFueraDeVentana = () => ''; window._confirmarHorometro = async () => true;
+      await showPanel('cronograma'); await espera(600);
+      cronMostrarSubTab('compresores'); await espera(600);
+      const rangos = REPORTE_COMPRESORES_CAMPOS.concat(REPORTE_COMPRESORES_CAMPOS_BAJA).map(c => _variablesParsearRango(c.hint)).filter(Boolean);
+      // Llena un compresor con valores normales (la mitad de cada rango) y empieza a guardar sin esperar.
+      window._llenar = (compresor, cambios = {}) => {
+        document.getElementById('rc_tecnico').value = document.getElementById('rc_tecnico').options[1].value;
+        document.getElementById('rc_hora').value = '10:00 a.m.';
+        document.getElementById('rc_estadoHoraFecha').value = 'SI';
+        document.getElementById('rc_compresor').value = compresor; _actualizarCamposMedicionesCompresor();
+        _camposReporteCompresor(compresor).forEach(c => {
+          const g = _variablesParsearRango(c.hint);
+          document.getElementById('rc_' + c.id).value = c.id in cambios ? cambios[c.id] : g ? String((g.min + g.max) / 2) : '1000';
+        });
+      };
+      window._guardar = () => { window._guardado = guardarReporteCompresor(); };
+      // En vivo: 2000 en MAT (170–220) se marca al dejar el campo y se quita al corregirlo.
+      window._llenar('Compresor de Alta Presión #1');
+      const mat = document.getElementById('rc_mat');
+      mat.value = '2'; mat.dispatchEvent(new Event('input', { bubbles: true }));
+      const aMitad = mat.closest('.field').classList.contains('fuera-de-rango');
+      mat.value = '2000'; mat.dispatchEvent(new Event('change', { bubbles: true }));
+      const marcado = { rojo: mat.closest('.field').classList.contains('fuera-de-rango'), aviso: mat.closest('.field').querySelector('.aviso-fuera-rango')?.textContent, invalido: mat.getAttribute('aria-invalid') };
+      mat.value = '200'; mat.dispatchEvent(new Event('input', { bubbles: true }));
+      const corregido = !mat.closest('.field').classList.contains('fuera-de-rango') && !mat.closest('.field').querySelector('.aviso-fuera-rango');
+      return { rangos: rangos.length, pdt: _variablesParsearRango(REPORTE_COMPRESORES_CAMPOS_BAJA.find(c => c.col === 'BPDTFiltroAire').hint),
+        hintMat: REPORTE_COMPRESORES_CAMPOS.find(c => c.col === 'MAT').hint, aMitad, marcado, corregido };
+    });
+    const confirmar = '.confirmar-fondo div.confirmar-ventana', pedir = '.confirmar-fondo form';
+    const abrir = async sel => { await p.waitForSelector(sel, { timeout: 5000 }); await p.waitForTimeout(550); }; // la ventana ignora los toques del primer medio segundo
+    const texto = sel => p.evaluate(s => { const v = document.querySelector(s); return v ? { titulo: v.querySelector('.confirmar-titulo').textContent, texto: v.querySelector('.confirmar-texto').textContent,
+      error: v.querySelector('.confirmar-error')?.textContent || '', si: v.querySelector('[data-respuesta="si"]').textContent, no: v.querySelector('[data-respuesta="no"]').textContent } : null; }, sel);
+    const terminar = () => p.evaluate(async () => { await window._guardado; return { msg: document.getElementById('rc_msg').textContent, foco: document.activeElement?.id || '' }; });
+    const filas = () => (fake.hoja(id, 'ReporteCompresores') || []).length - 1;
+    // 1) Valor mal digitado: se pide revisar y "Corregir" no guarda.
+    await p.evaluate(() => { window._llenar('Compresor de Alta Presión #1', { mat: '2000' }); window._guardar(); });
+    await abrir(confirmar);
+    r.revisar = await texto(confirmar);
+    await p.click(`${confirmar} [data-respuesta="no"]`);
+    r.corregir = { ...(await terminar()), filas: filas(), rojo: await p.evaluate(() => document.getElementById('rc_mat').closest('.field').classList.contains('fuera-de-rango')) };
+    // 2) Es real, pero sin observación (vacía, muy corta o cancelada) no se guarda.
+    await p.evaluate(() => window._guardar());
+    await abrir(confirmar); await p.click(`${confirmar} [data-respuesta="si"]`);
+    await abrir(pedir);
+    r.pide = await texto(pedir);
+    await p.click(`${pedir} [data-respuesta="si"]`);
+    r.vacia = (await texto(pedir)).error;
+    await p.fill(`${pedir} textarea`, 'corto');
+    await p.click(`${pedir} [data-respuesta="si"]`);
+    r.corta = (await texto(pedir)).error;
+    await p.click(`${pedir} [data-respuesta="no"]`);
+    r.sinObs = { ...(await terminar()), filas: filas() };
+    // 3) Con la observación se guarda, y queda cuál variable fue, su valor y su rango.
+    await p.evaluate(() => window._guardar());
+    await abrir(confirmar); await p.click(`${confirmar} [data-respuesta="si"]`);
+    await abrir(pedir);
+    await p.fill(`${pedir} textarea`, 'Arranque en frío   después del mantenimiento');
+    await p.click(`${pedir} [data-respuesta="si"]`);
+    r.guardado = { ...(await terminar()), filas: filas() };
+    // 4) Todo dentro del rango (un compresor de Baja, con la PDT negativa): se guarda sin preguntar.
+    await p.evaluate(() => { window._llenar('Compresor de Baja Presión #2'); window._guardar(); });
+    r.normal = { ...(await terminar()), filas: filas(), ventana: !!(await texto(confirmar)) };
+    r.despues = await p.evaluate(() => {
+      const rep = allReportesCompresores.find(x => x.Compresor === 'Compresor de Alta Presión #1');
+      const doc = rep ? _construirHtmlReporteCompresor(rep) : '';
+      return {
+        doc: /Valores fuera de rango/.test(doc) && /Motor · MAT: Amperaje motor \[Amps\]: 2000 \(normal 170 – 220\)/.test(doc)
+          && /Observación de los valores fuera de rango/.test(doc) && /Arranque en frío después del mantenimiento/.test(doc) && /#b91c1c[^>]*>2000</.test(doc),
+        punto: _variablesObservacionDePunto('Arranque en frío después del mantenimiento programado de la semana', 2000, { min: 170, max: 220 }),
+        puntoNormal: _variablesObservacionDePunto('Algo', 200, { min: 170, max: 220 }),
+        avisos: window._avisos,
+      };
+    });
+    const hoja = fake.hoja(id, 'ReporteCompresores');
+    const col = c => hoja[0].indexOf(c);
+    const alta = hoja.find(f => f[col('Compresor')] === 'Compresor de Alta Presión #1') || [];
+    const baja = hoja.find(f => f[col('Compresor')] === 'Compresor de Baja Presión #2') || [];
+    check('Rangos de compresores Zipaquirá: los 71 rangos de la tabla, la PDT negativa bien leída; en vivo se marca al dejar el campo (no a mitad del número) y se quita al corregir',
+      r.rangos === 71 && r.pdt && r.pdt.min === -10 && r.pdt.max === -5 && r.hintMat === 'Normal: 170–220'
+      && !r.aMitad && r.marcado.rojo && r.marcado.invalido === 'true' && /Fuera del rango normal \(170 – 220\): revisa que esté bien digitado/.test(r.marcado.aviso) && r.corregido,
+      { rangos: r.rangos, pdt: r.pdt, hint: r.hintMat, aMitad: r.aMitad, marcado: r.marcado, corregido: r.corregido });
+    check('Rangos de compresores Zipaquirá: al guardar pide revisar el valor; "Corregir" no guarda, deja el campo en rojo y con el foco',
+      r.revisar && r.revisar.titulo === 'Revisa este valor' && /Está fuera del rango normal: MAT: Amperaje motor \[Amps\]: 2000 \(normal 170 – 220\)\. ¿Lo digitaste bien\?/.test(r.revisar.texto)
+      && r.revisar.si === 'Sí, el valor es real' && r.revisar.no === 'Corregir'
+      && /Corrige el valor marcado en rojo/.test(r.corregir.msg) && r.corregir.filas <= 0 && r.corregir.rojo && r.corregir.foco === 'rc_mat',
+      { revisar: r.revisar, corregir: r.corregir });
+    check('Rangos de compresores Zipaquirá: si el valor es real pide la observación (vacía o muy corta no pasa; cancelar no guarda)',
+      r.pide && r.pide.titulo === '¿Por qué está fuera de rango?' && r.pide.si === 'Guardar con la observación'
+      && r.vacia === 'Escribe observación.' && /al menos 10 letras/.test(r.corta)
+      && /No se guardó: falta la observación/.test(r.sinObs.msg) && r.sinObs.filas <= 0,
+      { pide: r.pide, vacia: r.vacia, corta: r.corta, sinObs: r.sinObs });
+    check('Rangos de compresores Zipaquirá: con la observación se guarda la variable, su valor, su rango y el porqué; lo normal se guarda sin preguntar',
+      /Reporte guardado correctamente\..*1 valor quedó fuera de rango, con su observación\./.test(r.guardado.msg) && r.guardado.filas === 1
+      && alta[col('VariablesFueraRango')] === 'Motor · MAT: Amperaje motor [Amps]: 2000 (normal 170 – 220)'
+      && alta[col('ObservacionFueraRango')] === 'Arranque en frío después del mantenimiento' && alta[col('MAT')] === '2000'
+      && /Reporte guardado correctamente\./.test(r.normal.msg) && !/fuera de rango/.test(r.normal.msg) && !r.normal.ventana && r.normal.filas === 2
+      && baja[col('VariablesFueraRango')] === '' && baja[col('BPDTFiltroAire')] === '-7.5',
+      { guardado: r.guardado, normal: r.normal, cols: hoja[0].slice(-5), alta: [alta[col('VariablesFueraRango')], alta[col('ObservacionFueraRango')]], baja: [baja[col('VariablesFueraRango')], baja[col('BPDTFiltroAire')]] });
+    check('Rangos de compresores Zipaquirá: el reporte muestra el valor en rojo con la observación, y la gráfica la muestra al tocar el punto rojo',
+      r.despues.doc && Array.isArray(r.despues.punto) && r.despues.punto[0].startsWith('Observación: Arranque') && r.despues.punto.every(l => l.length <= 44)
+      && r.despues.punto.join(' ') === 'Observación: Arranque en frío después del mantenimiento programado de la semana' && r.despues.puntoNormal === '',
+      r.despues);
+    check('Rangos de compresores Zipaquirá: sin errores de JS ni avisos', errs.length === 0 && r.despues.avisos.length === 0, { errs: errs.slice(0, 2), avisos: r.despues.avisos });
+    await ctx.close();
+  }
+  {
     // PIN de menos de 6 números: al entrar se pide crear uno nuevo (el proxy no
     // deja hacer nada más); con un pase así guardado, al abrir también. Y si el
     // proxy dice que falta la clave de la sede, se vuelve a pedir.
@@ -3802,7 +3921,8 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     const leidasCapacidad = fake.peticiones.slice(antesCapacidad).map(x => x.ruta).join(' ');
     check('Capacidad: mide operaciones, inventario y proyectos (y al final, el archivo anual); la pestaña más pesada, sus filas con datos y el ritmo',
       cap.tarjetas.length === 3 && cap.archivoAnualAlFinal && /^Operaciones — /.test(cap.tarjetas[0]) && /^Inventario — /.test(cap.tarjetas[1]) && /^Proyectos/.test(cap.tarjetas[2])
-      && cap.primeraPestana === 'ReporteCompresores' && /2\.520/.test(cap.operaciones) && /Crece unas 3\.486 celdas por día/.test(cap.operaciones)
+      // 42 reportes por día × 85 columnas (con las 2 de los valores fuera de rango).
+      && cap.primeraPestana === 'ReporteCompresores' && /2\.520/.test(cap.operaciones) && /Crece unas 3\.570 celdas por día/.test(cap.operaciones)
       && /filas vacías/.test(cap.operaciones) && cap.pct >= 2 && cap.pct < 10 && /Movimientos/.test(cap.inventario),
       { ...cap, operaciones: cap.operaciones.slice(0, 300) });
     check('Capacidad: no lee la celda de la clave de la sede (Config)', !/Config/.test(leidasCapacidad), leidasCapacidad.slice(0, 200));

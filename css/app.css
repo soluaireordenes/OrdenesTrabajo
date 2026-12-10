@@ -352,7 +352,7 @@ body::before {
 /* Campos de pedirDatos (en lugar de prompt()). */
 .confirmar-campos { display: grid; gap: 12px; margin-top: 14px; }
 .confirmar-campos:empty { display: none; }
-.confirmar-campos select, .confirmar-campos input { width: 100%; min-width: 0; }
+.confirmar-campos select, .confirmar-campos input, .confirmar-campos textarea { width: 100%; min-width: 0; }
 .confirmar-ayuda { font-size: 12px; color: var(--text3); }
 .confirmar-error { margin-top: 8px; font-size: 12px; font-weight: 600; color: var(--estado-peligro-tx); }
 .confirmar-error:empty { display: none; }
@@ -2077,6 +2077,10 @@ body:not(.puede-configurar) .solo-configurar { display: none !important; }
 [data-campo-col][hidden], [data-grupo-campos][hidden] { display: none !important; }
 .campo-ayuda { font-size: 11px; color: var(--text2); margin-top: 3px; line-height: 1.4; }
 .campo-calculado { background: var(--surface2) !important; color: var(--text2); font-weight: 600; cursor: default; }
+/* Un valor fuera de su rango normal (reporte de compresores): el campo en rojo y qué revisar */
+.field.fuera-de-rango input { border-color: var(--estado-peligro-tx); background: var(--estado-peligro-bg); }
+.field.fuera-de-rango input:focus { border-color: var(--estado-peligro-tx); box-shadow: 0 0 0 3px var(--estado-peligro-bg); }
+.aviso-fuera-rango { font-size: 11px; font-weight: 600; color: var(--estado-peligro-tx); margin-top: 3px; line-height: 1.4; }
 .cfg-arrastre { cursor: grab; user-select: none; font-size: 18px; color: var(--text3); padding: 0 2px 10px 0; line-height: 1; touch-action: none; }
 .cfg-arrastre:active { cursor: grabbing; }
 .cfg-campo.cfg-arrastrando { opacity: .5; }
