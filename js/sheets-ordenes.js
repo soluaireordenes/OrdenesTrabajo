@@ -1215,6 +1215,11 @@ const ENTREGA_TURNO_COLS = [
   // reordenar nada, para no romper entregas ya guardadas).
   'PresionBypassArribaIzq', 'PresionBypassArribaDer', 'PresionBypassAbajoIzq', 'PresionBypassAbajoDer',
 ];
+// Lo que queda de un reporte con valores fuera de su rango normal, que el
+// técnico revisó y confirmó: cuáles fueron (con su valor y su rango) y la
+// observación de por qué. Van al final de la hoja: asegurarHoja agrega las
+// columnas nuevas al final y las filas ya guardadas se quedan como están.
+const COLS_FUERA_DE_RANGO = ['VariablesFueraRango', 'ObservacionFueraRango'];
 // Reporte de seguimiento de compresores (Zipaquirá) — un formulario técnico
 // completo por compresor/hora, calcado del formulario "Seguimiento
 // compresores" ya usado en la operación. Una fila por reporte, nunca se
@@ -1249,6 +1254,7 @@ const REPORTE_COMPRESORES_COLS = [
   // van al final: asegurarHoja anade las columnas nuevas al final de la
   // hoja y las filas ya guardadas se quedan como estan.
   'BAmperajeArrancador', 'BVoltajeArrancador', 'BFactorPotencia',
+  ...COLS_FUERA_DE_RANGO,
   'RegistradoPor', 'FechaRegistro', 'Estado',
 ];
 // Lista fija de técnicos del formulario original — "Otras" revela un campo
@@ -1515,44 +1521,46 @@ function _columnasEntregaSala(sede) {
 
 const HORAS_REPORTE_COMPRESOR =['6:00 a.m.', '10:00 a.m.', '2:00 p.m.', '6:00 p.m.', '10:00 p.m.', '2:00 a.m.'];
 // Los 34 campos numéricos del formulario, agrupados igual que el original.
-// "hint" es solo informativo (rango normal) — un valor fuera de rango NO
-// bloquea el guardado, tal como indican las instrucciones del formulario
-// original ("no importa, se debe colocar tal cual como lo arroja el
-// sistema"); lo único que sí se valida es que el campo tenga un número.
+// "hint" es el rango normal de la variable (diciembre de 2026: los de la
+// tabla "Datos para reportes" de la operación). Un valor fuera de rango no
+// se bloquea ("se debe colocar tal cual como lo arroja el sistema"), pero
+// casi siempre es un número mal digitado: al guardar se pide revisarlo y, si
+// de verdad es así, una observación de por qué (ver
+// _revisarFueraDeRangoReporte). Las gráficas de Variables lo marcan en rojo.
 const REPORTE_COMPRESORES_CAMPOS = [
-  { grupo: 'Arrancador (Benshaw)', id: 'amperajeArrancador', label: 'Consumo amperaje [Amps]', col: 'AmperajeArrancador', hint: 'Normal: 120–230' },
-  { grupo: 'Arrancador (Benshaw)', id: 'voltajeArrancador', label: 'Consumo voltaje [V]', col: 'VoltajeArrancador', hint: 'Normal: 2000–2500' },
-  { grupo: 'Arrancador (Benshaw)', id: 'factorPotencia', label: 'Factor de potencia', col: 'FactorPotencia', hint: 'Normal: 0.9–0.99' },
-  { grupo: 'Presiones', id: 'dpt', label: 'DPT: Presión de descarga de aire [PSI]', col: 'DPT', hint: 'Normal: 60–85' },
-  { grupo: 'Presiones', id: 'spt', label: 'SPT: Presión de aire del sistema [PSI]', col: 'SPT', hint: 'Normal: 60–85' },
-  { grupo: 'Presiones', id: 'opt', label: 'OPT: Presión de entrada de aceite [PSI]', col: 'OPT', hint: 'Normal: menor que 35' },
-  { grupo: 'Presiones', id: 'sapt', label: 'SAPT: Presión de aire de sellos [PSI]', col: 'SAPT', hint: 'Normal: 6–12' },
-  { grupo: 'Motor', id: 'mat', label: 'MAT: Amperaje motor [Amps]', col: 'MAT', hint: 'Normal: 120–230' },
-  { grupo: 'Motor', id: 'smt', label: 'SMT: Temperatura estator de motor [°C]', col: 'SMT', hint: 'Normal: ≤110' },
-  { grupo: 'Motor', id: 'imt', label: 'IMT: Temperatura cojinete lado acople [°C]', col: 'IMT', hint: 'Normal: menor que 80' },
-  { grupo: 'Motor', id: 'omt', label: 'OMT: Temperatura cojinete lado libre [°C]', col: 'OMT', hint: 'Normal: menor que 80' },
-  { grupo: 'Temperaturas de aceite y aire', id: 'iot', label: 'IOT: Temperatura de entrada de aceite [°C]', col: 'IOT', hint: 'Normal: menor que 35' },
-  { grupo: 'Temperaturas de aceite y aire', id: 'iat', label: 'IAT: Temperatura de aire de última etapa [°C]', col: 'IAT', hint: 'Normal: 30–90' },
-  { grupo: 'Temperaturas de aceite y aire', id: 'att', label: 'ATT: Temperatura de aire de entrada [°C]', col: 'ATT', hint: 'Normal: ≤40' },
-  { grupo: 'Vibración', id: 'lvt', label: 'LVT: Vibración de rotor de baja [Mil]', col: 'LVT', hint: 'Normal: 0.1–0.3' },
-  { grupo: 'Vibración', id: 'hvt', label: 'HVT: Vibración de rotor de alta [Mil]', col: 'HVT', hint: 'Normal: 0.1–0.3' },
-  { grupo: 'Válvulas', id: 'valvulaEntrada', label: 'Posición válvula entrada [%]', col: 'ValvulaEntrada', hint: 'Ingresar entre 0 y 100' },
-  { grupo: 'Válvulas', id: 'valvulaDescarga', label: 'Posición válvula descarga [%]', col: 'ValvulaDescarga', hint: 'Ingresar entre 0 y 100' },
-  { grupo: 'Aire por etapas (pirómetro)', id: 'aireEntradaE1', label: 'Temperatura de entrada [°C] - Etapa 1', col: 'AireEntradaE1' },
-  { grupo: 'Aire por etapas (pirómetro)', id: 'aireSalidaE1', label: 'Temperatura de salida [°C] - Etapa 1', col: 'AireSalidaE1' },
-  { grupo: 'Aire por etapas (pirómetro)', id: 'aireEntradaE2', label: 'Temperatura de entrada [°C] - Etapa 2', col: 'AireEntradaE2' },
-  { grupo: 'Aire por etapas (pirómetro)', id: 'aireSalidaE2', label: 'Temperatura de salida [°C] - Etapa 2', col: 'AireSalidaE2' },
-  { grupo: 'Aire por etapas (pirómetro)', id: 'aireEntradaE3', label: 'Temperatura de entrada [°C] - Etapa 3', col: 'AireEntradaE3' },
-  { grupo: 'Aire por etapas (pirómetro)', id: 'aireSalidaE3', label: 'Temperatura de salida [°C] - Etapa 3', col: 'AireSalidaE3' },
-  { grupo: 'Agua por coolers (pirómetro)', id: 'aguaEntradaCooler1', label: 'Temperatura de entrada [°C] - Cooler 1', col: 'AguaEntradaCooler1' },
-  { grupo: 'Agua por coolers (pirómetro)', id: 'aguaSalidaCooler1', label: 'Temperatura de salida [°C] - Cooler 1', col: 'AguaSalidaCooler1' },
-  { grupo: 'Agua por coolers (pirómetro)', id: 'aguaEntradaCooler2', label: 'Temperatura de entrada [°C] - Cooler 2', col: 'AguaEntradaCooler2' },
-  { grupo: 'Agua por coolers (pirómetro)', id: 'aguaSalidaCooler2', label: 'Temperatura de salida [°C] - Cooler 2', col: 'AguaSalidaCooler2' },
-  { grupo: 'Agua general', id: 'tempEntradaAgua', label: 'Temperatura entrada agua [°C]', col: 'TempEntradaAgua', hint: 'Normal: 20–40' },
-  { grupo: 'Agua general', id: 'presionEntradaAgua', label: 'Presión entrada agua [PSI]', col: 'PresionEntradaAgua', hint: 'Normal: 20–50' },
-  { grupo: 'Agua general', id: 'tempSalidaAgua', label: 'Temperatura salida agua [°C]', col: 'TempSalidaAgua', hint: 'Normal: 30–50' },
-  { grupo: 'Agua general', id: 'presionSalidaAgua', label: 'Presión salida agua [PSI]', col: 'PresionSalidaAgua', hint: 'Normal: 20–50' },
-  { grupo: 'Descarga y uso', id: 'tempDescarga', label: 'Temperatura de descarga [°C]', col: 'TempDescarga', hint: 'Normal: menor que 120' },
+  { grupo: 'Arrancador (Benshaw)', id: 'amperajeArrancador', label: 'Consumo amperaje [Amps]', col: 'AmperajeArrancador', hint: 'Normal: 170–220' },
+  { grupo: 'Arrancador (Benshaw)', id: 'voltajeArrancador', label: 'Consumo voltaje [V]', col: 'VoltajeArrancador', hint: 'Normal: 2150–2450' },
+  { grupo: 'Arrancador (Benshaw)', id: 'factorPotencia', label: 'Factor de potencia', col: 'FactorPotencia', hint: 'Normal: 0.93–0.99' },
+  { grupo: 'Presiones', id: 'dpt', label: 'DPT: Presión de descarga de aire [PSI]', col: 'DPT', hint: 'Normal: 75–85' },
+  { grupo: 'Presiones', id: 'spt', label: 'SPT: Presión de aire del sistema [PSI]', col: 'SPT', hint: 'Normal: 75–85' },
+  { grupo: 'Presiones', id: 'opt', label: 'OPT: Presión de entrada de aceite [PSI]', col: 'OPT', hint: 'Normal: 20–30' },
+  { grupo: 'Presiones', id: 'sapt', label: 'SAPT: Presión de aire de sellos [PSI]', col: 'SAPT', hint: 'Normal: 7–14' },
+  { grupo: 'Motor', id: 'mat', label: 'MAT: Amperaje motor [Amps]', col: 'MAT', hint: 'Normal: 170–220' },
+  { grupo: 'Motor', id: 'smt', label: 'SMT: Temperatura estator de motor [°C]', col: 'SMT', hint: 'Normal: 70–110' },
+  { grupo: 'Motor', id: 'imt', label: 'IMT: Temperatura cojinete lado acople [°C]', col: 'IMT', hint: 'Normal: 50–80' },
+  { grupo: 'Motor', id: 'omt', label: 'OMT: Temperatura cojinete lado libre [°C]', col: 'OMT', hint: 'Normal: 50–80' },
+  { grupo: 'Temperaturas de aceite y aire', id: 'iot', label: 'IOT: Temperatura de entrada de aceite [°C]', col: 'IOT', hint: 'Normal: 40–60' },
+  { grupo: 'Temperaturas de aceite y aire', id: 'iat', label: 'IAT: Temperatura de aire de última etapa [°C]', col: 'IAT', hint: 'Normal: 40–60' },
+  { grupo: 'Temperaturas de aceite y aire', id: 'att', label: 'ATT: Temperatura de aire de entrada [°C]', col: 'ATT', hint: 'Normal: 15–35' },
+  { grupo: 'Vibración', id: 'lvt', label: 'LVT: Vibración de rotor de baja [Mil]', col: 'LVT', hint: 'Normal: 0–0.4' },
+  { grupo: 'Vibración', id: 'hvt', label: 'HVT: Vibración de rotor de alta [Mil]', col: 'HVT', hint: 'Normal: 0–0.4' },
+  { grupo: 'Válvulas', id: 'valvulaEntrada', label: 'Posición válvula entrada [%]', col: 'ValvulaEntrada', hint: 'Normal: 20–80' },
+  { grupo: 'Válvulas', id: 'valvulaDescarga', label: 'Posición válvula descarga [%]', col: 'ValvulaDescarga', hint: 'Normal: 0–100' },
+  { grupo: 'Aire por etapas (pirómetro)', id: 'aireEntradaE1', label: 'Temperatura de entrada [°C] - Etapa 1', col: 'AireEntradaE1', hint: 'Normal: 10–40' },
+  { grupo: 'Aire por etapas (pirómetro)', id: 'aireSalidaE1', label: 'Temperatura de salida [°C] - Etapa 1', col: 'AireSalidaE1', hint: 'Normal: 100–160' },
+  { grupo: 'Aire por etapas (pirómetro)', id: 'aireEntradaE2', label: 'Temperatura de entrada [°C] - Etapa 2', col: 'AireEntradaE2', hint: 'Normal: 30–60' },
+  { grupo: 'Aire por etapas (pirómetro)', id: 'aireSalidaE2', label: 'Temperatura de salida [°C] - Etapa 2', col: 'AireSalidaE2', hint: 'Normal: 100–160' },
+  { grupo: 'Aire por etapas (pirómetro)', id: 'aireEntradaE3', label: 'Temperatura de entrada [°C] - Etapa 3', col: 'AireEntradaE3', hint: 'Normal: 30–80' },
+  { grupo: 'Aire por etapas (pirómetro)', id: 'aireSalidaE3', label: 'Temperatura de salida [°C] - Etapa 3', col: 'AireSalidaE3', hint: 'Normal: 90–120' },
+  { grupo: 'Agua por coolers (pirómetro)', id: 'aguaEntradaCooler1', label: 'Temperatura de entrada [°C] - Cooler 1', col: 'AguaEntradaCooler1', hint: 'Normal: 30–60' },
+  { grupo: 'Agua por coolers (pirómetro)', id: 'aguaSalidaCooler1', label: 'Temperatura de salida [°C] - Cooler 1', col: 'AguaSalidaCooler1', hint: 'Normal: 30–60' },
+  { grupo: 'Agua por coolers (pirómetro)', id: 'aguaEntradaCooler2', label: 'Temperatura de entrada [°C] - Cooler 2', col: 'AguaEntradaCooler2', hint: 'Normal: 40–70' },
+  { grupo: 'Agua por coolers (pirómetro)', id: 'aguaSalidaCooler2', label: 'Temperatura de salida [°C] - Cooler 2', col: 'AguaSalidaCooler2', hint: 'Normal: 40–70' },
+  { grupo: 'Agua general', id: 'tempEntradaAgua', label: 'Temperatura entrada agua [°C]', col: 'TempEntradaAgua', hint: 'Normal: 20–50' },
+  { grupo: 'Agua general', id: 'presionEntradaAgua', label: 'Presión entrada agua [PSI]', col: 'PresionEntradaAgua', hint: 'Normal: 50–60' },
+  { grupo: 'Agua general', id: 'tempSalidaAgua', label: 'Temperatura salida agua [°C]', col: 'TempSalidaAgua', hint: 'Normal: 30–60' },
+  { grupo: 'Agua general', id: 'presionSalidaAgua', label: 'Presión salida agua [PSI]', col: 'PresionSalidaAgua', hint: 'Normal: 40–50' },
+  { grupo: 'Descarga y uso', id: 'tempDescarga', label: 'Temperatura de descarga [°C]', col: 'TempDescarga', hint: 'Normal: 80–120' },
   { grupo: 'Descarga y uso', id: 'horasUso', label: 'Horas de uso del equipo', col: 'HorasUso', hint: 'Número entero' },
 ];
 
@@ -1566,49 +1574,47 @@ const REPORTE_COMPRESORES_CAMPOS = [
 // se llenan las columnas del tipo de compresor que se seleccionó; las del
 // otro tipo quedan vacías.
 const REPORTE_COMPRESORES_CAMPOS_BAJA = [
-  // Mismas tres medidas del arrancador que se toman en los de Alta. Van sin
-  // rango normal a proposito: los de Baja son otras maquinas y copiar los
-  // limites de Alta (voltaje 2.000-2.500 V, por ejemplo) marcaria como
-  // anomala cada lectura en las graficas de Variables. Cuando se sepan los
-  // valores reales de Baja, se agregan aqui como hint.
-  { grupo: 'Arrancador (Baja Presión)', id: 'amperajeArrancadorBaja', label: 'Consumo amperaje [Amps]', col: 'BAmperajeArrancador' },
-  { grupo: 'Arrancador (Baja Presión)', id: 'voltajeArrancadorBaja', label: 'Consumo voltaje [V]', col: 'BVoltajeArrancador' },
-  { grupo: 'Arrancador (Baja Presión)', id: 'factorPotenciaBaja', label: 'Factor de potencia', col: 'BFactorPotencia' },
-  { grupo: 'Sistema (Baja Presión)', id: 'presionSistema', label: 'Presión del sistema [PSI]', col: 'BPresionSistema' },
-  { grupo: 'Sistema (Baja Presión)', id: 'presionDescargaBaja', label: 'Presión de descarga [PSI]', col: 'BPresionDescarga' },
-  { grupo: 'Sistema (Baja Presión)', id: 'pdtFiltroAire', label: 'PDT: Presión de filtro de aire [inH2O]', col: 'BPDTFiltroAire' },
-  { grupo: 'Sistema (Baja Presión)', id: 'corrienteMotor', label: 'Corriente del motor (control Maestro) [Amps]', col: 'BCorrienteMotor' },
-  { grupo: 'Sistema (Baja Presión)', id: 'valvulaAlivio', label: 'Posición válvula de alivio [%]', col: 'BValvulaAlivio' },
-  { grupo: 'Sistema (Baja Presión)', id: 'valvulaEntradaBaja', label: 'Posición válvula entrada [mS]', col: 'BValvulaEntrada' },
-  { grupo: 'Sistema (Baja Presión)', id: 'tempEntradaEtapa3', label: 'Temperatura de entrada etapa 3 [°C]', col: 'BTempEntradaEtapa3' },
-  { grupo: 'Sistema (Baja Presión)', id: 'tempDescargaBaja', label: 'Temperatura de descarga [°C]', col: 'BTempDescarga' },
-  { grupo: 'Vibración (Baja Presión)', id: 'vibracionEtapa1', label: 'Vibración etapa 1 [Mil]', col: 'BVibracionEtapa1' },
-  { grupo: 'Vibración (Baja Presión)', id: 'vibracionEtapa2', label: 'Vibración etapa 2 [Mil]', col: 'BVibracionEtapa2' },
-  { grupo: 'Vibración (Baja Presión)', id: 'vibracionEtapa3', label: 'Vibración etapa 3 [Mil]', col: 'BVibracionEtapa3' },
-  { grupo: 'Aceite (Baja Presión)', id: 'presionAceite', label: 'Presión de aceite [PSI]', col: 'BPresionAceite' },
-  { grupo: 'Aceite (Baja Presión)', id: 'tempAceite', label: 'Temperatura de aceite [°C]', col: 'BTempAceite' },
-  { grupo: 'Motor (Baja Presión)', id: 'tempEstatorA', label: 'Temperatura estator de motor A [°C]', col: 'BTempEstatorA' },
-  { grupo: 'Motor (Baja Presión)', id: 'tempEstatorB', label: 'Temperatura estator de motor B [°C]', col: 'BTempEstatorB' },
-  { grupo: 'Motor (Baja Presión)', id: 'tempEstatorC', label: 'Temperatura estator de motor C [°C]', col: 'BTempEstatorC' },
-  { grupo: 'Motor (Baja Presión)', id: 'tempRodamientoLA', label: 'Temperatura rodamiento L/A motor [°C]', col: 'BTempRodamientoLA' },
-  { grupo: 'Motor (Baja Presión)', id: 'tempRodamientoLNA', label: 'Temperatura rodamiento L/NA [°C]', col: 'BTempRodamientoLNA' },
-  { grupo: 'Aire por etapas (Baja Presión)', id: 'aireEntradaE1Baja', label: 'Temperatura de entrada [°C] - Etapa 1', col: 'BAireEntradaE1' },
-  { grupo: 'Aire por etapas (Baja Presión)', id: 'aireSalidaE1Baja', label: 'Temperatura de salida [°C] - Etapa 1', col: 'BAireSalidaE1' },
-  { grupo: 'Aire por etapas (Baja Presión)', id: 'aireEntradaE2Baja', label: 'Temperatura de entrada [°C] - Etapa 2', col: 'BAireEntradaE2' },
-  { grupo: 'Aire por etapas (Baja Presión)', id: 'aireSalidaE2Baja', label: 'Temperatura de salida [°C] - Etapa 2', col: 'BAireSalidaE2' },
-  { grupo: 'Aire por etapas (Baja Presión)', id: 'aireEntradaE3Baja', label: 'Temperatura de entrada [°C] - Etapa 3', col: 'BAireEntradaE3' },
-  { grupo: 'Aire por etapas (Baja Presión)', id: 'aireSalidaE3Baja', label: 'Temperatura de salida [°C] - Etapa 3', col: 'BAireSalidaE3' },
-  { grupo: 'Agua por coolers (Baja Presión)', id: 'aguaEntradaCooler1Baja', label: 'Temperatura de entrada [°C] - Cooler 1', col: 'BAguaEntradaCooler1' },
-  { grupo: 'Agua por coolers (Baja Presión)', id: 'aguaSalidaCooler1Baja', label: 'Temperatura de salida [°C] - Cooler 1', col: 'BAguaSalidaCooler1' },
-  { grupo: 'Agua por coolers (Baja Presión)', id: 'aguaEntradaCooler2Baja', label: 'Temperatura de entrada [°C] - Cooler 2', col: 'BAguaEntradaCooler2' },
-  { grupo: 'Agua por coolers (Baja Presión)', id: 'aguaSalidaCooler2Baja', label: 'Temperatura de salida [°C] - Cooler 2', col: 'BAguaSalidaCooler2' },
-  { grupo: 'Agua por coolers (Baja Presión)', id: 'aguaEntradaCooler3', label: 'Temperatura de entrada [°C] - Cooler 3', col: 'BAguaEntradaCooler3' },
-  { grupo: 'Agua por coolers (Baja Presión)', id: 'aguaSalidaCooler3', label: 'Temperatura de salida [°C] - Cooler 3', col: 'BAguaSalidaCooler3' },
-  { grupo: 'Agua general (Baja Presión)', id: 'tempEntradaAguaBaja', label: 'Temperatura entrada agua [°C]', col: 'BTempEntradaAgua' },
-  { grupo: 'Agua general (Baja Presión)', id: 'presionEntradaAguaBaja', label: 'Presión entrada agua [PSI]', col: 'BPresionEntradaAgua' },
-  { grupo: 'Agua general (Baja Presión)', id: 'tempSalidaAguaBaja', label: 'Temperatura salida agua [°C]', col: 'BTempSalidaAgua' },
-  { grupo: 'Agua general (Baja Presión)', id: 'presionSalidaAguaBaja', label: 'Presión salida agua [PSI]', col: 'BPresionSalidaAgua' },
-  { grupo: 'Descarga y uso (Baja Presión)', id: 'tempDescargaAire', label: 'Temperatura descarga aire [°C]', col: 'BTempDescargaAire' },
+  // Mismas tres medidas del arrancador que se toman en los de Alta. Los
+  // rangos de Baja son los suyos (de la misma tabla de la operación), no una
+  // copia de los de Alta. El de la PDT del filtro es negativo (vacío).
+  { grupo: 'Arrancador (Baja Presión)', id: 'amperajeArrancadorBaja', label: 'Consumo amperaje [Amps]', col: 'BAmperajeArrancador', hint: 'Normal: 170–220' },
+  { grupo: 'Arrancador (Baja Presión)', id: 'voltajeArrancadorBaja', label: 'Consumo voltaje [V]', col: 'BVoltajeArrancador', hint: 'Normal: 2150–2450' },
+  { grupo: 'Arrancador (Baja Presión)', id: 'factorPotenciaBaja', label: 'Factor de potencia', col: 'BFactorPotencia', hint: 'Normal: 0.9–0.99' },
+  { grupo: 'Sistema (Baja Presión)', id: 'presionSistema', label: 'Presión del sistema [PSI]', col: 'BPresionSistema', hint: 'Normal: 48–55' },
+  { grupo: 'Sistema (Baja Presión)', id: 'presionDescargaBaja', label: 'Presión de descarga [PSI]', col: 'BPresionDescarga', hint: 'Normal: 48–55' },
+  { grupo: 'Sistema (Baja Presión)', id: 'pdtFiltroAire', label: 'PDT: Presión de filtro de aire [inH2O]', col: 'BPDTFiltroAire', hint: 'Normal: -10 a -5' },
+  { grupo: 'Sistema (Baja Presión)', id: 'corrienteMotor', label: 'Corriente del motor (control Maestro) [Amps]', col: 'BCorrienteMotor', hint: 'Normal: 170–220' },
+  { grupo: 'Sistema (Baja Presión)', id: 'valvulaAlivio', label: 'Posición válvula de alivio [%]', col: 'BValvulaAlivio', hint: 'Normal: 0–100' },
+  { grupo: 'Sistema (Baja Presión)', id: 'valvulaEntradaBaja', label: 'Posición válvula entrada [mS]', col: 'BValvulaEntrada', hint: 'Normal: 0–100' },
+  { grupo: 'Sistema (Baja Presión)', id: 'tempEntradaEtapa3', label: 'Temperatura de entrada etapa 3 [°C]', col: 'BTempEntradaEtapa3', hint: 'Normal: 30–55' },
+  { grupo: 'Sistema (Baja Presión)', id: 'tempDescargaBaja', label: 'Temperatura de descarga [°C]', col: 'BTempDescarga', hint: 'Normal: 45–55' },
+  { grupo: 'Vibración (Baja Presión)', id: 'vibracionEtapa1', label: 'Vibración etapa 1 [Mil]', col: 'BVibracionEtapa1', hint: 'Normal: 0–0.5' },
+  { grupo: 'Vibración (Baja Presión)', id: 'vibracionEtapa2', label: 'Vibración etapa 2 [Mil]', col: 'BVibracionEtapa2', hint: 'Normal: 0–0.5' },
+  { grupo: 'Vibración (Baja Presión)', id: 'vibracionEtapa3', label: 'Vibración etapa 3 [Mil]', col: 'BVibracionEtapa3', hint: 'Normal: 0–0.5' },
+  { grupo: 'Aceite (Baja Presión)', id: 'presionAceite', label: 'Presión de aceite [PSI]', col: 'BPresionAceite', hint: 'Normal: 20–25' },
+  { grupo: 'Aceite (Baja Presión)', id: 'tempAceite', label: 'Temperatura de aceite [°C]', col: 'BTempAceite', hint: 'Normal: 45–60' },
+  { grupo: 'Motor (Baja Presión)', id: 'tempEstatorA', label: 'Temperatura estator de motor A [°C]', col: 'BTempEstatorA', hint: 'Normal: 60–100' },
+  { grupo: 'Motor (Baja Presión)', id: 'tempEstatorB', label: 'Temperatura estator de motor B [°C]', col: 'BTempEstatorB', hint: 'Normal: 60–100' },
+  { grupo: 'Motor (Baja Presión)', id: 'tempEstatorC', label: 'Temperatura estator de motor C [°C]', col: 'BTempEstatorC', hint: 'Normal: 60–100' },
+  { grupo: 'Motor (Baja Presión)', id: 'tempRodamientoLA', label: 'Temperatura rodamiento L/A motor [°C]', col: 'BTempRodamientoLA', hint: 'Normal: 50–80' },
+  { grupo: 'Motor (Baja Presión)', id: 'tempRodamientoLNA', label: 'Temperatura rodamiento L/NA [°C]', col: 'BTempRodamientoLNA', hint: 'Normal: 50–80' },
+  { grupo: 'Aire por etapas (Baja Presión)', id: 'aireEntradaE1Baja', label: 'Temperatura de entrada [°C] - Etapa 1', col: 'BAireEntradaE1', hint: 'Normal: 15–40' },
+  { grupo: 'Aire por etapas (Baja Presión)', id: 'aireSalidaE1Baja', label: 'Temperatura de salida [°C] - Etapa 1', col: 'BAireSalidaE1', hint: 'Normal: 110–150' },
+  { grupo: 'Aire por etapas (Baja Presión)', id: 'aireEntradaE2Baja', label: 'Temperatura de entrada [°C] - Etapa 2', col: 'BAireEntradaE2', hint: 'Normal: 40–65' },
+  { grupo: 'Aire por etapas (Baja Presión)', id: 'aireSalidaE2Baja', label: 'Temperatura de salida [°C] - Etapa 2', col: 'BAireSalidaE2', hint: 'Normal: 90–130' },
+  { grupo: 'Aire por etapas (Baja Presión)', id: 'aireEntradaE3Baja', label: 'Temperatura de entrada [°C] - Etapa 3', col: 'BAireEntradaE3', hint: 'Normal: 40–65' },
+  { grupo: 'Aire por etapas (Baja Presión)', id: 'aireSalidaE3Baja', label: 'Temperatura de salida [°C] - Etapa 3', col: 'BAireSalidaE3', hint: 'Normal: 90–140' },
+  { grupo: 'Agua por coolers (Baja Presión)', id: 'aguaEntradaCooler1Baja', label: 'Temperatura de entrada [°C] - Cooler 1', col: 'BAguaEntradaCooler1', hint: 'Normal: 25–45' },
+  { grupo: 'Agua por coolers (Baja Presión)', id: 'aguaSalidaCooler1Baja', label: 'Temperatura de salida [°C] - Cooler 1', col: 'BAguaSalidaCooler1', hint: 'Normal: 30–60' },
+  { grupo: 'Agua por coolers (Baja Presión)', id: 'aguaEntradaCooler2Baja', label: 'Temperatura de entrada [°C] - Cooler 2', col: 'BAguaEntradaCooler2', hint: 'Normal: 30–60' },
+  { grupo: 'Agua por coolers (Baja Presión)', id: 'aguaSalidaCooler2Baja', label: 'Temperatura de salida [°C] - Cooler 2', col: 'BAguaSalidaCooler2', hint: 'Normal: 30–60' },
+  { grupo: 'Agua por coolers (Baja Presión)', id: 'aguaEntradaCooler3', label: 'Temperatura de entrada [°C] - Cooler 3', col: 'BAguaEntradaCooler3', hint: 'Normal: 30–60' },
+  { grupo: 'Agua por coolers (Baja Presión)', id: 'aguaSalidaCooler3', label: 'Temperatura de salida [°C] - Cooler 3', col: 'BAguaSalidaCooler3', hint: 'Normal: 30–60' },
+  { grupo: 'Agua general (Baja Presión)', id: 'tempEntradaAguaBaja', label: 'Temperatura entrada agua [°C]', col: 'BTempEntradaAgua', hint: 'Normal: 30–40' },
+  { grupo: 'Agua general (Baja Presión)', id: 'presionEntradaAguaBaja', label: 'Presión entrada agua [PSI]', col: 'BPresionEntradaAgua', hint: 'Normal: 40–60' },
+  { grupo: 'Agua general (Baja Presión)', id: 'tempSalidaAguaBaja', label: 'Temperatura salida agua [°C]', col: 'BTempSalidaAgua', hint: 'Normal: 40–60' },
+  { grupo: 'Agua general (Baja Presión)', id: 'presionSalidaAguaBaja', label: 'Presión salida agua [PSI]', col: 'BPresionSalidaAgua', hint: 'Normal: 40–55' },
+  { grupo: 'Descarga y uso (Baja Presión)', id: 'tempDescargaAire', label: 'Temperatura descarga aire [°C]', col: 'BTempDescargaAire', hint: 'Normal: 45–60' },
   { grupo: 'Descarga y uso (Baja Presión)', id: 'horasUsoBaja', label: 'Horas de uso del equipo', col: 'BHorasUso', hint: 'Número entero' },
 ];
 
@@ -1704,6 +1710,7 @@ const REPORTE_COMPRESORES_COLS_PERU = [
   // IdOrigen: el IDEJECUCION de una lectura importada de SharePoint, para no
   // importarla dos veces. Vacío en los reportes hechos en la app.
   'IdOrigen',
+  ...COLS_FUERA_DE_RANGO,
   'RegistradoPor', 'FechaRegistro', 'Estado',
 ];
 // Formato de los compresores de Zipaquirá 2 (diciembre de 2026): las
@@ -1737,6 +1744,7 @@ const REPORTE_COMPRESORES_CAMPOS_ZIPAQUIRA2 = [
 const REPORTE_COMPRESORES_COLS_ZIPAQUIRA2 = [
   'Codigo', 'Fecha', 'Hora', 'Tecnico', 'TecnicoOtro', 'Compresor', 'EstadoHoraFecha',
   ...REPORTE_COMPRESORES_CAMPOS_ZIPAQUIRA2.map(c => c.col),
+  ...COLS_FUERA_DE_RANGO,
   'RegistradoPor', 'FechaRegistro', 'Estado',
 ];
 /** Las columnas de la hoja de reportes de compresores de la sede. */

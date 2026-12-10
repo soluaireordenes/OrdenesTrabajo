@@ -157,6 +157,18 @@ function _variablesFueraDeRango(valor, rango) {
   return false;
 }
 
+/** Las líneas de "Observación: …" de un punto fuera de rango que la trae
+ *  (cortadas para que el recuadro de la gráfica no se salga de la pantalla). */
+function _variablesObservacionDePunto(observacion, valor, rango) {
+  if (!observacion || !_variablesFueraDeRango(valor, rango)) return '';
+  const lineas = [];
+  let linea = 'Observación:';
+  observacion.split(/\s+/).forEach(palabra => {
+    if ((linea + ' ' + palabra).length > 44) { lineas.push(linea); linea = palabra; } else linea += ' ' + palabra;
+  });
+  return lineas.concat(linea);
+}
+
 function _variablesTextoRango(rango) {
   if (!rango) return '';
   if (rango.min !== undefined && rango.max !== undefined) return `${rango.min} – ${rango.max}`;
@@ -822,7 +834,10 @@ function _variablesDibujar(contId, bloques) {
           </div>
           <div style="height:230px"><canvas id="${canvasId}"></canvas></div>
         </div>`;
-      porDibujar.push({ canvasId, valores, rango, campo, etiquetas });
+      // La observación que escribió el técnico al confirmar un valor fuera
+      // de rango (reporte de compresores) sale al tocar ese punto rojo.
+      const observaciones = lecturas.map(f => String(f.ObservacionFueraRango ?? '').trim());
+      porDibujar.push({ canvasId, valores, rango, campo, etiquetas, observaciones });
     });
     htmlTexto += `</div></div>`;
   });
@@ -831,7 +846,7 @@ function _variablesDibujar(contId, bloques) {
   cont.innerHTML = htmlTexto;
   if (!_graficasListas(() => _variablesDibujar(contId, bloques))) return;
 
-  porDibujar.forEach(({ canvasId, valores, rango, etiquetas, campo }) => {
+  porDibujar.forEach(({ canvasId, valores, rango, etiquetas, campo, observaciones }) => {
     const canvas = document.getElementById(canvasId);
     if (!canvas) return;
     const colorPunto = valores.map(v => _variablesFueraDeRango(v, rango) ? '#b91c1c' : '#2f6fb2');
@@ -872,7 +887,8 @@ function _variablesDibujar(contId, bloques) {
       data: { labels: etiquetas, datasets },
       options: {
         responsive: true, maintainAspectRatio: false, animation: false,
-        plugins: { legend: { display: false }, tooltip: { filter: it => it.datasetIndex === 0 } },
+        plugins: { legend: { display: false }, tooltip: { filter: it => it.datasetIndex === 0,
+          callbacks: { afterLabel: it => _variablesObservacionDePunto(observaciones[it.dataIndex], valores[it.dataIndex], rango) } } },
         scales: {
           // maxTicksLimit: 6 tapaba las franjas: con dos días de reportes se
           // veían solo 4 etiquetas sueltas (6 a.m., 6 p.m., 6 a.m.) y no las

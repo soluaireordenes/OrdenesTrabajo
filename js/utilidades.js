@@ -213,6 +213,12 @@ function pedirDatos({ titulo, texto = '', campos = [], aceptar = 'Aceptar', canc
           op.value = o.valor; op.textContent = o.texto;
           control.appendChild(op);
         });
+      } else if (c.tipo === 'textarea') {
+        // Un texto de varias líneas (una observación): Enter es salto de línea.
+        control = document.createElement('textarea');
+        control.rows = 3;
+        control.maxLength = 500;
+        if (c.placeholder) control.placeholder = c.placeholder;
       } else {
         control = document.createElement('input');
         control.type = c.tipo === 'pin' ? 'password' : c.tipo === 'fechahora' ? 'datetime-local' : 'text';
@@ -231,7 +237,7 @@ function pedirDatos({ titulo, texto = '', campos = [], aceptar = 'Aceptar', canc
     });
     const error = form.querySelector('.confirmar-error');
     const antes = document.activeElement;
-    const enfocables = () => [...form.querySelectorAll('input, select, button')];
+    const enfocables = () => [...form.querySelectorAll('input, select, textarea, button')];
     const teclas = e => {
       if (e.key === 'Escape') { e.preventDefault(); cerrar(null); }
       // El foco no sale de la ventana mientras esté abierta.
