@@ -175,8 +175,8 @@ async function publicarCatalogoVariablesSiCambio() {
  *  grafica solo los reportes que de verdad tiene. */
 const VARIABLES_APARTADOS = [
   { key: 'compresores', label: 'Compresores', sedes: ['zipaquira', 'zipaquira2', 'peru'],
-    // Los compresores del reporte de la sede (en Zipaquirá 2, por grupo y
-    // sin los IR, igual que su formulario).
+    // Los compresores del reporte de la sede (en Zipaquirá 2, por grupo,
+    // igual que su formulario).
     lista: () => _gruposCompresoresReporte(operacionActual).flatMap(g => g.equipos),
     gruposLista: () => _gruposCompresoresReporte(operacionActual),
     // Fuente de datos para graficar el comportamiento de las variables.

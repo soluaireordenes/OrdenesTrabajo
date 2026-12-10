@@ -310,7 +310,7 @@ function _camposReporteCompresor(compresor) {
   // Perú: las de su panel. Los Hanwha llevan las mismas en alta y en baja;
   // los Centac, las suyas.
   const lista = cfg.campos === 'peru' ? (_esCentacPeru(compresor) ? REPORTE_COMPRESORES_CAMPOS_PERU_CENTAC : REPORTE_COMPRESORES_CAMPOS_PERU)
-    : cfg.campos === 'zipaquira2' ? REPORTE_COMPRESORES_CAMPOS_ZIPAQUIRA2
+    : cfg.campos === 'zipaquira2' ? (_esCompresorIR(compresor) ? REPORTE_COMPRESORES_CAMPOS_ZIPAQUIRA2_IR : REPORTE_COMPRESORES_CAMPOS_ZIPAQUIRA2)
     : esCompresorBaja(compresor) ? REPORTE_COMPRESORES_CAMPOS_BAJA : REPORTE_COMPRESORES_CAMPOS;
   return lista.filter(c => !omitidos.includes(c.id));
 }
@@ -777,7 +777,7 @@ function _construirHtmlReporteCompresor(r, conTitulo) {
   // nivel de aceite y saldría dos veces). En Zipaquirá 2, los de su formato;
   // un reporte guardado antes de ese formato, con los de Zipaquirá.
   const formato = _reportesTecnicosDe(operacionActual).campos;
-  const anterior = formato === 'zipaquira2' && !_tieneDatosEn(r, REPORTE_COMPRESORES_CAMPOS_ZIPAQUIRA2);
+  const anterior = formato === 'zipaquira2' && !_tieneDatosEn(r, REPORTE_COMPRESORES_CAMPOS_ZIPAQUIRA2.concat(REPORTE_COMPRESORES_CAMPOS_ZIPAQUIRA2_IR));
   const campos = formato === 'peru' || (formato === 'zipaquira2' && !anterior) ? _camposReporteCompresor(r.Compresor)
     : REPORTE_COMPRESORES_CAMPOS.concat(REPORTE_COMPRESORES_CAMPOS_BAJA);
   // Lo que el técnico confirmó fuera de rango, con su observación.
@@ -798,7 +798,8 @@ function _tieneDatosEn(fila, campos) {
  *  datos, para no perder lo que ya se había registrado. Sin lecturas (el
  *  catálogo del bot), las del formato actual. */
 function _camposVariablesCompresor(equipo, lecturas) {
-  const numericos = lista => lista.filter(c => !c.opciones && !c.texto);
+  // Una lista con `escala` (la carga o descarga de los IR) sí se grafica, en escalón.
+  const numericos = lista => lista.filter(c => (c.escala || !c.opciones) && !c.texto);
   const actuales = numericos(_camposReporteCompresor(equipo));
   if (_reportesTecnicosDe(operacionActual).campos !== 'zipaquira2' || !lecturas) return actuales;
   const conDato = c => lecturas.some(f => String(f[c.col] ?? '').trim() !== '');

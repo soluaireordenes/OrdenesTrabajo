@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════
-   LECTURAS POR FORMATO DE EQUIPO (Perú)
+   LECTURAS POR FORMATO DE EQUIPO (Perú; y los secadores de Zipaquirá 2)
 
    Perú anotaba las lecturas de sus equipos en listas de SharePoint, una
    por tipo de equipo, cada una con las variables de su panel. Aquí está
@@ -36,6 +36,14 @@ function _camposLectura(prefijo, filas) {
 const _ESTADO_LECTURA = ['Estado', 'Estado', 'Estado del equipo', { opciones: ESTADOS_EQUIPO_LECTURA, requerido: true }];
 const _NIVEL_ACEITE_LECTURA = ['Aceite', 'NivelAceite', 'Nivel de aceite', { opciones: NIVELES_ACEITE_PERU }];
 const _INFO_LECTURA = ['Observaciones', 'InfoComplementaria', 'Información complementaria', { texto: true }];
+// Lo que se lee del aire en cada secador de Zipaquirá 2.
+const _AIRE_SECADOR_Z2 = [
+  ['Aire', 'TempEntradaAire', 'Temperatura de aire de entrada [°C]'],
+  ['Aire', 'TempSalidaAire', 'Temperatura de aire de salida [°C]'],
+  ['Aire', 'PresionEntradaAire', 'Presión de aire de entrada [PSI]'],
+  ['Aire', 'PresionSalidaAire', 'Presión de aire de salida [PSI]'],
+  ['Secado', 'PuntoRocio', 'Punto de rocío [°C]'],
+];
 
 const FORMATOS_EQUIPOS = {
   // ── Arrancadores (Altronics) de los Hanwha ──
@@ -238,6 +246,22 @@ const FORMATOS_EQUIPOS = {
     campos: _camposLectura('Var', [
       ['Variador', 'Amperaje', 'Amperaje [A]'], ['Variador', 'Frecuencia', 'Frecuencia [Hz]'],
     ]) },
+
+  // ── Secadores de Zipaquirá 2 (diciembre de 2026) ──
+  // Los nueve (de Alta y de Baja) llevan las mismas variables de aire; el
+  // Kaeser 2, además, las de su agua de enfriamiento. Los dos formatos
+  // comparten el prefijo: cada variable es una sola columna en la hoja y se
+  // grafica igual en todos. Van sin rango normal hasta que se conozcan.
+  z2Secadores: { titulo: 'Secador (aire)',
+    equipos: EQUIPOS_ZIPAQUIRA2['Alta Presión Secadores'].concat(EQUIPOS_ZIPAQUIRA2['Baja Presión Secadores']).filter(e => e !== 'Secador Kaeser 2'),
+    campos: _camposLectura('Sec', _AIRE_SECADOR_Z2) },
+  z2SecadorKaeser2: { titulo: 'Secador Kaeser 2 (aire y agua)', equipos: ['Secador Kaeser 2'],
+    campos: _camposLectura('Sec', _AIRE_SECADOR_Z2.concat([
+      ['Agua de enfriamiento', 'PresionEntradaAgua', 'Presión de agua de entrada [PSI]'],
+      ['Agua de enfriamiento', 'TempEntradaAgua', 'Temperatura de agua de entrada [°C]'],
+      ['Agua de enfriamiento', 'PresionSalidaAgua', 'Presión de agua de salida [PSI]'],
+      ['Agua de enfriamiento', 'TempSalidaAgua', 'Temperatura de agua de salida [°C]'],
+    ])) },
 };
 
 // Las pestañas de Reportes con lecturas por formato, por sede. codigo: el
@@ -252,6 +276,15 @@ const PESTANAS_FORMATOS_POR_SEDE = {
     { key: 'ldec', label: 'Decorado', titulo: 'Lectura de Compresor de Decorado', hoja: 'LecturasDecorado', codigo: 'LDE', formatos: ['curtisCD', 'irCD3'] },
     { key: 'leme', label: 'Emergencia', titulo: 'Lectura de Compresor de Emergencia', hoja: 'LecturasEmergencia', codigo: 'LEM', formatos: ['kaishan', 'curtisCE2'] },
     { key: 'lvac', label: 'Bombas de Vacío', titulo: 'Lectura de Bomba de Vacío', hoja: 'LecturasBombasVacio', codigo: 'LBV', formatos: ['pneumofore', 'sullair'] },
+  ],
+  // gruposEquipos: cómo se eligen los equipos (si no, por formato). Los
+  // secadores de la sala, por Alta y Baja Presión, como en sus equipos.
+  zipaquira2: [
+    { key: 'z2sec', label: 'Secadores', titulo: 'Lectura de Secador', hoja: 'LecturasSecadores', codigo: 'LSE', formatos: ['z2Secadores', 'z2SecadorKaeser2'],
+      gruposEquipos: [
+        { grupo: 'Alta Presión', equipos: EQUIPOS_ZIPAQUIRA2['Alta Presión Secadores'] },
+        { grupo: 'Baja Presión', equipos: EQUIPOS_ZIPAQUIRA2['Baja Presión Secadores'] },
+      ] },
   ],
 };
 
@@ -270,7 +303,7 @@ function _apartadoVariablesDeFormato(sede, p) {
   return {
     key: p.key, label: p.label, sedes: [sede],
     lista: () => formatos().flatMap(f => f.equipos),
-    gruposLista: () => formatos().map(f => ({ grupo: f.titulo, equipos: f.equipos })),
+    gruposLista: () => _gruposEquiposPestana(p, sede),
     fuentes: [{
       titulo: p.titulo, hoja: () => p.hoja, colEquipo: 'Equipo', horas: () => [],
       preparar: filas => _variablesHoraDeRegistro(filas),
@@ -291,6 +324,19 @@ function _pestanaFormato(key) { return _pestanasFormatosDe(operacionActual).find
 function _formatosDePestana(p, sede = operacionActual) {
   const delSistema = (p.formatos || []).map(id => _cfgFormatoQueReemplaza(sede, id) || Object.assign({ id }, FORMATOS_EQUIPOS[id]));
   return delSistema.concat(_cfgFormatosDePestana(sede, p.key));
+}
+/** Los equipos de la pestaña para elegir, por grupo: los grupos de la
+ *  pestaña (Alta y Baja Presión) o, si no los tiene, uno por formato. Solo
+ *  los que tienen formato; uno que se agregó a un formato en la app y no
+ *  está en ningún grupo va al final, en "Otros". */
+function _gruposEquiposPestana(p, sede = operacionActual) {
+  const formatos = _formatosDePestana(p, sede);
+  if (!p.gruposEquipos) return formatos.map(f => ({ grupo: f.titulo, equipos: f.equipos }));
+  const conFormato = formatos.flatMap(f => f.equipos);
+  const agrupados = p.gruposEquipos.flatMap(g => g.equipos);
+  const otros = conFormato.filter((e, i) => !agrupados.includes(e) && conFormato.indexOf(e) === i);
+  return p.gruposEquipos.map(g => ({ grupo: g.grupo, equipos: g.equipos.filter(e => conFormato.includes(e)) }))
+    .concat(otros.length ? [{ grupo: 'Otros', equipos: otros }] : []).filter(g => g.equipos.length);
 }
 /** Las variables que van en el formulario: sin las archivadas (esas solo se
  *  ven en las lecturas viejas). */
@@ -549,7 +595,10 @@ function _formatosPrepararVariables() {
 
 function _htmlPanelLecturasFormato(p) {
   const k = p.key;
-  const equipos = _formatosDePestana(p).map(f => f.equipos.join(', ')).join(' · ');
+  // Con grupos (los secadores de Zipaquirá 2), cuántos hay de cada uno; si
+  // no, los equipos de cada formato.
+  const equipos = p.gruposEquipos ? _gruposEquiposPestana(p).map(g => `${g.equipos.length} de ${g.grupo}`).join(' · ')
+    : _formatosDePestana(p).map(f => f.equipos.join(', ')).join(' · ');
   return html`
     <div class="card mb-16">
       <div class="card-head fila-centrada">${html.crudo(_ICONO_LECTURA)} ${p.titulo}</div>
@@ -593,7 +642,7 @@ async function inicializarLecturaFormato(key) {
   fecha.max = _isoLocal(new Date());
   delete fecha.dataset.manual;
   document.getElementById(k + '_equipo').innerHTML = '<option value="">Seleccionar...</option>'
-    + _formatosDePestana(p).map(f => `<optgroup label="${esc(f.titulo)}">${f.equipos.map(e => `<option value="${esc(e)}">${esc(e)}</option>`).join('')}</optgroup>`).join('');
+    + _gruposEquiposPestana(p).map(g => `<optgroup label="${esc(g.grupo)}">${g.equipos.map(e => `<option value="${esc(e)}">${esc(e)}</option>`).join('')}</optgroup>`).join('');
   _lecturaFormatoCambioEquipo(k);
   document.getElementById(k + '_msg').textContent = '';
   const wrap = document.getElementById(k + '_tablaWrap');
@@ -646,6 +695,9 @@ async function guardarLecturaFormato(key) {
   if (mediciones.error) { msg.textContent = mediciones.error; return; }
   const { porColumna, vacios } = mediciones;
   visibles.filter(c => c.calculado).forEach(c => { const v = _calcularCampo(c, porColumna); if (v !== '') porColumna[c.col] = v; });
+  // Un formato sin nada obligatorio (los secadores de Zipaquirá 2) no deja
+  // guardar una lectura vacía.
+  if (!Object.keys(porColumna).length) { msg.textContent = 'Escribe al menos una variable de la lectura.'; return; }
   const revision = _validarLecturaFormato(k, equipo, fecha, visibles, porColumna);
   if (revision.error) { msg.textContent = revision.error; return; }
   // Lo que se sale del rango normal no se bloquea (puede ser real), pero se

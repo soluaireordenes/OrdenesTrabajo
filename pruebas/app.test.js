@@ -1844,9 +1844,9 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     const nuevas = ['Z2PresionSistema', 'Z2PresionCarga', 'Z2Amperaje', 'Z2ValvulaEntrada', 'Z2ValvulaSalida', 'Z2TempAceite', 'Z2PresionAceite',
       'Z2VibracionEtapa1', 'Z2VibracionEtapa2', 'Z2VibracionEtapa3', 'Z2TempEntradaAgua', 'Z2TempSalidaAgua', 'Z2TempCojineteAcople', 'Z2TempCojineteLibre', 'Z2HorasUso'];
     const horasDe = e => (horas.find(f => f[col(horas, 'Equipo')] === e) || [])[col(horas, 'HorasActuales')];
-    check('Reporte de compresores Zipaquirá 2: sus pestañas son Compresores y Máquinas de Formación (Reportes arranca en la entrega de turno), sin franja horaria y con sus 18 compresores sin los IR',
-      r.tecnicas === 'Compresores | Máquinas de Formación' && r.abreEn === 'entregasala' && r.horaOculta && r.horaFechaOculta && r.fechaEditable
-      && r.grupos === 'Baja Presión:10 | Alta Presión:8' && !r.conIR, r);
+    check('Reporte de compresores Zipaquirá 2: sus pestañas son Compresores, Máquinas de Formación y Secadores (Reportes arranca en la entrega de turno), sin franja horaria y con sus 22 compresores, los IR incluidos',
+      r.tecnicas === 'Compresores | Máquinas de Formación | Secadores' && r.abreEn === 'entregasala' && r.horaOculta && r.horaFechaOculta && r.fechaEditable
+      && r.grupos === 'Baja Presión:10 | Alta Presión:12' && r.conIR, r);
     check('Reporte de compresores Zipaquirá 2: Baja y Alta con el mismo formato (las 14 variables de la sala, en su orden, y el horómetro), sin la pregunta de hora/fecha del compresor',
       r.camposBaja === 15 && r.camposAlta === 15
       && r.formato === 'Presión del sistema [PSI] | Presión de carga [PSI] | Amperaje [Amps] | Posicionamiento válvula de entrada [%] | Posicionamiento válvula de salida [%] | Temperatura de aceite [°C] | Presión de aceite [PSI] | Vibración 1.ª etapa [Mil] | Vibración 2.ª etapa [Mil] | Vibración 3.ª etapa [Mil] | Temperatura de entrada de agua [°C] | Temperatura de salida de agua [°C] | Temperatura cojinete lado acople [°C] | Temperatura cojinete lado libre [°C] | Horas de uso del equipo',
@@ -2101,6 +2101,113 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       && r.despues.punto.join(' ') === 'Observación: Arranque en frío después del mantenimiento programado de la semana' && r.despues.puntoNormal === '',
       r.despues);
     check('Rangos de compresores Zipaquirá: sin errores de JS ni avisos', errs.length === 0 && r.despues.avisos.length === 0, { errs: errs.slice(0, 2), avisos: r.despues.avisos });
+    await ctx.close();
+  }
+  {
+    // Zipaquirá 2: los secadores de la sala (5 de Alta y 4 de Baja) con sus
+    // variables de aire, el Kaeser 2 además con las del agua; y los
+    // compresores IR en el reporte de compresores, con las de su panel.
+    const fake = sheetsEnMemoria();
+    const { ctx, p, errs } = await nuevaPagina(b, { '**/sheets/v4/**': fake.route });
+    const id = await p.evaluate(() => OPERACIONES.zipaquira2.spreadsheetId);
+    const r = await p.evaluate(async () => {
+      const espera = ms => new Promise(x => setTimeout(x, ms));
+      const avisos = []; window.alert = m => avisos.push(String(m));
+      googleAccessToken = 'SESS.x'; usuarioRol = 'admin'; currentUser = { name: 'Ana Prueba', email: 'ana@x', initials: 'AP' };
+      operacionActual = 'zipaquira2'; operacionAutenticada = true; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.zipaquira2.spreadsheetId;
+      await showPanel('cronograma'); await espera(600);
+      const out = { avisos };
+      // ── Secadores ──
+      cronMostrarSubTab('z2sec'); await espera(600);
+      const grupos = sel => [...document.querySelectorAll(sel + ' optgroup')].map(g => g.label + ':' + g.children.length).join(' | ');
+      const etiquetas = () => [...document.querySelectorAll('#z2sec_campos label')].map(l => l.textContent.trim());
+      const msg = () => document.getElementById('z2sec_msg').textContent;
+      out.gruposSecadores = grupos('#z2sec_equipo');
+      const elegir = e => { document.getElementById('z2sec_equipo').value = e; _lecturaFormatoCambioEquipo('z2sec'); };
+      elegir('Secador #1 - Hankinson');
+      out.hankinson = { etiquetas: etiquetas(), formato: document.getElementById('z2sec_formato').textContent };
+      elegir('Secador Kaeser 2');
+      out.kaeser2 = { etiquetas: etiquetas(), formato: document.getElementById('z2sec_formato').textContent };
+      document.getElementById('z2sec_tecnico').value = 'Carlos Peña';
+      await guardarLecturaFormato('z2sec'); out.vacia = msg();
+      document.getElementById('z2sec_SecTempEntradaAire').value = 'abc';
+      await guardarLecturaFormato('z2sec'); out.noNumero = msg();
+      const valores = { SecTempEntradaAire: '35', SecTempSalidaAire: '28', SecPresionEntradaAire: '110', SecPresionSalidaAire: '106', SecPuntoRocio: '3',
+        SecPresionEntradaAgua: '40', SecTempEntradaAgua: '22', SecPresionSalidaAgua: '35', SecTempSalidaAgua: '30' };
+      Object.entries(valores).forEach(([c, v]) => { document.getElementById('z2sec_' + c).value = v; });
+      await guardarLecturaFormato('z2sec'); out.guardadoKaeser = msg();
+      document.getElementById('z2sec_tecnico').value = 'Carlos Peña';
+      elegir('Secador General Pneumatics');
+      document.getElementById('z2sec_SecPuntoRocio').value = '-40';
+      document.getElementById('z2sec_SecPresionSalidaAire').value = '52';
+      await guardarLecturaFormato('z2sec'); out.guardadoBaja = msg();
+      const p2 = _pestanaFormato('z2sec');
+      const kae = (_lecturasFormato.z2sec || []).find(x => x.Equipo === 'Secador Kaeser 2');
+      const doc = kae ? _htmlDocumentoLecturaFormato(p2, kae) : '';
+      out.doc = /Agua de enfriamiento/.test(doc) && /Punto de rocío/.test(doc) && />22</.test(doc);
+      const ap = VARIABLES_APARTADOS.find(a => a.key === 'z2sec');
+      out.variables = ap ? { sedes: ap.sedes.join(), grupos: ap.gruposLista().map(g => g.grupo + ':' + g.equipos.length).join(' | '),
+        kaeser2: ap.fuentes[0].campos('Secador Kaeser 2').length, baja: ap.fuentes[0].campos('Secador #5 - Hankinson').length } : null;
+      // ── Compresores IR ──
+      cronMostrarSubTab('compresores'); await espera(600);
+      const sel = document.getElementById('rc_compresor');
+      out.irEnLista = [...sel.querySelectorAll('optgroup[label="Alta Presión"] option')].map(o => o.value).filter(v => /^IR\b/.test(v)).join(',');
+      sel.value = 'IR 20'; _actualizarCamposMedicionesCompresor();
+      out.irCampos = [...document.querySelectorAll('#rc_camposMediciones label')].map(l => l.textContent.trim());
+      out.irOpciones = [...document.querySelectorAll('#rc_z2irEstado option')].map(o => o.value).filter(Boolean).join(',');
+      document.getElementById('rc_tecnico').value = 'Carlos Peña';
+      document.getElementById('rc_z2irSetpointCarga').value = '110';
+      await guardarReporteCompresor(); out.irSinEstado = document.getElementById('rc_msg').textContent;
+      sel.value = 'IR 20'; _actualizarCamposMedicionesCompresor();
+      document.getElementById('rc_tecnico').value = 'Carlos Peña';
+      document.getElementById('rc_z2irEstado').value = 'Carga';
+      document.getElementById('rc_z2irSetpointCarga').value = '110';
+      document.getElementById('rc_z2irTempDescargaPaquete').value = '85';
+      await guardarReporteCompresor(); out.irGuardado = document.getElementById('rc_msg').textContent;
+      const rep = allReportesCompresores.find(x => x.Compresor === 'IR 20');
+      const docIr = rep ? _construirHtmlReporteCompresor(rep) : '';
+      out.irDoc = /Setpoint de carga/.test(docIr) && />Carga</.test(docIr) && />110</.test(docIr) && !/Presión del sistema/.test(docIr);
+      out.irVariables = _camposVariablesCompresor('IR 20').map(c => c.col).join(',');
+      out.joySigue = _camposReporteCompresor('JOY 6').length;
+      return out;
+    });
+    const sec = fake.hoja(id, 'LecturasSecadores') || [[]];
+    const colS = c => sec[0].indexOf(c);
+    const filaKae = sec.find(f => f[colS('Equipo')] === 'Secador Kaeser 2') || [];
+    const filaGp = sec.find(f => f[colS('Equipo')] === 'Secador General Pneumatics') || [];
+    const rc = fake.hoja(id, 'ReporteCompresores') || [[]];
+    const colR = c => rc[0].indexOf(c);
+    const filaIr = rc.find(f => f[colR('Compresor')] === 'IR 20') || [];
+    const aire = ['Temperatura de aire de entrada [°C]', 'Temperatura de aire de salida [°C]', 'Presión de aire de entrada [PSI]', 'Presión de aire de salida [PSI]', 'Punto de rocío [°C]'];
+    check('Secadores Zipaquirá 2: su pestaña con los 9 secadores por Alta (5) y Baja (4); cada uno con las 5 variables de aire y el Kaeser 2 además con las 4 del agua',
+      r.gruposSecadores === 'Alta Presión:5 | Baja Presión:4'
+      && JSON.stringify(r.hankinson.etiquetas) === JSON.stringify(aire) && /Secador \(aire\) \(5 variables\)/.test(r.hankinson.formato)
+      && r.kaeser2.etiquetas.length === 9 && r.kaeser2.etiquetas.slice(0, 5).join() === aire.join()
+      && r.kaeser2.etiquetas.slice(5).join() === 'Presión de agua de entrada [PSI],Temperatura de agua de entrada [°C],Presión de agua de salida [PSI],Temperatura de agua de salida [°C]'
+      && /Secador Kaeser 2 \(aire y agua\) \(9 variables\)/.test(r.kaeser2.formato),
+      { grupos: r.gruposSecadores, hankinson: r.hankinson, kaeser2: r.kaeser2 });
+    check('Secadores Zipaquirá 2: vacía no se guarda, lo escrito tiene que ser un número; se guarda con lo que se escriba, en su propia hoja',
+      r.vacia === 'Escribe al menos una variable de la lectura.' && /debe tener un número/.test(r.noNumero)
+      && /^Lectura LSE-0001(-\w+)? de Secador Kaeser 2 guardada\.$/.test(r.guardadoKaeser) && /^Lectura LSE-0002(-\w+)? de Secador General Pneumatics guardada\. Quedaron 3 variables vacías\.$/.test(r.guardadoBaja)
+      && filaKae[colS('SecTempEntradaAgua')] === '22' && filaKae[colS('SecPuntoRocio')] === '3' && filaKae[colS('Formato')] === 'Secador Kaeser 2 (aire y agua)'
+      && filaKae[colS('Tecnico')] === 'Carlos Peña' && filaGp[colS('SecPuntoRocio')] === '-40' && filaGp[colS('SecTempEntradaAgua')] === ''
+      && colS('SecTempSalidaAgua') > 0 && sec.length === 3,
+      { vacia: r.vacia, noNumero: r.noNumero, kaeser: r.guardadoKaeser, baja: r.guardadoBaja, cols: sec[0], filaKae: filaKae.slice(0, 18) });
+    check('Secadores Zipaquirá 2: el documento muestra sus variables y Variables los grafica por Alta y Baja',
+      r.doc && r.variables && r.variables.sedes === 'zipaquira2' && r.variables.grupos === 'Alta Presión:5 | Baja Presión:4'
+      && r.variables.kaeser2 === 9 && r.variables.baja === 5, { doc: r.doc, variables: r.variables });
+    check('Compresores IR de Zipaquirá 2: en el reporte (Alta Presión) con las variables de su panel; el estado (Carga o Descarga) es obligatorio',
+      r.irEnLista === 'IR 20,IR 15,IR 16,IR 12'
+      && r.irCampos.join() === 'Estado del compresor *,Setpoint de carga [PSI],Temperatura de descarga del paquete [°C],Temperatura de descarga de la unidad [°C]'
+      && r.irOpciones === 'Carga,Descarga' && r.irSinEstado === 'Completa el campo "Estado del compresor".' && r.joySigue === 15,
+      { lista: r.irEnLista, campos: r.irCampos, opciones: r.irOpciones, sinEstado: r.irSinEstado, joy: r.joySigue });
+    check('Compresores IR de Zipaquirá 2: se guarda en sus columnas, el reporte lo muestra y Variables grafica el estado y sus 3 medidas',
+      /Reporte guardado correctamente\. Quedó 1 campo vacío\.|Reporte guardado correctamente\. Quedaron 1 campo vacío\./.test(r.irGuardado)
+      && filaIr[colR('Z2IREstado')] === 'Carga' && filaIr[colR('Z2IRSetpointCarga')] === '110' && filaIr[colR('Z2IRTempDescargaPaquete')] === '85'
+      && filaIr[colR('Z2PresionSistema')] === '' && r.irDoc
+      && r.irVariables === 'Z2IREstado,Z2IRSetpointCarga,Z2IRTempDescargaPaquete,Z2IRTempDescargaUnidad',
+      { msg: r.irGuardado, fila: [filaIr[colR('Z2IREstado')], filaIr[colR('Z2IRSetpointCarga')], filaIr[colR('Z2IRTempDescargaPaquete')]], doc: r.irDoc, variables: r.irVariables });
+    check('Secadores y compresores IR de Zipaquirá 2: sin errores de JS ni avisos', errs.length === 0 && r.avisos.length === 0, { errs: errs.slice(0, 2), avisos: r.avisos });
     await ctx.close();
   }
   {
@@ -3519,9 +3626,9 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       out.otraSede = _sedeConReportesTecnicos('montevideo') || _sedeConReportesTecnicos('valledupar');
       return out;
     });
-    check('Variables Zipaquirá 2: en el menú y el panel solo Compresores y Entrega de Turno; un apartado que no tiene abre el primero; los compresores de su reporte por grupo y sin los IR',
-      r.menu === 'Compresores, Entrega de Turno' && r.pestanas === 'compresores,entregasala' && r.abre === 'compresores'
-      && r.gruposEquipo === 'Baja Presión:10 | Alta Presión:8' && !r.conIR, r);
+    check('Variables Zipaquirá 2: en el menú y el panel solo Compresores, Entrega de Turno y Secadores; un apartado que no tiene abre el primero; los compresores de su reporte por grupo, los IR incluidos',
+      r.menu === 'Compresores, Entrega de Turno, Secadores' && r.pestanas === 'compresores,entregasala,z2sec' && r.abre === 'compresores'
+      && r.gruposEquipo === 'Baja Presión:10 | Alta Presión:12' && r.conIR, r);
     check('Variables Zipaquirá 2: un compresor grafica las variables de su formato y, con reportes de antes, las del formato anterior que tienen datos (rotuladas); lecturas ordenadas por la hora en que se guardaron, sin las eliminadas',
       r.rc.graficas === 4 && r.rc.grupos === 'Presiones | Motor | Arrancador (Baja Presión) (formato anterior) | Sistema (Baja Presión) (formato anterior)'
       && r.rc.etiquetas === '01/10 8:05a.m.,01/10 3:20p.m.,01/10 6p.m.' && r.rc.presionNueva === ',,92' && r.rc.presionAnterior === '90,95,'
