@@ -136,7 +136,10 @@ const pestanas = () => ({
 
   // Las pestañas de lecturas por formato de Perú que anotan el nivel de aceite.
   const formatos = fs.readFileSync(path.join(raizRepo, 'js', 'formatos-equipos.js'), 'utf8');
-  const ctxApp = vm.createContext({ NIVELES_ACEITE_PERU: ['Alto', 'Medio alto', 'Medio', 'Medio bajo', 'Bajo'], VARIABLES_APARTADOS: [], Object, Array, String });
+  // Lo que el archivo toma de otros de la app: los niveles de aceite de Perú y
+  // los secadores de Zipaquirá 2 (de equipos.js; aquí basta con su forma).
+  const ctxApp = vm.createContext({ NIVELES_ACEITE_PERU: ['Alto', 'Medio alto', 'Medio', 'Medio bajo', 'Bajo'], VARIABLES_APARTADOS: [],
+    EQUIPOS_ZIPAQUIRA2: { 'Alta Presión Secadores': ['Secador Kaeser 2'], 'Baja Presión Secadores': [] }, Object, Array, String });
   vm.runInContext(formatos + '\n;globalThis.__f = { FORMATOS_EQUIPOS, PESTANAS_FORMATOS_POR_SEDE };', ctxApp);
   const { FORMATOS_EQUIPOS, PESTANAS_FORMATOS_POR_SEDE } = ctxApp.__f;
   const conAceite = PESTANAS_FORMATOS_POR_SEDE.peru
