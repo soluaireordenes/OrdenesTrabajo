@@ -1271,10 +1271,12 @@ const COMPRESORES_LISTA_REPORTE = [
   'Compresor de Baja Presión #1', 'Compresor de Baja Presión #2', 'Compresor de Baja Presión #3', 'Compresor de Baja Presión #4',
 ];
 // Los reportes técnicos de cada sede (las pestañas de "Reportes técnicos").
-// Zipaquirá 2 lleva el de los compresores de su sala, sin los IR, con su
-// propio formato (REPORTE_COMPRESORES_CAMPOS_ZIPAQUIRA2, el mismo para los 18),
-// sin franja horaria ni la pregunta de si la hora y la fecha del compresor
-// están bien; y el de Máquinas de Formación.
+// Zipaquirá 2 lleva el de los compresores de su sala con su propio formato
+// (REPORTE_COMPRESORES_CAMPOS_ZIPAQUIRA2, el mismo para los 18; los 4 IR,
+// el suyo: REPORTE_COMPRESORES_CAMPOS_ZIPAQUIRA2_IR), sin franja horaria
+// ni la pregunta de si la hora y la fecha del compresor están bien; y el de
+// Máquinas de Formación. Sus secadores van en lecturas por formato
+// (PESTANAS_FORMATOS_POR_SEDE, en formatos-equipos.js).
 // campos: el formato del reporte de compresores, si la sede tiene uno propio
 // ('peru', 'zipaquira2'); si no, los de Zipaquirá (de Alta o de Baja).
 // camposOmitidos: ids de REPORTE_COMPRESORES_CAMPOS(_BAJA) que la sede no lleva.
@@ -1405,7 +1407,7 @@ function _gruposCompresoresReporte(sede) {
   ];
   if (sede === 'zipaquira2') return [
     { grupo: 'Baja Presión', equipos: EQUIPOS_ZIPAQUIRA2['Baja Presión'] },
-    { grupo: 'Alta Presión', equipos: EQUIPOS_ZIPAQUIRA2['Alta Presión'].filter(e => !/^IR\b/.test(e)) },
+    { grupo: 'Alta Presión', equipos: EQUIPOS_ZIPAQUIRA2['Alta Presión'] },
   ];
   // Zipaquirá: los de su formulario y los que un admin agregó como
   // compresor de Alta o de Baja (Equipos y técnicos de la operación).
@@ -1715,7 +1717,7 @@ const REPORTE_COMPRESORES_COLS_PERU = [
 ];
 // Formato de los compresores de Zipaquirá 2 (diciembre de 2026): las
 // variables que se toman en la sala, las mismas para los 18 compresores (de
-// Alta y de Baja), en el orden en que se anotan. Antes llevaban las de
+// Alta y de Baja, sin los IR), en el orden en que se anotan. Antes llevaban las de
 // Zipaquirá 1. Las columnas son nuevas ("Z2" adelante): en la hoja quedan
 // las del formato anterior con los reportes que ya se habían guardado, que
 // se siguen viendo con sus valores (ver _construirHtmlReporteCompresor y
@@ -1738,12 +1740,27 @@ const REPORTE_COMPRESORES_CAMPOS_ZIPAQUIRA2 = [
   { grupo: 'Cojinetes', id: 'z2TempCojineteLibre', label: 'Temperatura cojinete lado libre [°C]', col: 'Z2TempCojineteLibre' },
   { grupo: 'Horómetro', id: 'z2HorasUso', label: 'Horas de uso del equipo', col: 'Z2HorasUso', hint: 'Número entero · es el horómetro', horometro: true, entero: true },
 ];
+// Los IR de la sala (IR 20, IR 15, IR 16 e IR 12) tienen otro panel y sus
+// propias variables (diciembre de 2026; antes no iban en el reporte). El
+// estado es obligatorio y se elige; se grafica en escalón (carga o
+// descarga a lo largo del tiempo). Sin horómetro ni rango normal.
+const ESTADOS_CARGA_COMPRESOR_IR = ['Carga', 'Descarga'];
+const REPORTE_COMPRESORES_CAMPOS_ZIPAQUIRA2_IR = [
+  { grupo: 'Estado', id: 'z2irEstado', label: 'Estado del compresor', col: 'Z2IREstado', opciones: ESTADOS_CARGA_COMPRESOR_IR, requerido: true,
+    escala: ['Descarga', 'Carga'], categorica: true, escalon: true },
+  { grupo: 'Presión', id: 'z2irSetpointCarga', label: 'Setpoint de carga [PSI]', col: 'Z2IRSetpointCarga' },
+  { grupo: 'Temperaturas', id: 'z2irTempDescargaPaquete', label: 'Temperatura de descarga del paquete [°C]', col: 'Z2IRTempDescargaPaquete' },
+  { grupo: 'Temperaturas', id: 'z2irTempDescargaUnidad', label: 'Temperatura de descarga de la unidad [°C]', col: 'Z2IRTempDescargaUnidad' },
+];
+/** true si el compresor es uno de los IR (Zipaquirá 2). */
+function _esCompresorIR(compresor) { return /^IR\b/.test(compresor || ''); }
 // Las columnas de la hoja de Zipaquirá 2: las de cabecera y cierre de
 // siempre con su formato en medio. Una hoja que ya existe conserva las
 // columnas del formato anterior; las nuevas se agregan al final.
 const REPORTE_COMPRESORES_COLS_ZIPAQUIRA2 = [
   'Codigo', 'Fecha', 'Hora', 'Tecnico', 'TecnicoOtro', 'Compresor', 'EstadoHoraFecha',
   ...REPORTE_COMPRESORES_CAMPOS_ZIPAQUIRA2.map(c => c.col),
+  ...REPORTE_COMPRESORES_CAMPOS_ZIPAQUIRA2_IR.map(c => c.col),
   ...COLS_FUERA_DE_RANGO,
   'RegistradoPor', 'FechaRegistro', 'Estado',
 ];
