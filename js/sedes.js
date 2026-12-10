@@ -287,9 +287,10 @@ const VARIABLES_APARTADOS = [
     }] },
 ];
 
-/** Los apartados de Variables que tiene la sede, en su orden. */
+/** Los apartados de Variables que tiene la sede, en su orden (sin las
+ *  secciones de lecturas que todavía no tienen formulario). */
 function _apartadosVariablesDe(sede) {
-  return VARIABLES_APARTADOS.filter(ap => (ap.sedes || []).includes(sede));
+  return VARIABLES_APARTADOS.filter(ap => (ap.sedes || []).includes(sede) && !(ap.sinFormulario && ap.sinFormulario()));
 }
 
 /* ── Gráficas de la Entrega de Turno de la sala (Zipaquirá 2) ─────────

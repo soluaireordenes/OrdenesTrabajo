@@ -236,7 +236,7 @@ function renderCfgAutomatizacion() {
   const reglas = _cfgDe(sede).publicada.filter(x => x.Tipo === 'regla').sort((a, b) => a.Datos.nombre.localeCompare(b.Datos.nombre, 'es'));
   const sla = _cfgDe(sede).publicada.find(x => x.Tipo === 'sla');
   const cierre = _cfgDe(sede).publicada.find(x => x.Tipo === 'cierre');
-  const hayPestanas = _pestanasFormatosDe(sede).length > 0;
+  const hayPestanas = _pestanasConFormularioDe(sede).length > 0;
   const propuesta = esAdmin() ? '' : ' (queda como propuesta)';
   const nombrePlantilla = id => (_cfgItem(sede, id) || {}).Nombre || '';
   cont.innerHTML = String(html`
@@ -273,7 +273,7 @@ function renderCfgAutomatizacion() {
 }
 
 function cfgNuevaRegla() {
-  const p = _pestanasFormatosDe(operacionActual)[0];
+  const p = _pestanasConFormularioDe(operacionActual)[0];
   if (!p) return;
   _cfgEdicion = { sub: 'automatizacion', tipo: 'regla', id: _cfgNuevoId(), nuevo: true, versionBase: 0,
     datos: { nombre: '', pestana: p.key, hoja: p.hoja, col: '', label: '', unidad: '', tipoCampo: 'numero', condicion: 'mayor', valor: '', min: '', max: '', cada: '',
@@ -310,7 +310,7 @@ function _autoHtmlEditor() {
 
 function _autoHtmlEditorRegla(e) {
   const d = e.datos, sede = operacionActual;
-  const pestanas = _pestanasFormatosDe(sede);
+  const pestanas = _pestanasConFormularioDe(sede);
   const variables = _cfgVariablesParaAlerta(sede, d.pestana);
   const v = variables.find(x => x.col === d.col);
   const equiposPestana = [...new Set(variables.flatMap(x => x.equipos))];

@@ -2428,7 +2428,7 @@ function renderCfgAlertas() {
   if (_cfgEdicion && _cfgEdicion.sub === 'alertas') { cont.innerHTML = String(_cfgHtmlEditorAlerta()); return; }
   const sede = operacionActual;
   const todas = _cfgDe(sede).publicada.filter(x => x.Tipo === 'alerta').sort((a, b) => a.Datos.nombre.localeCompare(b.Datos.nombre, 'es'));
-  const hayPestanas = _pestanasFormatosDe(sede).length > 0;
+  const hayPestanas = _pestanasConFormularioDe(sede).length > 0;
   cont.innerHTML = String(html`
     <p class="cap-sub cfg-p">Cuando una lectura cumple la condición, llega un correo con el equipo, el valor y un botón para crear la orden de trabajo ya llena. Los correos los manda el script de avisos de la sede (lo instala un administrador una vez).</p>
     ${hayPestanas ? html`<div class="cfg-acciones"><button type="button" class="btn btn-primary" data-onclick="cfgNuevaAlerta()">Nueva alerta${esAdmin() ? '' : ' (queda como propuesta)'}</button></div>`
@@ -2449,7 +2449,7 @@ function renderCfgAlertas() {
 
 function cfgNuevaAlerta() {
   const sede = operacionActual;
-  const p = _pestanasFormatosDe(sede)[0];
+  const p = _pestanasConFormularioDe(sede)[0];
   if (!p) return;
   _cfgEdicion = { sub: 'alertas', tipo: 'alerta', id: _cfgNuevoId(), nuevo: true, versionBase: 0,
     datos: { nombre: '', pestana: p.key, hoja: p.hoja, col: '', label: '', unidad: '', tipoCampo: 'numero', condicion: 'mayor', valor: '', min: '', max: '',
@@ -2466,7 +2466,7 @@ function cfgEditarAlerta(id) {
 
 function _cfgHtmlEditorAlerta() {
   const e = _cfgEdicion, d = e.datos, sede = operacionActual;
-  const pestanas = _pestanasFormatosDe(sede);
+  const pestanas = _pestanasConFormularioDe(sede);
   const variables = _cfgVariablesParaAlerta(sede, d.pestana);
   const v = variables.find(x => x.col === d.col);
   const equiposPestana = [...new Set(variables.flatMap(x => x.equipos))];

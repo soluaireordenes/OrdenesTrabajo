@@ -1844,8 +1844,8 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     const nuevas = ['Z2PresionSistema', 'Z2PresionCarga', 'Z2Amperaje', 'Z2ValvulaEntrada', 'Z2ValvulaSalida', 'Z2TempAceite', 'Z2PresionAceite',
       'Z2VibracionEtapa1', 'Z2VibracionEtapa2', 'Z2VibracionEtapa3', 'Z2TempEntradaAgua', 'Z2TempSalidaAgua', 'Z2TempCojineteAcople', 'Z2TempCojineteLibre', 'Z2HorasUso'];
     const horasDe = e => (horas.find(f => f[col(horas, 'Equipo')] === e) || [])[col(horas, 'HorasActuales')];
-    check('Reporte de compresores Zipaquirá 2: sus pestañas son Compresores, Máquinas de Formación y Secadores (Reportes arranca en la entrega de turno), sin franja horaria y con sus 22 compresores, los IR incluidos',
-      r.tecnicas === 'Compresores | Máquinas de Formación | Secadores' && r.abreEn === 'entregasala' && r.horaOculta && r.horaFechaOculta && r.fechaEditable
+    check('Reporte de compresores Zipaquirá 2: sus pestañas son Compresores, Máquinas de Formación, Secadores y Bombas de Vacío (Reportes arranca en la entrega de turno), sin franja horaria y con sus 22 compresores, los IR incluidos',
+      r.tecnicas === 'Compresores | Máquinas de Formación | Secadores | Bombas de Vacío' && r.abreEn === 'entregasala' && r.horaOculta && r.horaFechaOculta && r.fechaEditable
       && r.grupos === 'Baja Presión:10 | Alta Presión:12' && r.conIR, r);
     check('Reporte de compresores Zipaquirá 2: Baja y Alta con el mismo formato (las 14 variables de la sala, en su orden, y el horómetro), sin la pregunta de hora/fecha del compresor',
       r.camposBaja === 15 && r.camposAlta === 15
@@ -2169,6 +2169,14 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       out.irDoc = /Setpoint de carga/.test(docIr) && />Carga</.test(docIr) && />110</.test(docIr) && !/Presión del sistema/.test(docIr);
       out.irVariables = _camposVariablesCompresor('IR 20').map(c => c.col).join(',');
       out.joySigue = _camposReporteCompresor('JOY 6').length;
+      // ── Bombas de Vacío: la sección, todavía sin formulario ──
+      cronMostrarSubTab('z2vac'); await espera(400);
+      const vac = document.getElementById('cronSub-z2vac');
+      out.vacio = { activa: !!vac && vac.classList.contains('active'), texto: vac ? vac.textContent.replace(/\s+/g, ' ').trim() : '',
+        bombas: vac ? vac.querySelectorAll('.lista-sin-formulario li').length : 0, sinFormulario: !document.getElementById('z2vac_equipo') && !document.getElementById('z2vac_btnGuardar'),
+        sinCumplimiento: !document.getElementById('z2vac_cumpResumen'), variables: _apartadosVariablesDe('zipaquira2').map(a => a.key).join(','),
+        reglas: _pestanasConFormularioDe('zipaquira2').map(x => x.key).join(','), editor: _cfgPestanasParaEditar('zipaquira2').some(x => x.key === 'z2vac'),
+        total: EQUIPOS_ZIPAQUIRA2['Bombas de Vacío'].length };
       return out;
     });
     const sec = fake.hoja(id, 'LecturasSecadores') || [[]];
@@ -2207,6 +2215,10 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       && filaIr[colR('Z2PresionSistema')] === '' && r.irDoc
       && r.irVariables === 'Z2IREstado,Z2IRSetpointCarga,Z2IRTempDescargaPaquete,Z2IRTempDescargaUnidad',
       { msg: r.irGuardado, fila: [filaIr[colR('Z2IREstado')], filaIr[colR('Z2IRSetpointCarga')], filaIr[colR('Z2IRTempDescargaPaquete')]], doc: r.irDoc, variables: r.irVariables });
+    check('Bombas de Vacío de Zipaquirá 2: la sección está en Reportes, dice que todavía no tiene formulario y lista sus bombas; no sale en Variables, cumplimiento, reglas ni alertas, y el editor puede armarle el formato',
+      r.vacio.activa && /Bombas de Vacío Esta sección todavía no tiene formulario\./.test(r.vacio.texto) && new RegExp('las lecturas de estos ' + r.vacio.total + ' equipos').test(r.vacio.texto)
+      && r.vacio.total >= 10 && r.vacio.bombas === r.vacio.total && r.vacio.sinFormulario && r.vacio.sinCumplimiento
+      && r.vacio.variables === 'compresores,entregasala,z2sec' && r.vacio.reglas === 'z2sec' && r.vacio.editor, { ...r.vacio, texto: r.vacio.texto.slice(0, 200) });
     check('Secadores y compresores IR de Zipaquirá 2: sin errores de JS ni avisos', errs.length === 0 && r.avisos.length === 0, { errs: errs.slice(0, 2), avisos: r.avisos });
     await ctx.close();
   }
