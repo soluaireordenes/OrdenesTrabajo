@@ -285,6 +285,12 @@ const PESTANAS_FORMATOS_POR_SEDE = {
         { grupo: 'Alta Presión', equipos: EQUIPOS_ZIPAQUIRA2['Alta Presión Secadores'] },
         { grupo: 'Baja Presión', equipos: EQUIPOS_ZIPAQUIRA2['Baja Presión Secadores'] },
       ] },
+    // Diciembre de 2026: la sección va, pero su formulario todavía no está
+    // definido (sin formatos): muestra eso y las bombas de la sala. Apenas
+    // tenga un formato (aquí o armado en Configuración), es una pestaña de
+    // lecturas como las demás.
+    { key: 'z2vac', label: 'Bombas de Vacío', titulo: 'Lectura de Bomba de Vacío', hoja: 'LecturasBombasVacio', codigo: 'LBV', formatos: [],
+      gruposEquipos: [{ grupo: 'Bombas de Vacío', equipos: EQUIPOS_ZIPAQUIRA2['Bombas de Vacío'] }] },
   ],
 };
 
@@ -302,6 +308,8 @@ function _apartadoVariablesDeFormato(sede, p) {
   const formatos = () => _formatosDePestana(p, sede);
   return {
     key: p.key, label: p.label, sedes: [sede],
+    // Sin formulario todavía no hay nada que graficar: no sale en Variables.
+    sinFormulario: () => !formatos().length,
     lista: () => formatos().flatMap(f => f.equipos),
     gruposLista: () => _gruposEquiposPestana(p, sede),
     fuentes: [{
@@ -318,6 +326,8 @@ Object.entries(PESTANAS_FORMATOS_POR_SEDE).forEach(([sede, pestanas]) => pestana
 /** Las pestañas de lecturas de la sede: las del sistema y las creadas en
  *  la app (Configuración, ver configuracion.js). */
 function _pestanasFormatosDe(sede) { return (PESTANAS_FORMATOS_POR_SEDE[sede] || []).concat(_cfgPestanasLectura(sede)); }
+/** Las que ya tienen formulario: las únicas con variables para reglas y alertas. */
+function _pestanasConFormularioDe(sede) { return _pestanasFormatosDe(sede).filter(p => !_pestanaSinFormulario(p, sede)); }
 function _pestanaFormato(key) { return _pestanasFormatosDe(operacionActual).find(p => p.key === key) || null; }
 /** Los formatos de una pestaña: los del sistema (o la versión que se armó en
  *  la app para reemplazarlos) y los creados en la app para esa pestaña. */
@@ -325,6 +335,9 @@ function _formatosDePestana(p, sede = operacionActual) {
   const delSistema = (p.formatos || []).map(id => _cfgFormatoQueReemplaza(sede, id) || Object.assign({ id }, FORMATOS_EQUIPOS[id]));
   return delSistema.concat(_cfgFormatosDePestana(sede, p.key));
 }
+/** ¿La pestaña todavía no tiene formulario (ningún formato)? */
+function _pestanaSinFormulario(p, sede = operacionActual) { return !_formatosDePestana(p, sede).length; }
+
 /** Los equipos de la pestaña para elegir, por grupo: los grupos de la
  *  pestaña (Alta y Baja Presión) o, si no los tiene, uno por formato. Solo
  *  los que tienen formato; uno que se agregó a un formato en la app y no
@@ -507,7 +520,7 @@ function _formatosPrepararPestanas() {
   });
   const dashboard = document.getElementById('cronDashReportesWrap');
   propias.forEach(p => {
-    if (dashboard && !document.getElementById(p.key + '_cumpResumen')) {
+    if (dashboard && !_pestanaSinFormulario(p) && !document.getElementById(p.key + '_cumpResumen')) {
       const tarjeta = document.createElement('div');
       tarjeta.className = 'card mb-16';
       tarjeta.dataset.cumplimientoFormato = p.key;
@@ -549,7 +562,7 @@ function _formatosPrepararPestanas() {
  *  qué parte de sus equipos se reportó (los que tienen alguna lectura en el
  *  rango), igual que los demás reportes técnicos de una sede sin franjas. */
 function _renderCumplimientoLecturasFormato(desde, hasta) {
-  _pestanasFormatosDe(operacionActual).forEach(p => {
+  _pestanasFormatosDe(operacionActual).filter(p => !_pestanaSinFormulario(p)).forEach(p => {
     _cargarYRenderCumplimientoReporte(p.hoja, _colsHojaLecturas(p), null, p.key + '_cumpResumen',
       'chartCumplimiento_' + p.key, '_chartCumplimiento_' + p.key, desde, hasta, 'Equipo');
   });
@@ -561,7 +574,7 @@ function _formatosPrepararVariables() {
   const primera = document.querySelector('#panel-variables .inv-subtab[data-vartab]');
   let cursor = document.getElementById('varSub-entregasala');
   if (!primera || !cursor) return;
-  const propias = _pestanasFormatosDe(operacionActual);
+  const propias = _pestanasFormatosDe(operacionActual).filter(p => !_pestanaSinFormulario(p));
   document.querySelectorAll('[data-variables-formato]').forEach(el => {
     if (!propias.some(p => p.key === el.dataset.variablesFormato)) el.remove();
   });
@@ -593,7 +606,25 @@ function _formatosPrepararVariables() {
   });
 }
 
+/** Una pestaña que todavía no tiene formulario: lo dice y muestra sus equipos. */
+function _htmlPanelSinFormulario(p) {
+  const grupos = (p.gruposEquipos || []).filter(g => g.equipos.length);
+  const total = grupos.reduce((n, g) => n + g.equipos.length, 0);
+  return html`
+    <div class="card">
+      <div class="card-head fila-centrada">${html.crudo(_ICONO_LECTURA)} ${p.label}</div>
+      <div class="card-body relleno-18" id="${p.key}_sinFormulario">
+        <p style="margin:0 0 6px;font-weight:600">Esta sección todavía no tiene formulario.</p>
+        <p class="cap-sub" style="margin:0 0 14px">Cuando se definan las variables que se toman${total ? `, aquí se van a registrar las lecturas de ${total === 1 ? 'este equipo' : `estos ${total} equipos`}` : ''}.</p>
+        ${grupos.map(g => html`
+          <div style="font-size:12px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.4px;margin:0 0 8px">${g.grupo} (${g.equipos.length})</div>
+          <ul class="lista-sin-formulario">${g.equipos.map(e => html`<li>${e}</li>`)}</ul>`)}
+      </div>
+    </div>`;
+}
+
 function _htmlPanelLecturasFormato(p) {
+  if (_pestanaSinFormulario(p)) return _htmlPanelSinFormulario(p);
   const k = p.key;
   // Con grupos (los secadores de Zipaquirá 2), cuántos hay de cada uno; si
   // no, los equipos de cada formato.
@@ -631,7 +662,7 @@ function _htmlPanelLecturasFormato(p) {
  *  lecturas de su hoja. */
 async function inicializarLecturaFormato(key) {
   const p = _pestanaFormato(key);
-  if (!p) return;
+  if (!p || _pestanaSinFormulario(p)) return;
   const k = p.key;
   document.getElementById(k + '_tecnico').value = '';
   _llenarTecnicosReporte(k, [], true);
