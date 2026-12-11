@@ -2169,14 +2169,36 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       out.irDoc = /Setpoint de carga/.test(docIr) && />Carga</.test(docIr) && />110</.test(docIr) && !/Presión del sistema/.test(docIr);
       out.irVariables = _camposVariablesCompresor('IR 20').map(c => c.col).join(',');
       out.joySigue = _camposReporteCompresor('JOY 6').length;
-      // ── Bombas de Vacío: la sección, todavía sin formulario ──
-      cronMostrarSubTab('z2vac'); await espera(400);
-      const vac = document.getElementById('cronSub-z2vac');
-      out.vacio = { activa: !!vac && vac.classList.contains('active'), texto: vac ? vac.textContent.replace(/\s+/g, ' ').trim() : '',
-        bombas: vac ? vac.querySelectorAll('.lista-sin-formulario li').length : 0, sinFormulario: !document.getElementById('z2vac_equipo') && !document.getElementById('z2vac_btnGuardar'),
-        sinCumplimiento: !document.getElementById('z2vac_cumpResumen'), variables: _apartadosVariablesDe('zipaquira2').map(a => a.key).join(','),
-        reglas: _pestanasConFormularioDe('zipaquira2').map(x => x.key).join(','), editor: _cfgPestanasParaEditar('zipaquira2').some(x => x.key === 'z2vac'),
-        total: EQUIPOS_ZIPAQUIRA2['Bombas de Vacío'].length };
+      // ── Bombas de Vacío: las 14 de la sala con sus tres variables ──
+      cronMostrarSubTab('z2vac'); await espera(600);
+      const vmsg = () => document.getElementById('z2vac_msg').textContent;
+      out.vacio = { grupos: grupos('#z2vac_equipo') };
+      document.getElementById('z2vac_equipo').value = 'BOMBA DE VACIO IR 6'; _lecturaFormatoCambioEquipo('z2vac');
+      out.vacio.etiquetas = [...document.querySelectorAll('#z2vac_campos label')].map(l => l.textContent.trim());
+      out.vacio.formato = document.getElementById('z2vac_formato').textContent;
+      document.getElementById('z2vac_tecnico').value = 'Carlos Peña';
+      document.getElementById('z2vac_BvacPresionAceite').value = '22';
+      document.getElementById('z2vac_BvacFiltroVacio').value = '25';
+      document.getElementById('z2vac_BvacTempAgua').value = '30';
+      await guardarLecturaFormato('z2vac'); out.vacio.guardado = vmsg();
+      out.vacio.variables = _apartadosVariablesDe('zipaquira2').map(a => a.key).join(',');
+      out.vacio.camposVariables = VARIABLES_APARTADOS.find(a => a.key === 'z2vac')?.fuentes[0].campos('BOMBA DE VACIO SULLAIR 1').length;
+      out.vacio.reglas = _pestanasConFormularioDe('zipaquira2').map(x => x.key).join(',');
+      out.vacio.total = EQUIPOS_ZIPAQUIRA2['Bombas de Vacío'].length;
+      // ── Una sección todavía sin formulario (sin formatos): lo dice y lista sus equipos ──
+      const pend = { key: 'z2pend', label: 'Sección nueva', titulo: 'Lectura nueva', hoja: 'LecturasNuevas', codigo: 'LNU', formatos: [],
+        gruposEquipos: [{ grupo: 'Equipos', equipos: ['Equipo A', 'Equipo B'] }] };
+      PESTANAS_FORMATOS_POR_SEDE.zipaquira2.push(pend);
+      VARIABLES_APARTADOS.push(_apartadoVariablesDeFormato('zipaquira2', pend));
+      _formatosPrepararPestanas(); _formatosPrepararVariables();
+      cronMostrarSubTab('z2pend'); await espera(300);
+      const pan = document.getElementById('cronSub-z2pend');
+      out.pendiente = { activa: !!pan && pan.classList.contains('active'), texto: pan ? pan.textContent.replace(/\s+/g, ' ').trim() : '',
+        equipos: pan ? pan.querySelectorAll('.lista-sin-formulario li').length : 0, sinFormulario: !document.getElementById('z2pend_equipo'),
+        sinCumplimiento: !document.getElementById('z2pend_cumpResumen'), sinVariables: !document.getElementById('varSub-z2pend')
+          && !_apartadosVariablesDe('zipaquira2').some(a => a.key === 'z2pend'),
+        sinReglas: !_pestanasConFormularioDe('zipaquira2').some(x => x.key === 'z2pend'), editor: _cfgPestanasParaEditar('zipaquira2').some(x => x.key === 'z2pend') };
+      PESTANAS_FORMATOS_POR_SEDE.zipaquira2.pop(); VARIABLES_APARTADOS.pop();
       return out;
     });
     const sec = fake.hoja(id, 'LecturasSecadores') || [[]];
@@ -2215,10 +2237,20 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       && filaIr[colR('Z2PresionSistema')] === '' && r.irDoc
       && r.irVariables === 'Z2IREstado,Z2IRSetpointCarga,Z2IRTempDescargaPaquete,Z2IRTempDescargaUnidad',
       { msg: r.irGuardado, fila: [filaIr[colR('Z2IREstado')], filaIr[colR('Z2IRSetpointCarga')], filaIr[colR('Z2IRTempDescargaPaquete')]], doc: r.irDoc, variables: r.irVariables });
-    check('Bombas de Vacío de Zipaquirá 2: la sección está en Reportes, dice que todavía no tiene formulario y lista sus bombas; no sale en Variables, cumplimiento, reglas ni alertas, y el editor puede armarle el formato',
-      r.vacio.activa && /Bombas de Vacío Esta sección todavía no tiene formulario\./.test(r.vacio.texto) && new RegExp('las lecturas de estos ' + r.vacio.total + ' equipos').test(r.vacio.texto)
-      && r.vacio.total >= 10 && r.vacio.bombas === r.vacio.total && r.vacio.sinFormulario && r.vacio.sinCumplimiento
-      && r.vacio.variables === 'compresores,entregasala,z2sec' && r.vacio.reglas === 'z2sec' && r.vacio.editor, { ...r.vacio, texto: r.vacio.texto.slice(0, 200) });
+    const vac = fake.hoja(id, 'LecturasBombasVacio') || [[]];
+    const colV = c => vac[0].indexOf(c);
+    const filaVac = vac.find(f => f[colV('Equipo')] === 'BOMBA DE VACIO IR 6') || [];
+    check('Bombas de Vacío de Zipaquirá 2: las 14 bombas, cada una con presión de aceite [PSI], filtro de vacío [inHg] y temperatura de agua [°C]; se guarda en su hoja y se grafica',
+      r.vacio.total === 14 && r.vacio.grupos === 'Bombas de Vacío:14'
+      && r.vacio.etiquetas.join() === 'Presión de aceite [PSI],Filtro de vacío [inHg],Temperatura de agua [°C]' && /Bomba de vacío \(3 variables\)/.test(r.vacio.formato)
+      && /^Lectura LBV-0001(-\w+)? de BOMBA DE VACIO IR 6 guardada\.$/.test(r.vacio.guardado)
+      && filaVac[colV('BvacPresionAceite')] === '22' && filaVac[colV('BvacFiltroVacio')] === '25' && filaVac[colV('BvacTempAgua')] === '30'
+      && r.vacio.variables === 'compresores,entregasala,z2sec,z2vac' && r.vacio.camposVariables === 3 && r.vacio.reglas === 'z2sec,z2vac',
+      { vacio: r.vacio, fila: filaVac.slice(0, 10), cols: vac[0] });
+    check('Lecturas por formato: una sección sin formulario todavía lo dice y lista sus equipos; no sale en Variables, cumplimiento, reglas ni alertas, y el editor puede armarle el formato',
+      r.pendiente.activa && /Sección nueva Esta sección todavía no tiene formulario\./.test(r.pendiente.texto) && /las lecturas de estos 2 equipos/.test(r.pendiente.texto)
+      && r.pendiente.equipos === 2 && r.pendiente.sinFormulario && r.pendiente.sinCumplimiento && r.pendiente.sinVariables && r.pendiente.sinReglas && r.pendiente.editor,
+      { ...r.pendiente, texto: r.pendiente.texto.slice(0, 200) });
     check('Secadores y compresores IR de Zipaquirá 2: sin errores de JS ni avisos', errs.length === 0 && r.avisos.length === 0, { errs: errs.slice(0, 2), avisos: r.avisos });
     await ctx.close();
   }
@@ -3638,8 +3670,8 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       out.otraSede = _sedeConReportesTecnicos('montevideo') || _sedeConReportesTecnicos('valledupar');
       return out;
     });
-    check('Variables Zipaquirá 2: en el menú y el panel solo Compresores, Entrega de Turno y Secadores; un apartado que no tiene abre el primero; los compresores de su reporte por grupo, los IR incluidos',
-      r.menu === 'Compresores, Entrega de Turno, Secadores' && r.pestanas === 'compresores,entregasala,z2sec' && r.abre === 'compresores'
+    check('Variables Zipaquirá 2: en el menú y el panel solo Compresores, Entrega de Turno, Secadores y Bombas de Vacío; un apartado que no tiene abre el primero; los compresores de su reporte por grupo, los IR incluidos',
+      r.menu === 'Compresores, Entrega de Turno, Secadores, Bombas de Vacío' && r.pestanas === 'compresores,entregasala,z2sec,z2vac' && r.abre === 'compresores'
       && r.gruposEquipo === 'Baja Presión:10 | Alta Presión:12' && r.conIR, r);
     check('Variables Zipaquirá 2: un compresor grafica las variables de su formato y, con reportes de antes, las del formato anterior que tienen datos (rotuladas); lecturas ordenadas por la hora en que se guardaron, sin las eliminadas',
       r.rc.graficas === 4 && r.rc.grupos === 'Presiones | Motor | Arrancador (Baja Presión) (formato anterior) | Sistema (Baja Presión) (formato anterior)'

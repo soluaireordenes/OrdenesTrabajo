@@ -1,5 +1,6 @@
 /* ══════════════════════════════════════════════
-   LECTURAS POR FORMATO DE EQUIPO (Perú; y los secadores de Zipaquirá 2)
+   LECTURAS POR FORMATO DE EQUIPO (Perú; y los secadores y las bombas de
+   vacío de Zipaquirá 2)
 
    Perú anotaba las lecturas de sus equipos en listas de SharePoint, una
    por tipo de equipo, cada una con las variables de su panel. Aquí está
@@ -262,6 +263,16 @@ const FORMATOS_EQUIPOS = {
       ['Agua de enfriamiento', 'PresionSalidaAgua', 'Presión de agua de salida [PSI]'],
       ['Agua de enfriamiento', 'TempSalidaAgua', 'Temperatura de agua de salida [°C]'],
     ])) },
+
+  // ── Bombas de vacío de Zipaquirá 2 (diciembre de 2026) ──
+  // Las 14 de la sala llevan las mismas tres variables. Sin rango normal
+  // hasta que se conozcan.
+  z2BombasVacio: { titulo: 'Bomba de vacío', equipos: EQUIPOS_ZIPAQUIRA2['Bombas de Vacío'].slice(),
+    campos: _camposLectura('Bvac', [
+      ['Aceite', 'PresionAceite', 'Presión de aceite [PSI]'],
+      ['Vacío', 'FiltroVacio', 'Filtro de vacío [inHg]'],
+      ['Agua', 'TempAgua', 'Temperatura de agua [°C]'],
+    ]) },
 };
 
 // Las pestañas de Reportes con lecturas por formato, por sede. codigo: el
@@ -285,11 +296,10 @@ const PESTANAS_FORMATOS_POR_SEDE = {
         { grupo: 'Alta Presión', equipos: EQUIPOS_ZIPAQUIRA2['Alta Presión Secadores'] },
         { grupo: 'Baja Presión', equipos: EQUIPOS_ZIPAQUIRA2['Baja Presión Secadores'] },
       ] },
-    // Diciembre de 2026: la sección va, pero su formulario todavía no está
-    // definido (sin formatos): muestra eso y las bombas de la sala. Apenas
-    // tenga un formato (aquí o armado en Configuración), es una pestaña de
-    // lecturas como las demás.
-    { key: 'z2vac', label: 'Bombas de Vacío', titulo: 'Lectura de Bomba de Vacío', hoja: 'LecturasBombasVacio', codigo: 'LBV', formatos: [],
+    // Las 14 bombas de vacío de la sala, con sus tres variables. (Una
+    // pestaña sin formatos muestra que su formulario todavía no está; esta
+    // estuvo así hasta que se definieron sus variables.)
+    { key: 'z2vac', label: 'Bombas de Vacío', titulo: 'Lectura de Bomba de Vacío', hoja: 'LecturasBombasVacio', codigo: 'LBV', formatos: ['z2BombasVacio'],
       gruposEquipos: [{ grupo: 'Bombas de Vacío', equipos: EQUIPOS_ZIPAQUIRA2['Bombas de Vacío'] }] },
   ],
 };
