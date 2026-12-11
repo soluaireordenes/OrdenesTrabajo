@@ -76,7 +76,7 @@ function analizar(nombre, texto, globales) {
   return { mensajes: mensajes.map(m => ({ ...m, archivo: nombre })), fuente: linter.getSourceCode() };
 }
 
-const globalesApp = { ...globals.browser, Chart: 'readonly', jsVectorMap: 'readonly' };
+const globalesApp = { ...globals.browser, Chart: 'readonly', jsVectorMap: 'readonly', html2pdf: 'readonly' };
 const app = analizar('app', codigo, globalesApp);
 const sw = analizar('sw.js', fs.readFileSync(path.join(raiz, 'sw.js'), 'utf8'), globals.serviceworker);
 const mensajes = [...app.mensajes.map(ubicar), ...sw.mensajes];

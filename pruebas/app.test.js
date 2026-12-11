@@ -2255,6 +2255,78 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     await ctx.close();
   }
   {
+    // iPhone: en la app instalada Safari no imprime, y "Descargar PDF" de la
+    // entrega de turno no hacía nada. Ahí el PDF se arma en la app y se
+    // entrega con "Compartir" (o como descarga), con la CSP de la app.
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block',
+      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1' });
+    await ctx.route('**/*.workers.dev/**', r => r.fulfill({ status: 404, contentType: 'application/json', body: '{"ok":false}' }));
+    let sinLibreria = true;
+    await ctx.route('**/vendor/html2pdf-*', r => sinLibreria ? r.fulfill({ status: 404, body: '' }) : r.continue());
+    const p = await ctx.newPage();
+    const errs = [], csp = [];
+    p.on('pageerror', e => errs.push(String(e)));
+    p.on('console', m => { if (/Content Security Policy/.test(m.text())) csp.push(m.text().slice(0, 200)); });
+    await p.goto(BASE, { waitUntil: 'load' });
+    await p.waitForTimeout(500);
+    await p.evaluate(() => {
+      document.getElementById('loginOverlay')?.remove(); // con la sesión ya abierta
+      window._alertas = []; window.alert = m => window._alertas.push(String(m));
+      window._compartido = [];
+      operacionActual = 'zipaquira'; currentUser = { name: 'Ana Prueba', email: 'ana@x', initials: 'AP' };
+      allEntregasTurno = [{ Codigo: 'ET-0007', Fecha: '2026-12-10', TurnoNombre: 'Mañana', EntregadoPor: 'Operario Uno', RecibidoPor: 'Operario Dos',
+        CA1: 'Operando', CA2: 'Respaldo', CB1: 'Operando', NovedadesTurno: 'Sin novedad en la sala', FechaRegistro: new Date().toISOString(), Estado: 'Activo' }];
+    });
+    const boton = '.visor-doc [data-accion="imprimir"]';
+    const textoBoton = () => p.evaluate(s => { const b = document.querySelector(s); return b ? b.textContent + (b.disabled ? ' (inactivo)' : '') : ''; }, boton);
+    const r = {};
+    // 1) Sin conexión la primera vez: no se pudo preparar, lo dice y el botón ofrece reintentar.
+    await p.evaluate(() => exportarEntregaTurnoPDF('ET-0007'));
+    r.preparando = await textoBoton();
+    await p.waitForFunction(s => document.querySelector(s)?.textContent === 'Reintentar PDF', boton, { timeout: 15000 });
+    r.reintentar = await textoBoton();
+    r.alertaFallo = await p.evaluate(() => window._alertas.slice());
+    // 2) Con la librería: el reintento arma el PDF y el botón lo entrega con "Compartir".
+    sinLibreria = false;
+    await p.evaluate(() => {
+      navigator.canShare = d => !!(d && d.files && d.files.length);
+      navigator.share = async d => { const f = d.files[0]; window._compartido.push({ nombre: f.name, tipo: f.type, tam: f.size, inicio: await f.slice(0, 5).text() }); };
+    });
+    await p.tap(boton);
+    await p.waitForFunction(s => document.querySelector(s)?.textContent === 'Descargar PDF' && !document.querySelector(s).disabled, boton, { timeout: 30000 });
+    await p.tap(boton);
+    await p.waitForFunction(() => window._compartido.length > 0, null, { timeout: 10000 });
+    r.compartido = await p.evaluate(() => window._compartido.slice());
+    await p.evaluate(() => document.querySelector('.visor-doc [data-accion="cerrar"]').click());
+    // 3) Un celular que no comparte archivos: el PDF sale como descarga.
+    await p.evaluate(() => { navigator.canShare = () => false; });
+    await p.evaluate(() => exportarEntregaTurnoPDF('ET-0007'));
+    await p.waitForFunction(s => document.querySelector(s)?.textContent === 'Descargar PDF' && !document.querySelector(s).disabled, boton, { timeout: 30000 });
+    const [descarga] = await Promise.all([p.waitForEvent('download', { timeout: 10000 }), p.tap(boton)]);
+    const ruta = await descarga.path();
+    const bytes = require('fs').readFileSync(ruta);
+    r.descarga = { nombre: descarga.suggestedFilename(), inicio: bytes.slice(0, 5).toString(), tam: bytes.length };
+    r.alertas = await p.evaluate(() => window._alertas.length);
+    // 4) En un computador (o Android) sigue la impresión de siempre.
+    r.otros = await p.evaluate(() => {
+      const ua = Object.getOwnPropertyDescriptor(Navigator.prototype, 'userAgent');
+      Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36', configurable: true });
+      const android = _esIPhoneOIPad();
+      Object.defineProperty(navigator, 'userAgent', ua);
+      return { android, iphone: _esIPhoneOIPad() };
+    });
+    check('iPhone: "Descargar PDF" del visor arma el PDF en la app (sin conexión la primera vez lo dice y ofrece reintentar)',
+      r.preparando === 'Preparando PDF… (inactivo)' && r.reintentar === 'Reintentar PDF' && r.alertaFallo.length === 1 && /No se pudo preparar el PDF/.test(r.alertaFallo[0]),
+      { preparando: r.preparando, reintentar: r.reintentar, alertas: r.alertaFallo });
+    check('iPhone: el PDF de la entrega de turno se entrega con "Compartir" (un PDF de verdad, con el nombre del documento) o, si no se puede compartir, como descarga',
+      r.compartido.length === 1 && r.compartido[0].nombre === 'Entrega de Turno - ET-0007.pdf' && r.compartido[0].tipo === 'application/pdf'
+      && r.compartido[0].inicio === '%PDF-' && r.compartido[0].tam > 5000
+      && r.descarga.nombre === 'Entrega de Turno - ET-0007.pdf' && r.descarga.inicio === '%PDF-' && r.descarga.tam > 5000 && r.alertas === 1
+      && r.otros.iphone && !r.otros.android, { compartido: r.compartido, descarga: r.descarga, alertas: r.alertas, otros: r.otros });
+    check('iPhone: el PDF se arma sin errores de JS ni bloqueos de la CSP', errs.length === 0 && csp.length === 0, { errs: errs.slice(0, 3), csp: csp.slice(0, 3) });
+    await ctx.close();
+  }
+  {
     // PIN de menos de 6 números: al entrar se pide crear uno nuevo (el proxy no
     // deja hacer nada más); con un pase así guardado, al abrir también. Y si el
     // proxy dice que falta la clave de la sede, se vuelve a pedir.
