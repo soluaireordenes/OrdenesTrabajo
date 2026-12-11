@@ -854,12 +854,114 @@ function _mostrarDocumentoEnVisor(htmlTexto) {
     overlay.remove();
     document.body.classList.remove('imprimiendo-doc');
   };
-  overlay.querySelector('[data-accion="imprimir"]').onclick = () => {
+  const boton = overlay.querySelector('[data-accion="imprimir"]');
+  if (_esIPhoneOIPad()) { _prepararPdfEnVisor(overlay, boton, titulo); return; }
+  boton.onclick = () => {
     // El @media print deja solo la hoja: la barra y el resto de la app se
     // ocultan, así que imprimir la página entrega justo el documento.
     try { window.print(); }
     catch (e) { alert('No se pudo abrir la impresión: ' + e.message); }
   };
+}
+
+/* ── PDF en iPhone y iPad ──
+   En la app instalada en la pantalla de inicio, Safari no imprime:
+   window.print() no hace nada y "Descargar PDF" parecía muerto (diciembre
+   de 2026, con la entrega de turno). En iPhone y iPad el PDF se arma aquí
+   mismo (html2pdf, en vendor/, que se trae la primera vez que hace falta y
+   después queda guardado) apenas se abre el visor, y el botón lo entrega
+   con "Compartir" de Apple: Guardar en Archivos, WhatsApp, correo…
+   Se prepara antes del toque porque Safari solo abre "Compartir" en el
+   momento mismo de tocar. */
+let _cargaLibreriaPdf = null;
+function _cargarLibreriaPdf() {
+  if (typeof html2pdf !== 'undefined') return Promise.resolve(true);
+  if (!_cargaLibreriaPdf) {
+    _cargaLibreriaPdf = new Promise(listo => {
+      const s = document.createElement('script');
+      s.src = 'vendor/html2pdf-0.10.2.bundle.min.js';
+      s.onload = () => listo(true);
+      s.onerror = () => { s.remove(); _cargaLibreriaPdf = null; listo(false); };
+      document.head.appendChild(s);
+    });
+  }
+  return _cargaLibreriaPdf;
+}
+
+/** ¿iPhone o iPad? (el iPad nuevo se presenta como Mac con pantalla táctil). */
+function _esIPhoneOIPad() {
+  return /iPhone|iPad|iPod/i.test(navigator.userAgent || '')
+      || (navigator.maxTouchPoints > 1 && /Mac/i.test(navigator.platform || ''));
+}
+
+/** El nombre del archivo: el título del documento en letras simples (sin
+ *  tildes, la raya como guion y sin los signos que un sistema de archivos no
+ *  acepta): con tildes o rayas, algunos navegadores descartan el nombre y el
+ *  archivo sale como "download". */
+function _nombreArchivoPdf(titulo) {
+  const texto = new DOMParser().parseFromString(titulo, 'text/html').documentElement.textContent || 'Documento';
+  return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\u2013\u2014]/g, '-').replace(/[^\x20-\x7E]/g, '')
+    .replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim().slice(0, 120) + '.pdf';
+}
+
+/** El PDF (A4) de la hoja del visor, con los saltos de página del documento.
+ *  Se dibuja una copia: html2pdf la pone a ancho de hoja A4 (en el celular
+ *  la hoja del visor mide lo que mide la pantalla y el PDF saldría angosto)
+ *  y sin el desplazamiento de la pantalla, que la correría a un lado. */
+async function _pdfDeHoja(hoja, nombre) {
+  if (!(await _cargarLibreriaPdf())) throw new Error('no se pudo cargar el generador de PDF; revisa la conexión');
+  const copia = hoja.cloneNode(true);
+  copia.style.cssText = 'width:auto;padding:0;overflow:visible;flex:none;background:#fff';
+  const blob = await html2pdf().set({
+    margin: [10, 10, 12, 10], filename: nombre,
+    image: { type: 'jpeg', quality: 0.95 },
+    // La ventana con que se dibuja mide lo que el área útil de la hoja A4
+    // (190 mm = 718 px): más ancha, la hoja queda centrada y sale corrida.
+    html2canvas: { scale: 2, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0, windowWidth: 718 },
+    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+    pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', 'img'] },
+  }).from(copia).outputPdf('blob');
+  return new File([blob], nombre, { type: 'application/pdf' });
+}
+
+/** Entrega el PDF con "Compartir" si el celular deja compartir archivos; si
+ *  no, como descarga. Cerrar "Compartir" sin elegir nada no es un error. */
+async function _entregarPdf(archivo) {
+  if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
+    try { await navigator.share({ files: [archivo], title: archivo.name }); }
+    catch (e) { if (e.name !== 'AbortError') throw e; }
+    return;
+  }
+  const url = URL.createObjectURL(archivo);
+  const a = document.createElement('a');
+  a.href = url; a.download = archivo.name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+/** El botón del visor en iPhone y iPad: "Preparando PDF…" mientras se arma y
+ *  "Descargar PDF" cuando está listo. Si no se pudo (sin conexión la primera
+ *  vez), tocarlo lo vuelve a intentar. */
+function _prepararPdfEnVisor(overlay, boton, titulo) {
+  const nombre = _nombreArchivoPdf(titulo);
+  let archivo = null, preparando = null;
+  const preparar = () => {
+    boton.disabled = true; boton.textContent = 'Preparando PDF…';
+    preparando = _pdfDeHoja(overlay.querySelector('.visor-doc-hoja'), nombre)
+      .then(f => { archivo = f; boton.textContent = 'Descargar PDF'; })
+      .catch(e => {
+        boton.textContent = 'Reintentar PDF';
+        if (typeof _reportarError === 'function') _reportarError('PDF en iPhone', e);
+        if (overlay.isConnected) alert('No se pudo preparar el PDF: ' + e.message + '.');
+      })
+      .finally(() => { boton.disabled = false; preparando = null; });
+  };
+  boton.onclick = () => {
+    if (preparando) return;
+    if (!archivo) { preparar(); return; }
+    _entregarPdf(archivo).catch(e => alert('No se pudo entregar el PDF: ' + e.message));
+  };
+  preparar();
 }
 
 /** Punto único por donde salen TODOS los PDF del sistema: en computador
