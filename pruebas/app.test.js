@@ -2069,6 +2069,19 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
         punto: _variablesObservacionDePunto('Arranque en frío después del mantenimiento programado de la semana', 2000, { min: 170, max: 220 }),
         puntoNormal: _variablesObservacionDePunto('Algo', 200, { min: 170, max: 220 }),
         avisos: window._avisos,
+        // El CB1 trabaja para Alta: su presión del sistema y de descarga, con el rango de Alta.
+        cb1: (() => {
+          const c = _camposReporteCompresor('Compresor de Baja Presión #1'), h = col => c.find(x => x.col === col);
+          document.getElementById('rc_compresor').value = 'Compresor de Baja Presión #1'; _actualizarCamposMedicionesCompresor();
+          const ps = document.getElementById('rc_presionSistema'); ps.value = '80'; ps.dispatchEvent(new Event('change', { bubbles: true }));
+          const pd = document.getElementById('rc_presionDescargaBaja'); pd.value = '50'; pd.dispatchEvent(new Event('change', { bubbles: true }));
+          const doc = _construirHtmlReporteCompresor({ Codigo: 'RC-9', Fecha: '2026-12-12', Compresor: 'Compresor de Baja Presión #1', BPresionSistema: '80', BPresionDescarga: '50' });
+          return { rangos: [h('BPresionSistema').hint, h('BPresionDescarga').hint, h('BTempAceite').hint].join(' | '), nota: h('BPresionSistema').ayuda,
+            pantalla: ps.closest('.field').textContent.replace(/\s+/g, ' ').trim(), rojo80: ps.closest('.field').classList.contains('fuera-de-rango'),
+            rojo50: pd.closest('.field').classList.contains('fuera-de-rango'), doc80: />80</.test(doc) && !/#b91c1c[^>]*>80</.test(doc), doc50: /#b91c1c[^>]*>50</.test(doc),
+            variables: _camposVariablesCompresor('Compresor de Baja Presión #1').find(x => x.col === 'BPresionSistema').hint,
+            cb2: _camposReporteCompresor('Compresor de Baja Presión #2').find(x => x.col === 'BPresionSistema').hint };
+        })(),
       };
     });
     const hoja = fake.hoja(id, 'ReporteCompresores');
@@ -2100,6 +2113,10 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       r.despues.doc && Array.isArray(r.despues.punto) && r.despues.punto[0].startsWith('Observación: Arranque') && r.despues.punto.every(l => l.length <= 44)
       && r.despues.punto.join(' ') === 'Observación: Arranque en frío después del mantenimiento programado de la semana' && r.despues.puntoNormal === '',
       r.despues);
+    check('Rangos de compresores Zipaquirá: el CB1 trabaja para Alta, así que su presión del sistema y de descarga van con el rango de Alta (75–85) en el formulario, el reporte y Variables; los demás de Baja siguen con 48–55',
+      r.despues.cb1.rangos === 'Normal: 75–85 | Normal: 75–85 | Normal: 45–60' && /trabajando para Alta/.test(r.despues.cb1.nota)
+      && /trabajando para Alta.*Normal: 75–85/.test(r.despues.cb1.pantalla) && !r.despues.cb1.rojo80 && r.despues.cb1.rojo50
+      && r.despues.cb1.doc80 && r.despues.cb1.doc50 && r.despues.cb1.variables === 'Normal: 75–85' && r.despues.cb1.cb2 === 'Normal: 48–55', r.despues.cb1);
     check('Rangos de compresores Zipaquirá: sin errores de JS ni avisos', errs.length === 0 && r.despues.avisos.length === 0, { errs: errs.slice(0, 2), avisos: r.despues.avisos });
     await ctx.close();
   }
