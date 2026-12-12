@@ -2327,6 +2327,58 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     await ctx.close();
   }
   {
+    // El teclado numérico del iPhone no trae el signo menos: las variables que
+    // pueden ser negativas (PDT, punto de rocío, vacío) llevan un botón +/−.
+    const fake = sheetsEnMemoria();
+    const { ctx, p, errs } = await nuevaPagina(b, { '**/sheets/v4/**': fake.route });
+    await p.evaluate(async () => {
+      const espera = ms => new Promise(x => setTimeout(x, ms));
+      document.getElementById('loginOverlay')?.remove(); // con la sesión ya abierta
+      window.alert = () => {};
+      googleAccessToken = 'SESS.x'; usuarioRol = 'admin'; currentUser = { name: 'Ana Prueba', email: 'ana@x', initials: 'AP' };
+      operacionActual = 'zipaquira'; operacionAutenticada = true; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.zipaquira.spreadsheetId;
+      await showPanel('cronograma'); await espera(600);
+      cronMostrarSubTab('compresores'); await espera(600);
+      document.getElementById('rc_compresor').value = 'Compresor de Baja Presión #1'; _actualizarCamposMedicionesCompresor();
+      document.getElementById('rc_pdtFiltroAire').scrollIntoView({ block: 'center' });
+    });
+    const signo = '#rc_pdtFiltroAire + .btn-signo';
+    const estado = () => p.evaluate(() => { const el = document.getElementById('rc_pdtFiltroAire');
+      return { valor: el.value, rojo: el.closest('.field').classList.contains('fuera-de-rango'), foco: document.activeElement === el }; });
+    const r = { boton: await p.evaluate(() => ({
+      pdt: !!document.querySelector('#rc_pdtFiltroAire + .btn-signo'), corriente: !!document.querySelector('#rc_corrienteMotor + .btn-signo'),
+      teclado: document.getElementById('rc_pdtFiltroAire').getAttribute('inputmode'),
+      nombre: document.querySelector('#rc_pdtFiltroAire + .btn-signo')?.getAttribute('aria-label') })) };
+    await p.click(signo); r.vacio = await estado();
+    await p.type('#rc_pdtFiltroAire', '7'); r.escrito = await estado();
+    await p.click(signo); r.positivo = await estado();
+    await p.click(signo); r.negativo = await estado();
+    r.otros = await p.evaluate(async () => {
+      const espera = ms => new Promise(x => setTimeout(x, ms));
+      operacionActual = 'zipaquira2'; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.zipaquira2.spreadsheetId;
+      Object.keys(_cacheEncabezadosHoja).forEach(k => delete _cacheEncabezadosHoja[k]); _hojasExistentesCache = null;
+      await inicializarPanelCronograma(); cronMostrarSubTab('z2sec'); await espera(400);
+      document.getElementById('z2sec_equipo').value = 'Secador Kaeser 2'; _lecturaFormatoCambioEquipo('z2sec');
+      const conSigno = sel => !!document.querySelector(sel + ' + .btn-signo');
+      const out = { rocio: conSigno('#z2sec_SecPuntoRocio'), aire: conSigno('#z2sec_SecTempEntradaAire') };
+      cronMostrarSubTab('z2vac'); await espera(400);
+      document.getElementById('z2vac_equipo').value = 'BOMBA DE VACIO IR 6'; _lecturaFormatoCambioEquipo('z2vac');
+      Object.assign(out, { vacio: conSigno('#z2vac_BvacFiltroVacio'), aceite: conSigno('#z2vac_BvacPresionAceite') });
+      out.reglas = [_admiteNegativo({ label: 'Horas de vacío' }), _admiteNegativo({ label: 'Vacío tanque de aceite' }), _admiteNegativo({ label: 'X', hint: 'Normal: -30 a 20' }),
+        _admiteNegativo({ label: 'X', negativo: true }), _admiteNegativo({ label: 'Temperatura [°C]', hint: 'Normal: 20–50' })].join();
+      return out;
+    });
+    check('Signo menos en el celular: la PDT (de -10 a -5) lleva el botón +/− junto al teclado numérico, y la corriente del motor no',
+      r.boton.pdt && !r.boton.corriente && r.boton.teclado === 'decimal' && /Cambiar a positivo o negativo: PDT/.test(r.boton.nombre), r.boton);
+    check('Signo menos en el celular: +/− con el campo vacío deja el "-" para seguir digitando, cambia el signo de lo escrito, deja el cursor en el campo y pone al día la marca de fuera de rango',
+      r.vacio.valor === '-' && r.vacio.foco && r.escrito.valor === '-7' && r.positivo.valor === '7' && r.positivo.rojo && r.positivo.foco
+      && r.negativo.valor === '-7' && !r.negativo.rojo, { vacio: r.vacio, escrito: r.escrito, positivo: r.positivo, negativo: r.negativo });
+    check('Signo menos en el celular: también en el punto de rocío de los secadores y el filtro de vacío de las bombas de Zipaquirá 2 (no en las demás); "Horas de vacío" no lo lleva',
+      r.otros.rocio && !r.otros.aire && r.otros.vacio && !r.otros.aceite && r.otros.reglas === 'false,true,true,true,false', r.otros);
+    check('Signo menos en el celular: sin errores de JS', errs.length === 0, errs.slice(0, 3));
+    await ctx.close();
+  }
+  {
     // PIN de menos de 6 números: al entrar se pide crear uno nuevo (el proxy no
     // deja hacer nada más); con un pase así guardado, al abrir también. Y si el
     // proxy dice que falta la clave de la sede, se vuelve a pedir.

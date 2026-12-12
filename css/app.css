@@ -2081,6 +2081,11 @@ body:not(.puede-configurar) .solo-configurar { display: none !important; }
 .field.fuera-de-rango input { border-color: var(--estado-peligro-tx); background: var(--estado-peligro-bg); }
 .field.fuera-de-rango input:focus { border-color: var(--estado-peligro-tx); box-shadow: 0 0 0 3px var(--estado-peligro-bg); }
 .aviso-fuera-rango { font-size: 11px; font-weight: 600; color: var(--estado-peligro-tx); margin-top: 3px; line-height: 1.4; }
+/* El botón +/− de una medición que puede ser negativa (el teclado numérico del iPhone no trae el "-") */
+.campo-signo { display: flex; gap: 6px; align-items: stretch; }
+.campo-signo input { flex: 1; min-width: 0; }
+.btn-signo { flex: none; min-width: 44px; min-height: 36px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface2); color: var(--text); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.btn-signo:active { background: var(--brand-light); }
 /* Los equipos de una sección de lecturas que todavía no tiene formulario */
 .lista-sin-formulario { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; list-style: none; margin: 0; padding: 0; }
 .lista-sin-formulario li { font-size: 13px; padding: 7px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface2); color: var(--text2); }
