@@ -207,12 +207,51 @@ function _htmlCamposReporteCompresor(existente, campos, prefijo = 'rc') {
               ? `<select id="${prefijo}_${c.id}">${_esOpciones(c.opciones, existente?.[c.col])}</select>`
               : c.texto === true
                 ? `<textarea id="${prefijo}_${c.id}" rows="2" placeholder="Opcional">${esc(existente?.[c.col] || '')}</textarea>`
-                : `<input id="${prefijo}_${c.id}" placeholder="${esc(c.label)}" value="${esc(existente?.[c.col] || '')}"${c.texto ? '' : ' inputmode="decimal"'}>`}
+                : _htmlInputMedicion(prefijo + '_' + c.id, c, existente?.[c.col] || '')}
           ${c.ayuda ? `<div class="campo-ayuda">${esc(c.ayuda)}</div>` : ''}
           ${c.hint ? `<div style="font-size:11px;color:var(--text3);margin-top:2px">${esc(c.hint)}</div>` : ''}
         </div>`).join('')}
       </div>
     </div>`).join('');
+}
+
+/* ── El signo menos en el celular ──
+   Las mediciones abren el teclado numérico (más rápido para digitar), pero
+   el del iPhone no trae el signo menos: la PDT del filtro (de -10 a -5) no
+   se podía escribir (diciembre de 2026). Las variables que pueden ser
+   negativas llevan al lado un botón +/− que le cambia el signo a lo
+   escrito; con el campo vacío deja el "-" puesto para seguir digitando. */
+
+/** ¿La variable puede ser negativa? Si su rango normal baja de cero, si se
+ *  marcó así (negativo: true) o si es un punto de rocío, un vacío o la PDT. */
+function _admiteNegativo(c) {
+  if (c.negativo) return true;
+  const rango = _variablesParsearRango(c.hint);
+  if (rango && rango.min !== undefined && rango.min < 0) return true;
+  return /roc[ií]o|vac[ií]o|\bPDT\b/i.test(c.label || '') && !/^horas/i.test(c.label || '');
+}
+
+/** El campo de una medición: un número (y un texto corto si el campo lo es),
+ *  con el botón +/− si la variable puede ser negativa. */
+function _htmlInputMedicion(id, c, valor) {
+  const input = `<input id="${id}" placeholder="${esc(c.label)}" value="${esc(valor)}"${c.texto ? '' : ' inputmode="decimal"'}>`;
+  if (c.texto || !_admiteNegativo(c)) return input;
+  return `<div class="campo-signo">${input}<button type="button" class="btn-signo" data-onclick="_cambiarSigno(${_jsArg(id)})"`
+    + ` aria-label="Cambiar a positivo o negativo: ${esc(c.label)}" title="Positivo o negativo">+/−</button></div>`;
+}
+
+/** El botón +/−: le pone o le quita el "-" a lo escrito y deja el cursor al
+ *  final, en el campo, para seguir digitando. Avisa del cambio como si se
+ *  hubiera escrito (la marca de fuera de rango y los cálculos se ponen al día). */
+function _cambiarSigno(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const v = el.value.trim();
+  el.value = v.startsWith('-') ? v.slice(1) : '-' + v;
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+  el.dispatchEvent(new Event('change', { bubbles: true }));
+  el.focus();
+  try { el.setSelectionRange(el.value.length, el.value.length); } catch (_) { /* un campo que no deja mover el cursor */ }
 }
 
 /** Re-renderiza el bloque de mediciones según el compresor elegido (Alta o
