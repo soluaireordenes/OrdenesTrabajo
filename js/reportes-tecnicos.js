@@ -351,7 +351,9 @@ function _camposReporteCompresor(compresor) {
   const lista = cfg.campos === 'peru' ? (_esCentacPeru(compresor) ? REPORTE_COMPRESORES_CAMPOS_PERU_CENTAC : REPORTE_COMPRESORES_CAMPOS_PERU)
     : cfg.campos === 'zipaquira2' ? (_esCompresorIR(compresor) ? REPORTE_COMPRESORES_CAMPOS_ZIPAQUIRA2_IR : REPORTE_COMPRESORES_CAMPOS_ZIPAQUIRA2)
     : esCompresorBaja(compresor) ? REPORTE_COMPRESORES_CAMPOS_BAJA : REPORTE_COMPRESORES_CAMPOS;
-  return lista.filter(c => !omitidos.includes(c.id));
+  const propios = lista.filter(c => !omitidos.includes(c.id));
+  // Zipaquirá: un compresor que trabaja para el otro grupo (el CB1, para Alta).
+  return cfg.campos ? propios : _conRangosDelCompresor(propios, compresor);
 }
 
 function _siguienteCodigoReporteCompresor() {
@@ -818,7 +820,7 @@ function _construirHtmlReporteCompresor(r, conTitulo) {
   const formato = _reportesTecnicosDe(operacionActual).campos;
   const anterior = formato === 'zipaquira2' && !_tieneDatosEn(r, REPORTE_COMPRESORES_CAMPOS_ZIPAQUIRA2.concat(REPORTE_COMPRESORES_CAMPOS_ZIPAQUIRA2_IR));
   const campos = formato === 'peru' || (formato === 'zipaquira2' && !anterior) ? _camposReporteCompresor(r.Compresor)
-    : REPORTE_COMPRESORES_CAMPOS.concat(REPORTE_COMPRESORES_CAMPOS_BAJA);
+    : _conRangosDelCompresor(REPORTE_COMPRESORES_CAMPOS.concat(REPORTE_COMPRESORES_CAMPOS_BAJA), r.Compresor);
   // Lo que el técnico confirmó fuera de rango, con su observación.
   const fueraDeRango = _htmlBloqueTextoReporte('Valores fuera de rango', r.VariablesFueraRango, true)
     + _htmlBloqueTextoReporte('Observación de los valores fuera de rango', r.ObservacionFueraRango);

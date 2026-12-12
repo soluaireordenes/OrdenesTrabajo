@@ -1620,6 +1620,28 @@ const REPORTE_COMPRESORES_CAMPOS_BAJA = [
   { grupo: 'Descarga y uso (Baja Presión)', id: 'horasUsoBaja', label: 'Horas de uso del equipo', col: 'BHorasUso', hint: 'Número entero' },
 ];
 
+// Un compresor que trabaja para el otro grupo mide algunas variables con el
+// rango de ese grupo. Diciembre de 2026: el CB1 (Compresor de Baja Presión
+// #1) está para Alta, así que su presión del sistema y su presión de
+// descarga van con el rango de Alta (el de la SPT y la DPT), no con el de
+// Baja. Columna del compresor → la columna de Alta de donde sale el rango.
+// Cuando vuelva a Baja, se quita de aquí.
+const RANGOS_DE_OTRO_GRUPO_COMPRESOR = {
+  'Compresor de Baja Presión #1': {
+    nota: 'El CB1 está trabajando para Alta: rango de Alta.',
+    columnas: { BPresionSistema: 'SPT', BPresionDescarga: 'DPT' },
+  },
+};
+/** Los campos del compresor con los rangos que le tocan (Zipaquirá). */
+function _conRangosDelCompresor(campos, compresor) {
+  const otro = RANGOS_DE_OTRO_GRUPO_COMPRESOR[compresor];
+  if (!otro) return campos;
+  return campos.map(c => {
+    const deAlta = otro.columnas[c.col] && REPORTE_COMPRESORES_CAMPOS.find(x => x.col === otro.columnas[c.col]);
+    return deAlta ? { ...c, hint: deAlta.hint, ayuda: otro.nota } : c;
+  });
+}
+
 // Perú: los compresores Hanwha de alta y de baja tienen el mismo panel, así
 // que llevan las mismas variables. Salen de la lista de lecturas que ya se
 // usaba en la operación (LECTURA_COMP_HANWHA, en SharePoint), con sus mismos
