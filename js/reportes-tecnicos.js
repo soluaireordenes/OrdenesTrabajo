@@ -225,7 +225,7 @@ function _htmlCamposReporteCompresor(existente, campos, prefijo = 'rc') {
 /** ¿La variable puede ser negativa? Si su rango normal baja de cero, si se
  *  marcó así (negativo: true) o si es un punto de rocío, un vacío o la PDT. */
 function _admiteNegativo(c) {
-  if (c.negativo) return true;
+  if (c.negativo !== undefined) return !!c.negativo;
   const rango = _variablesParsearRango(c.hint);
   if (rango && rango.min !== undefined && rango.min < 0) return true;
   return /roc[ií]o|vac[ií]o|\bPDT\b/i.test(c.label || '') && !/^horas/i.test(c.label || '');

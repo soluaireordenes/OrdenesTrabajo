@@ -49,8 +49,9 @@ const EQUIPOS_ZIPAQUIRA2 = {
   'Alta Presión':                ['JOY 6','JOY 21','JOY 22','JOY 14','JOY 23','CA1','CA2','CA3','IR 20','IR 15','IR 16','IR 12'],
   'Alta Presión Secadores':      ['Secador Kaeser 1','Secador #3 - Hankinson','Secador Kaeser 2','Secador #4 - Hankinson','Secador Pneumatic Products'],
   'Baja Presión Secadores':      ['Secador #1 - Hankinson','Secador #2 - Hankinson','Secador #5 - Hankinson','Secador General Pneumatics'],
+  // La 8 es IR, no Sullair (corregido por la operación, diciembre de 2026).
   'Bombas de Vacío':             ['BOMBA DE VACIO IR 6','BOMBA DE VACIO IR 5','BOMBA DE VACIO IR 4','BOMBA DE VACIO IR 7','BOMBA DE VACIO IR 9',
-                                  'BOMBA DE VACIO KAESER 7','BOMBA DE VACIO SULLAIR 8','BOMBA DE VACIO SULLAIR 1','BOMBA DE VACIO SULLAIR 2',
+                                  'BOMBA DE VACIO KAESER 7','BOMBA DE VACIO IR 8','BOMBA DE VACIO SULLAIR 1','BOMBA DE VACIO SULLAIR 2',
                                   'BOMBA DE VACIO SULLAIR 3','BOMBA DE VACIO PNEUMOFORE 10','BOMBA DE VACIO PNEUMOFORE 1',
                                   'BOMBA DE VACIO PNEUMOFORE 2','BOMBA DE VACIO PNEUMOFORE 3'],
 };

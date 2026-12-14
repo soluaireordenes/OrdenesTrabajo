@@ -265,13 +265,21 @@ const FORMATOS_EQUIPOS = {
     ])) },
 
   // ── Bombas de vacío de Zipaquirá 2 (diciembre de 2026) ──
-  // Las 14 de la sala llevan las mismas tres variables. Sin rango normal
+  // Las IR, la Kaeser y las Sullair llevan estas tres variables; las
+  // Pneumofore, las de su panel (z2BombasVacioPneumofore). Sin rango normal
   // hasta que se conozcan.
-  z2BombasVacio: { titulo: 'Bomba de vacío', equipos: EQUIPOS_ZIPAQUIRA2['Bombas de Vacío'].slice(),
+  z2BombasVacio: { titulo: 'Bomba de vacío', equipos: EQUIPOS_ZIPAQUIRA2['Bombas de Vacío'].filter(e => !/PNEUMOFORE/i.test(e)),
     campos: _camposLectura('Bvac', [
       ['Aceite', 'PresionAceite', 'Presión de aceite [PSI]'],
       ['Vacío', 'FiltroVacio', 'Filtro de vacío [inHg]'],
       ['Agua', 'TempAgua', 'Temperatura de agua [°C]'],
+    ]) },
+  // La presión de vacío de las Pneumofore es absoluta (no baja de cero): sin el botón +/−.
+  z2BombasVacioPneumofore: { titulo: 'Bomba de vacío Pneumofore', equipos: EQUIPOS_ZIPAQUIRA2['Bombas de Vacío'].filter(e => /PNEUMOFORE/i.test(e)),
+    campos: _camposLectura('Bvac', [
+      ['Vacío', 'PresionAbsolutaVacio', 'Presión absoluta de vacío', { negativo: false }],
+      ['Filtro', 'DiferencialFiltroAdmision', 'Diferencial del filtro de admisión'],
+      ['Aceite', 'TempAceite', 'Temperatura de aceite [°C]'],
     ]) },
 };
 
@@ -299,7 +307,7 @@ const PESTANAS_FORMATOS_POR_SEDE = {
     // Las 14 bombas de vacío de la sala, con sus tres variables. (Una
     // pestaña sin formatos muestra que su formulario todavía no está; esta
     // estuvo así hasta que se definieron sus variables.)
-    { key: 'z2vac', label: 'Bombas de Vacío', titulo: 'Lectura de Bomba de Vacío', hoja: 'LecturasBombasVacio', codigo: 'LBV', formatos: ['z2BombasVacio'],
+    { key: 'z2vac', label: 'Bombas de Vacío', titulo: 'Lectura de Bomba de Vacío', hoja: 'LecturasBombasVacio', codigo: 'LBV', formatos: ['z2BombasVacio', 'z2BombasVacioPneumofore'],
       gruposEquipos: [{ grupo: 'Bombas de Vacío', equipos: EQUIPOS_ZIPAQUIRA2['Bombas de Vacío'] }] },
   ],
 };

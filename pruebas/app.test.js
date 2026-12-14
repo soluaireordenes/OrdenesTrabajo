@@ -1283,7 +1283,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     });
     check('Zipaquirá 2: su propia lista de equipos (5 grupos, 45 equipos sin repetidos, con las 14 bombas de vacío) en órdenes, inventario, Hoja de Vida y Plan (que sigue con 22 compresores); Soacha sigue con la general',
       r.grupos === 'Baja Presión | Alta Presión | Alta Presión Secadores | Baja Presión Secadores | Bombas de Vacío' && r.total === 45 && r.unicos === 45
-      && r.bombas === ['IR 6', 'IR 5', 'IR 4', 'IR 7', 'IR 9', 'KAESER 7', 'SULLAIR 8', 'SULLAIR 1', 'SULLAIR 2', 'SULLAIR 3',
+      && r.bombas === ['IR 6', 'IR 5', 'IR 4', 'IR 7', 'IR 9', 'KAESER 7', 'IR 8', 'SULLAIR 1', 'SULLAIR 2', 'SULLAIR 3',
         'PNEUMOFORE 10', 'PNEUMOFORE 1', 'PNEUMOFORE 2', 'PNEUMOFORE 3'].map(x => 'BOMBA DE VACIO ' + x).join(',')
       && r.enOrden === 14 && r.enInventario === 14 && r.planBombas === 14 && r.compresoresPlan === 22
       && r.sinGeneral && r.hvd === 45 && r.soachaGeneral && errs.length === 0, { ...r, errs: errs.slice(0, 2) });
@@ -2383,8 +2383,19 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       Object.assign(out, { vacio: conSigno('#z2vac_BvacFiltroVacio'), aceite: conSigno('#z2vac_BvacPresionAceite') });
       out.reglas = [_admiteNegativo({ label: 'Horas de vacío' }), _admiteNegativo({ label: 'Vacío tanque de aceite' }), _admiteNegativo({ label: 'X', hint: 'Normal: -30 a 20' }),
         _admiteNegativo({ label: 'X', negativo: true }), _admiteNegativo({ label: 'Temperatura [°C]', hint: 'Normal: 20–50' })].join();
+      // Las Pneumofore: su presión de vacío es absoluta, sin el botón +/−.
+      document.getElementById('z2vac_equipo').value = 'BOMBA DE VACIO PNEUMOFORE 1'; _lecturaFormatoCambioEquipo('z2vac');
+      out.pneumofore = { etiquetas: [...document.querySelectorAll('#z2vac_campos label')].map(l => l.textContent.trim()).join(','),
+        formato: document.getElementById('z2vac_formato').textContent, signo: !!document.querySelector('#z2vac_campos .btn-signo') };
+      out.ir8 = EQUIPOS_ZIPAQUIRA2['Bombas de Vacío'].includes('BOMBA DE VACIO IR 8') && !EQUIPOS_ZIPAQUIRA2['Bombas de Vacío'].some(e => /SULLAIR 8/.test(e))
+        && _formatoDeLectura(_pestanaFormato('z2vac'), 'BOMBA DE VACIO IR 8').titulo === 'Bomba de vacío';
       return out;
     });
+    // La coma decimal (el teclado numérico del iPhone en español no trae punto) se vuelve punto al escribir.
+    await p.click('#z2vac_BvacPresionAbsolutaVacio');
+    await p.keyboard.type('0,2');
+    r.coma = await p.evaluate(() => document.getElementById('z2vac_BvacPresionAbsolutaVacio').value);
+    await p.evaluate(() => { document.getElementById('cronSub-compresores') && cronMostrarSubTab('compresores'); });
     check('Signo menos en el celular: la PDT (de -10 a -5) lleva el botón +/− junto al teclado numérico, y la corriente del motor no',
       r.boton.pdt && !r.boton.corriente && r.boton.teclado === 'decimal' && /Cambiar a positivo o negativo: PDT/.test(r.boton.nombre), r.boton);
     check('Signo menos en el celular: +/− con el campo vacío deja el "-" para seguir digitando, cambia el signo de lo escrito, deja el cursor en el campo y pone al día la marca de fuera de rango',
@@ -2392,6 +2403,10 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       && r.negativo.valor === '-7' && !r.negativo.rojo, { vacio: r.vacio, escrito: r.escrito, positivo: r.positivo, negativo: r.negativo });
     check('Signo menos en el celular: también en el punto de rocío de los secadores y el filtro de vacío de las bombas de Zipaquirá 2 (no en las demás); "Horas de vacío" no lo lleva',
       r.otros.rocio && !r.otros.aire && r.otros.vacio && !r.otros.aceite && r.otros.reglas === 'false,true,true,true,false', r.otros);
+    check('Bombas de vacío de Zipaquirá 2: las Pneumofore con sus tres variables (presión absoluta, sin +/−); la 8 es IR; la coma decimal se vuelve punto al escribir',
+      r.otros.pneumofore.etiquetas === 'Presión absoluta de vacío,Diferencial del filtro de admisión,Temperatura de aceite [°C]'
+      && /Bomba de vacío Pneumofore \(3 variables\)/.test(r.otros.pneumofore.formato) && !r.otros.pneumofore.signo && r.otros.ir8 && r.coma === '0.2',
+      { pneumofore: r.otros.pneumofore, ir8: r.otros.ir8, coma: r.coma });
     check('Signo menos en el celular: sin errores de JS', errs.length === 0, errs.slice(0, 3));
     await ctx.close();
   }
