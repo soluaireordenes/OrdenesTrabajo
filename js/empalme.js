@@ -53,7 +53,8 @@ const EMPALME_CAMPOS_FICHA = {
     { col: 'NumeroSerie', label: 'Serial' },
     { col: 'AnioFabricacion', label: 'Año de fabricación' },
     { col: 'RpmBomba', label: 'Velocidad (rpm)' },
-    { col: 'PresionDescarga', label: 'Presión de descarga (psig)' },
+    // Unas placas la dan manométrica (psig) y otras absoluta (psia): va con su unidad.
+    { col: 'PresionDescarga', label: 'Presión de descarga', ayuda: 'Con la unidad de la placa: psig o psia' },
     { col: 'CodigoActivo', label: 'Código o placa de activo en planta' },
   ],
   placaMotor: [
