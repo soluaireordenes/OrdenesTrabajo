@@ -1575,8 +1575,8 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       empSeleccionarEquipo('Secador #1 - Hankinson');
       out.reemplazado = document.getElementById('empf_Modelo').value;
       // Una bomba de vacío: sus datos de placa (bomba y motor) en dos secciones, llenos con lo cargado.
-      out.bombaMsg = await cargar('Equipo;Marca;Serial;TamanoBomba;Presión de descarga (psig);MotorMarca;Potencia (HP);Tensión (V);MotorRodamientoDE\r\n'
-        + 'BOMBA DE VACIO IR 5;Marca Prueba;SER-B5;10X5;9.5;Motores Prueba;40;440;RODA-1\r\n');
+      out.bombaMsg = await cargar('Equipo;Marca;Serial;TamanoBomba;Presión de descarga;MotorMarca;Potencia (HP);Tensión (V);MotorRodamientoDE\r\n'
+        + 'BOMBA DE VACIO IR 5;Marca Prueba;SER-B5;10X5;9.5 psia;Motores Prueba;40;440;RODA-1\r\n');
       empSeleccionarEquipo('BOMBA DE VACIO IR 5');
       const valor = c => document.getElementById('empf_' + c)?.value;
       out.bomba = { secciones: [...document.querySelectorAll('#empFicha .emp-seccion')].map(x => x.textContent.trim()).join(' | '),
@@ -1616,7 +1616,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       && hoja.some(f => f[0] === 'Secador #1 - Hankinson') && !hoja.some(f => f[0] === 'Equipo Inventado'), { r, hoja });
     check('Recepción: las bombas de vacío llevan los datos de placa de la bomba y de su motor, en dos secciones, llenos con los datos cargados; los compresores siguen con los suyos',
       /1 equipo/.test(r.bombaMsg) && /Recepción \| Datos de placa de la bomba \| Datos de placa del motor/.test(r.bomba.secciones)
-      && r.bomba.valores === 'Marca Prueba,SER-B5,10X5,9.5,Motores Prueba,40,440,RODA-1' && r.bomba.aviso && r.bomba.sinCapacidadCfm && r.compresor
+      && r.bomba.valores === 'Marca Prueba,SER-B5,10X5,9.5 psia,Motores Prueba,40,440,RODA-1' && r.bomba.aviso && r.bomba.sinCapacidadCfm && r.compresor
       && b5[col('MotorRodamientoDE')] === 'RODA-1' && b5[col('TamanoBomba')] === '10X5', { bomba: r.bomba, msg: r.bombaMsg, compresor: r.compresor, b5 });
     check('Auditoría S-10: el formato trae una fila por equipo de la sede con lo cargado; sin la columna Equipo no carga y un operario no puede',
       /^\uFEFF?Equipo;/.test(r.formato.titulos) && r.formato.filas >= r.formato.equipos && /;MOD-K2;/.test(r.formato.kaeser2) && /"Kit A\nKit B"/.test(r.formato.kaeser2)
