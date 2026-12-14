@@ -277,8 +277,8 @@ const FORMATOS_EQUIPOS = {
   // La presión de vacío de las Pneumofore es absoluta (no baja de cero): sin el botón +/−.
   z2BombasVacioPneumofore: { titulo: 'Bomba de vacío Pneumofore', equipos: EQUIPOS_ZIPAQUIRA2['Bombas de Vacío'].filter(e => /PNEUMOFORE/i.test(e)),
     campos: _camposLectura('Bvac', [
-      ['Vacío', 'PresionAbsolutaVacio', 'Presión absoluta de vacío', { negativo: false }],
-      ['Filtro', 'DiferencialFiltroAdmision', 'Diferencial del filtro de admisión'],
+      ['Vacío', 'PresionAbsolutaVacio', 'Presión absoluta de vacío [mbar]', { negativo: false }],
+      ['Filtro', 'DiferencialFiltroAdmision', 'Diferencial del filtro de admisión [bar]'],
       ['Aceite', 'TempAceite', 'Temperatura de aceite [°C]'],
     ]) },
 };
