@@ -21,13 +21,20 @@ const EMPALME_RECEPCION_COLS = ['Equipo','Estado','Horometro','UltimoMantFecha',
   'Tension','AmpacidadMinima','ProteccionMaxima','CompresorRLA','CompresorLRA','VentiladorCondensador','CalentadorCarter','RefrigeranteTipo','RefrigeranteCarga',
   'KitsMantenimiento','ContactoFabricante','ServicioTecnicoLocal',
   // Datos de placa de los compresores (van en Recepción)
-  'Marca','TipoControl','AnioFabricacion','NumeroEtapas','PresionTrabajo','CapacidadCfm'];
+  'Marca','TipoControl','AnioFabricacion','NumeroEtapas','PresionTrabajo','CapacidadCfm',
+  // Datos de placa de las bombas de vacío: la bomba y su motor (diciembre de 2026)
+  'TamanoBomba','RpmBomba','PresionDescarga',
+  'MotorMarca','MotorId','MotorParte','MotorPotencia','MotorTension','MotorCorriente','MotorRpm','MotorFasesHz','MotorCarcasa',
+  'MotorDisenoTipo','MotorFactorServicio','MotorAislamiento','MotorCodigo','MotorEncerramiento','MotorServicio',
+  'MotorFactorPotencia','MotorEficiencia','MotorKvar','MotorRodamientoDE','MotorRodamientoODE','MotorPeso','MotorAltitud'];
 // Información de cada equipo al recibirlo (Parte 1 del formato de empalme).
 // largo: se escribe en un cuadro de varias líneas.
 const EMPALME_CAMPOS_FICHA = {
-  // Datos de placa del listado de equipos a recibir, en Recepción. Por
-  // ahora solo los compresores (las bombas de vacío quedan pendientes).
-  // Modelo y serial usan las mismas columnas que la ficha de los secadores.
+  // Datos de placa del listado de equipos a recibir, en Recepción: los de
+  // los compresores (placa) y los de las bombas de vacío, la bomba
+  // (placaBomba) y su motor (placaMotor). Marca, tipo, modelo, serial,
+  // año y código de activo usan las mismas columnas que los compresores y
+  // la ficha de los secadores.
   placa: [
     { col: 'Marca', label: 'Marca' },
     { col: 'Modelo', label: 'Modelo' },
@@ -37,6 +44,41 @@ const EMPALME_CAMPOS_FICHA = {
     { col: 'NumeroEtapas', label: 'Número de etapas' },
     { col: 'PresionTrabajo', label: 'Presión (psig)' },
     { col: 'CapacidadCfm', label: 'Capacidad teórica (cfm)' },
+  ],
+  placaBomba: [
+    { col: 'Marca', label: 'Marca' },
+    { col: 'TipoEquipo', label: 'Tipo de máquina', ayuda: 'Ej: reciprocante, de paletas, de tornillo' },
+    { col: 'Modelo', label: 'Modelo (tipo en la placa)' },
+    { col: 'TamanoBomba', label: 'Tamaño' },
+    { col: 'NumeroSerie', label: 'Serial' },
+    { col: 'AnioFabricacion', label: 'Año de fabricación' },
+    { col: 'RpmBomba', label: 'Velocidad (rpm)' },
+    { col: 'PresionDescarga', label: 'Presión de descarga (psig)' },
+    { col: 'CodigoActivo', label: 'Código o placa de activo en planta' },
+  ],
+  placaMotor: [
+    { col: 'MotorMarca', label: 'Marca' },
+    { col: 'MotorId', label: 'I.D. del motor' },
+    { col: 'MotorParte', label: 'Número de parte (P/N)' },
+    { col: 'MotorPotencia', label: 'Potencia (HP)' },
+    { col: 'MotorTension', label: 'Tensión (V)' },
+    { col: 'MotorCorriente', label: 'Corriente nominal (A)' },
+    { col: 'MotorRpm', label: 'Velocidad (rpm)' },
+    { col: 'MotorFasesHz', label: 'Fases / frecuencia' },
+    { col: 'MotorCarcasa', label: 'Carcasa (frame)' },
+    { col: 'MotorDisenoTipo', label: 'Diseño NEMA / tipo' },
+    { col: 'MotorFactorServicio', label: 'Factor de servicio' },
+    { col: 'MotorAislamiento', label: 'Clase de aislamiento' },
+    { col: 'MotorCodigo', label: 'Código (kVA con rotor bloqueado)' },
+    { col: 'MotorEncerramiento', label: 'Encerramiento' },
+    { col: 'MotorServicio', label: 'Servicio / temperatura ambiente' },
+    { col: 'MotorFactorPotencia', label: 'Factor de potencia (%)' },
+    { col: 'MotorEficiencia', label: 'Eficiencia nominal NEMA / garantizada (%)' },
+    { col: 'MotorKvar', label: 'Corrección máxima del factor de potencia (kVAR)' },
+    { col: 'MotorRodamientoDE', label: 'Rodamiento lado acople (DE)' },
+    { col: 'MotorRodamientoODE', label: 'Rodamiento lado opuesto (ODE)' },
+    { col: 'MotorPeso', label: 'Peso (lb)' },
+    { col: 'MotorAltitud', label: 'Altitud máxima de operación' },
   ],
   equipo: [
     { col: 'Identificacion', label: 'Identificación', ayuda: 'Marca / modelo / N.° de serie / año' },
@@ -169,8 +211,10 @@ function _empRenderDatosPlaca() {
   el.textContent = n ? `${n} equipo(s) con datos de placa cargados.` : 'Todavía no hay datos de placa cargados.';
 }
 
-/** Recepción de equipos → "Cargar archivo": reemplaza los datos de placa de
- *  la sede por los del archivo (.xlsx o .csv). Solo admin. */
+/** Recepción de equipos → "Cargar archivo": los equipos del archivo (.xlsx o
+ *  .csv) quedan con los datos de placa que trae; los demás, como estaban
+ *  (antes se reemplazaba todo, y un archivo de un solo equipo borraba los
+ *  de los otros). Solo admin. */
 async function empCargarDatosPlaca(input) {
   const file = input.files && input.files[0];
   input.value = '';
@@ -191,21 +235,23 @@ async function empCargarDatosPlaca(input) {
     _empMensaje('empdpMsg', `Ningún equipo del archivo está en la lista de la sede (por ejemplo "${fuera[0]}"). El nombre tiene que ser igual al de la lista.`, 'error');
     return;
   }
-  const antes = Object.keys(_emp.placa || {}).length;
+  const yaCargados = filas.filter(f => (_emp.placa || {})[f.Equipo]).length;
   if (!(await confirmarAccion({
     titulo: `¿Cargar los datos de placa de ${filas.length} equipo(s)?`,
-    texto: `Reemplazan los que había cargados${antes ? ` (${antes} equipos)` : ''}. Lo guardado en cada ficha no cambia: estos datos solo llenan lo que la ficha tiene vacío.`
+    texto: `${yaCargados ? `Reemplazan los que tenían cargados ${yaCargados === 1 ? 'ese equipo' : `esos ${yaCargados} equipos`}; ` : ''}los demás equipos quedan como estaban. Lo guardado en cada ficha no cambia: estos datos solo llenan lo que la ficha tiene vacío.`
       + (fuera.length ? `\n\nNo están en la lista de equipos de la sede y no se cargan: ${fuera.join(', ')}.` : ''),
     aceptar: 'Cargar datos' }))) { _empMensaje('empdpMsg', ''); return; }
   _empMensaje('empdpMsg', 'Guardando…');
+  const combinados = { ...(_emp.placa || {}) };
+  filas.forEach(f => { combinados[f.Equipo] = f; });
   try {
     await asegurarHoja(SH.datosPlacaEquipos, DATOS_PLACA_COLS);
-    await _reescribirHoja(SH.datosPlacaEquipos, DATOS_PLACA_COLS, filas);
+    await _reescribirHoja(SH.datosPlacaEquipos, DATOS_PLACA_COLS, Object.values(combinados));
   } catch (e) {
     _empMensaje('empdpMsg', 'No se pudieron guardar: ' + e.message, 'error');
     return;
   }
-  _emp.placa = Object.fromEntries(filas.map(f => [f.Equipo, f]));
+  _emp.placa = combinados;
   _empRenderDatosPlaca();
   if (_empEquipoActual) empRenderFicha();
   _empMensaje('empdpMsg', `Listo: datos de placa de ${filas.length} equipo(s).`
@@ -229,11 +275,13 @@ function empFormatoDatosPlaca() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 function _empEsSecador(equipo) { return /^secador/i.test(String(equipo || '').trim()); }
-/** Los datos de placa de Recepción de un equipo: solo los compresores los
- *  llevan (los secadores traen los suyos en su ficha; las bombas de vacío
- *  quedan pendientes). */
+function _empEsBombaVacio(equipo) { return /^bomba de vac[ií]o/i.test(String(equipo || '').trim()); }
+/** Los datos de placa de Recepción de un equipo: los compresores, los suyos;
+ *  las bombas de vacío, los de la bomba y los de su motor (los secadores
+ *  traen los suyos en su ficha). */
 function _empCamposPlaca(equipo) {
-  return _pmCompresores(operacionActual).includes(equipo) ? EMPALME_CAMPOS_FICHA.placa : [];
+  if (_pmCompresores(operacionActual).includes(equipo)) return EMPALME_CAMPOS_FICHA.placa;
+  return _empEsBombaVacio(equipo) ? [...EMPALME_CAMPOS_FICHA.placaBomba, ...EMPALME_CAMPOS_FICHA.placaMotor] : [];
 }
 /** Todos los campos de texto de la ficha de un equipo, en el orden de la
  *  ficha. En un secador van al final los de "Información del equipo": no se
@@ -482,7 +530,7 @@ function empRenderFicha() {
   const precargados = Object.keys(fijos).filter(col => fijos[col] && !String(f[col] || '').trim()).length;
   const campo = c => `<div class="field" style="margin:0${c.largo ? ';grid-column:1/-1' : ''}"><label for="empf_${c.col}">${esc(c.label)}</label><textarea id="empf_${c.col}" class="empf-campo emp-texto" data-col="${c.col}" rows="${c.filas || (c.largo ? 3 : 1)}" placeholder="${esc(c.ayuda || '')}">${esc(String(f[c.col] || '').trim() ? f[c.col] : fijos[c.col] || '')}</textarea></div>`;
   const seccion = (titulo, contenido) => `<div class="emp-seccion">${esc(titulo)}</div><div class="emp-campos">${contenido}</div>`;
-  const esSecador = _empEsSecador(equipo), S = EMPALME_CAMPOS_SECADOR;
+  const esSecador = _empEsSecador(equipo), esBomba = _empEsBombaVacio(equipo), S = EMPALME_CAMPOS_SECADOR;
   // En un secador, lo que ya se haya escrito en los campos de compresor
   // (identificación, capacidad…) se sigue viendo, para no perderlo.
   const anteriores = EMPALME_CAMPOS_FICHA.equipo.filter(c => String(f[c.col] || '').trim());
@@ -515,7 +563,9 @@ function empRenderFicha() {
         <select id="empf_estado"><option value="">Elegir…</option>${EMPALME_ESTADOS_EQUIPO.map(e => `<option${e.valor === f.Estado ? ' selected' : ''}>${e.valor}</option>`).join('')}</select></div>
       <div class="field" style="margin:0"><label for="empf_horometro">Horómetro / horas al momento de entrega</label>
         <input id="empf_horometro" type="number" min="0" step="1" inputmode="numeric" value="${esc(f.Horometro || '')}" placeholder="Si tiene"></div>
-      ${esSecador ? '' : avisoPlaca}${_empCamposPlaca(equipo).map(campo).join('')}`)}
+      ${esSecador ? '' : avisoPlaca}${esBomba ? '' : _empCamposPlaca(equipo).map(campo).join('')}`)}
+    ${esBomba ? seccion('Datos de placa de la bomba', EMPALME_CAMPOS_FICHA.placaBomba.map(campo).join('')) : ''}
+    ${esBomba ? seccion('Datos de placa del motor', EMPALME_CAMPOS_FICHA.placaMotor.map(campo).join('')) : ''}
     ${infoEquipo}
     ${seccion('Historial y documentos', `
       ${EMPALME_CAMPOS_FICHA.historial.map(campo).join('')}

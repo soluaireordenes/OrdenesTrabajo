@@ -1362,8 +1362,9 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       // pero su horómetro también queda en el Plan de Mantenimiento.
       empSeleccionarEquipo('BOMBA DE VACIO IR 6');
       out.bombaSinEvaluacion = !document.querySelector('.emp-tabla-evaluacion');
-      // Sin datos de placa por ahora (quedan pendientes las bombas).
-      out.bombaSinPlaca = !document.getElementById('empf_Marca') && !document.getElementById('empfPrecargados');
+      // Las bombas llevan los datos de placa de la bomba y del motor, no los de compresor (sin nada cargado, vacíos).
+      out.bombaSinPlaca = !!document.getElementById('empf_Marca') && !!document.getElementById('empf_MotorPotencia')
+        && !document.getElementById('empf_TipoControl') && !document.getElementById('empfPrecargados');
       document.getElementById('empf_estado').value = 'Operativo';
       document.getElementById('empf_horometro').value = '12800';
       await empGuardarFicha();
@@ -1485,7 +1486,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     check('Empalme: las fotos van primero en la ficha, debajo del nombre, grandes y sin recortar (se lee la placa)',
       r.fotosFicha.primera === 'Fotos (placa y estado general)' && r.fotosFicha.ancho >= 250 && r.fotosFicha.alto >= 300
       && r.fotosFicha.ajuste === 'contain' && r.fotosFicha.agregar, r.fotosFicha);
-    check('Empalme: los compresores traen en Recepción marca, modelo, serial, tipo de control, año, etapas, presión y capacidad del listado de equipos a recibir (las bombas todavía no); se guardan y salen en el acta',
+    check('Empalme: los compresores traen en Recepción marca, modelo, serial, tipo de control, año, etapas, presión y capacidad del listado de equipos a recibir (las bombas, los de la bomba y su motor); se guardan y salen en el acta',
       r.placaCompresor === 'Marca P | MOD-J3 | SER-J3 | Control P | 2001 | 2 | 48 | 5000 | Recepción'
       && r.bombaSinPlaca
       && ficha[1][col(ficha, 'Marca')] === 'Marca Q' && ficha[1][col(ficha, 'Modelo')] === 'MOD-J2' && ficha[1][col(ficha, 'NumeroSerie')] === 'SER-J2'
@@ -1540,9 +1541,11 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
   {
     // Auditoría S-10: los datos de placa (seriales, kits, contactos) ya no
     // van en el código: viven en la pestaña DatosPlacaEquipos de la hoja de
-    // la sede, y un admin los carga desde un archivo. Cargar reemplaza lo que
-    // había; un equipo repetido junta sus datos; uno que no está en la lista
-    // no se carga. Todo con datos inventados.
+    // la sede, y un admin los carga desde un archivo. Cargar actualiza los
+    // equipos del archivo y deja los demás como estaban; un equipo repetido
+    // junta sus datos; uno que no está en la lista no se carga. Las bombas de
+    // vacío llevan los datos de placa de la bomba y de su motor. Todo con
+    // datos inventados.
     const fake = sheetsEnMemoria();
     const { ctx, p, errs } = await nuevaPagina(b, { '**/sheets/v4/**': fake.route });
     const ids = await p.evaluate(() => ({ ord: OPERACIONES.zipaquira2.spreadsheetId, inv: INVENTARIO_SHEETS.zipaquira2 }));
@@ -1571,6 +1574,16 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
         document.getElementById('empf_KitsMantenimiento').value, !!document.getElementById('empfPrecargados')].join(' | ');
       empSeleccionarEquipo('Secador #1 - Hankinson');
       out.reemplazado = document.getElementById('empf_Modelo').value;
+      // Una bomba de vacío: sus datos de placa (bomba y motor) en dos secciones, llenos con lo cargado.
+      out.bombaMsg = await cargar('Equipo;Marca;Serial;TamanoBomba;Presión de descarga (psig);MotorMarca;Potencia (HP);Tensión (V);MotorRodamientoDE\r\n'
+        + 'BOMBA DE VACIO IR 5;Marca Prueba;SER-B5;10X5;9.5;Motores Prueba;40;440;RODA-1\r\n');
+      empSeleccionarEquipo('BOMBA DE VACIO IR 5');
+      const valor = c => document.getElementById('empf_' + c)?.value;
+      out.bomba = { secciones: [...document.querySelectorAll('#empFicha .emp-seccion')].map(x => x.textContent.trim()).join(' | '),
+        valores: ['Marca', 'NumeroSerie', 'TamanoBomba', 'PresionDescarga', 'MotorMarca', 'MotorPotencia', 'MotorTension', 'MotorRodamientoDE'].map(valor).join(','),
+        aviso: !!document.getElementById('empfPrecargados'), sinCapacidadCfm: !document.getElementById('empf_CapacidadCfm') };
+      empSeleccionarEquipo('JOY 3');
+      out.compresor = !!document.getElementById('empf_CapacidadCfm') && !document.getElementById('empf_MotorPotencia');
       // El formato trae una fila por equipo de la sede, con lo cargado.
       let csv = '';
       const crear = URL.createObjectURL;
@@ -1593,16 +1606,21 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     const hoja = fake.hoja(ids.ord, 'DatosPlacaEquipos');
     const col = n => hoja[0].indexOf(n);
     const k2 = hoja.find(f => f[0] === 'Secador Kaeser 2') || [];
+    const b5 = hoja.find(f => f[0] === 'BOMBA DE VACIO IR 5') || [];
     check('Auditoría S-10: los datos de placa ya no están en el código; la ficha se llena con los de la hoja de la sede',
       r.sinDatosEnCodigo && r.viejo === 'MOD-VIEJO' && /1 equipo/.test(r.resumenAntes), { sin: r.sinDatosEnCodigo, viejo: r.viejo, resumen: r.resumenAntes });
-    check('Auditoría S-10: un admin carga los datos de placa desde un archivo (títulos como en la ficha, varias líneas, repetidos juntos, los que no están en la lista no entran) y reemplazan los anteriores',
-      /2 equipo/.test(r.msg) && /1 no se cargaron/.test(r.msg) && /repetidos.*Secador Kaeser 2/.test(r.msg) && /Equipo Inventado/.test(r.pregunta) && /\(1 equipos\)/.test(r.pregunta)
-      && r.kaeser2 === 'MOD-K2 | SER-K2 | Kit A\nKit B | true' && r.reemplazado === '' && /2 equipo/.test(r.resumen)
-      && hoja.length === 3 && hoja[0][0] === 'Equipo' && k2[col('NumeroSerie')] === 'SER-K2' && k2[col('KitsMantenimiento')] === 'Kit A\nKit B'
-      && !hoja.some(f => f[0] === 'Secador #1 - Hankinson' || f[0] === 'Equipo Inventado'), { r, hoja });
+    check('Auditoría S-10: un admin carga los datos de placa desde un archivo (títulos como en la ficha, varias líneas, repetidos juntos, los que no están en la lista no entran); los equipos que no vienen en el archivo quedan como estaban',
+      /2 equipo/.test(r.msg) && /1 no se cargaron/.test(r.msg) && /repetidos.*Secador Kaeser 2/.test(r.msg) && /Equipo Inventado/.test(r.pregunta) && /los demás equipos quedan como estaban/.test(r.pregunta)
+      && r.kaeser2 === 'MOD-K2 | SER-K2 | Kit A\nKit B | true' && r.reemplazado === 'MOD-VIEJO' && /3 equipo/.test(r.resumen)
+      && hoja[0][0] === 'Equipo' && k2[col('NumeroSerie')] === 'SER-K2' && k2[col('KitsMantenimiento')] === 'Kit A\nKit B'
+      && hoja.some(f => f[0] === 'Secador #1 - Hankinson') && !hoja.some(f => f[0] === 'Equipo Inventado'), { r, hoja });
+    check('Recepción: las bombas de vacío llevan los datos de placa de la bomba y de su motor, en dos secciones, llenos con los datos cargados; los compresores siguen con los suyos',
+      /1 equipo/.test(r.bombaMsg) && /Recepción \| Datos de placa de la bomba \| Datos de placa del motor/.test(r.bomba.secciones)
+      && r.bomba.valores === 'Marca Prueba,SER-B5,10X5,9.5,Motores Prueba,40,440,RODA-1' && r.bomba.aviso && r.bomba.sinCapacidadCfm && r.compresor
+      && b5[col('MotorRodamientoDE')] === 'RODA-1' && b5[col('TamanoBomba')] === '10X5', { bomba: r.bomba, msg: r.bombaMsg, compresor: r.compresor, b5 });
     check('Auditoría S-10: el formato trae una fila por equipo de la sede con lo cargado; sin la columna Equipo no carga y un operario no puede',
       /^\uFEFF?Equipo;/.test(r.formato.titulos) && r.formato.filas >= r.formato.equipos && /;MOD-K2;/.test(r.formato.kaeser2) && /"Kit A\nKit B"/.test(r.formato.kaeser2)
-      && /No se encontraron datos/.test(r.sinTitulos) && /Solo un administrador/.test(r.avisos) && fake.hoja(ids.ord, 'DatosPlacaEquipos').length === 3,
+      && /No se encontraron datos/.test(r.sinTitulos) && /Solo un administrador/.test(r.avisos) && fake.hoja(ids.ord, 'DatosPlacaEquipos').length === 5,
       { formato: r.formato, sinTitulos: r.sinTitulos, avisos: r.avisos });
     check('Auditoría S-10: sin errores de JS', !errs.length, errs.slice(0, 2));
     await ctx.close();
