@@ -293,6 +293,20 @@ function limpiarFiltrosLista() {
  *  Number() también acepta "0x10", "1e5" o "Infinity", que en una medición
  *  son errores de digitación. El signo menos sí vale: el punto de rocío de
  *  los secadores, por ejemplo, es negativo. */
+/* ── La coma decimal ──
+   El teclado numérico del iPhone en español trae coma y no punto, y las
+   mediciones se guardan con punto: no había cómo escribir un decimal
+   ("0,2" no pasaba). En los campos de números (inputmode decimal), la coma
+   se vuelve punto mientras se escribe, antes de que lo vea cualquier otro
+   manejador (la marca de fuera de rango, los cálculos). */
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (!(el instanceof HTMLInputElement) || el.type === 'number' || el.inputMode !== 'decimal' || !el.value.includes(',')) return;
+  const pos = el.selectionStart;
+  el.value = el.value.replace(/,/g, '.');
+  try { el.setSelectionRange(pos, pos); } catch (_) { /* un campo que no deja mover el cursor */ }
+}, true);
+
 function _esNumeroDecimal(v) {
   return /^-?(\d+(\.\d*)?|\.\d+)$/.test(String(v ?? '').trim());
 }
