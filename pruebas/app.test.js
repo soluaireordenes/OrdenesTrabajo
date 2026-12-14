@@ -2404,7 +2404,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     check('Signo menos en el celular: también en el punto de rocío de los secadores y el filtro de vacío de las bombas de Zipaquirá 2 (no en las demás); "Horas de vacío" no lo lleva',
       r.otros.rocio && !r.otros.aire && r.otros.vacio && !r.otros.aceite && r.otros.reglas === 'false,true,true,true,false', r.otros);
     check('Bombas de vacío de Zipaquirá 2: las Pneumofore con sus tres variables (presión absoluta, sin +/−); la 8 es IR; la coma decimal se vuelve punto al escribir',
-      r.otros.pneumofore.etiquetas === 'Presión absoluta de vacío,Diferencial del filtro de admisión,Temperatura de aceite [°C]'
+      r.otros.pneumofore.etiquetas === 'Presión absoluta de vacío [mbar],Diferencial del filtro de admisión [bar],Temperatura de aceite [°C]'
       && /Bomba de vacío Pneumofore \(3 variables\)/.test(r.otros.pneumofore.formato) && !r.otros.pneumofore.signo && r.otros.ir8 && r.coma === '0.2',
       { pneumofore: r.otros.pneumofore, ir8: r.otros.ir8, coma: r.coma });
     check('Signo menos en el celular: sin errores de JS', errs.length === 0, errs.slice(0, 3));
