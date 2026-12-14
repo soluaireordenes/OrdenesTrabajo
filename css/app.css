@@ -12,6 +12,7 @@
   /* Paleta de azules solicitada: stratos / regal blue / bondi blue /
      morning glory / botticelli — color de marca en todo el sistema. */
   --brand:       #02457A;   /* regal blue — texto/iconos activos, fondos de tarjeta oscuros */
+  --brand-fondo: #02457A;   /* el azul de marca de FONDO, con letra blanca encima (en claro, el mismo) */
   --brand-dark:  #001848;   /* stratos — el más oscuro, para degradados/hover */
   --brand-light: #D6EBEE;   /* botticelli — fondo claro para estados activos/hover */
   --brand-mid:   #97CADB;   /* morning glory — bordes/divisores de tono medio */
@@ -55,11 +56,14 @@
 
 /* ── Modo oscuro (opcional, se activa con el botón del encabezado) ──
    Redefine solo los tokens de color: como casi toda la interfaz usa estas
-   variables, cambia de tema de una sola vez. El azul de marca se mantiene en
-   un tono medio para que siga sirviendo tanto de texto sobre fondos oscuros
-   como de fondo (con texto blanco encima) en el hero y los botones. */
+   variables, cambia de tema de una sola vez. En oscuro el azul de marca va
+   en dos tonos (auditoría de accesibilidad A2): uno claro para texto sobre
+   los fondos oscuros (--brand, 5,8:1 sobre el encabezado) y uno más hondo
+   para los fondos con letra blanca encima (--brand-fondo, 5,4:1). Con un
+   solo tono medio (#3f92c9) ninguno de los dos llegaba a 4,5:1. */
 :root[data-theme="dark"] {
-  --brand:       #3f92c9;
+  --brand:       #6cb4e4;
+  --brand-fondo: #2b6f9e;
   --brand-dark:  #0a1f3a;
   --brand-light: #17324a;
   --brand-mid:   #2c5772;
@@ -248,7 +252,7 @@ body::before {
    arriba, en lugar de un ícono. */
 .login-tarjeta { animation: loginTarjetaEntra .45s var(--ease) both; }
 .login-tarjeta .login-logo { width: min(250px, 100%); margin: 0 auto 22px; }
-.login-tarjeta h2 { text-wrap: balance; }
+.login-tarjeta h1 { text-wrap: balance; }
 @keyframes loginTarjetaEntra { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @media (max-width: 480px) { .login-tarjeta { padding: 32px 24px 36px !important; } }
 /* 540 px = 10 filas exactas: al volver a empezar no se nota el salto. */
@@ -359,6 +363,8 @@ body::before {
 .confirmar-botones { grid-column: 1 / -1; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .btn-peligro { background: var(--danger); color: #fff; box-shadow: 0 2px 8px rgba(198,40,40,.28); }
 .btn-peligro:hover:not(:disabled) { box-shadow: 0 5px 16px rgba(198,40,40,.36); }
+/* En oscuro el rojo de --danger es claro: con letra blanca no se leía (3,0:1). */
+:root[data-theme="dark"] .btn-peligro { background: #c0392b; }
 @media (max-width: 480px) {
   .confirmar-botones { flex-direction: column-reverse; }
   .confirmar-botones .btn { width: 100%; }
@@ -496,12 +502,12 @@ body::before {
 
 /* Saludo de Inicio (renderSaludoInicio) */
 .saludo-inicio { display: flex; align-items: flex-end; justify-content: space-between; gap: 6px 16px; flex-wrap: wrap; margin: 2px 2px 16px; }
-.saludo-inicio h2 { font-size: 20px; font-weight: 800; color: var(--brand); letter-spacing: -.2px; line-height: 1.2; text-wrap: balance; }
+.saludo-inicio h1 { font-size: 20px; font-weight: 800; color: var(--brand); letter-spacing: -.2px; line-height: 1.2; text-wrap: balance; }
 .saludo-inicio p { font-size: 13px; color: var(--text2); margin-top: 4px; line-height: 1.45; }
 /* Inicio: banner bajo en una fila y accesos directos a lo del día. */
 .inicio-banner {
   position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 24px;
-  background: linear-gradient(135deg, var(--brand) 0%, var(--brand-dark) 100%); color: #fff;
+  background: linear-gradient(135deg, var(--brand-fondo) 0%, var(--brand-dark) 100%); color: #fff;
   border-radius: 12px; padding: 16px 22px; margin-bottom: 16px;
 }
 .inicio-banner::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(90deg, var(--accent), #ffb066, var(--accent)); }
@@ -669,7 +675,9 @@ body.inv-activo .container { max-width: 1800px; }
   to   { opacity: 1; transform: translateX(0); }
 }
 @media (min-width: 901px) {
-  body.sidebar-colapsado #sidebarOperaciones { transform: translateX(-100%); box-shadow: none; }
+  /* Plegado queda además invisible (al terminar de salir), para que el
+     teclado no entre en un menú que no se ve. */
+  body.sidebar-colapsado #sidebarOperaciones { transform: translateX(-100%); box-shadow: none; visibility: hidden; transition: transform .28s cubic-bezier(.4,0,.2,1), box-shadow .28s, visibility 0s .28s; }
   body.sidebar-colapsado .container { margin-left: 0; }
   body.sidebar-colapsado .nav-tabs  { margin-left: 0; }
 }
@@ -690,11 +698,14 @@ body.inv-activo .container { max-width: 1800px; }
     width: 82vw !important;
     max-width: 300px;
     transform: translateX(-100%);
-    transition: transform .25s ease, box-shadow .25s ease;
+    /* Cerrado queda además invisible (al terminar de salir), para que el
+       teclado no entre en un menú que no se ve. */
+    visibility: hidden;
+    transition: transform .25s ease, box-shadow .25s ease, visibility 0s .25s;
     z-index: 400 !important;
     box-shadow: none !important;
   }
-  #sidebarOperaciones.abierto { transform: translateX(0); box-shadow: 8px 0 40px rgba(0,0,0,.5) !important; }
+  #sidebarOperaciones.abierto { transform: translateX(0); box-shadow: 8px 0 40px rgba(0,0,0,.5) !important; visibility: visible; transition: transform .25s ease, box-shadow .25s ease; }
   #fondoSidebarMovil {
     display: none;
     position: fixed; inset: 0;
@@ -820,7 +831,7 @@ body.inv-activo .container { max-width: 1800px; }
 body.autenticado #btnBuscarGlobal {
   display: flex; position: fixed; right: 16px; bottom: 24px; z-index: 290;
   width: 52px; height: 52px; border-radius: 50%; align-items: center; justify-content: center;
-  background: var(--brand); color: #fff; border: none; box-shadow: 0 4px 14px rgba(0,0,0,.25); cursor: pointer;
+  background: var(--brand-fondo); color: #fff; border: none; box-shadow: 0 4px 14px rgba(0,0,0,.25); cursor: pointer;
 }
 #btnBuscarGlobal svg { width: 24px; height: 24px; }
 @media (max-width: 820px) { body.autenticado #btnBuscarGlobal { bottom: 78px; } }
@@ -887,7 +898,7 @@ body.autenticado #btnBuscarGlobal {
   transform: translateY(-1px); box-shadow: var(--shadow-md);
 }
 .inv-subtab.active {
-  color: #fff; background: var(--brand); border-color: var(--brand);
+  color: #fff; background: var(--brand-fondo); border-color: var(--brand-fondo);
   font-weight: 700; box-shadow: var(--shadow-md);
 }
 .inv-subpanel { display: none; }
@@ -967,7 +978,7 @@ body.rol-operario:not(.rol-editor) .solo-admin.ver-editor { display: none !impor
    descarga, así que el documento se muestra dentro de la app con un botón
    "Descargar PDF" que dispara la impresión → "Guardar como PDF". */
 .visor-doc { position: fixed; inset: 0; z-index: 4000; display: flex; flex-direction: column; background:var(--surface); }
-.visor-doc-barra { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--brand); color: #fff; flex-shrink: 0; }
+.visor-doc-barra { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--brand-fondo); color: #fff; flex-shrink: 0; }
 .visor-doc-titulo { flex: 1; font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .visor-doc-barra button { flex-shrink: 0; }
 .visor-doc-hoja { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; padding: 16px; background:var(--surface); color:var(--text); font-family: Arial, sans-serif; font-size: 12px; }
@@ -993,7 +1004,7 @@ body.rol-operario:not(.rol-editor) .solo-admin.ver-editor { display: none !impor
    observaciones largas), en vez de la versión compacta de .inv-table. */
 .ie-table { width: 100%; min-width: 980px; border-collapse: collapse; font-size: 14px; }
 .ie-table th {
-  background: var(--brand); color: #fff; padding: 14px 16px; text-align: left;
+  background: var(--brand-fondo); color: #fff; padding: 14px 16px; text-align: left;
   font-size: 12px; text-transform: uppercase; letter-spacing: .03em;
   border: 1px solid var(--brand); white-space: nowrap; overflow-wrap: break-word;
 }
@@ -1340,7 +1351,7 @@ body.rol-operario .btn-principal-operario {
 
 /* ── Detail view ── */
 .detail-header {
-  background: var(--brand); color: #fff;
+  background: var(--brand-fondo); color: #fff;
   border-radius: var(--radius) var(--radius) 0 0;
   padding: 18px 22px;
   display: flex; justify-content: space-between; align-items: center;
@@ -1363,7 +1374,7 @@ body.rol-operario .btn-principal-operario {
 /* ── Títulos de sección del informe de Novedades (mismo estilo que
    las órdenes: fondo azul sólido, texto blanco, acento naranja) ── */
 .novedad-section-title {
-  background: linear-gradient(90deg, var(--brand) 0%, #1a4a8a 100%);
+  background: linear-gradient(90deg, var(--brand-fondo) 0%, #1a4a8a 100%);
   color: #fff;
   font-size: 13px;
   font-weight: 700;
@@ -2102,6 +2113,24 @@ body:not(.puede-configurar) .solo-configurar { display: none !important; }
 .cfg-si-valores { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
 .cfg-vp-cabeza { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 .cfg-vp-modos { display: inline-flex; gap: 4px; }
-.cfg-vp-modos .btn.activo { background: var(--brand); color: #fff; }
+.cfg-vp-modos .btn.activo { background: var(--brand-fondo); color: #fff; }
 .cfg-vista-previa.cfg-vp-celular { max-width: 390px; margin-left: auto; margin-right: auto; }
 .cfg-avanzado .cfg-c-rango { flex: 1 1 160px; }
+
+/* ── Auditoría de accesibilidad (diciembre de 2026) ── */
+/* Costos del Dashboard: cada uno con su color, también legible en oscuro. */
+.kpi-costo-rep { color: #6C4A9C; }
+.kpi-costo-ins { color: #0F7A82; }
+.kpi-costo-serv { color: #B15A2E; }
+:root[data-theme="dark"] .kpi-costo-rep { color: #b39ddb; }
+:root[data-theme="dark"] .kpi-costo-ins { color: #4dd0c8; }
+:root[data-theme="dark"] .kpi-costo-serv { color: #f0a35e; }
+/* "Saltar al contenido": el primer botón de la página, visible solo al llegar con Tab. */
+.saltar-contenido { position: fixed; left: 8px; top: -60px; z-index: 4000; padding: 10px 16px; border: none; border-radius: var(--radius);
+  background: var(--brand-fondo); color: #fff; font: inherit; font-weight: 700; cursor: pointer; transition: top .15s; }
+.saltar-contenido:focus { top: 8px; }
+@media (prefers-reduced-motion: reduce) { .saltar-contenido { transition: none; } }
+/* La región principal recibe el foco al saltar: sin contorno (el título lo lleva). */
+#contenido:focus { outline: none; }
+/* Las filas del menú lateral, con el teclado: el contorno por dentro (el menú recorta lo de afuera). */
+#sidebarOperaciones [role="button"]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 4px; }

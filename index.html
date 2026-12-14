@@ -12,7 +12,7 @@
      traer scripts de afuera ni mandar datos a otros servidores: solo al
      proxy y a los scripts de fotos de Google. Si se agrega un servicio
      nuevo, va aquí en connect-src. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-+GwDLacQQL5DBbovKQu9so8vkBV7NGlQIT2kzh2ZQHU=' 'sha256-JrmSsHQoEI1PMl06nWTCCP/uTKez/uz55eE8y7MCiTE=' 'sha256-waAFp+nEM92VFxxnkw1rbaBpbBJFADairET27BLw6Qc=' 'sha256-LImUYa76unVg/P/2ijGdFaYXL6E46StJkxMOVLplqXo=' 'sha256-XsEvYQeI61UwT9Mz4WdasBY8eAeHqQfnMuYdrCWz23s='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://solucionaire-proxy.soluaire-ordenes.workers.dev https://script.google.com https://script.googleusercontent.com; media-src 'self' data: blob:; frame-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-+GwDLacQQL5DBbovKQu9so8vkBV7NGlQIT2kzh2ZQHU=' 'sha256-OGmm1Ky9U0dXvG2Zt+adh3WzOzVKWQTyw70+tvEF9vE=' 'sha256-waAFp+nEM92VFxxnkw1rbaBpbBJFADairET27BLw6Qc=' 'sha256-LImUYa76unVg/P/2ijGdFaYXL6E46StJkxMOVLplqXo=' 'sha256-XsEvYQeI61UwT9Mz4WdasBY8eAeHqQfnMuYdrCWz23s='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://solucionaire-proxy.soluaire-ordenes.workers.dev https://script.google.com https://script.googleusercontent.com; media-src 'self' data: blob:; frame-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Órdenes de Trabajo — SolucionAIRE</title>
 <!-- Aplica el tema guardado ANTES de pintar, para que no haya destello claro
      al abrir en modo oscuro. Por defecto queda en claro (el modo oscuro es
@@ -31,7 +31,7 @@
   try { window.top.location = window.location.href; } catch (e) { /* el navegador no deja salir del marco: la app queda oculta, que es lo que se quiere */ }
 })();
 </script>
-<script>try{var _t=localStorage.getItem('tema');if(_t==='dark'||_t==='light')document.documentElement.setAttribute('data-theme',_t);}catch (e) { /* navegador sin almacenamiento (modo privado o bloqueado): se sigue sin recordarlo */ }</script>
+<script>try{var _t=localStorage.getItem('tema');if(_t!=='dark'&&_t!=='light')_t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'';if(_t)document.documentElement.setAttribute('data-theme',_t);}catch (e) { /* navegador sin almacenamiento (modo privado o bloqueado): se sigue con el del teléfono o en claro */ }</script>
 
 <!-- ══ PWA: instalable y con soporte sin conexión ══ -->
 <link rel="manifest" href="manifest.json">
@@ -49,36 +49,36 @@
      bajan en paralelo sin frenar el pintado y corren EN ESTE ORDEN cuando la
      página terminó de leerse. Lo que un archivo usa al cargar tiene que
      venir de uno anterior. El ?v= lo pone scripts-despliegue/sellar-versiones.js. -->
-<link rel="stylesheet" href="css/app.css?v=e1903589ab">
+<link rel="stylesheet" href="css/app.css?v=bbc5acce24">
 <script src="js/manejadores.js?v=4f4e8c980d" defer></script>
 <script src="js/mapa.js?v=c1b9c8f495" defer></script>
 <script src="js/arranque.js?v=ba19ec5b66" defer></script>
 <script src="js/sedes.js?v=4da0972111" defer></script>
 <script src="js/inventario-sheets.js?v=059a29f716" defer></script>
 <script src="js/servicios.js?v=31ed227c99" defer></script>
-<script src="js/fotos.js?v=cf5a702eb0" defer></script>
+<script src="js/fotos.js?v=25b6014ebe" defer></script>
 <script src="js/repuestos.js?v=98a23d3335" defer></script>
 <script src="js/descuentos.js?v=64cbbdffc2" defer></script>
-<script src="js/menu-lateral.js?v=614bef6ac2" defer></script>
-<script src="js/inicio-y-navegacion.js?v=8a85ebd3a4" defer></script>
-<script src="js/ordenes-paneles.js?v=26d86ba50c" defer></script>
-<script src="js/equipos.js?v=04bf52a24c" defer></script>
+<script src="js/menu-lateral.js?v=ea93abe78a" defer></script>
+<script src="js/inicio-y-navegacion.js?v=7925830a3c" defer></script>
+<script src="js/ordenes-paneles.js?v=d2d68fa4cb" defer></script>
+<script src="js/equipos.js?v=ff3ce249a2" defer></script>
 <script src="js/cronograma-datos.js?v=b773b7f890" defer></script>
 <script src="js/sheets-ordenes.js?v=3f2594eb16" defer></script>
-<script src="js/capacidad-y-archivo.js?v=b7030fce0f" defer></script>
-<script src="js/registro-fotografico.js?v=19c57d3f18" defer></script>
-<script src="js/ordenes.js?v=5005d441a5" defer></script>
-<script src="js/dashboard.js?v=ebcf27eaf4" defer></script>
+<script src="js/capacidad-y-archivo.js?v=9d5fffa9df" defer></script>
+<script src="js/registro-fotografico.js?v=0e09b22032" defer></script>
+<script src="js/ordenes.js?v=05a99cde8f" defer></script>
+<script src="js/dashboard.js?v=10ee0967ff" defer></script>
 <script src="js/utilidades.js?v=a887f0470a" defer></script>
 <script src="js/inventario.js?v=8495a16ce5" defer></script>
 <script src="js/informes-por-horas.js?v=6a44a30dd0" defer></script>
 <script src="js/lotes.js?v=eac5581db7" defer></script>
-<script src="js/novedades.js?v=408d2bd8ec" defer></script>
+<script src="js/novedades.js?v=431bec402d" defer></script>
 <script src="js/cronograma.js?v=8371726524" defer></script>
-<script src="js/herramienta.js?v=50c25c01f0" defer></script>
+<script src="js/herramienta.js?v=554d9c33cd" defer></script>
 <script src="js/entrega-turno.js?v=0e15828b6c" defer></script>
 <script src="js/formatos-equipos.js?v=f8f0b0bcea" defer></script>
-<script src="js/reportes-tecnicos.js?v=7cc918941b" defer></script>
+<script src="js/reportes-tecnicos.js?v=161e8f4ca7" defer></script>
 <script src="js/automatizacion.js?v=0936c8a972" defer></script>
 <script src="js/activos.js?v=2592aec723" defer></script>
 <script src="js/informes.js?v=d88ba18505" defer></script>
@@ -95,6 +95,9 @@
 </head>
 <body>
 <script>try { if (localStorage.getItem('sidebarColapsado') === '1') document.body.classList.add('sidebar-colapsado'); } catch (_) { /* navegador sin almacenamiento (modo privado o bloqueado): se sigue sin recordarlo */ }</script>
+<!-- Accesibilidad: el primer botón con Tab salta el encabezado y el menú (con el # de la
+     dirección la app navega, por eso no es un enlace). -->
+<button type="button" class="saltar-contenido" data-onclick="_saltarAlContenido()">Saltar al contenido</button>
 
 <!-- Indicador de versión — discreto, en una esquina, para detectar de un
      vistazo si alguien quedó con una copia vieja en caché. Sube este
@@ -110,7 +113,7 @@
     <span class="header-logo-img logo-marca" role="img" aria-label="SolucionAIRE · atera"></span>
   </div>
   <div class="header-right">
-    <div id="storageIndicator" style="font-size:11px;opacity:.7;display:flex;align-items:center;gap:5px"></div>
+    <div id="storageIndicator" style="font-size:11px;color:var(--text2);display:flex;align-items:center;gap:5px"></div>
     <div class="user-chip">
       <div class="user-avatar" id="userInitials">??</div>
       <span id="userName">Cargando...</span>
@@ -163,7 +166,7 @@
 </div>
 <div id="fondoSidebarMovil" data-onclick="toggleSidebarMovil(false)"></div>
 
-<div class="container">
+<main class="container" id="contenido" tabindex="-1">
 
   <!-- ════════════ PANEL: PORTADA / SISTEMA OPTIMIZADO ════════════ -->
   <div id="panel-inicio" class="panel active">
@@ -232,7 +235,7 @@
   <!-- ════════════ PANEL: NUEVA ORDEN ════════════ -->
   <div id="panel-nueva" class="panel">
     <div class="seccion-encabezado">
-      <h2 class="seccion-titulo"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg> Nueva orden de trabajo</h2>
+      <h1 class="seccion-titulo"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg> Nueva orden de trabajo</h1>
     </div>
 
     <!-- Plantillas de orden de la sede (Configuración → Plantillas de orden). -->
@@ -442,7 +445,7 @@
     <!-- ── Vista: lista de pendientes ── -->
     <div id="subpanel-pend-lista">
       <div class="seccion-encabezado">
-        <h2 class="seccion-titulo"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> Órdenes pendientes</h2>
+        <h1 class="seccion-titulo"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> Órdenes pendientes</h1>
       </div>
       <div class="card">
         <div class="card-body" style="padding:0">
@@ -587,7 +590,7 @@
       <div class="card">
         <div class="card-head fila-centrada"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg> Registro Fotográfico</div>
         <div class="card-body">
-          <label style="display:inline-flex;align-items:center;gap:6px;background:var(--brand);color:white;padding:8px 16px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer">
+          <label style="display:inline-flex;align-items:center;gap:6px;background:var(--brand-fondo);color:white;padding:8px 16px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer">
             <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="stroke:white"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg> Agregar foto general
             <input type="file" accept="image/*" style="display:none"
               data-onchange="subirFotoOrdenEnEdicion(this)">
@@ -753,7 +756,7 @@
   <!-- ════════════ PANEL: REALIZADAS ════════════ -->
   <div id="panel-realizadas" class="panel">
     <div class="seccion-encabezado">
-      <h2 class="seccion-titulo"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg> Órdenes realizadas</h2>
+      <h1 class="seccion-titulo"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg> Órdenes realizadas</h1>
       <div class="seccion-acciones"><button class="btn btn-ghost" data-onclick="exportarRealizadasCSV()"><svg class="nav-icon icono-14" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg> Exportar CSV</button></div>
     </div>
     <div class="card">
@@ -779,7 +782,7 @@
   <!-- ════════════ PANEL: LISTA ════════════ -->
   <div id="panel-lista" class="panel">
     <div class="seccion-encabezado">
-      <h2 class="seccion-titulo"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path><rect x="9" y="3" width="6" height="4" rx="1" ry="1"></rect><line x1="9" y1="12" x2="15" y2="12"></line><line x1="9" y1="16" x2="15" y2="16"></line></svg> Todas las órdenes</h2>
+      <h1 class="seccion-titulo"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path><rect x="9" y="3" width="6" height="4" rx="1" ry="1"></rect><line x1="9" y1="12" x2="15" y2="12"></line><line x1="9" y1="16" x2="15" y2="16"></line></svg> Todas las órdenes</h1>
       <div class="seccion-acciones"><button class="btn btn-ghost" data-onclick="exportarExcel()"><svg class="nav-icon icono-14" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg> Exportar</button></div>
     </div>
     <!-- Filtros -->
@@ -810,7 +813,7 @@
   <!-- ════════════ PANEL: DASHBOARD ════════════ -->
   <div id="panel-dashboard" class="panel">
     <div class="seccion-encabezado">
-      <h2 class="seccion-titulo"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg> Dashboard de órdenes</h2>
+      <h1 class="seccion-titulo"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg> Dashboard de órdenes</h1>
     </div>
     <!-- Indicadores de la sede con meta y semáforo (Configuración → Informes y tableros). -->
     <div id="kpiTablero" class="kpi-tablero mb-16" role="region" aria-label="Indicadores de la sede" hidden></div>
@@ -875,17 +878,17 @@
         <div class="kpi-sub">Prioridad urgente activas</div>
       </div>
       <div class="kpi-card" style="border-top-color:#6C4A9C">
-        <div class="kpi-val" id="kpi_costo_rep" style="color:#6C4A9C">—</div>
+        <div class="kpi-val kpi-costo-rep" id="kpi_costo_rep">—</div>
         <div class="kpi-label">Costo Repuestos</div>
         <div class="kpi-sub">Total acumulado</div>
       </div>
       <div class="kpi-card" style="border-top-color:#0F7A82">
-        <div class="kpi-val" id="kpi_costo_ins" style="color:#0F7A82">—</div>
+        <div class="kpi-val kpi-costo-ins" id="kpi_costo_ins">—</div>
         <div class="kpi-label">Costo Insumos</div>
         <div class="kpi-sub">Total acumulado</div>
       </div>
       <div class="kpi-card" style="border-top-color:#B15A2E">
-        <div class="kpi-val" id="kpi_costo_serv" style="color:#B15A2E">—</div>
+        <div class="kpi-val kpi-costo-serv" id="kpi_costo_serv">—</div>
         <div class="kpi-label">Costo Servicios</div>
         <div class="kpi-sub">Total acumulado</div>
       </div>
@@ -967,7 +970,7 @@
   <!-- ════════════ PANEL: NOVEDADES OPERATIVAS DE PLANTA ════════════ -->
   <div id="panel-novedades" class="panel">
     <div class="seccion-encabezado">
-      <h2 class="seccion-titulo"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4Z"></path></svg> Informes de Novedades Operativas de Planta</h2>
+      <h1 class="seccion-titulo"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4Z"></path></svg> Informes de Novedades Operativas de Planta</h1>
       <div class="seccion-acciones"><button class="btn btn-primary solo-admin" data-onclick="abrirModalNovedad()">+ Nuevo Informe</button>
         <button class="btn btn-ghost" data-onclick="generarInformeConsolidado()"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg> Descargar Consolidado (PDF)</button></div>
     </div>
@@ -1084,7 +1087,7 @@
   <!-- ════════════ PANEL: HISTÓRICO POR EQUIPO ════════════ -->
   <div id="panel-historico" class="panel">
     <div class="seccion-encabezado">
-      <h2 class="seccion-titulo"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg> Histórico de Órdenes por Equipo</h2>
+      <h1 class="seccion-titulo"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg> Histórico de Órdenes por Equipo</h1>
       <div class="seccion-acciones">
         <select id="histSelectorVista" aria-label="Qué historial ver" data-onchange="histCambiarVista()" style="min-width:220px;font-weight:600">
           <option value="equipos">Equipos</option>
@@ -1239,7 +1242,7 @@
   <!-- ════════════ PANEL: CRONOGRAMA DE ACTIVIDADES DIARIAS ════════════ -->
   <div id="panel-cronograma" class="panel">
     <div class="seccion-encabezado">
-      <h2 class="seccion-titulo"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line><path d="M9 16l2 2 4-4"></path></svg> Reportes</h2>
+      <h1 class="seccion-titulo"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line><path d="M9 16l2 2 4-4"></path></svg> Reportes</h1>
     </div>
     <!-- Notas de versión: lo que cambió (o va a cambiar) en los formularios de la sede. -->
     <div id="cfgNotasVersion" class="cfg-notas" role="region" aria-label="Cambios en los formularios" hidden></div>
@@ -2198,7 +2201,7 @@
   <div id="panel-variables" class="panel">
     <div style="max-width:1300px;margin:0 auto;width:100%">
       <div class="seccion-encabezado">
-        <h2 class="seccion-titulo" id="varTituloVista"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg> Variables</h2>
+        <h1 class="seccion-titulo" id="varTituloVista"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg> Variables</h1>
         <div class="seccion-acciones"><button class="btn btn-ghost" data-onclick="volverDeVariables()"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg> Volver</button></div>
       </div>
 
@@ -2289,7 +2292,7 @@
   <div id="panel-inventario" class="panel">
     <div style="max-width:1300px;margin:0 auto;width:100%">
       <div class="seccion-encabezado">
-        <h2 class="seccion-titulo" id="invTituloVista"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg> Inventario</h2>
+        <h1 class="seccion-titulo" id="invTituloVista"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg> Inventario</h1>
         <div class="seccion-acciones"><button class="btn btn-ghost" data-onclick="volverDeInventario()"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg> Volver</button></div>
       </div>
       <div id="invMsg" style="font-size:13px;margin-bottom:8px"></div>
@@ -2634,7 +2637,7 @@
   <div id="panel-empalme" class="panel">
     <div style="max-width:1100px;margin:0 auto;width:100%">
       <div class="seccion-encabezado" style="margin-bottom:6px">
-        <h2 class="seccion-titulo"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect><path d="M9 14l2 2 4-4"></path></svg> <span id="empTitulo">Empalme de entrega</span></h2>
+        <h1 class="seccion-titulo"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect><path d="M9 14l2 2 4-4"></path></svg> <span id="empTitulo">Empalme de entrega</span></h1>
         <div class="seccion-acciones"><button class="btn btn-success" data-onclick="descargarActaEmpalme()"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg> Acta de empalme (PDF)</button></div>
       </div>
       <div style="font-size:13px;color:var(--text2);margin-bottom:14px;max-width:70ch">Lo que se recibe de la operación anterior: en qué estado llegó cada equipo, lo que se encontró mal, los repuestos que tiene y lo que había en bodega.</div>
@@ -2760,7 +2763,7 @@
   <div id="panel-mejoras" class="panel">
     <div style="max-width:1100px;margin:0 auto;width:100%">
       <div class="seccion-encabezado" style="margin-bottom:10px">
-        <h2 class="seccion-titulo"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"></path><path d="M10 22h4"></path><path d="M12 2a7 7 0 0 0-4 12.74V17h8v-2.26A7 7 0 0 0 12 2z"></path></svg> Ideas y mejoras</h2>
+        <h1 class="seccion-titulo"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"></path><path d="M10 22h4"></path><path d="M12 2a7 7 0 0 0-4 12.74V17h8v-2.26A7 7 0 0 0 12 2z"></path></svg> Ideas y mejoras</h1>
       </div>
       <div id="mejorasContenido"></div>
     </div>
@@ -2771,7 +2774,7 @@
   <div id="panel-configuracion" class="panel">
     <div style="max-width:1100px;margin:0 auto;width:100%">
       <div class="seccion-encabezado" style="margin-bottom:6px">
-        <h2 class="seccion-titulo"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg> Configuración de la operación</h2>
+        <h1 class="seccion-titulo"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg> Configuración de la operación</h1>
       </div>
       <p class="cap-sub" id="cfgIntro" style="max-width:75ch;margin:0 0 14px"></p>
       <div class="subtabs" style="margin-bottom:16px;padding-bottom:4px">
@@ -2804,7 +2807,7 @@
   <div id="panel-planmantenimiento" class="panel">
     <div style="max-width:1100px;margin:0 auto;width:100%">
       <div class="seccion-encabezado">
-        <h2 class="seccion-titulo" id="planMantTitulo"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg> Plan de Mantenimiento</h2>
+        <h1 class="seccion-titulo" id="planMantTitulo"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg> Plan de Mantenimiento</h1>
         <div class="seccion-acciones"><button class="btn btn-ghost" data-onclick="volverDePlanMantenimiento()"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg> Volver</button></div>
       </div>
 
@@ -3276,13 +3279,13 @@
     </div>
   </div>
 
-</div><!-- /container -->
+</main><!-- /container -->
 
 <!-- Contenedor del informe de Novedades, solo visible al imprimir/exportar PDF -->
 <div id="novedadesInformeImprimible" style="display:none;padding:24px;max-width:760px;margin:0 auto;font-family:'Segoe UI',sans-serif"></div>
 
 <!-- ════════════ BARRA FIJA "INSTALAR APP" (abajo, en cualquier pestaña) ════════════ -->
-<div id="barraInstalarApp" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:300;background:var(--brand);color:#fff;padding:10px 14px;align-items:center;justify-content:center;gap:14px;box-shadow:0 -3px 14px rgba(0,0,0,.2);flex-wrap:wrap">
+<div id="barraInstalarApp" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:300;background:var(--brand-fondo);color:#fff;padding:10px 14px;align-items:center;justify-content:center;gap:14px;box-shadow:0 -3px 14px rgba(0,0,0,.2);flex-wrap:wrap">
   <span style="font-size:13px;font-weight:500;display:flex;align-items:center;gap:8px"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg> Instala esta app en tu dispositivo para un acceso más rápido</span>
   <button class="btn btn-primary" style="padding:7px 18px;font-size:13px" data-onclick="instalarAppPWA()">Instalar</button>
   <button data-onclick="cerrarBarraInstalar()" title="Cerrar" style="background:none;border:none;color:#fff;font-size:18px;cursor:pointer;padding:0 6px;line-height:1;opacity:.8">✕</button>

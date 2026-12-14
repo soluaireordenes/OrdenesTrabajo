@@ -973,9 +973,9 @@ function _prepararPdfEnVisor(overlay, boton, titulo) {
    no se veían; en el visor del celular, con el modo oscuro puesto, salía
    texto claro sobre la hoja blanca. Va en "body" para que el visor, que
    cambia body por su hoja, la aplique ahí. */
-const CSS_PALETA_PAPEL = 'body{--brand:#02457A;--brand-dark:#001848;--brand-light:#D6EBEE;--brand-mid:#97CADB;'
+const CSS_PALETA_PAPEL = 'body{--brand:#02457A;--brand-fondo:#02457A;--brand-dark:#001848;--brand-light:#D6EBEE;--brand-mid:#97CADB;'
   + '--accent:#018ABE;--accent2:#2f9e52;--warn:#d9663f;--danger:#c62828;--pending:#8a8785;--surface:#ffffff;'
-  + '--surface2:#f2f5f9;--bg:#f6f8fb;--border:#e6eaf1;--text:#2b2e33;--text2:#666b73;--text3:#9599a1;'
+  + '--surface2:#f2f5f9;--bg:#f6f8fb;--border:#e6eaf1;--text:#2b2e33;--text2:#666b73;--text3:#6b7079;'
   + '--estado-ok-bg:#e6f4ea;--estado-ok-tx:#137638;--estado-alerta-bg:#fff4e0;--estado-alerta-tx:#b45309;'
   + '--estado-peligro-bg:#fde8e8;--estado-peligro-tx:#b91c1c;--nota-bg:#fffbea;--nota-borde:#d4a72c;--nota-tx:#7c5c00}';
 

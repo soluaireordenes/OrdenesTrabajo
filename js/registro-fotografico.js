@@ -981,9 +981,9 @@ function mostrarLoginOverlay() {
   `;
   overlay.innerHTML = `
     <div class="login-marca" aria-hidden="true"></div>
-    <div class="login-tarjeta" style="position:relative;z-index:1;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:40px 48px;text-align:center;max-width:440px;width:90%;box-shadow:0 18px 50px rgba(2,69,122,.22)">
+    <div class="login-tarjeta" role="region" aria-labelledby="loginTitulo" style="position:relative;z-index:1;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:40px 48px;text-align:center;max-width:440px;width:90%;box-shadow:0 18px 50px rgba(2,69,122,.22)">
       <div class="login-logo logo-marca" role="img" aria-label="SolucionAIRE · atera"></div>
-      <h2 style="font-size:22px;font-weight:700;color:var(--brand);margin-bottom:8px">Sistema Integral de Gestión</h2>
+      <h1 id="loginTitulo" style="font-size:22px;font-weight:700;color:var(--brand);margin-bottom:8px">Sistema Integral de Gestión</h1>
       <p style="font-size:13px;color:var(--text2);margin-bottom:22px;line-height:1.5">
         Ingresa con tu número de documento y tu PIN para acceder a la aplicación.
       </p>

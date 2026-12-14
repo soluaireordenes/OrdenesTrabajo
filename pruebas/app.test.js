@@ -2396,6 +2396,108 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     await ctx.close();
   }
   {
+    // Auditoría de accesibilidad (diciembre de 2026), los cinco de "Hacer
+    // primero": menú con teclado (A1), contraste del modo oscuro (A2), gris
+    // de los PDF (A3), región principal, salto y títulos (A4) y modo oscuro
+    // que sigue al teléfono (C1).
+    const fake = sheetsEnMemoria();
+    const { ctx, p, errs } = await nuevaPagina(b, { '**/sheets/v4/**': fake.route });
+    await p.setViewportSize({ width: 1366, height: 800 });
+    const r = {};
+    r.ingreso = await p.evaluate(() => ({ h1: document.querySelector('#loginOverlay h1')?.textContent.trim(), region: document.querySelector('.login-tarjeta')?.getAttribute('role') }));
+    await p.evaluate(async () => {
+      document.getElementById('loginOverlay')?.remove();
+      googleAccessToken = 'SESS.x'; usuarioRol = 'admin'; currentUser = { name: 'Ana Prueba', email: 'ana@x', initials: 'AP' };
+      operacionActual = 'zipaquira'; operacionAutenticada = true; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.zipaquira.spreadsheetId;
+      _aplicarRolUI(); renderSidebarOperaciones(); await showPanel('inicio');
+    });
+    // A4: región principal, salto al contenido y títulos de nivel 1
+    r.estructura = await p.evaluate(() => ({
+      main: document.querySelectorAll('main').length, idMain: document.querySelector('main')?.id,
+      paneles: [...document.querySelectorAll('.panel')].filter(x => !x.closest('main')).map(x => x.id),
+      titulos: document.querySelectorAll('h1.seccion-titulo').length, titulosH2: document.querySelectorAll('h2.seccion-titulo').length,
+      primero: document.body.querySelector('button, a[href], [tabindex="0"]')?.textContent.trim(),
+    }));
+    await p.keyboard.press('Tab');
+    r.primerTab = await p.evaluate(() => document.activeElement.textContent.trim());
+    await p.evaluate(() => showPanel('nueva'));
+    await p.evaluate(() => document.querySelector('.saltar-contenido').focus());
+    await p.keyboard.press('Enter');
+    r.salto = await p.evaluate(() => ({ foco: document.activeElement.tagName + ':' + document.activeElement.textContent.trim(), enMain: !!document.activeElement.closest('main') }));
+    // A1: el menú con el teclado
+    r.menu = await p.evaluate(() => {
+      const filas = [...document.querySelectorAll('#sidebarOperaciones [data-onclick]')];
+      return { filas: filas.length, sinBoton: filas.filter(el => el.tagName !== 'BUTTON' && (el.getAttribute('role') !== 'button' || el.tabIndex !== 0)).length,
+        actual: document.querySelector('#sidebarOperaciones [aria-current="page"]')?.textContent.trim(),
+        sede: document.querySelector('#sidebarOperaciones [aria-current="true"]')?.textContent.trim() };
+    });
+    await p.evaluate(() => [...document.querySelectorAll('#sidebarOperaciones [role="button"]')].find(el => el.textContent.trim() === 'Pendientes').focus());
+    await p.keyboard.press('Enter');
+    r.enter = await p.evaluate(() => ({ panel: document.querySelector('.panel.active')?.id, actual: document.querySelector('#sidebarOperaciones [aria-current="page"]')?.textContent.trim() }));
+    await p.evaluate(() => document.querySelector('#sidebarOperaciones [data-grupo="proyectos"][aria-expanded]').focus());
+    const expandido = () => p.evaluate(() => document.querySelector('#sidebarOperaciones [data-grupo="proyectos"][aria-expanded]').getAttribute('aria-expanded'));
+    r.grupoAntes = await expandido();
+    await p.keyboard.press(' ');
+    r.grupo = { despues: await expandido(), foco: await p.evaluate(() => document.activeElement.getAttribute('data-grupo')) };
+    await p.evaluate(() => toggleSidebarMovil(false)); await p.waitForTimeout(400);
+    r.plegado = await p.evaluate(() => getComputedStyle(document.getElementById('sidebarOperaciones')).visibility);
+    await p.evaluate(() => toggleSidebarMovil(true)); await p.waitForTimeout(400);
+    // A2 y A3: contraste en oscuro y gris de los PDF
+    r.contraste = await p.evaluate(() => {
+      const rgb = c => (c.match(/\d+(\.\d+)?/g) || []).slice(0, 3).map(Number);
+      const lum = c => { const [r, g, b] = rgb(c).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      const razon = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return Math.round((x + 0.05) / (y + 0.05) * 100) / 100; };
+      const colorDe = valor => { const e = document.createElement('span'); e.style.color = valor; document.body.appendChild(e); const c = getComputedStyle(e).color; e.remove(); return c; };
+      const prueba = (html, fondo) => { const d = document.createElement('div'); d.innerHTML = html; document.getElementById('contenido').appendChild(d);
+        const el = d.firstElementChild; const s = getComputedStyle(el); const v = razon(s.color, fondo ? colorDe(fondo) : s.backgroundColor); d.remove(); return v; };
+      const out = {};
+      for (const tema of ['light', 'dark']) {
+        document.documentElement.setAttribute('data-theme', tema);
+        out[tema] = {
+          titulo: prueba('<h1 class="seccion-titulo">Título</h1>', 'var(--bg)'),
+          tituloSobreActivo: prueba('<span style="color:var(--brand)">x</span>', 'var(--brand-light)'),
+          pestanaActiva: prueba('<button class="inv-subtab active">Pestaña</button>'),
+          peligro: prueba('<button class="btn btn-peligro">Eliminar</button>'),
+          costos: ['kpi-costo-rep', 'kpi-costo-ins', 'kpi-costo-serv'].map(c => prueba(`<div class="kpi-val ${c}">$ 0</div>`, 'var(--surface)')),
+        };
+      }
+      document.documentElement.setAttribute('data-theme', 'light');
+      out.papel = /--text3:#6b7079/.test(CSS_PALETA_PAPEL) && /--brand-fondo:#02457A/.test(CSS_PALETA_PAPEL);
+      return out;
+    });
+    await ctx.close();
+    // C1: el modo oscuro sigue al teléfono
+    const ctxO = await b.newContext({ colorScheme: 'dark' });
+    const po = await ctxO.newPage();
+    await po.goto(BASE, { waitUntil: 'load' }); await po.waitForTimeout(400);
+    const tema = () => po.evaluate(() => ({ tema: document.documentElement.getAttribute('data-theme'), guardado: localStorage.getItem('tema') }));
+    r.auto = { abre: await tema() };
+    await po.evaluate(() => alternarTema()); r.auto.contrario = await tema();
+    await po.evaluate(() => alternarTema()); r.auto.vuelve = await tema();
+    await po.emulateMedia({ colorScheme: 'light' }); await po.waitForTimeout(200); r.auto.telefonoClaro = await tema();
+    await po.evaluate(() => alternarTema()); r.auto.elegido = await tema();
+    await po.emulateMedia({ colorScheme: 'dark' }); await po.waitForTimeout(200); r.auto.respeta = await tema();
+    await po.reload({ waitUntil: 'load' }); await po.waitForTimeout(300); r.auto.recarga = await tema();
+    await ctxO.close();
+    check('Accesibilidad A4: una región principal con todos los paneles, "Saltar al contenido" es lo primero con Tab y lleva al título de la pantalla; los títulos de pantalla e ingreso son de nivel 1',
+      r.estructura.main === 1 && r.estructura.idMain === 'contenido' && !r.estructura.paneles.length && r.estructura.titulos >= 14 && r.estructura.titulosH2 === 0
+      && r.primerTab === 'Saltar al contenido' && r.salto.foco === 'H1:Nueva orden de trabajo' && r.salto.enMain
+      && r.ingreso.h1 === 'Sistema Integral de Gestión' && r.ingreso.region === 'region', { estructura: r.estructura, primerTab: r.primerTab, salto: r.salto, ingreso: r.ingreso });
+    check('Accesibilidad A1: cada fila del menú se alcanza con Tab y es un botón; Enter abre la sección, Espacio despliega un grupo y el foco se queda en él; la abierta se marca; plegado no se puede recorrer',
+      r.menu.filas > 15 && r.menu.sinBoton === 0 && r.menu.actual === 'Nueva Orden' && r.menu.sede === 'O-I ZIPAQUIRA'
+      && r.enter.panel === 'panel-pendientes' && r.enter.actual === 'Pendientes'
+      && r.grupoAntes !== r.grupo.despues && r.grupo.foco === 'proyectos' && r.plegado === 'hidden', { menu: r.menu, enter: r.enter, grupoAntes: r.grupoAntes, grupo: r.grupo, plegado: r.plegado });
+    const ok45 = v => v >= 4.5;
+    check('Accesibilidad A2 y A3: en claro y en oscuro, títulos, pestaña activa, botón de borrar y costos del Dashboard con contraste de 4,5:1 o más; los PDF con el gris legible',
+      ['light', 'dark'].every(t => ok45(r.contraste[t].titulo) && ok45(r.contraste[t].tituloSobreActivo) && ok45(r.contraste[t].pestanaActiva) && ok45(r.contraste[t].peligro) && r.contraste[t].costos.every(ok45))
+      && r.contraste.papel, r.contraste);
+    check('Accesibilidad C1: sin elección abre con el tema del teléfono y lo sigue si cambia; elegir el contrario se recuerda y volver al del teléfono deja el automático',
+      r.auto.abre.tema === 'dark' && r.auto.abre.guardado === null && r.auto.contrario.tema === 'light' && r.auto.contrario.guardado === 'light'
+      && r.auto.vuelve.tema === 'dark' && r.auto.vuelve.guardado === null && r.auto.telefonoClaro.tema === 'light'
+      && r.auto.elegido.tema === 'dark' && r.auto.elegido.guardado === 'dark' && r.auto.respeta.tema === 'dark' && r.auto.recarga.tema === 'dark', r.auto);
+    check('Accesibilidad: sin errores de JS', errs.length === 0, errs.slice(0, 3));
+  }
+  {
     // PIN de menos de 6 números: al entrar se pide crear uno nuevo (el proxy no
     // deja hacer nada más); con un pase así guardado, al abrir también. Y si el
     // proxy dice que falta la clave de la sede, se vuelve a pedir.
@@ -4390,7 +4492,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       const tarjeta = document.querySelector('#loginOverlay .login-tarjeta');
       const logoLogin = tarjeta.querySelector('.login-logo');
       out.loginLogo = !!logoLogin && getComputedStyle(logoLogin).backgroundImage.includes(claro.slice(-40)) && logoLogin.getBoundingClientRect().width >= 200;
-      const h2 = tarjeta.querySelector('h2');
+      const h2 = tarjeta.querySelector('h1'); // el título del ingreso es de nivel 1 (auditoría de accesibilidad A4)
       const csH2 = getComputedStyle(h2);
       out.tarjetaAncha = Math.round(tarjeta.getBoundingClientRect().width) === 440;
       out.tituloParejo = /balance/.test(csH2.textWrap || '') || csH2.textWrapStyle === 'balance';
