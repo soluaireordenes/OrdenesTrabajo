@@ -638,7 +638,7 @@ function _verReporteTecnico(def, codigo) {
   overlay.style = 'position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:3000;padding:16px;overflow-y:auto';
   overlay.innerHTML = `
     <div style="background:var(--surface);border-radius:12px;max-width:640px;width:100%;max-height:92vh;overflow-y:auto;box-shadow:0 12px 48px rgba(0,0,0,.3)">
-      <div style="background:var(--brand);color:white;padding:14px 20px;font-weight:700;border-radius:12px 12px 0 0;display:flex;justify-content:space-between;align-items:center">
+      <div style="background:var(--brand-fondo);color:white;padding:14px 20px;font-weight:700;border-radius:12px 12px 0 0;display:flex;justify-content:space-between;align-items:center">
         <span>${def.titulo} — ${esc(r.Codigo)}</span>
         <span data-onclick="_quitarCercano(this, 'div[style*=fixed]')" style="cursor:pointer;font-size:18px">✕</span>
       </div>
@@ -1324,7 +1324,7 @@ function verEntregaSala(codigo) {
   overlay.style = 'position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:3000;padding:16px;overflow-y:auto';
   overlay.innerHTML = `
     <div style="background:var(--surface);border-radius:12px;max-width:720px;width:100%;max-height:92vh;overflow-y:auto;box-shadow:0 12px 48px rgba(0,0,0,.3)">
-      <div style="background:var(--brand);color:white;padding:14px 20px;font-weight:700;border-radius:12px 12px 0 0;display:flex;justify-content:space-between;align-items:center">
+      <div style="background:var(--brand-fondo);color:white;padding:14px 20px;font-weight:700;border-radius:12px 12px 0 0;display:flex;justify-content:space-between;align-items:center">
         <span>Entrega de Turno — ${esc(r.Codigo)}</span>
         <span data-onclick="_quitarCercano(this, 'div[style*=fixed]')" style="cursor:pointer;font-size:18px">✕</span>
       </div>
@@ -2523,7 +2523,7 @@ function verEntregaTurno(codigo) {
   overlay.style = 'position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:3000;padding:16px;overflow-y:auto';
   overlay.innerHTML = `
     <div style="background:var(--surface);border-radius:12px;max-width:640px;width:100%;max-height:92vh;overflow-y:auto;box-shadow:0 12px 48px rgba(0,0,0,.3)">
-      <div style="background:var(--brand);color:white;padding:14px 20px;font-weight:700;border-radius:12px 12px 0 0;display:flex;justify-content:space-between;align-items:center">
+      <div style="background:var(--brand-fondo);color:white;padding:14px 20px;font-weight:700;border-radius:12px 12px 0 0;display:flex;justify-content:space-between;align-items:center">
         <span>Entrega de Turno — ${esc(e.Codigo)}</span>
         <span data-onclick="_quitarCercano(this, 'div[style*=fixed]')" style="cursor:pointer;font-size:18px">✕</span>
       </div>

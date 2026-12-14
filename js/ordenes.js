@@ -38,7 +38,7 @@ async function intentarSincronizarPendientes() {
 
   if (subidas > 0) {
     const aviso = document.createElement('div');
-    aviso.style = 'position:fixed;bottom:18px;right:18px;background:var(--brand);color:white;padding:12px 18px;border-radius:8px;font-size:13px;box-shadow:0 6px 24px rgba(0,0,0,.25);z-index:4000';
+    aviso.style = 'position:fixed;bottom:18px;right:18px;background:var(--brand-fondo);color:white;padding:12px 18px;border-radius:8px;font-size:13px;box-shadow:0 6px 24px rgba(0,0,0,.25);z-index:4000';
     aviso.innerHTML = `<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#4ade80;margin-right:2px"></span> ${subidas} orden(es) sincronizada(s) con Google Sheets.`;
     document.body.appendChild(aviso);
     setTimeout(() => aviso.remove(), 4000);
@@ -608,7 +608,7 @@ function _htmlTareasDetalle(tareas, orden) {
   salida += '<div class="detail-section"><div class="detail-section-title">Tareas a Ejecutar</div>';
   if (tareas.length) {
     salida += '<div style="padding:12px 18px;overflow-x:auto"><table class="tabla-datos" style="width:100%;border-collapse:collapse;font-size:12px">';
-    salida += '<thead><tr style="background:linear-gradient(90deg, var(--brand) 0%, #1a4a8a 100%)">';
+    salida += '<thead><tr style="background:linear-gradient(90deg, var(--brand-fondo) 0%, #1a4a8a 100%)">';
     salida += '<th style="padding:8px 10px;text-align:left;color:#fff;font-size:11px;letter-spacing:.4px">Descripción</th>';
     salida += '<th style="padding:8px 10px;text-align:left;color:#fff;font-size:11px;letter-spacing:.4px">T. Real</th>';
     salida += '<th style="padding:8px 10px;text-align:center;color:#fff;font-size:11px;letter-spacing:.4px">OK</th>';
@@ -759,7 +759,7 @@ async function verDetalle(id) {
   htmlTexto += _htmlFirmasDetalle(orden);
 
   // ── Pie ──
-  htmlTexto += '<div style="background:var(--brand);color:rgba(255,255,255,.4);font-size:10px;text-align:center;padding:8px;font-family:monospace">';
+  htmlTexto += '<div style="background:var(--brand-fondo);color:rgba(255,255,255,.4);font-size:10px;text-align:center;padding:8px;font-family:monospace">';
   htmlTexto += esc(orden.NumeroOrden||'—') + ' · Generado: ' + new Date().toLocaleString('es-CO') + '</div>';
 
   document.getElementById('detalleContainer').innerHTML = htmlTexto;

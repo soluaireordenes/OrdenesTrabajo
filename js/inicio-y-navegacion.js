@@ -705,7 +705,7 @@ function renderSaludoInicio() {
       : `Hay ${pendientes.length} ${pendientes.length === 1 ? 'orden pendiente' : 'órdenes pendientes'} en ${sede}`
         + (urgentes ? `, ${urgentes} ${urgentes === 1 ? 'urgente' : 'urgentes'}.` : '.');
   }
-  cont.innerHTML = `<div><h2>${esc(saludo)}, ${esc(primerNombre)}</h2><p>${esc(linea)}</p></div>
+  cont.innerHTML = `<div><h1>${esc(saludo)}, ${esc(primerNombre)}</h1><p>${esc(linea)}</p></div>
     <div class="saludo-fecha">${esc(fecha)}</div>`;
   cont.style.display = '';
 }
@@ -844,14 +844,43 @@ function _iniciarAvisoOffline() {
 }
 
 /* ══════════════════════════════════════════════
-   MODO OSCURO (opcional)
-   Alterna entre claro y oscuro poniendo data-theme en <html> y lo recuerda en
-   localStorage. Por defecto el sistema queda en claro; el oscuro es opt-in y
-   se revierte al instante desde el mismo botón. El tema ya se aplica antes de
-   pintar con un script en <head> para que no haya destello.
+   MODO OSCURO
+   Alterna entre claro y oscuro poniendo data-theme en <html>. Sin una
+   elección guardada, sigue al teléfono o al computador (auditoría de
+   accesibilidad C1: antes abría siempre en claro, y en el turno de noche,
+   con el teléfono en oscuro, deslumbraba), también si este cambia con la
+   app abierta. Elegir con el botón el contrario del teléfono se recuerda
+   (localStorage); volver al del teléfono deja de nuevo el automático. El
+   tema ya se aplica antes de pintar con un script en <head> para que no
+   haya destello.
 ══════════════════════════════════════════════ */
 function _temaActual() {
   return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+}
+const _MEDIA_OSCURO = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+/** El tema del teléfono o del computador. */
+function _temaDelEquipo() { return _MEDIA_OSCURO && _MEDIA_OSCURO.matches ? 'dark' : 'light'; }
+/** El tema elegido con el botón ('dark' o 'light'), o '' si va el del equipo. */
+function _temaElegido() {
+  let t = '';
+  try { t = localStorage.getItem('tema') || ''; } catch (_) { /* navegador sin almacenamiento: va el del equipo */ }
+  return t === 'dark' || t === 'light' ? t : '';
+}
+/** Pone el tema y deja al día lo que se pinta según él (ícono, barra del
+ *  navegador, mapa y gráficas). */
+function _ponerTema(tema) {
+  document.documentElement.setAttribute('data-theme', tema);
+  _iconoTema(tema);
+  if (_mapaOperacionInstancia) { try { renderMapaOperacion(); } catch (e) { _reportarError('mapa al cambiar el tema', e); } }
+  _coloresGraficas();
+  // Las gráficas de Proyectos llevan los colores de su paleta: se redibujan.
+  const subProy = document.querySelector('#panel-proyectos.active .proy-subpanel.active');
+  if (subProy) { try { proyMostrarSubTab(subProy.id.replace('proySub-', '')); } catch (e) { _reportarError('Proyectos al cambiar el tema', e); } }
+}
+// El teléfono pasa a oscuro (o a claro) con la app abierta: si no se eligió
+// otro con el botón, la app lo sigue.
+if (_MEDIA_OSCURO && _MEDIA_OSCURO.addEventListener) {
+  _MEDIA_OSCURO.addEventListener('change', () => { if (!_temaElegido()) _ponerTema(_temaDelEquipo()); });
 }
 function _iconoTema(tema) {
   // La barra del navegador (o de la app instalada) toma el color del
@@ -869,14 +898,12 @@ function _iconoTema(tema) {
 }
 function alternarTema() {
   const nuevo = _temaActual() === 'dark' ? 'light' : 'dark';
-  document.documentElement.setAttribute('data-theme', nuevo);
-  try { localStorage.setItem('tema', nuevo); } catch (_) { /* navegador sin almacenamiento (modo privado o bloqueado): se sigue sin recordarlo */ }
-  _iconoTema(nuevo);
-  if (_mapaOperacionInstancia) { try { renderMapaOperacion(); } catch (e) { _reportarError('mapa al cambiar el tema', e); } }
-  _coloresGraficas();
-  // Las gráficas de Proyectos llevan los colores de su paleta: se redibujan.
-  const subProy = document.querySelector('#panel-proyectos.active .proy-subpanel.active');
-  if (subProy) { try { proyMostrarSubTab(subProy.id.replace('proySub-', '')); } catch (e) { _reportarError('Proyectos al cambiar el tema', e); } }
+  // El mismo del equipo = automático (se borra la elección); el contrario se recuerda.
+  try {
+    if (nuevo === _temaDelEquipo()) localStorage.removeItem('tema');
+    else localStorage.setItem('tema', nuevo);
+  } catch (_) { /* navegador sin almacenamiento (modo privado o bloqueado): se sigue sin recordarlo */ }
+  _ponerTema(nuevo);
 }
 /* Gráficas con nombre (auditoría V-04): cada gráfica dice qué muestra y
    sus datos principales a quien usa lector de pantalla, en vez de ser un
@@ -964,11 +991,22 @@ function _coloresGraficas() {
   Object.values(Chart.instances || {}).forEach(g => { try { g.update('none'); } catch (_) { /* la gráfica ya no está en pantalla */ } });
 }
 function _aplicarTemaGuardado() {
-  let t = null;
-  try { t = localStorage.getItem('tema'); } catch (_) { /* navegador sin almacenamiento: no hay nada que leer */ }
-  const tema = (t === 'dark') ? 'dark' : 'light';
+  const tema = _temaElegido() || _temaDelEquipo();
   document.documentElement.setAttribute('data-theme', tema);
   _iconoTema(tema);
+}
+
+/** "Saltar al contenido" (auditoría de accesibilidad A4): lleva el foco al
+ *  título de la pantalla abierta, o a la región principal si no tiene, sin
+ *  pasar por el encabezado ni el menú. */
+function _saltarAlContenido() {
+  const principal = document.getElementById('contenido');
+  if (!principal) return;
+  const titulo = principal.querySelector('.panel.active h1');
+  const destino = titulo || principal;
+  if (titulo && !titulo.hasAttribute('tabindex')) titulo.setAttribute('tabindex', '-1');
+  destino.focus();
+  destino.scrollIntoView({ block: 'start' });
 }
 
 /* ── Buscador global (auditoría N-04): órdenes, novedades, equipos,

@@ -47,6 +47,39 @@ document.getElementById('sidebarOperaciones')?.addEventListener('click', (e) => 
   if (window.innerWidth <= 640) toggleSidebarMovil(false);
 });
 
+/* ── El menú con el teclado (auditoría de accesibilidad A1) ──
+   Las filas del menú son bloques con clic (div), no botones: con el teclado
+   no se llegaba a ellas y el lector de pantalla no las anunciaba. Al
+   dibujar el menú, cada fila que hace algo queda como botón (se llega con
+   Tab, se anuncia como botón) y Enter o Espacio la activan como un clic. La
+   fila abierta se marca como la actual (aria-current). El aspecto no cambia. */
+document.getElementById('sidebarOperaciones')?.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const fila = e.target.closest && e.target.closest('[role="button"][data-onclick]');
+  if (!fila || fila.matches('button, a')) return;
+  e.preventDefault();
+  fila.click();
+});
+
+/** Deja las filas del menú usables con el teclado y, si el foco estaba en
+ *  una fila antes de redibujarlo, lo devuelve a esa misma fila. */
+function _menuConTeclado(sidebar, enfocada) {
+  sidebar.querySelectorAll('[data-onclick]').forEach(el => {
+    if (el.matches('button, a, input, select, textarea, summary')) return;
+    el.setAttribute('role', 'button');
+    el.tabIndex = 0;
+  });
+  // Las de candado (sin clic) también se anuncian, como botones que todavía no se pueden usar; su título dice por qué.
+  sidebar.querySelectorAll('div[title^="Primero entra"]:not([data-onclick])').forEach(el => {
+    el.setAttribute('role', 'button');
+    el.setAttribute('aria-disabled', 'true');
+  });
+  if (enfocada) {
+    const misma = [...sidebar.querySelectorAll('[data-onclick]')].find(el => el.getAttribute('data-onclick') === enfocada);
+    if (misma) misma.focus();
+  }
+}
+
 /** Ícono de flecha (chevron) para colapsar/desplegar un grupo del menú
  *  lateral — apunta hacia abajo si está desplegado, hacia la derecha si
  *  está colapsado. */
@@ -109,7 +142,7 @@ function _sidebarSeccionesOperacion() {
       : s.key === 'configuracion' && typeof _cfgPendientes === 'function' ? _cfgPendientes(operacionActual).length
       : s.key === 'mejoras' && typeof _mejorasNuevas === 'function' ? _mejorasNuevas(operacionActual) : 0;
     return `
-      <div data-onclick="showPanel('${s.key}')"
+      <div data-onclick="showPanel('${s.key}')"${activo ? ' aria-current="page"' : ''}
         style="display:flex;align-items:center;gap:9px;padding:9px 16px 9px 38px;cursor:pointer;font-size:13px;
                color:${activo ? 'var(--brand)' : 'var(--text2)'};background:${activo ? 'var(--brand-light)' : 'transparent'};font-weight:${activo ? '700' : '400'};
                border-left:3px solid ${activo ? 'var(--accent)' : 'transparent'}"
@@ -167,7 +200,7 @@ function _sidebarSedesDeModulo(modulo, prefijo, actual, panel) {
     const habilitado = key === operacionActual && operacionAutenticada;
     const activo = key === actual && document.getElementById(panel)?.classList.contains('active');
     return `
-      <div ${habilitado ? `data-onclick="_abrirSedeDeModulo('${modulo}', '${key}')"` : ''}
+      <div ${habilitado ? `data-onclick="_abrirSedeDeModulo('${modulo}', '${key}')"` : ''}${activo ? ' aria-current="page"' : ''}
         title="${habilitado ? '' : 'Primero entra a esa operación con su contraseña en la sección de arriba'}"
         style="display:flex;align-items:center;gap:10px;padding:11px 16px;font-size:13px;
                cursor:${habilitado ? 'pointer' : 'not-allowed'};
@@ -188,7 +221,7 @@ function _sidebarVariables() {
       const habilitado = operacionAutenticada;
       const activo = ap.key === variablesApartadoActual && document.getElementById('panel-variables')?.classList.contains('active');
       return `
-        <div ${habilitado ? `data-onclick="abrirVariables('${ap.key}')"` : ''}
+        <div ${habilitado ? `data-onclick="abrirVariables('${ap.key}')"` : ''}${activo ? ' aria-current="page"' : ''}
           title="${habilitado ? '' : 'Primero entra a una operación con su contraseña en la sección de arriba'}"
           style="display:flex;align-items:center;gap:10px;padding:11px 16px;font-size:13px;
                  cursor:${habilitado ? 'pointer' : 'not-allowed'};
@@ -245,13 +278,14 @@ function _sidebarHerramientas() {
 function renderSidebarOperaciones() {
   const sidebar = document.getElementById('sidebarOperaciones');
   if (!sidebar) return;
+  const enfocada = sidebar.contains(document.activeElement) ? document.activeElement.getAttribute('data-onclick') : null;
 
   const items = _sidebarClavesVisibles('operaciones').map(key => {
     const op = OPERACIONES[key];
     // "Activa/desbloqueada" solo si es la sede actual Y ya se autenticó en ESTA sesión del navegador
     const activo = key === operacionActual && operacionAutenticada;
     return `
-      <div data-onclick="seleccionarOperacion('${key}')"
+      <div data-onclick="seleccionarOperacion('${key}')"${activo ? ' aria-current="true"' : ''}
         style="display:flex;align-items:center;gap:10px;padding:11px 16px;cursor:pointer;font-size:13px;
                color:${activo ? 'var(--brand)' : 'var(--text2)'};background:${activo ? 'var(--brand-light)' : 'transparent'};font-weight:${activo ? '700' : '400'};
                border-left:3px solid ${activo ? 'var(--accent)' : 'transparent'}"
@@ -278,7 +312,7 @@ function renderSidebarOperaciones() {
       </div>` : '';
 
   sidebar.innerHTML = `${_sidebarCuentaMovil()}
-    <div data-onclick="showPanel('inicio')"
+    <div data-onclick="showPanel('inicio')"${document.getElementById('panel-inicio')?.classList.contains('active') ? ' aria-current="page"' : ''}
       style="display:flex;align-items:center;gap:10px;padding:13px 16px;cursor:pointer;font-size:13px;font-weight:700;
              color:${document.getElementById('panel-inicio')?.classList.contains('active') ? 'var(--brand)' : 'var(--text2)'};background:${document.getElementById('panel-inicio')?.classList.contains('active') ? 'var(--brand-light)' : 'transparent'};
              border-left:3px solid ${document.getElementById('panel-inicio')?.classList.contains('active') ? 'var(--accent)' : 'transparent'}"
@@ -299,7 +333,7 @@ function renderSidebarOperaciones() {
     <div class="solo-admin">
     ${_sidebarEncabezadoGrupo('proyectos', 'Proyectos', '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px"><path d="M2 20h20"></path><path d="M5 20V9l5-4 5 4v11"></path><path d="M15 20v-6h4v6"></path><line x1="9" y1="12" x2="11" y2="12"></line><line x1="9" y1="16" x2="11" y2="16"></line></svg>')}
     ${sidebarGrupoExpandido.proyectos ? `
-      <div data-onclick="abrirProyectos()"
+      <div data-onclick="abrirProyectos()"${document.getElementById('panel-proyectos')?.classList.contains('active') ? ' aria-current="page"' : ''}
         title="Flujo de caja y avance de obra — hoja de Google independiente de las sedes"
         style="display:flex;align-items:center;gap:10px;padding:11px 16px;font-size:13px;cursor:pointer;
                color:${document.getElementById('panel-proyectos')?.classList.contains('active') ? 'var(--brand)' : 'var(--text2)'};
@@ -329,6 +363,7 @@ function renderSidebarOperaciones() {
     <div style="border-top:1px solid var(--border);margin:8px 0"></div>
     ${_sidebarEncabezadoGrupo('herramientas', 'Herramientas', '<svg class="nav-icon" style="width:13px;height:13px" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>')}
     ${_sidebarHerramientas()}`;
+  _menuConTeclado(sidebar, enfocada);
 }
 
 /** Abre la política de privacidad del sistema —la misma página pública que

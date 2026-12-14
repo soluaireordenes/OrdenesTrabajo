@@ -660,7 +660,7 @@ async function _renderChecklistCronograma(contId, cfg, editable) {
       : '';
     cont.innerHTML = `
       ${avisoConsulta}
-      <div style="margin-bottom:14px;padding:14px 18px;background:linear-gradient(135deg,var(--brand) 0%,#1a4a8a 100%);border-radius:12px;color:#fff">
+      <div style="margin-bottom:14px;padding:14px 18px;background:linear-gradient(135deg,var(--brand-fondo) 0%,#1a4a8a 100%);border-radius:12px;color:#fff">
         <div style="font-size:12px;text-transform:uppercase;letter-spacing:1px;opacity:.85">Tu turno ahora</div>
         <div style="font-size:20px;font-weight:800">${esc(ctx.turno.nombre)} · ${esc(DIAS_SEMANA_LABEL[ctx.diaSemana])} ${esc(fmtFecha(ctx.fecha))}</div>
       </div>

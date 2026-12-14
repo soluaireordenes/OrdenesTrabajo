@@ -254,7 +254,7 @@ function _pintarTablaEquiposDashboard(equipos) {
               </tr>`).join('')}
           </tbody>
           <tfoot>
-            <tr style="background:var(--brand);color:#fff">
+            <tr style="background:var(--brand-fondo);color:#fff">
               <td style="padding:10px 16px;font-weight:700">TOTAL GENERAL</td>
               <td style="padding:10px 16px;text-align:right;font-weight:700">${fmtCOP(equipos.reduce((s,x)=>s+x.rep,0))}</td>
               <td style="padding:10px 16px;text-align:right;font-weight:700">${fmtCOP(equipos.reduce((s,x)=>s+x.ins,0))}</td>
