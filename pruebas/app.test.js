@@ -1365,11 +1365,24 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       // Las bombas llevan los datos de placa de la bomba y del motor, no los de compresor (sin nada cargado, vacíos).
       out.bombaSinPlaca = !!document.getElementById('empf_Marca') && !!document.getElementById('empf_MotorPotencia')
         && !document.getElementById('empf_TipoControl') && !document.getElementById('empfPrecargados');
+      // Ni la "Información del equipo" (identificación, arrancador…), que es de compresores.
+      const titulosFicha = () => [...document.querySelectorAll('#empFicha .emp-seccion')].map(s => s.textContent);
+      out.bombaSinInfoEquipo = !titulosFicha().includes('Información del equipo')
+        && !document.getElementById('empf_Identificacion') && !document.getElementById('empf_Arrancador');
       document.getElementById('empf_estado').value = 'Operativo';
       document.getElementById('empf_horometro').value = '12800';
       await empGuardarFicha();
       out.bombaMsg = document.getElementById('empfMsg').textContent;
       out.kpiEvaluacionConBomba = document.querySelector('#empKpis .emp-kpi-sub').textContent;
+      // Lo que se haya escrito ahí antes se sigue viendo (solo eso), para no perderlo.
+      _empFicha('BOMBA DE VACIO IR 6').Arrancador = 'Estrella-triángulo';
+      empSeleccionarEquipo('BOMBA DE VACIO IR 6');
+      out.bombaInfoAnterior = titulosFicha().includes('Información del equipo')
+        && document.getElementById('empf_Arrancador')?.value === 'Estrella-triángulo' && !document.getElementById('empf_Identificacion');
+      delete _empFicha('BOMBA DE VACIO IR 6').Arrancador;
+      // Un compresor sí la lleva.
+      empSeleccionarEquipo('JOY 2');
+      out.compresorConInfoEquipo = titulosFicha().includes('Información del equipo') && !!document.getElementById('empf_Identificacion');
       // Un secador: su ficha trae los datos de la hoja de vida del secador
       // (identificación, placa, eléctricos y de refrigeración, kits y
       // contactos) en vez de los campos de compresor.
@@ -1483,6 +1496,9 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       r.bombaSinEvaluacion && /Ficha guardada.*Plan de Mantenimiento/.test(r.bombaMsg) && /0 de 22 compresores/.test(r.kpiEvaluacionConBomba)
       && filaBomba[col(horas, 'HoraBaseInformes')] === '12800' && filaBomba[col(horas, 'HorasActuales')] === '12800',
       { msg: r.bombaMsg, kpi: r.kpiEvaluacionConBomba, horas: filaBomba });
+    check('Empalme: la ficha de una bomba de vacío no lleva "Información del equipo" (solo lo que se haya escrito antes); la de un compresor sí',
+      r.bombaSinInfoEquipo && r.bombaInfoAnterior && r.compresorConInfoEquipo,
+      { sin: r.bombaSinInfoEquipo, anterior: r.bombaInfoAnterior, compresor: r.compresorConInfoEquipo });
     check('Empalme: las fotos van primero en la ficha, debajo del nombre, grandes y sin recortar (se lee la placa)',
       r.fotosFicha.primera === 'Fotos (placa y estado general)' && r.fotosFicha.ancho >= 250 && r.fotosFicha.alto >= 300
       && r.fotosFicha.ajuste === 'contain' && r.fotosFicha.agregar, r.fotosFicha);
