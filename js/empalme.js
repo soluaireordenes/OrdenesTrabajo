@@ -285,13 +285,14 @@ function _empCamposPlaca(equipo) {
   return _empEsBombaVacio(equipo) ? [...EMPALME_CAMPOS_FICHA.placaBomba, ...EMPALME_CAMPOS_FICHA.placaMotor] : [];
 }
 /** Todos los campos de texto de la ficha de un equipo, en el orden de la
- *  ficha. En un secador van al final los de "Información del equipo": no se
- *  muestran, pero si se llenaron antes siguen saliendo en el acta. */
+ *  ficha. En un secador y en una bomba de vacío van al final los de
+ *  "Información del equipo": no se muestran, pero si se llenaron antes
+ *  siguen saliendo en el acta. */
 function _empCamposFicha(equipo) {
   const F = EMPALME_CAMPOS_FICHA, S = EMPALME_CAMPOS_SECADOR;
-  return _empEsSecador(equipo)
-    ? [...S.identificacion, ...S.placa, ...S.electrico, ...F.historial, ...F.documentos, ...F.repuestos, ...S.repuestos, ...S.contactos, ...F.operacion, ...F.equipo]
-    : [..._empCamposPlaca(equipo), ...F.equipo, ...F.historial, ...F.documentos, ...F.repuestos, ...F.operacion];
+  if (_empEsSecador(equipo)) return [...S.identificacion, ...S.placa, ...S.electrico, ...F.historial, ...F.documentos, ...F.repuestos, ...S.repuestos, ...S.contactos, ...F.operacion, ...F.equipo];
+  if (_empEsBombaVacio(equipo)) return [..._empCamposPlaca(equipo), ...F.historial, ...F.documentos, ...F.repuestos, ...F.operacion, ...F.equipo];
+  return [..._empCamposPlaca(equipo), ...F.equipo, ...F.historial, ...F.documentos, ...F.repuestos, ...F.operacion];
 }
 // Evaluación técnica de los compresores (Parte 2, A. Compresores). El id es
 // la clave en la hoja: si se reescribe el texto, lo guardado no se pierde.
@@ -541,12 +542,16 @@ function empRenderFicha() {
   const avisoPlaca = precargados
     ? `<div id="empfPrecargados" style="grid-column:1/-1;padding:8px 12px;font-size:13px;color:var(--text2);background:var(--surface2);border:1px solid var(--border);border-radius:8px">Los datos de placa ya vienen llenos con el listado de equipos a recibir. Revísalos y toca <b>Guardar ficha</b> para dejarlos registrados.</div>`
     : '';
+  // Una bomba de vacío no lleva "Información del equipo" (sus datos de placa
+  // ya lo dicen): solo sale si quedó algo escrito de antes.
   const infoEquipo = esSecador
     ? `${avisoPrecargados}
       ${seccion('Identificación del equipo', [...S.identificacion, ...anteriores].map(campo).join(''))}
       ${seccion('Datos técnicos de placa', S.placa.map(campo).join(''))}
       ${seccion('Datos eléctricos y de refrigeración', S.electrico.map(campo).join(''))}`
-    : seccion('Información del equipo', EMPALME_CAMPOS_FICHA.equipo.map(campo).join(''));
+    : esBomba
+      ? (anteriores.length ? seccion('Información del equipo', anteriores.map(campo).join('')) : '')
+      : seccion('Información del equipo', EMPALME_CAMPOS_FICHA.equipo.map(campo).join(''));
   cont.innerHTML = `
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">
       <div style="flex:1;font-weight:800;font-size:16px;color:var(--brand)">${esc(equipo)}</div>
