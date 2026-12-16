@@ -149,7 +149,7 @@ function _traerReportesSiFaltan(prefix, nombre, guardar, pintar) {
   const alcanza = (tiene, pide) => tiene === '' || (pide !== '' && pide >= tiene);
   if (cubierto === undefined || alcanza(cubierto, necesario)) return false;
   const wrap = document.getElementById(prefix + '_tablaWrap');
-  if (wrap) wrap.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text3)">Cargando los reportes de esas fechas…</div>';
+  if (wrap) wrap.innerHTML = '<div class="vacio-tabla">Cargando los reportes de esas fechas…</div>';
   const enCamino = _reportesEnCamino[nombre];
   if (enCamino !== undefined && alcanza(enCamino, necesario)) return true; // ya vienen; al llegar se pinta
   _reportesEnCamino[nombre] = necesario;
@@ -163,7 +163,7 @@ function _traerReportesSiFaltan(prefix, nombre, guardar, pintar) {
       }
       pintar();
     })
-    .catch(e => { if (wrap) wrap.innerHTML = `<div style="padding:24px;text-align:center;color:var(--danger)">Error al cargar: ${esc(e.message)}</div>`; })
+    .catch(e => { if (wrap) wrap.innerHTML = `<div class="error-tabla">Error al cargar: ${esc(e.message)}</div>`; })
     .finally(() => { if (_reportesEnCamino[nombre] === necesario) delete _reportesEnCamino[nombre]; });
   return true;
 }
@@ -242,10 +242,10 @@ function renderHistorialRacha(racha) {
   const cont = document.getElementById('novRachaHistorial');
   if (!cont) return;
   if (!racha.length) {
-    cont.innerHTML = '<span style="font-size:12px;color:var(--text3)">Aún no hay novedades registradas — el contador usa el ' + fmtFecha(NOVEDADES_DIAS_SIN_BASE_DEFAULT) + ' por defecto.</span>';
+    cont.innerHTML = '<span class="nota-tenue">Aún no hay novedades registradas — el contador usa el ' + fmtFecha(NOVEDADES_DIAS_SIN_BASE_DEFAULT) + ' por defecto.</span>';
     return;
   }
-  cont.innerHTML = '<div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px">Historial de novedades registradas</div>' +
+  cont.innerHTML = '<div style="font-size:11px;font-weight:700;color:var(--text3);margin-bottom:5px">Historial de novedades registradas</div>' +
     [...racha].reverse().map(r =>
       `<span style="display:inline-flex;align-items:center;gap:5px;background:var(--brand-light);color:var(--brand);border-radius:12px;padding:3px 6px 3px 10px;margin:2px 5px 2px 0;font-size:12px">
         ${fmtFecha(r.fecha)}${r.registradoPor ? ' · ' + esc(r.registradoPor) : ''}
@@ -573,28 +573,28 @@ function filtrarNovedadesUI() {
     return;
   }
 
-  let htmlTexto = `<table class="tabla-datos" style="width:100%;border-collapse:collapse;font-size:13px">
-    <thead><tr style="background:var(--surface2)">
-      <th style="padding:8px 10px;text-align:left;border-bottom:2px solid var(--border)">Código</th>
-      <th style="padding:8px 10px;text-align:left;border-bottom:2px solid var(--border)">Título</th>
-      <th style="padding:8px 10px;text-align:left;border-bottom:2px solid var(--border)">Fecha evento</th>
-      <th style="padding:8px 10px;text-align:center;border-bottom:2px solid var(--border)">T. Recuperación</th>
-      <th style="padding:8px 10px;text-align:left;border-bottom:2px solid var(--border)">Registrado por</th>
-      <th style="padding:8px 10px;text-align:center;border-bottom:2px solid var(--border)" title="PDF adjunto">PDF</th>
-      <th style="padding:8px 10px;text-align:center;border-bottom:2px solid var(--border)"></th>
+  let htmlTexto = `<table class="tabla-datos tabla-simple">
+    <thead><tr class="fila-cab">
+      <th class="celda-cab">Código</th>
+      <th class="celda-cab">Título</th>
+      <th class="celda-cab">Fecha evento</th>
+      <th class="celda-cab centrada">T. Recuperación</th>
+      <th class="celda-cab">Registrado por</th>
+      <th class="celda-cab centrada" title="PDF adjunto">PDF</th>
+      <th class="celda-cab centrada"><span class="solo-lector">Acciones</span></th>
     </tr></thead><tbody id="novTbody"></tbody></table>`;
 
   const iconoEditar = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4Z"></path></svg>';
   const iconoExportar = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>';
   const iconoEliminar = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>';
 
-  const filaNovedad = n => `<tr style="border-bottom:1px solid var(--border)">
+  const filaNovedad = n => `<tr class="fila-borde">
       <td style="padding:7px 10px;font-family:'Courier New',monospace;font-weight:700;color:var(--brand)">${esc(n.Codigo)}</td>
       <td style="padding:7px 10px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(n.Titulo)}">${esc(n.Titulo)}</td>
-      <td style="padding:7px 10px">${esc(n.FechaEvento)}</td>
-      <td style="padding:7px 10px;text-align:center">${esc(n.TiempoTotalMin)} min</td>
-      <td style="padding:7px 10px">${esc(n.ElaboradoNombre || n.Correo || '')}</td>
-      <td style="padding:7px 10px;text-align:center">${n.InformeDriveFileId ? _icono('documento') : '—'}</td>
+      <td class="celda">${esc(n.FechaEvento)}</td>
+      <td class="celda centrada">${esc(n.TiempoTotalMin)} min</td>
+      <td class="celda">${esc(n.ElaboradoNombre || n.Correo || '')}</td>
+      <td class="celda centrada">${n.InformeDriveFileId ? _icono('documento') : '—'}</td>
       <td style="padding:7px 10px;text-align:center;white-space:nowrap">
         <button aria-label="Editar ${esc(n.Codigo)}" title="Editar" class="btn btn-ghost btn-sm solo-admin" data-onclick="abrirModalNovedad(${_jsArg(n.Codigo)})">${iconoEditar}</button>
         <button aria-label="PDF del informe ${esc(n.Codigo)}" class="btn btn-ghost btn-sm" data-onclick="verInformePdf(${_jsArg(n.Codigo)})" title="Ver PDF del informe">${iconoExportar}</button>

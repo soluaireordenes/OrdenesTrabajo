@@ -240,7 +240,7 @@ function _govHtmlImportacion() {
       <div class="card-body relleno-18">
         <p class="cap-sub cfg-p">Marca lo que quieres traer a ${OPERACIONES[operacionActual]?.nombre || operacionActual}. ${esAdmin() && !_govCuatroOjos() ? 'Se publica al importar.' : 'Queda como propuesta.'}</p>
         <div class="desplazable"><table class="tabla-datos cfg-tabla">
-          <thead><tr><th></th><th>Elemento</th><th>Tipo</th><th>Aquí</th><th>Para tener en cuenta</th></tr></thead>
+          <thead><tr><th><span class="solo-lector">Importar</span></th><th>Elemento</th><th>Tipo</th><th>Aquí</th><th>Para tener en cuenta</th></tr></thead>
           <tbody>${imp.filas.map((f, i) => html`<tr${f.accion === 'igual' ? html.crudo(' class="cfg-fila-archivada"') : ''}>
             <td><input type="checkbox" aria-label="Importar ${f.el.Nombre}"${f.marcado ? html.crudo(' checked') : ''}${f.accion === 'igual' || f.sinPestana ? html.crudo(' disabled') : ''} data-onchange="_govMarcarImportar(${i}, this.checked)"></td>
             <td class="cfg-fuerte">${f.el.Nombre}</td><td>${CFG_TIPOS[f.el.Tipo]}</td><td>${acciones[f.accion]}${f.version ? html` <span class="cfg-sub">(v${f.version})</span>` : ''}</td>
@@ -271,7 +271,7 @@ function _govHtmlEditor() {
         <h3 class="cfg-h3">Editores con permisos propios</h3>
         <p class="cap-sub cfg-p">Por el correo con el que entra cada editor. Marca en qué puede proponer cambios.</p>
         ${correos.length ? html`<div class="desplazable"><table class="tabla-datos cfg-tabla gov-tabla">
-          <thead><tr><th>Editor</th>${Object.values(GOV_MODULOS).map(m => html`<th>${m.nombre}</th>`)}<th></th></tr></thead>
+          <thead><tr><th>Editor</th>${Object.values(GOV_MODULOS).map(m => html`<th>${m.nombre}</th>`)}<th><span class="solo-lector">Acciones</span></th></tr></thead>
           <tbody>${correos.map(c => html`<tr><td class="cfg-fuerte">${c}</td>
             ${Object.keys(GOV_MODULOS).map(m => html`<td><input type="checkbox" aria-label="${GOV_MODULOS[m].nombre} para ${c}"${d.editores[c].includes(m) ? html.crudo(' checked') : ''} data-onchange="_govPermiso(${html.arg(c)}, ${html.arg(m)}, this.checked)"></td>`)}
             <td><button type="button" class="btn btn-ghost btn-sm" data-onclick="_govQuitarEditor(${html.arg(c)})">Quitar</button></td></tr>`)}</tbody></table></div>` : ''}

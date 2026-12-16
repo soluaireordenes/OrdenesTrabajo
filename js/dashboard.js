@@ -81,6 +81,8 @@ function _pintarKpisDashboard(d, periodoLabel) {
   document.getElementById('kpi_pendientes').textContent= d.pend;
   document.getElementById('kpi_cerradas').textContent  = d.cerradas;
   document.getElementById('kpi_urgentes').textContent  = d.urgentes;
+  // El rojo solo cuando dice algo: hay órdenes urgentes sin cerrar.
+  document.getElementById('kpi_urgentes').closest('.kpi-card')?.classList.toggle('kpi-peligro', d.urgentes > 0);
   document.getElementById('kpi_costo_rep').textContent = fmtCOP(d.costoRep);
   document.getElementById('kpi_costo_ins').textContent = fmtCOP(d.costoIns);
   document.getElementById('kpi_costo_serv').textContent = fmtCOP(d.costoServ);
@@ -92,16 +94,34 @@ function _pintarKpisDashboard(d, periodoLabel) {
 }
 
 /** Dibuja una gráfica en su lienzo, reemplazando la anterior. Sin Chart.js
- *  (no cargó) solo se libera la anterior. */
+ *  (no cargó) solo se libera la anterior. Con `vacia` (el texto de por qué
+ *  no hay nada que mostrar) no se dibuja: en vez de ejes vacíos o una torta
+ *  en blanco con "0 %", sale ese texto (auditoría E6). */
 function _graficaDashboard(hayGraficas) {
   function destroyChart(key) { if (window[key]) { window[key].destroy(); window[key] = null; } }
-  return function makeChart(id, key, cfg) {
+  return function makeChart(id, key, cfg, vacia) {
     destroyChart(key);
     const ctx = document.getElementById(id);
-    if (!ctx || !hayGraficas) return;
+    if (!ctx) return;
+    _avisoGraficaVacia(ctx, vacia);
+    if (!hayGraficas || vacia) return;
     window[key] = new Chart(ctx.getContext('2d'), cfg);
   };
 }
+
+/** Muestra (con texto) o quita (sin texto) el aviso de gráfica vacía en el
+ *  recuadro del lienzo, y esconde el lienzo mientras está el aviso. */
+function _avisoGraficaVacia(lienzo, texto) {
+  const caja = lienzo.parentElement;
+  let aviso = caja.querySelector(':scope > .grafica-vacia');
+  lienzo.hidden = !!texto;
+  if (!texto) { aviso?.remove(); return; }
+  if (!aviso) { aviso = document.createElement('div'); aviso.className = 'grafica-vacia'; caja.appendChild(aviso); }
+  aviso.textContent = texto;
+}
+const DASH_SIN_ORDENES = 'Todavía no hay órdenes en este período.';
+const DASH_SIN_COSTOS = 'Todavía no hay costos en este período. Cuentan las órdenes cerradas y los repuestos cambiados sin orden.';
+const _sumar = lista => lista.reduce((a, b) => a + b, 0);
 
 /** Órdenes por tipo, por estado y por prioridad. */
 function _graficasOrdenesDashboard(ordenesFiltradas, makeChart) {
@@ -138,7 +158,7 @@ function _graficasOrdenesDashboard(ordenesFiltradas, makeChart) {
         });
       }
     }]
-  });
+  }, tipoTotal ? '' : (ordenesFiltradas.length ? 'Las órdenes de este período no tienen tipo de mantenimiento.' : DASH_SIN_ORDENES));
 
   // ── Gráfica 2: Órdenes por Estado (con % de cada uno) ──
   const estadoData = DASH_ESTADOS.map(e => ordenesFiltradas.filter(o => o.Estado === e).length);
@@ -161,7 +181,7 @@ function _graficasOrdenesDashboard(ordenesFiltradas, makeChart) {
           return ` ${ctx.label}: ${ctx.raw} (${pct}%)`;
         }}}
       }, cutout: '60%' }
-  });
+  }, estadoTotal ? '' : (ordenesFiltradas.length ? 'Ninguna orden de este período está pendiente, en ejecución ni cerrada.' : DASH_SIN_ORDENES));
 
   // ── Gráfica 5: Prioridad ──
   const prioData = DASH_PRIORIDAD.map(p => ordenesFiltradas.filter(o => o.Prioridad === p).length);
@@ -171,7 +191,7 @@ function _graficasOrdenesDashboard(ordenesFiltradas, makeChart) {
       backgroundColor: DASH_PRIORIDAD.map(p => DASH_COL_PRIO[p]||'#ccc'), borderRadius: 6, borderSkipped: false }] },
     options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
       scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } }
-  });
+  }, _sumar(prioData) ? '' : (ordenesFiltradas.length ? 'Las órdenes de este período no tienen prioridad.' : DASH_SIN_ORDENES));
 }
 
 /** Costos: por tipo de mantenimiento, repuestos/insumos/servicios y por equipo. */
@@ -184,7 +204,7 @@ function _graficasCostosDashboard(d, makeChart) {
     options: { responsive: true, maintainAspectRatio: false,
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ' + fmtCOP(ctx.raw) } } },
       scales: { y: { beginAtZero: true, ticks: { callback: v => fmtCOP(v) } } } }
-  });
+  }, _sumar(d.costoPorTipo) ? '' : DASH_SIN_COSTOS);
 
   // ── Gráfica 4: Repuestos vs Insumos vs Servicios ──
   makeChart('chartCostoRep','_chartCostoRep',{
@@ -194,7 +214,7 @@ function _graficasCostosDashboard(d, makeChart) {
     options: { responsive: true, maintainAspectRatio: false,
       plugins: { legend: { position: 'bottom', labels: { boxWidth: 14, padding: 16, font: { size: 13 } } },
         tooltip: { callbacks: { label: ctx => ' ' + fmtCOP(ctx.raw) } } } }
-  });
+  }, d.costoRep + d.costoIns + d.costoServ ? '' : DASH_SIN_COSTOS);
 
   // ── Gráfica 6: Costos por Equipo ──
   makeChart('chartCostoEquipo','_chartCostoEquipo',{
@@ -218,7 +238,7 @@ function _graficasCostosDashboard(d, makeChart) {
         y: { stacked: true }
       }
     }
-  });
+  }, d.equipos.length ? '' : DASH_SIN_COSTOS);
 }
 
 /** Tabla detalle de gastos por equipo. */
@@ -227,11 +247,11 @@ function _pintarTablaEquiposDashboard(equipos) {
   const tablaDiv = document.getElementById('tablaEquipos');
   if (tablaDiv) {
     if (equipos.length === 0) {
-      tablaDiv.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text3)">No hay gastos registrados para el período seleccionado</div>';
+      tablaDiv.innerHTML = '<div class="vacio-tabla">No hay gastos registrados para el período seleccionado</div>';
     } else {
       const totalGeneral = equipos.reduce((s,x) => s + x.total, 0);
       tablaDiv.innerHTML = `
-        <table class="tabla-datos" style="width:100%;border-collapse:collapse;font-size:13px">
+        <table class="tabla-datos tabla-simple">
           <thead>
             <tr style="background:var(--brand-light);color:var(--brand)">
               <th style="padding:10px 16px;text-align:left;font-weight:600">Equipo / Activo</th>
@@ -246,9 +266,9 @@ function _pintarTablaEquiposDashboard(equipos) {
             ${equipos.map((x,i) => `
               <tr style="border-bottom:1px solid var(--border);background:${i%2===0?'var(--surface)':'var(--brand-light)'}">
                 <td style="padding:9px 16px;font-weight:500">${esc(x.eq)}</td>
-                <td style="padding:9px 16px;text-align:right;color:#6C4A9C">${fmtCOP(x.rep)}</td>
-                <td style="padding:9px 16px;text-align:right;color:#0F7A82">${fmtCOP(x.ins)}</td>
-                <td style="padding:9px 16px;text-align:right;color:#B15A2E">${fmtCOP(x.serv)}</td>
+                <td style="padding:9px 16px;text-align:right">${fmtCOP(x.rep)}</td>
+                <td style="padding:9px 16px;text-align:right">${fmtCOP(x.ins)}</td>
+                <td style="padding:9px 16px;text-align:right">${fmtCOP(x.serv)}</td>
                 <td style="padding:9px 16px;text-align:right;font-weight:700">${fmtCOP(x.total)}</td>
                 <td style="padding:9px 16px;text-align:right;color:var(--text2)">${totalGeneral>0?(x.total/totalGeneral*100).toFixed(1)+'%':'—'}</td>
               </tr>`).join('')}

@@ -977,7 +977,7 @@ function mostrarLoginOverlay() {
   overlay.style.cssText = `
     position:fixed;inset:0;background:var(--bg);overflow:hidden;
     display:flex;flex-direction:column;align-items:center;justify-content:center;
-    z-index:9999;font-family:'Segoe UI',system-ui,sans-serif;
+    z-index:9999;font-family:inherit;
   `;
   overlay.innerHTML = `
     <div class="login-marca" aria-hidden="true"></div>

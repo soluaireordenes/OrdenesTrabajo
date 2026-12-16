@@ -635,7 +635,7 @@ function _htmlPanelSinFormulario(p) {
         <p style="margin:0 0 6px;font-weight:600">Esta sección todavía no tiene formulario.</p>
         <p class="cap-sub" style="margin:0 0 14px">Cuando se definan las variables que se toman${total ? `, aquí se van a registrar las lecturas de ${total === 1 ? 'este equipo' : `estos ${total} equipos`}` : ''}.</p>
         ${grupos.map(g => html`
-          <div style="font-size:12px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.4px;margin:0 0 8px">${g.grupo} (${g.equipos.length})</div>
+          <div style="font-size:12px;font-weight:700;color:var(--text3);margin:0 0 8px">${g.grupo} (${g.equipos.length})</div>
           <ul class="lista-sin-formulario">${g.equipos.map(e => html`<li>${e}</li>`)}</ul>`)}
       </div>
     </div>`;
@@ -695,13 +695,13 @@ async function inicializarLecturaFormato(key) {
   _lecturaFormatoCambioEquipo(k);
   document.getElementById(k + '_msg').textContent = '';
   const wrap = document.getElementById(k + '_tablaWrap');
-  wrap.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text3)">Cargando lecturas...</div>';
+  wrap.innerHTML = '<div class="vacio-tabla">Cargando lecturas...</div>';
   try {
     await asegurarHoja(p.hoja, _colsHojaLecturas(p));
     _lecturasFormato[k] = await _cargarReportesTecnicos(k, p.hoja);
     renderTablaLecturasFormato(k);
   } catch (e) {
-    wrap.innerHTML = `<div style="padding:24px;text-align:center;color:var(--danger)">No se pudieron cargar las lecturas: ${esc(e.message)}</div>`;
+    wrap.innerHTML = `<div class="error-tabla">No se pudieron cargar las lecturas: ${esc(e.message)}</div>`;
   }
 }
 
@@ -715,6 +715,7 @@ function _lecturaFormatoCambioEquipo(key) {
   document.getElementById(key + '_formato').textContent = f ? `Formato: ${f.titulo} (${campos.length} variables)` : '';
   document.getElementById(key + '_campos').innerHTML = f ? _htmlCamposReporteCompresor(null, campos, key) : '';
   _formularioDinamico(document.getElementById(key + '_campos'), campos, key);
+  _avanceFormulario(document.getElementById(key + '_campos'));
 }
 
 async function guardarLecturaFormato(key) {

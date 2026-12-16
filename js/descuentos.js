@@ -19,10 +19,10 @@ async function invRevisarDescuentosPendientes() {
     const d = new Date(); d.setDate(d.getDate() - 60); inputDesde.value = _isoLocal(d);
   }
   if (inventarioOperacionActual !== operacionActual) {
-    cont.innerHTML = '<div style="color:var(--text3);font-size:13px">Abre el inventario de la sede en la que estás (las órdenes que se revisan son las de esa sede).</div>';
+    cont.innerHTML = '<div class="texto-tenue">Abre el inventario de la sede en la que estás (las órdenes que se revisan son las de esa sede).</div>';
     return;
   }
-  cont.innerHTML = '<div style="color:var(--text3);font-size:13px">Revisando…</div>';
+  cont.innerHTML = '<div class="texto-tenue">Revisando…</div>';
   try {
     _invDescuentosPendientes = await _calcularDescuentosPendientes(inputDesde.value);
   } catch (e) {
@@ -33,13 +33,13 @@ async function invRevisarDescuentosPendientes() {
     cont.innerHTML = '<div style="color:var(--estado-ok-tx);font-size:13px;font-weight:600">Todo cuadra: las órdenes cerradas desde esa fecha ya tienen sus salidas registradas.</div>';
     return;
   }
-  cont.innerHTML = `<table class="tabla-datos" style="width:100%;border-collapse:collapse;font-size:13px">
-      <thead><tr style="background:var(--surface2)">
+  cont.innerHTML = `<table class="tabla-datos tabla-simple">
+      <thead><tr class="fila-cab">
         <th style="padding:7px 8px;text-align:center"><input type="checkbox" checked data-onchange="_marcarTodos('.invdp-check', this.checked)" aria-label="Marcar todas"></th>
         <th style="padding:7px 8px;text-align:left">Orden</th><th style="padding:7px 8px;text-align:left">Cerrada</th>
         <th style="padding:7px 8px;text-align:left">Producto</th><th style="padding:7px 8px;text-align:right">Falta descontar</th>
       </tr></thead><tbody>
-      ${_invDescuentosPendientes.map((p, i) => `<tr style="border-bottom:1px solid var(--border)">
+      ${_invDescuentosPendientes.map((p, i) => `<tr class="fila-borde">
         <td style="padding:6px 8px;text-align:center"><input type="checkbox" class="invdp-check" data-i="${i}" checked aria-label="Descontar"></td>
         <td style="padding:6px 8px;font-weight:600">${esc(p.numeroOrden)}<div style="font-weight:400;color:var(--text3);font-size:12px">${esc(p.equipo || '')}</div></td>
         <td style="padding:6px 8px">${esc(fmtFecha(p.fechaCierre))}<div style="color:var(--text3);font-size:12px">${esc(p.cerradaPor || '')}</div></td>

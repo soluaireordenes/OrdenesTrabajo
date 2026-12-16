@@ -95,7 +95,7 @@ function hvdCambiarModo(modo) {
   hvdModoActual = modo;
   hvdEquipoActual = null;
   const listaEl = document.getElementById('hvdListaEquipos');
-  if (listaEl) listaEl.innerHTML = '<div style="padding:16px;color:var(--text3);font-size:13px">Cargando…</div>';
+  if (listaEl) listaEl.innerHTML = '<div class="texto-cargando">Cargando…</div>';
   document.getElementById('hvdTitulo').innerHTML = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path><rect x="9" y="3" width="6" height="4" rx="1" ry="1"></rect><line x1="9" y1="12" x2="15" y2="12"></line><line x1="9" y1="16" x2="15" y2="16"></line></svg> Selecciona un equipo';
   document.getElementById('hvdContenido').innerHTML = '<div style="color:var(--text3);font-size:13px;text-align:center;padding:30px">Elige un equipo de la lista para ver su hoja de vida.</div>';
   hvdRenderListaEquipos();
@@ -116,7 +116,7 @@ async function hvdRenderListaEquipos() {
     // seguidos no se sabía dónde empezaba cada tipo.
     const grupos = Object.entries(EQUIPOS_POR_SEDE[operacionActual] || EQUIPOS_LISTADO_GENERAL)
       .map(([grupo, items]) => [grupo, items.map(i => (Array.isArray(i) ? i[0] : i))]).filter(([, equipos]) => equipos.length);
-    if (!grupos.length) { cont.innerHTML = '<div style="padding:16px;color:var(--text3);font-size:13px">Esta sede aún no tiene una lista de equipos configurada.</div>'; return; }
+    if (!grupos.length) { cont.innerHTML = '<div class="texto-cargando">Esta sede aún no tiene una lista de equipos configurada.</div>'; return; }
     cont.innerHTML = grupos.map(([grupo, equipos]) => `<div class="hvd-grupo">${esc(grupo)}</div>`
       + equipos.map(eq => _htmlItemListaHVD(eq, esc(_equipoSinEmpresa(eq)))).join('')).join('');
     return;
@@ -139,7 +139,7 @@ async function hvdRenderListaEquipos() {
   };
   const fijos = listaFijos.map(eq => _htmlItemListaHVD(eq.nombre,
     esc(eq.nombre) + (eq.deBaja ? ' <span class="hvd-de-baja">De baja</span>' : '') + etiquetaRecarga(eq))).join('');
-  cont.innerHTML = fijos + '<div style="padding:16px;color:var(--text3);font-size:13px">Cargando…</div>';
+  cont.innerHTML = fijos + '<div class="texto-cargando">Cargando…</div>';
   try {
     const equipos = await _listaEquiposSeguridad();
     const registrados = equipos.map(eq => _htmlItemListaHVD(eq.Codificacion, `${esc(eq.Codificacion)} — ${esc(eq.Equipo)}`)).join('');
@@ -284,10 +284,10 @@ async function hvdSubirFoto(input) {
     await _actualizarFilaPorClave(SH.hvdEquipos, HVD_EQUIPOS_COLS, 'Equipo', hvdEquipoActual, {
       FotoDriveFileId: resultado.driveFileId,
     });
-    msg.style.color = 'var(--estado-ok-tx)'; msg.innerHTML = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:-2px"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg> Foto actualizada.';
+    msg.style.color = 'var(--estado-ok-tx)'; msg.innerHTML = '<svg class="nav-icon icono-13" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg> Foto actualizada.';
     hvdSeleccionarEquipo(hvdEquipoActual); // recarga para mostrar la foto nueva
   } catch (e) {
-    msg.style.color = 'var(--danger)'; msg.innerHTML = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:-2px"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg> ' + esc(e.message);
+    msg.style.color = 'var(--danger)'; msg.innerHTML = '<svg class="nav-icon icono-13" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg> ' + esc(e.message);
   }
 }
 
@@ -310,9 +310,9 @@ async function hvdGuardarSpecs() {
     await _actualizarFilaPorClave(SH.hvdEquipos, HVD_EQUIPOS_COLS, 'Equipo', hvdEquipoActual, datos);
     if (repuestos !== null) await _guardarRepuestosHVD(hvdEquipoActual, repuestos);
     const txtOk = repuestos !== null ? 'Especificaciones y repuestos guardados.' : 'Especificaciones guardadas.';
-    msg.style.color = 'var(--estado-ok-tx)'; msg.innerHTML = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:-2px"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg> ' + txtOk;
+    msg.style.color = 'var(--estado-ok-tx)'; msg.innerHTML = '<svg class="nav-icon icono-13" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg> ' + txtOk;
   } catch (e) {
-    msg.style.color = 'var(--danger)'; msg.innerHTML = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:-2px"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg> ' + esc(e.message);
+    msg.style.color = 'var(--danger)'; msg.innerHTML = '<svg class="nav-icon icono-13" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg> ' + esc(e.message);
   }
 }
 
@@ -346,8 +346,8 @@ function _htmlFilaRepuestoHVD(r) {
 // Tabla del editor de repuestos, con el tbody que se le indique.
 function _htmlTablaRepuestos(tbodyId, repuestos) {
   return `<div style="overflow-x:auto">
-    <table class="dyn-table tabla-repuestos" style="width:100%;border-collapse:collapse;font-size:13px">
-      <thead><tr>${REPUESTOS_EDITOR_ENCABEZADOS.map(h => `<th style="text-align:left;padding:6px 8px;border-bottom:2px solid var(--border);color:var(--text3);font-size:11px;text-transform:uppercase;letter-spacing:.04em;font-weight:700">${h}</th>`).join('')}</tr></thead>
+    <table class="dyn-table tabla-repuestos tabla-simple">
+      <thead><tr>${REPUESTOS_EDITOR_ENCABEZADOS.map(h => `<th style="text-align:left;padding:6px 8px;border-bottom:2px solid var(--border);color:var(--text3);font-size:11px;font-weight:700">${h}</th>`).join('')}</tr></thead>
       <tbody id="${tbodyId}">${repuestos.map(_htmlFilaRepuestoHVD).join('')}</tbody>
     </table>
   </div>`;

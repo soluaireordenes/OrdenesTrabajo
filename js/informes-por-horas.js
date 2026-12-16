@@ -24,7 +24,7 @@ function pmRenderConfigInformes() {
 async function pmRenderHoraBase() {
   const cont = document.getElementById('pmHoraBaseContenido');
   if (!cont) return;
-  cont.innerHTML = '<div style="color:var(--text3);font-size:13px">Cargando…</div>';
+  cont.innerHTML = '<div class="texto-tenue">Cargando…</div>';
   let horasEquipos;
   try { horasEquipos = await cargarHorasEquipos(); }
   catch (e) { cont.innerHTML = `<div style="color:var(--danger);font-size:13px">${esc(e.message)}</div>`; return; }
@@ -84,7 +84,7 @@ async function pmRenderHoraBase() {
       else estadoTxt = 'Al día — próximas: ' + proximas.join(' · ');
     }
 
-    return `<tr style="border-bottom:1px solid var(--border)">
+    return `<tr class="fila-borde">
       <td style="padding:8px 10px;font-weight:600">${esc(eq)}</td>
       <td style="padding:8px 10px;color:var(--text3)">${actuales === null || isNaN(actuales) ? '—' : actuales.toLocaleString('es-CO') + ' h'}</td>
       <td style="padding:8px 10px"><input type="number" min="0" step="1" id="pmHB_${esc(eq).replace(/[^A-Za-z0-9]/g,'_')}" data-equipo="${esc(eq)}" class="form-control pm-hora-base" style="max-width:150px" value="${esc(String(base))}" placeholder="0"></td>
@@ -94,8 +94,8 @@ async function pmRenderHoraBase() {
 
   cont.innerHTML = `
     <div style="overflow-x:auto">
-      <table class="tabla-datos" style="width:100%;border-collapse:collapse;font-size:13px">
-        <thead><tr style="background:var(--surface2)">
+      <table class="tabla-datos tabla-simple">
+        <thead><tr class="fila-cab">
           <th style="padding:8px 10px;text-align:left;border-bottom:2px solid var(--border);color:var(--text3);font-size:12px">Equipo</th>
           <th style="padding:8px 10px;text-align:left;border-bottom:2px solid var(--border);color:var(--text3);font-size:12px">Horas actuales</th>
           <th style="padding:8px 10px;text-align:left;border-bottom:2px solid var(--border);color:var(--text3);font-size:12px">Hora base</th>
@@ -183,7 +183,7 @@ async function pmRenderActividadesInforme(frecuencia, tipo) {
     return;
   }
 
-  cont.innerHTML = '<div style="color:var(--text3);font-size:13px">Cargando…</div>';
+  cont.innerHTML = '<div class="texto-tenue">Cargando…</div>';
   let filas = [];
   try {
     await asegurarHoja(SH.informeActividades, INFORME_ACTIVIDADES_COLS);
@@ -349,7 +349,7 @@ function pmMostrarSubTab(nombre) {
 async function pmRenderHorasMantenimiento() {
   const cont = document.getElementById('pmHorasContenido');
   if (!cont) return;
-  cont.innerHTML = '<div style="color:var(--text3);font-size:13px">Cargando…</div>';
+  cont.innerHTML = '<div class="texto-tenue">Cargando…</div>';
 
   if (planMantOperacionActual !== 'zipaquira') {
     cont.innerHTML = '<div style="color:var(--text3);font-size:13px;text-align:center;padding:20px 0">Esta tabla replica el Programa de Mantenimiento real de Zipaquirá — todavía no está disponible para esta sede.</div>';
@@ -418,7 +418,7 @@ async function pmRenderHorasMantenimiento() {
 
   let filas = '';
   HORAS_MANTENIMIENTO_REAL_ZIPAQUIRA.forEach(block => {
-    filas += `<tr><td colspan="${columnas.length + 1}" style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;padding:14px 10px 4px;background:var(--surface);border:${BORDE}">${esc(block.categoria)}</td></tr>`;
+    filas += `<tr><td colspan="${columnas.length + 1}" style="font-size:11px;font-weight:700;color:var(--text3);padding:14px 10px 4px;background:var(--surface);border:${BORDE}">${esc(block.categoria)}</td></tr>`;
 
     block.equipos.forEach(equipo => {
       const horasActuales = horasDe(equipo);
@@ -428,7 +428,7 @@ async function pmRenderHorasMantenimiento() {
       // la barra abarca exactamente las mismas columnas que el eje, así que
       // un ancho de X% cae justo sobre la marca de X% del eje.
       const anchoBarra = horasActuales === null ? 0 : Math.max(0, Math.min(100, (horasActuales / MAX_HORAS) * 100));
-      filas += `<tr style="background:var(--surface2)">
+      filas += `<tr class="fila-cab">
         <td style="padding:6px 10px;white-space:nowrap;position:sticky;left:0;background:var(--surface2);border:${BORDE}"><strong style="font-size:13px">${esc(equipo)}</strong> <span style="font-size:11px;color:var(--text3)">— ${horasActuales === null ? 'sin horas registradas' : horasActuales.toLocaleString('es-CO') + ' h'}${pct === null ? '' : ' (' + pct + '%)'}</span></td>
         <td colspan="${columnas.length}" style="padding:0;border:${BORDE}" title="${esc(equipo)}: ${horasActuales === null ? 'sin horas registradas' : horasActuales.toLocaleString('es-CO') + ' h de ' + MAX_HORAS.toLocaleString('es-CO')}">
           <div style="position:relative;height:16px">
@@ -474,7 +474,7 @@ async function pmRenderHorasMantenimiento() {
 async function pmRenderPrograma2026(hoy = new Date()) {
   const cont = document.getElementById('pmPrograma2026Contenido');
   if (!cont) return;
-  cont.innerHTML = '<div style="color:var(--text3);font-size:13px">Cargando…</div>';
+  cont.innerHTML = '<div class="texto-tenue">Cargando…</div>';
   const sede = planMantOperacionActual;
   const programa = _pmProgramaVigente(hoy, sede);
   if (!programa) {
@@ -529,11 +529,11 @@ async function pmRenderPrograma2026(hoy = new Date()) {
 
   let filas = '';
   categorias.forEach(cat => {
-    filas += `<tr><td colspan="${COLS_TOTALES}" style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;padding:14px 10px 4px;background:var(--surface);border:${BORDE}">${esc(cat.nombre)}</td></tr>`;
+    filas += `<tr><td colspan="${COLS_TOTALES}" style="font-size:11px;font-weight:700;color:var(--text3);padding:14px 10px 4px;background:var(--surface);border:${BORDE}">${esc(cat.nombre)}</td></tr>`;
 
     cat.equipos.forEach(eq => {
       const horasActuales = horasDe(eq.equipo);
-      filas += `<tr style="background:var(--surface2)">
+      filas += `<tr class="fila-cab">
         <td colspan="${COLS_TOTALES}" style="padding:6px 10px;border:${BORDE}"><strong style="font-size:13px">${esc(eq.equipo)}</strong>${modeloDe[eq.equipo] ? ` <span style="font-size:12px;color:var(--text2)">— ${esc(modeloDe[eq.equipo])}</span>` : ''}${horasActuales === null ? '' : ` <span style="font-size:11px;color:var(--text3)">— ${horasActuales.toLocaleString('es-CO')} h</span>`}</td>
       </tr>`;
 
@@ -592,7 +592,7 @@ function pmCambiarTipoInforme(informeId, tipo) {
 async function _pmRenderInformePeriodico(contId, informeId, { nombreCorto, frecuencia, actividadesPorTipo, marcas, hojaEstado, colsEstado }) {
   const cont = document.getElementById(contId);
   if (!cont) return;
-  cont.innerHTML = '<div style="color:var(--text3);font-size:13px">Cargando…</div>';
+  cont.innerHTML = '<div class="texto-tenue">Cargando…</div>';
 
   if (planMantOperacionActual !== 'zipaquira') {
     cont.innerHTML = `<div style="color:var(--text3);font-size:13px;text-align:center;padding:20px 0">El ${nombreCorto} aplica a los equipos de Zipaquirá — todavía no está disponible para esta sede.</div>`;
@@ -683,13 +683,13 @@ async function _pmRenderInformePeriodico(contId, informeId, { nombreCorto, frecu
       ${tipoSel !== 'compresores' ? '<span style="font-size:11px;color:var(--text3)">Checklist provisional (copia del de Compresores) — horas en 0 hasta tener una fuente de datos real.</span>' : ''}
     </div>
     <div style="margin-bottom:18px">
-      <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Checklist — al cumplir ${marcas.primeraHora.toLocaleString('es-CO')} h y luego cada ${marcas.cadaHoras.toLocaleString('es-CO')} h</div>
+      <div style="font-size:11px;font-weight:700;color:var(--text3);margin-bottom:8px">Checklist — al cumplir ${marcas.primeraHora.toLocaleString('es-CO')} h y luego cada ${marcas.cadaHoras.toLocaleString('es-CO')} h</div>
       <table class="ie-table"><thead><tr><th>Actividad</th><th>Descripción</th></tr></thead><tbody>
         ${actividades.map(a => `<tr><td><strong>${esc(a.actividad)}</strong></td><td>${esc(a.descripcion)}</td></tr>`).join('')}
       </tbody></table>
     </div>
     <div>
-      <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Progreso por equipo</div>
+      <div style="font-size:11px;font-weight:700;color:var(--text3);margin-bottom:8px">Progreso por equipo</div>
       <table class="ie-table"><thead><tr><th>Equipo</th><th>Horas actuales</th><th>Próxima orden a las</th><th>Estado</th></tr></thead><tbody>
         ${filasEquipos}
       </tbody></table>
@@ -832,7 +832,7 @@ function invRenderComprometidos(comprometidos, stock) {
   const cont = document.getElementById('invComprometidos');
   if (!cont) return;
   if (!comprometidos.length) {
-    cont.innerHTML = '<div style="color:var(--text3);font-size:13px">No hay repuestos ni insumos comprometidos en órdenes abiertas.</div>';
+    cont.innerHTML = '<div class="texto-tenue">No hay repuestos ni insumos comprometidos en órdenes abiertas.</div>';
     return;
   }
 
@@ -860,7 +860,7 @@ function invRenderComprometidos(comprometidos, stock) {
       <td><strong>${c.cantidad}</strong></td>
       <td>${disponible === null ? '—' : disponible}</td>
       <td>${estado}</td>
-      <td style="font-size:12px;color:var(--text3)">${esc(c.ordenes.join(', '))}</td>
+      <td class="nota-tenue">${esc(c.ordenes.join(', '))}</td>
     </tr>`;
   }).join('');
 
@@ -918,7 +918,7 @@ async function invCargarDashboard() {
 
     msg.textContent = '';
   } catch (e) {
-    msg.innerHTML = `<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:-2px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> ${esc(e.message)}`;
+    msg.innerHTML = `<svg class="nav-icon icono-13" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> ${esc(e.message)}`;
   }
 }
 
@@ -932,7 +932,7 @@ function invRenderActividadReciente(historial) {
   cont.innerHTML = `<table class="inv-table"><thead><tr><th>Fecha</th><th>Código Siesa</th><th>Producto</th><th>Tipo</th><th>Cant.</th><th>Destino</th><th>Responsable</th></tr></thead><tbody>` +
     recientes.map(m => {
       const color = tipoColor[m.tipo] || '#64748b';
-      return `<tr><td style="font-size:12px;color:var(--text3)">${esc(m.fecha)}</td><td><strong>${esc(m.codigo)}</strong></td>
+      return `<tr><td class="nota-tenue">${esc(m.fecha)}</td><td><strong>${esc(m.codigo)}</strong></td>
         <td style="max-width:120px;overflow:hidden;text-overflow:ellipsis">${esc(m.producto)}</td>
         <td><span class="inv-badge" style="background:${color}22;color:${color}">${tipoLabel[m.tipo] || esc(m.tipo)}</span></td>
         <td><strong>${m.cantidad}</strong></td><td>${esc(m.equipo)||'—'}${m.tipoDocumento === INV_DOC_HOJA_VIDA ? ' <span class="inv-badge" style="background:var(--estado-info-bg);color:var(--estado-info-tx)">Hoja de Vida</span>' : ''}</td><td>${esc(m.responsable)||'—'}</td></tr>`;
@@ -1028,7 +1028,7 @@ async function invPoblarProveedores() {
 async function invRegistrarProducto() {
   const msg = document.getElementById('invMsg');
   const proveedor = document.getElementById('invp_proveedor').value;
-  if (!proveedor) { msg.style.color = 'var(--danger)'; msg.innerHTML = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:-2px"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg> El proveedor es obligatorio — debes saber quién suministra este producto.'; return; }
+  if (!proveedor) { msg.style.color = 'var(--danger)'; msg.innerHTML = '<svg class="nav-icon icono-13" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg> El proveedor es obligatorio — debes saber quién suministra este producto.'; return; }
 
   const producto = {
     codigo: document.getElementById('invp_codigo').value.trim(),
@@ -1042,13 +1042,13 @@ async function invRegistrarProducto() {
   msg.style.color = 'var(--text3)'; msg.textContent = 'Guardando…';
   try {
     await registrarProductoInventarioDirecto(inventarioOperacionActual, producto);
-    msg.style.color = 'var(--estado-ok-tx)'; msg.innerHTML = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:-2px"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg> Producto registrado correctamente.';
+    msg.style.color = 'var(--estado-ok-tx)'; msg.innerHTML = '<svg class="nav-icon icono-13" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg> Producto registrado correctamente.';
     ['invp_codigo','invp_nombre','invp_stockmin','invp_ubicacion'].forEach(id => document.getElementById(id).value = '');
     document.getElementById('invp_unidad').value = 'Unidades';
     document.getElementById('invp_proveedor').value = '';
     _invalidarStockPantalla(); // para que el autocompletado vea el producto nuevo
   } catch (e) {
-    msg.style.color = 'var(--danger)'; msg.innerHTML = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:-2px"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg> ' + esc(e.message);
+    msg.style.color = 'var(--danger)'; msg.innerHTML = '<svg class="nav-icon icono-13" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg> ' + esc(e.message);
   }
 }
 
@@ -1066,14 +1066,14 @@ async function invRegistrarServicio() {
   msg.style.color = 'var(--text3)'; msg.textContent = 'Guardando…';
   try {
     await registrarServicioInventarioDirecto(inventarioOperacionActual, servicio);
-    msg.style.color = 'var(--estado-ok-tx)'; msg.innerHTML = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:-2px"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg> Servicio registrado correctamente.';
+    msg.style.color = 'var(--estado-ok-tx)'; msg.innerHTML = '<svg class="nav-icon icono-13" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg> Servicio registrado correctamente.';
     ['invs_codigo','invs_nombre','invs_descripcion','invs_precio'].forEach(id => document.getElementById(id).value = '');
     document.getElementById('invs_proveedor').value = '';
     document.getElementById('invs_fecha').value = _isoLocal(new Date());
     _serviciosInventarioCache = null; // invalida el caché del autocompletado, para que vea el servicio nuevo
     invCargarServicios();
   } catch (e) {
-    msg.style.color = 'var(--danger)'; msg.innerHTML = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:-2px"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg> ' + esc(e.message);
+    msg.style.color = 'var(--danger)'; msg.innerHTML = '<svg class="nav-icon icono-13" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg> ' + esc(e.message);
   }
 }
 
@@ -1081,7 +1081,7 @@ let _invServiciosCacheTabla = [];
 
 async function invCargarServicios() {
   const cont = document.getElementById('invServiciosTabla');
-  cont.innerHTML = '<div style="padding:16px;color:var(--text3);font-size:13px">Cargando…</div>';
+  cont.innerHTML = '<div class="texto-cargando">Cargando…</div>';
   try {
     const servicios = await obtenerServiciosInventarioDirecto(inventarioOperacionActual);
     _invServiciosCacheTabla = servicios;
@@ -1100,7 +1100,7 @@ function invFiltrarServicios() {
 
 function invRenderTablaServicios(servicios) {
   const cont = document.getElementById('invServiciosTabla');
-  if (!servicios.length) { cont.innerHTML = '<div style="padding:16px;color:var(--text3);font-size:13px">No hay servicios que coincidan con el filtro</div>'; return; }
+  if (!servicios.length) { cont.innerHTML = '<div class="texto-cargando">No hay servicios que coincidan con el filtro</div>'; return; }
   cont.innerHTML = `<table class="inv-table"><thead><tr><th>Código</th><th>Nombre</th><th>Descripción</th><th>Precio actual</th><th>Fecha</th><th>Proveedor</th></tr></thead><tbody>` +
     servicios.map(s => `<tr><td><strong>${esc(s.codigo)}</strong></td><td>${esc(s.nombre)}</td><td>${esc(s.descripcion)||'—'}</td><td>${fmtCOP(s.precioUnitario)}</td><td>${esc(s.fecha)||'—'}</td><td>${esc(s.proveedor)||'—'}</td></tr>`).join('') +
     `</tbody></table>`;
@@ -1173,11 +1173,11 @@ async function invRegistrarMovimiento() {
   const numeroDocumento = document.getElementById('invm_numeroDocumento').value.trim();
   const aHojaDeVida = tipo === 'SALIDA' && document.getElementById('invm_hojaVida').checked;
 
-  if (tipo === 'SALIDA' && !equipo) { msg.style.color = 'var(--danger)'; msg.innerHTML = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:-2px"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg> Para una salida, el equipo destino es obligatorio.'; return; }
+  if (tipo === 'SALIDA' && !equipo) { msg.style.color = 'var(--danger)'; msg.innerHTML = '<svg class="nav-icon icono-13" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg> Para una salida, el equipo destino es obligatorio.'; return; }
   if (aHojaDeVida && /^SEDE /.test(equipo)) { msg.style.color = 'var(--danger)'; msg.textContent = 'Un envío a otra sede no va a una Hoja de Vida: elige el equipo donde se cambió la pieza, o quita la casilla.'; return; }
-  if (!responsable) { msg.style.color = 'var(--danger)'; msg.innerHTML = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:-2px"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg> El responsable es obligatorio.'; return; }
-  if (esEntrada && !precio) { msg.style.color = 'var(--danger)'; msg.innerHTML = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:-2px"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg> Para un ingreso, el precio unitario es obligatorio.'; return; }
-  if (tipoDocumento && !numeroDocumento) { msg.style.color = 'var(--danger)'; msg.innerHTML = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:-2px"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg> Escribe el número o referencia del documento elegido.'; return; }
+  if (!responsable) { msg.style.color = 'var(--danger)'; msg.innerHTML = '<svg class="nav-icon icono-13" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg> El responsable es obligatorio.'; return; }
+  if (esEntrada && !precio) { msg.style.color = 'var(--danger)'; msg.innerHTML = '<svg class="nav-icon icono-13" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg> Para un ingreso, el precio unitario es obligatorio.'; return; }
+  if (tipoDocumento && !numeroDocumento) { msg.style.color = 'var(--danger)'; msg.innerHTML = '<svg class="nav-icon icono-13" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg> Escribe el número o referencia del documento elegido.'; return; }
 
   // A partir de aquí el botón queda bloqueado hasta que termine, salga
   // bien o mal. Sin esto, un segundo toque durante la espera registraba el
@@ -1205,7 +1205,7 @@ async function invRegistrarMovimiento() {
       observaciones: document.getElementById('invm_obs').value.trim(),
       hojaDeVida: aHojaDeVida,
     });
-    msg.style.color = 'var(--estado-ok-tx)'; msg.innerHTML = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:-2px"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg> '
+    msg.style.color = 'var(--estado-ok-tx)'; msg.innerHTML = '<svg class="nav-icon icono-13" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg> '
       + (aHojaDeVida ? 'Salida registrada. Quedó en la Hoja de Vida de ' + esc(_equipoSinEmpresa(equipo)) + '.' : 'Movimiento registrado correctamente.');
     document.getElementById('invm_hojaVida').checked = false;
     ['invm_codigo','invm_cantidad','invm_precio','invm_responsable','invm_equipo','invm_obs','invm_numeroDocumento'].forEach(id => document.getElementById(id).value = '');
@@ -1219,7 +1219,7 @@ async function invRegistrarMovimiento() {
     // movimiento recién guardado.
     invCargarDashboard().catch(() => {});
   } catch (e) {
-    msg.style.color = 'var(--danger)'; msg.innerHTML = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:-2px"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg> ' + esc(e.message);
+    msg.style.color = 'var(--danger)'; msg.innerHTML = '<svg class="nav-icon icono-13" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg> ' + esc(e.message);
   } finally {
     // Se libera siempre: si falló, el operario tiene que poder reintentar.
     _invGuardandoMovimiento = false;
@@ -1231,7 +1231,7 @@ let _invStockCacheTabla = [];
 
 async function invCargarStock() {
   const cont = document.getElementById('invStockTabla');
-  cont.innerHTML = '<div style="padding:16px;color:var(--text3);font-size:13px">Cargando…</div>';
+  cont.innerHTML = '<div class="texto-cargando">Cargando…</div>';
   try {
     const stock = await _stockInventarioParaPantalla(inventarioOperacionActual);
     _invStockCacheTabla = stock;
@@ -1258,7 +1258,7 @@ function invFiltrarStock() {
 
 function invRenderTablaStock(stock) {
   const cont = document.getElementById('invStockTabla');
-  if (!stock.length) { cont.innerHTML = '<div style="padding:16px;color:var(--text3);font-size:13px">No hay productos que coincidan con el filtro</div>'; return; }
+  if (!stock.length) { cont.innerHTML = '<div class="texto-cargando">No hay productos que coincidan con el filtro</div>'; return; }
   cont.innerHTML = `<table class="inv-table"><thead><tr><th>Código Siesa</th><th>Nombre</th><th>Tipo</th><th>Unidad</th><th>Ubicación</th><th>Proveedor</th><th>Stock Mín.</th><th>Stock Actual</th><th>Precio Unit.</th><th>Valor Total</th><th>Estado</th></tr></thead><tbody>` +
     stock.map(p => {
       let estado = 'Normal', color = 'var(--estado-ok-bg)', tcolor = 'var(--estado-ok-tx)';
