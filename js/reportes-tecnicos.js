@@ -197,7 +197,7 @@ function _htmlCamposReporteCompresor(existente, campos, prefijo = 'rc') {
   // solos (ver _formularioDinamico en formatos-equipos.js).
   return grupos.map(g => `
     <div style="border-top:1px solid var(--border);padding-top:12px;margin-bottom:12px" data-grupo-campos>
-      <div style="font-weight:700;color:var(--brand);margin-bottom:8px;font-size:13px">${esc(g.nombre)}</div>
+      <div class="titulo-grupo">${esc(g.nombre)}</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
         ${g.campos.map(c => `<div class="field"${c.texto === true ? ' style="grid-column:1/-1"' : ''} data-campo-col="${esc(c.col || c.id)}">
           <label for="${prefijo}_${c.id}">${esc(c.label)}${c.requerido ? ' *' : ''}</label>
@@ -262,6 +262,48 @@ function _actualizarCamposMedicionesCompresor() {
   const cont = document.getElementById('rc_camposMediciones');
   cont.innerHTML = compresor ? _htmlCamposReporteCompresor(null, campos) : '';
   _vigilarRangosAlDigitar(cont, campos, 'rc');
+  _avanceFormulario(cont);
+}
+
+/* ── Avance de los formularios largos (auditoría C3) ──
+   El reporte de compresores tiene de 34 a 38 variables seguidas y no se
+   sabía cuántas faltaban. Arriba de las variables va un contador ("12 de 38
+   variables") con una barra, que queda fijo bajo el encabezado mientras se
+   baja por el formulario. Solo en los de 12 variables o más: en uno corto
+   se ve todo de una vez. Cuentan las que se digitan o se eligen y están a
+   la vista; no las que se calculan solas ni las observaciones. */
+const AVANCE_MINIMO_VARIABLES = 12;
+
+/** Los campos que cuentan en el avance del formulario. */
+function _camposDelAvance(cont) {
+  return [...cont.querySelectorAll('[data-campo-col]')].filter(c => !c.closest('[hidden]'))
+    .map(c => c.querySelector('input:not([readonly]), select')).filter(Boolean);
+}
+
+/** Pone (o quita, si el formulario es corto) el contador de avance. */
+function _avanceFormulario(cont) {
+  if (!cont) return;
+  cont.querySelector(':scope > .avance-formulario')?.remove();
+  cont._avance = null;
+  if (_camposDelAvance(cont).length < AVANCE_MINIMO_VARIABLES) return;
+  const caja = document.createElement('div');
+  caja.className = 'avance-formulario';
+  caja.innerHTML = '<span class="avance-texto"></span><span class="avance-barra" role="progressbar" aria-label="Variables digitadas" aria-valuemin="0"><span></span></span>';
+  cont.prepend(caja);
+  cont._avance = () => {
+    const lista = _camposDelAvance(cont), llenos = lista.filter(el => el.value.trim() !== '').length;
+    const completo = llenos === lista.length;
+    caja.classList.toggle('completo', completo);
+    caja.querySelector('.avance-texto').textContent = completo ? `Las ${lista.length} variables están digitadas` : `${llenos} de ${lista.length} variables`;
+    const barra = caja.querySelector('.avance-barra');
+    barra.setAttribute('aria-valuemax', lista.length); barra.setAttribute('aria-valuenow', llenos);
+    barra.firstElementChild.style.width = (lista.length ? llenos / lista.length * 100 : 0) + '%';
+  };
+  if (!cont.dataset.avance) {
+    cont.dataset.avance = '1';
+    ['input', 'change'].forEach(t => cont.addEventListener(t, () => cont._avance?.()));
+  }
+  cont._avance();
 }
 
 /* ── Valores fuera del rango normal ──
@@ -432,14 +474,14 @@ async function inicializarReporteCompresores() {
   _onCambioHoraReporte('rc');
 
   const wrap = document.getElementById('rc_tablaWrap');
-  wrap.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text3)">Cargando reportes...</div>';
+  wrap.innerHTML = '<div class="vacio-tabla">Cargando reportes...</div>';
   try {
     await asegurarHoja(SH.reporteCompresores, _colsReporteCompresores());
     allReportesCompresores = await _cargarReportesTecnicos('rc', SH.reporteCompresores);
     _llenarTecnicosReporteCompresores();
     renderTablaReportesCompresores();
   } catch (e) {
-    wrap.innerHTML = `<div style="padding:24px;text-align:center;color:var(--danger)">Error al cargar: ${esc(e.message)}</div>`;
+    wrap.innerHTML = `<div class="error-tabla">Error al cargar: ${esc(e.message)}</div>`;
   }
 }
 
@@ -516,7 +558,7 @@ function _tablaReporteTecnico(def) {
   const wrap = document.getElementById(def.prefijo + '_tablaWrap');
   if (_traerReportesSiFaltan(def.prefijo, def.hoja(), def.poner, def.redibujar)) return;
   if (!def.lista().length) {
-    wrap.innerHTML = `<div style="padding:24px;text-align:center;color:var(--text3)">${esc(def.vacio)}</div>`;
+    wrap.innerHTML = `<div class="vacio-tabla">${esc(def.vacio)}</div>`;
     return;
   }
   const filas = _filtrarReportesPorFecha(def.lista(), def.prefijo);
@@ -1160,7 +1202,7 @@ async function inicializarEntregaTurnoSala() {
   document.getElementById('es_avisoPrevio').style.display = 'none';
 
   const wrap = document.getElementById('es_tablaWrap');
-  wrap.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text3)">Cargando entregas...</div>';
+  wrap.innerHTML = '<div class="vacio-tabla">Cargando entregas...</div>';
   try {
     await asegurarHoja(SH.entregaTurnoSala, _columnasEntregaSala(operacionActual));
     allEntregasSala = await _cargarReportesTecnicos('es', SH.entregaTurnoSala);
@@ -1169,7 +1211,7 @@ async function inicializarEntregaTurnoSala() {
     renderTablaEntregasSala();
   } catch (e) {
     _esPintarCampos(null);
-    wrap.innerHTML = `<div style="padding:24px;text-align:center;color:var(--danger)">Error al cargar: ${esc(e.message)}</div>`;
+    wrap.innerHTML = `<div class="error-tabla">Error al cargar: ${esc(e.message)}</div>`;
   }
 }
 
@@ -1395,7 +1437,7 @@ function _htmlCamposFijosReporteSecador(existente) {
   grupos.find(g => g.nombre === 'Datos generales').campos.push(REPORTE_SECADORES_CAMPO_OPCIONAL);
   return grupos.map(g => `
     <div style="border-top:1px solid var(--border);padding-top:12px;margin-bottom:12px">
-      <div style="font-weight:700;color:var(--brand);margin-bottom:8px;font-size:13px">${esc(g.nombre)}</div>
+      <div class="titulo-grupo">${esc(g.nombre)}</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
         ${g.campos.map(c => `<div class="field">
           <label for="rs_${c.id}">${esc(c.label)}${c.id === 'pa' ? '' : ' *'}</label>
@@ -1417,7 +1459,7 @@ function _htmlCamposReporteSecadorFriulair(existente) {
   });
   return grupos.map(g => `
     <div style="border-top:1px solid var(--border);padding-top:12px;margin-bottom:12px">
-      <div style="font-weight:700;color:var(--brand);margin-bottom:8px;font-size:13px">${esc(g.nombre)}</div>
+      <div class="titulo-grupo">${esc(g.nombre)}</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
         ${g.campos.map(c => `<div class="field">
           <label for="rs_${c.id}">${esc(c.label)} *</label>
@@ -1468,13 +1510,13 @@ async function inicializarReporteSecadores() {
   _inicializarFiltroFechaReporte('rs');
   _onCambioHoraReporte('rs');
   const wrap = document.getElementById('rs_tablaWrap');
-  wrap.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text3)">Cargando reportes...</div>';
+  wrap.innerHTML = '<div class="vacio-tabla">Cargando reportes...</div>';
   try {
     await asegurarHoja(SH.reporteSecadores, REPORTE_SECADORES_COLS);
     allReportesSecadores = await _cargarReportesTecnicos('rs', SH.reporteSecadores);
     renderTablaReportesSecadores();
   } catch (e) {
-    wrap.innerHTML = `<div style="padding:24px;text-align:center;color:var(--danger)">Error al cargar: ${esc(e.message)}</div>`;
+    wrap.innerHTML = `<div class="error-tabla">Error al cargar: ${esc(e.message)}</div>`;
   }
 }
 
@@ -1632,7 +1674,7 @@ function _htmlCamposReporteDrycooler(existente) {
   });
   return grupos.map(g => `
     <div style="border-top:1px solid var(--border);padding-top:12px;margin-bottom:12px">
-      <div style="font-weight:700;color:var(--brand);margin-bottom:8px;font-size:13px">${esc(g.nombre)}</div>
+      <div class="titulo-grupo">${esc(g.nombre)}</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
         ${g.campos.map(c => `<div class="field">
           <label for="rd_${c.id}">${esc(c.label)}</label>
@@ -1668,13 +1710,13 @@ async function inicializarReporteDrycoolers() {
   _inicializarFiltroFechaReporte('rd');
   _onCambioHoraReporte('rd');
   const wrap = document.getElementById('rd_tablaWrap');
-  wrap.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text3)">Cargando reportes...</div>';
+  wrap.innerHTML = '<div class="vacio-tabla">Cargando reportes...</div>';
   try {
     await asegurarHoja(SH.reporteDrycoolers, REPORTE_DRYCOOLERS_COLS);
     allReportesDrycoolers = await _cargarReportesTecnicos('rd', SH.reporteDrycoolers);
     renderTablaReportesDrycoolers();
   } catch (e) {
-    wrap.innerHTML = `<div style="padding:24px;text-align:center;color:var(--danger)">Error al cargar: ${esc(e.message)}</div>`;
+    wrap.innerHTML = `<div class="error-tabla">Error al cargar: ${esc(e.message)}</div>`;
   }
 }
 
@@ -1784,7 +1826,7 @@ function _htmlCamposReporteDecorado(existente) {
   });
   return grupos.map(g => `
     <div style="border-top:1px solid var(--border);padding-top:12px;margin-bottom:12px">
-      <div style="font-weight:700;color:var(--brand);margin-bottom:8px;font-size:13px">${esc(g.nombre)}</div>
+      <div class="titulo-grupo">${esc(g.nombre)}</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
         ${g.campos.map(c => `<div class="field">
           <label for="rdec_${c.id}">${esc(c.label)}</label>
@@ -1841,13 +1883,13 @@ async function inicializarReporteDecorado() {
   _inicializarFiltroFechaReporte('rdec');
   _onCambioHoraReporte('rdec');
   const wrap = document.getElementById('rdec_tablaWrap');
-  wrap.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text3)">Cargando reportes...</div>';
+  wrap.innerHTML = '<div class="vacio-tabla">Cargando reportes...</div>';
   try {
     await asegurarHoja(SH.reporteDecorado, REPORTE_DECORADO_COLS);
     allReportesDecorado = await _cargarReportesTecnicos('rdec', SH.reporteDecorado);
     renderTablaReportesDecorado();
   } catch (e) {
-    wrap.innerHTML = `<div style="padding:24px;text-align:center;color:var(--danger)">Error al cargar: ${esc(e.message)}</div>`;
+    wrap.innerHTML = `<div class="error-tabla">Error al cargar: ${esc(e.message)}</div>`;
   }
 }
 
@@ -1963,7 +2005,7 @@ function _htmlCamposReporteEmergencia(existente, campos) {
   });
   return grupos.map(g => `
     <div style="border-top:1px solid var(--border);padding-top:12px;margin-bottom:12px">
-      <div style="font-weight:700;color:var(--brand);margin-bottom:8px;font-size:13px">${esc(g.nombre)}</div>
+      <div class="titulo-grupo">${esc(g.nombre)}</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
         ${g.campos.map(c => `<div class="field">
           <label>${esc(c.label)}</label>
@@ -2028,13 +2070,13 @@ async function inicializarReporteEmergencia() {
   _inicializarFiltroFechaReporte('re');
   _onCambioHoraReporte('re');
   const wrap = document.getElementById('re_tablaWrap');
-  wrap.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text3)">Cargando reportes...</div>';
+  wrap.innerHTML = '<div class="vacio-tabla">Cargando reportes...</div>';
   try {
     await asegurarHoja(SH.reporteEmergencia, REPORTE_EMERGENCIA_COLS);
     allReportesEmergencia = await _cargarReportesTecnicos('re', SH.reporteEmergencia);
     renderTablaReportesEmergencia();
   } catch (e) {
-    wrap.innerHTML = `<div style="padding:24px;text-align:center;color:var(--danger)">Error al cargar: ${esc(e.message)}</div>`;
+    wrap.innerHTML = `<div class="error-tabla">Error al cargar: ${esc(e.message)}</div>`;
   }
 }
 
@@ -2200,13 +2242,13 @@ async function inicializarReportePresionDrycooler() {
 
   _inicializarFiltroFechaReporte('rpd');
   const wrap = document.getElementById('rpd_tablaWrap');
-  wrap.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text3)">Cargando reportes...</div>';
+  wrap.innerHTML = '<div class="vacio-tabla">Cargando reportes...</div>';
   try {
     await asegurarHoja(SH.reportePresionDrycooler, REPORTE_PRESION_DRYCOOLER_COLS);
     allReportesPresionDrycooler = await _cargarReportesTecnicos('rpd', SH.reportePresionDrycooler);
     renderTablaReportesPresionDrycooler();
   } catch (e) {
-    wrap.innerHTML = `<div style="padding:24px;text-align:center;color:var(--danger)">Error al cargar: ${esc(e.message)}</div>`;
+    wrap.innerHTML = `<div class="error-tabla">Error al cargar: ${esc(e.message)}</div>`;
   }
 }
 
@@ -2327,13 +2369,13 @@ async function inicializarReporteMaquinasFormacion() {
 
   _inicializarFiltroFechaReporte('rmf');
   const wrap = document.getElementById('rmf_tablaWrap');
-  wrap.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text3)">Cargando reportes...</div>';
+  wrap.innerHTML = '<div class="vacio-tabla">Cargando reportes...</div>';
   try {
     await asegurarHoja(SH.reporteMaquinasFormacion, REPORTE_MAQUINAS_FORMACION_COLS);
     allReportesMaquinasFormacion = await _cargarReportesTecnicos('rmf', SH.reporteMaquinasFormacion);
     renderTablaReportesMaquinasFormacion();
   } catch (e) {
-    wrap.innerHTML = `<div style="padding:24px;text-align:center;color:var(--danger)">Error al cargar: ${esc(e.message)}</div>`;
+    wrap.innerHTML = `<div class="error-tabla">Error al cargar: ${esc(e.message)}</div>`;
   }
 }
 

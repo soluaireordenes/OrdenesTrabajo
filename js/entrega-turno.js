@@ -44,7 +44,7 @@ function _htmlCamposEquiposEntregaTurno(existente) {
   });
   return grupos.map(g => `
     <div style="border-top:1px solid var(--border);padding-top:12px;margin-bottom:12px">
-      <div style="font-weight:700;color:var(--brand);margin-bottom:8px;font-size:13px">${esc(g.nombre)}</div>
+      <div class="titulo-grupo">${esc(g.nombre)}</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px">
         ${g.campos.map(c => `<div class="field"><label for="et_${c.id}">${esc(c.label)}</label><input id="et_${c.id}" placeholder="${esc(c.label)}" value="${esc(existente?.[c.col] || '')}"></div>`).join('')}
       </div>
@@ -77,7 +77,7 @@ async function inicializarEntregaTurno() {
   document.getElementById('et_camposEquipos').innerHTML = _htmlCamposEquiposEntregaTurno(null);
 
   const wrap = document.getElementById('et_tablaWrap');
-  wrap.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text3)">Cargando entregas...</div>';
+  wrap.innerHTML = '<div class="vacio-tabla">Cargando entregas...</div>';
   try {
     await asegurarHoja(SH.entregaTurno, ENTREGA_TURNO_COLS);
     const filas = await _leerHojaGenerica(SH.entregaTurno);
@@ -86,7 +86,7 @@ async function inicializarEntregaTurno() {
       .sort((a, b) => (b.Fecha || '').localeCompare(a.Fecha || '') || (b.FechaRegistro || '').localeCompare(a.FechaRegistro || ''));
     renderTablaEntregasTurno();
   } catch (e) {
-    wrap.innerHTML = `<div style="padding:24px;text-align:center;color:var(--danger)">Error al cargar: ${esc(e.message)}</div>`;
+    wrap.innerHTML = `<div class="error-tabla">Error al cargar: ${esc(e.message)}</div>`;
   }
 }
 
@@ -95,7 +95,7 @@ const _ENTREGAS_LIMITE_DEFECTO = 5;
 function renderTablaEntregasTurno() {
   const wrap = document.getElementById('et_tablaWrap');
   if (!allEntregasTurno.length) {
-    wrap.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text3)">Todavía no hay entregas de turno registradas.</div>';
+    wrap.innerHTML = '<div class="vacio-tabla">Todavía no hay entregas de turno registradas.</div>';
     return;
   }
   // Filtro por fecha: sin filtro se muestran solo las 5 últimas; con filtro se
@@ -129,23 +129,23 @@ function renderTablaEntregasTurno() {
   const iconoEliminar = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>';
 
   let htmlTexto = `<div style="padding:8px 14px;font-size:12px;color:var(--text3)">${esc(aviso)}</div>
-    <table style="width:100%;border-collapse:collapse;font-size:13px">
-    <thead><tr style="background:var(--surface2)">
-      <th style="padding:8px 10px;text-align:left;border-bottom:2px solid var(--border)">Código</th>
-      <th style="padding:8px 10px;text-align:left;border-bottom:2px solid var(--border)">Fecha</th>
-      <th style="padding:8px 10px;text-align:left;border-bottom:2px solid var(--border)">Turno</th>
-      <th style="padding:8px 10px;text-align:left;border-bottom:2px solid var(--border)">Entregado por</th>
-      <th style="padding:8px 10px;text-align:left;border-bottom:2px solid var(--border)">Recibido por</th>
-      <th style="padding:8px 10px;text-align:center;border-bottom:2px solid var(--border)"></th>
+    <table class="tabla-simple">
+    <thead><tr class="fila-cab">
+      <th class="celda-cab">Código</th>
+      <th class="celda-cab">Fecha</th>
+      <th class="celda-cab">Turno</th>
+      <th class="celda-cab">Entregado por</th>
+      <th class="celda-cab">Recibido por</th>
+      <th class="celda-cab centrada"><span class="solo-lector">Acciones</span></th>
     </tr></thead><tbody>`;
   mostradas.forEach(e => {
     const turno = cfg?.turnos.find(t => t.id === e.TurnoId);
-    htmlTexto += `<tr style="border-bottom:1px solid var(--border)">
+    htmlTexto += `<tr class="fila-borde">
       <td style="padding:7px 10px;font-family:'Courier New',monospace;font-weight:700;color:var(--brand)">${esc(e.Codigo)}</td>
-      <td style="padding:7px 10px">${esc(fmtFecha(e.Fecha))}</td>
-      <td style="padding:7px 10px">${esc(turno?.nombre || e.TurnoNombre)}</td>
-      <td style="padding:7px 10px">${esc(e.EntregadoPor)}</td>
-      <td style="padding:7px 10px">${esc(e.RecibidoPor)}</td>
+      <td class="celda">${esc(fmtFecha(e.Fecha))}</td>
+      <td class="celda">${esc(turno?.nombre || e.TurnoNombre)}</td>
+      <td class="celda">${esc(e.EntregadoPor)}</td>
+      <td class="celda">${esc(e.RecibidoPor)}</td>
       <td style="padding:7px 10px;text-align:center;white-space:nowrap">
         <button aria-label="Ver ${esc(e.Codigo)}" title="Ver" class="btn btn-ghost btn-sm" data-onclick="verEntregaTurno(${_jsArg(e.Codigo)})">${iconoVer}</button>
         <button aria-label="PDF de ${esc(e.Codigo)}" title="Descargar PDF" class="btn btn-ghost btn-sm" data-onclick="exportarEntregaTurnoPDF(${_jsArg(e.Codigo)})">${iconoPdf}</button>
@@ -187,7 +187,7 @@ async function inicializarObservacionesOperarios() {
 
   const conteoWrap = document.getElementById('obs_conteoWrap');
   const historialWrap = document.getElementById('obs_historialWrap');
-  if (conteoWrap) conteoWrap.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text3)">Cargando observaciones...</div>';
+  if (conteoWrap) conteoWrap.innerHTML = '<div class="vacio-tabla">Cargando observaciones...</div>';
   try {
     await asegurarHoja(SH.observacionesOperarios, OBSERVACIONES_OPERARIOS_COLS);
     const filas = await _leerHojaGenerica(SH.observacionesOperarios);
@@ -197,7 +197,7 @@ async function inicializarObservacionesOperarios() {
     renderConteoObservaciones();
     renderHistorialObservaciones();
   } catch (e) {
-    const err = `<div style="padding:24px;text-align:center;color:var(--danger)">Error al cargar: ${esc(e.message)}</div>`;
+    const err = `<div class="error-tabla">Error al cargar: ${esc(e.message)}</div>`;
     if (conteoWrap) conteoWrap.innerHTML = err;
     if (historialWrap) historialWrap.innerHTML = '';
   }
@@ -258,16 +258,16 @@ function renderConteoObservaciones() {
     return { nombre, amarillas, rojas, total: amarillas + rojas };
   }).sort((a, b) => b.total - a.total || a.nombre.localeCompare(b.nombre));
 
-  let htmlTexto = `<table style="width:100%;border-collapse:collapse;font-size:13px">
-    <thead><tr style="background:var(--surface2)">
-      <th style="padding:8px 10px;text-align:left;border-bottom:2px solid var(--border)">Operario</th>
-      <th style="padding:8px 10px;text-align:center;border-bottom:2px solid var(--border)"><span class="punto-estado alerta"></span> Amarillas</th>
-      <th style="padding:8px 10px;text-align:center;border-bottom:2px solid var(--border)"><span class="punto-estado peligro"></span> Rojas</th>
-      <th style="padding:8px 10px;text-align:center;border-bottom:2px solid var(--border)">Total</th>
+  let htmlTexto = `<table class="tabla-simple">
+    <thead><tr class="fila-cab">
+      <th class="celda-cab">Operario</th>
+      <th class="celda-cab centrada"><span class="punto-estado alerta"></span> Amarillas</th>
+      <th class="celda-cab centrada"><span class="punto-estado peligro"></span> Rojas</th>
+      <th class="celda-cab centrada">Total</th>
     </tr></thead><tbody>`;
   conteo.forEach(c => {
-    htmlTexto += `<tr style="border-bottom:1px solid var(--border)">
-      <td style="padding:7px 10px">${esc(c.nombre)}</td>
+    htmlTexto += `<tr class="fila-borde">
+      <td class="celda">${esc(c.nombre)}</td>
       <td style="padding:7px 10px;text-align:center;color:var(--estado-alerta-tx);font-weight:700">${c.amarillas}</td>
       <td style="padding:7px 10px;text-align:center;color:var(--danger);font-weight:700">${c.rojas}</td>
       <td style="padding:7px 10px;text-align:center;font-weight:800">${c.total}</td>
@@ -287,26 +287,26 @@ function renderHistorialObservaciones() {
       : _estadoVacio({ icono: 'listo', titulo: 'Todavía no hay observaciones registradas' });
     return;
   }
-  let htmlTexto = `<table style="width:100%;border-collapse:collapse;font-size:13px">
-    <thead><tr style="background:var(--surface2)">
-      <th style="padding:8px 10px;text-align:left;border-bottom:2px solid var(--border)">Fecha</th>
-      <th style="padding:8px 10px;text-align:left;border-bottom:2px solid var(--border)">Hora</th>
-      <th style="padding:8px 10px;text-align:left;border-bottom:2px solid var(--border)">Operario</th>
-      <th style="padding:8px 10px;text-align:center;border-bottom:2px solid var(--border)">Tipo</th>
-      <th style="padding:8px 10px;text-align:left;border-bottom:2px solid var(--border)">Observación</th>
-      <th style="padding:8px 10px;text-align:left;border-bottom:2px solid var(--border)">Registrado por</th>
+  let htmlTexto = `<table class="tabla-simple">
+    <thead><tr class="fila-cab">
+      <th class="celda-cab">Fecha</th>
+      <th class="celda-cab">Hora</th>
+      <th class="celda-cab">Operario</th>
+      <th class="celda-cab centrada">Tipo</th>
+      <th class="celda-cab">Observación</th>
+      <th class="celda-cab">Registrado por</th>
     </tr></thead><tbody>`;
   filtradas.forEach(o => {
     const badge = o.Tipo === 'Roja'
       ? '<span style="background:var(--estado-peligro-bg);color:var(--estado-peligro-tx);font-weight:700;padding:2px 8px;border-radius:999px;font-size:11px"><span class="punto-estado peligro"></span> Roja</span>'
       : '<span style="background:var(--estado-alerta-bg);color:var(--estado-alerta-tx);font-weight:700;padding:2px 8px;border-radius:999px;font-size:11px"><span class="punto-estado alerta"></span> Amarilla</span>';
-    htmlTexto += `<tr style="border-bottom:1px solid var(--border)">
-      <td style="padding:7px 10px">${esc(fmtFecha(o.Fecha))}</td>
-      <td style="padding:7px 10px">${esc(o.Hora)}</td>
-      <td style="padding:7px 10px">${esc(o.Operario)}</td>
-      <td style="padding:7px 10px;text-align:center">${badge}</td>
-      <td style="padding:7px 10px">${esc(o.Observacion)}</td>
-      <td style="padding:7px 10px">${esc(o.RegistradoPor)}</td>
+    htmlTexto += `<tr class="fila-borde">
+      <td class="celda">${esc(fmtFecha(o.Fecha))}</td>
+      <td class="celda">${esc(o.Hora)}</td>
+      <td class="celda">${esc(o.Operario)}</td>
+      <td class="celda centrada">${badge}</td>
+      <td class="celda">${esc(o.Observacion)}</td>
+      <td class="celda">${esc(o.RegistradoPor)}</td>
     </tr>`;
   });
   htmlTexto += '</tbody></table>';
@@ -429,7 +429,7 @@ async function _pintarOperariosPlanta() {
   if (lista) {
     lista.innerHTML = nombres.length
       ? `<div style="display:flex;flex-wrap:wrap;gap:6px">${nombres.map(n => `<span style="display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border);border-radius:12px;padding:3px 4px 3px 10px;font-size:13px;background:var(--surface2)">${esc(n)}<button type="button" class="btn btn-ghost btn-sm" style="padding:2px 6px;color:var(--danger)" title="Quitar de la lista" aria-label="Quitar a ${esc(n)} de la lista" data-onclick="quitarOperarioPlanta(${_jsArg(n)})">✕</button></span>`).join('')}</div>`
-      : '<div style="font-size:12px;color:var(--text3)">La lista está vacía. Agrega a los operarios de planta.</div>';
+      : '<div class="nota-tenue">La lista está vacía. Agrega a los operarios de planta.</div>';
   }
 }
 

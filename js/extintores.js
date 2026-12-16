@@ -36,7 +36,7 @@ function _estadoRecarga(ultimaIso) {
 async function _renderRecargasExtintor(equipo) {
   const cont = document.getElementById('hvdRecargas');
   if (!cont) return;
-  cont.innerHTML = '<div style="color:var(--text3);font-size:13px">Cargando recargas…</div>';
+  cont.innerHTML = '<div class="texto-tenue">Cargando recargas…</div>';
   let filas;
   try {
     filas = (await _leerRecargasExtintores()).filter(f => f.Equipo === equipo)
@@ -68,7 +68,7 @@ async function _renderRecargasExtintor(equipo) {
         </div>
         <div id="hvdRecargaMsg" style="font-size:12px;margin:-4px 0 10px"></div>` : ''}
         ${filas.length ? `<table class="ie-table" style="min-width:0">
-          <thead><tr><th style="width:24%">Fecha de recarga</th><th>Observación</th><th style="width:24%">Registró</th>${admin ? '<th style="width:56px"></th>' : ''}</tr></thead>
+          <thead><tr><th style="width:24%">Fecha de recarga</th><th>Observación</th><th style="width:24%">Registró</th>${admin ? '<th style="width:56px"><span class="solo-lector">Acciones</span></th>' : ''}</tr></thead>
           <tbody>${filas.map(f => `<tr>
             <td>${esc(fmtFecha(String(f.FechaRecarga).slice(0, 10)))}</td>
             <td style="white-space:pre-wrap;word-break:break-word">${esc(f.Observacion) || '—'}</td>
@@ -270,41 +270,41 @@ function _pintarHistoricoEquipo(directosEquipo) {
     'Rechazada': 'background:var(--estado-peligro-bg);color:var(--estado-peligro-tx)',
   };
 
-  let tabla = `<table class="tabla-datos" style="width:100%;border-collapse:collapse;font-size:13px">
-    <thead><tr style="background:var(--surface2)">
-      <th style="padding:8px 10px;text-align:left;border-bottom:2px solid var(--border)">N° Orden</th>
-      <th style="padding:8px 10px;text-align:left;border-bottom:2px solid var(--border)">Título</th>
-      <th style="padding:8px 10px;text-align:left;border-bottom:2px solid var(--border)">Tipo</th>
-      <th style="padding:8px 10px;text-align:left;border-bottom:2px solid var(--border)">Fecha</th>
-      <th style="padding:8px 10px;text-align:center;border-bottom:2px solid var(--border)">Estado</th>
-      <th style="padding:8px 10px;text-align:center;border-bottom:2px solid var(--border)">Costo</th>
-      <th style="padding:8px 10px;text-align:center;border-bottom:2px solid var(--border)"></th>
+  let tabla = `<table class="tabla-datos tabla-simple">
+    <thead><tr class="fila-cab">
+      <th class="celda-cab">N° Orden</th>
+      <th class="celda-cab">Título</th>
+      <th class="celda-cab">Tipo</th>
+      <th class="celda-cab">Fecha</th>
+      <th class="celda-cab centrada">Estado</th>
+      <th class="celda-cab centrada">Costo</th>
+      <th class="celda-cab centrada"><span class="solo-lector">Acciones</span></th>
     </tr></thead><tbody>`;
 
   ordenes.forEach(o => {
     const estilo = badgeEstado[o.Estado] || 'background:#eee;color:var(--text2)';
     const costo  = Number(o.CostoReal || o.CostoTotal || 0);
-    tabla += `<tr style="border-bottom:1px solid var(--border)">
+    tabla += `<tr class="fila-borde">
       <td style="padding:7px 10px;font-family:'Courier New',monospace;font-weight:700;color:var(--brand)">${esc(o.NumeroOrden)}</td>
       <td style="padding:7px 10px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(o.Title)}">${esc(o.Title)}</td>
-      <td style="padding:7px 10px">${esc(o.TipoMantenimiento)}</td>
-      <td style="padding:7px 10px">${fmtFecha(o.FechaInicio || o.FechaCreacion)}</td>
-      <td style="padding:7px 10px;text-align:center"><span class="badge" style="${estilo}">${esc(o.Estado)}</span></td>
-      <td style="padding:7px 10px;text-align:center">${costo ? fmtCOP(costo) : '—'}</td>
-      <td style="padding:7px 10px;text-align:center"><button class="btn btn-ghost btn-sm" data-onclick="verDetalle(${_jsArg(o.id||o.NumeroOrden)});showPanel('detalle')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg> Ver</button></td>
+      <td class="celda">${esc(o.TipoMantenimiento)}</td>
+      <td class="celda">${fmtFecha(o.FechaInicio || o.FechaCreacion)}</td>
+      <td class="celda centrada"><span class="badge" style="${estilo}">${esc(o.Estado)}</span></td>
+      <td class="celda centrada">${costo ? fmtCOP(costo) : '—'}</td>
+      <td class="celda centrada"><button class="btn btn-ghost btn-sm" data-onclick="verDetalle(${_jsArg(o.id||o.NumeroOrden)});showPanel('detalle')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg> Ver</button></td>
     </tr>`;
   });
 
   // Los repuestos cambiados sin orden, al final.
   directos.forEach(c => {
-    tabla += html`<tr style="border-bottom:1px solid var(--border)">
+    tabla += html`<tr class="fila-borde">
       <td style="padding:7px 10px;color:var(--text3)">Sin orden</td>
       <td style="padding:7px 10px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${_textoCambioDirecto(c)}">${_textoCambioDirecto(c)}</td>
-      <td style="padding:7px 10px">—</td>
-      <td style="padding:7px 10px">${fmtFecha(c.fecha)}</td>
-      <td style="padding:7px 10px;text-align:center"><span class="badge" style="background:var(--estado-info-bg);color:var(--estado-info-tx)">Cambio directo</span></td>
-      <td style="padding:7px 10px;text-align:center">${c.costo ? fmtCOP(c.costo) : '—'}</td>
-      <td style="padding:7px 10px"></td>
+      <td class="celda">—</td>
+      <td class="celda">${fmtFecha(c.fecha)}</td>
+      <td class="celda centrada"><span class="badge" style="background:var(--estado-info-bg);color:var(--estado-info-tx)">Cambio directo</span></td>
+      <td class="celda centrada">${c.costo ? fmtCOP(c.costo) : '—'}</td>
+      <td class="celda"></td>
     </tr>`;
   });
 

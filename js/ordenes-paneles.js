@@ -977,7 +977,9 @@ const CSS_PALETA_PAPEL = 'body{--brand:#02457A;--brand-fondo:#02457A;--brand-dar
   + '--accent:#018ABE;--accent2:#2f9e52;--warn:#d9663f;--danger:#c62828;--pending:#8a8785;--surface:#ffffff;'
   + '--surface2:#f2f5f9;--bg:#f6f8fb;--border:#e6eaf1;--text:#2b2e33;--text2:#666b73;--text3:#6b7079;'
   + '--estado-ok-bg:#e6f4ea;--estado-ok-tx:#137638;--estado-alerta-bg:#fff4e0;--estado-alerta-tx:#b45309;'
-  + '--estado-peligro-bg:#fde8e8;--estado-peligro-tx:#b91c1c;--nota-bg:#fffbea;--nota-borde:#d4a72c;--nota-tx:#7c5c00}';
+  + '--estado-peligro-bg:#fde8e8;--estado-peligro-tx:#b91c1c;--nota-bg:#fffbea;--nota-borde:#d4a72c;--nota-tx:#7c5c00}'
+  // Lo que en la app es solo para el lector de pantalla tampoco va en el papel.
+  + '.solo-lector{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}';
 
 function _conPaletaDePapel(htmlTexto) {
   const estilo = '<style>' + CSS_PALETA_PAPEL + '</style>';

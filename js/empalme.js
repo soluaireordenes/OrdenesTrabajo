@@ -915,7 +915,7 @@ function _empTablaMantenimientos(lista, { conEquipo = false, quitar = false } = 
     hay('Observaciones') && { titulo: 'Observaciones', celda: m => `<td>${esc(m.Observaciones || '—')}</td>` },
     quitar && { titulo: '', celda: m => `<td><button type="button" class="emp-mant-quitar" title="Quitar" aria-label="Quitar el mantenimiento del ${esc(fmtFecha(m.Fecha))}" data-onclick="empEliminarMantenimiento(${_jsArg(m.ID)})">✕</button></td>` },
   ].filter(Boolean);
-  return `<table class="emp-tabla"><thead><tr>${cols.map(c => c.titulo ? `<th>${c.titulo}</th>` : '<th aria-label="Quitar"></th>').join('')}</tr></thead>
+  return `<table class="emp-tabla"><thead><tr>${cols.map(c => c.titulo ? `<th>${c.titulo}</th>` : '<th><span class="solo-lector">Quitar</span></th>').join('')}</tr></thead>
     <tbody>${lista.map(m => `<tr>${cols.map(c => c.celda(m)).join('')}</tr>`).join('')}</tbody></table>`;
 }
 
@@ -1201,7 +1201,7 @@ function empRenderHallazgos() {
     return;
   }
   const admin = esAdmin();
-  cont.innerHTML = `<table class="emp-tabla"><thead><tr><th>Prioridad</th><th>Equipo</th><th>Qué se encontró</th><th>Estado</th><th>Registrado</th>${admin ? '<th></th>' : ''}</tr></thead><tbody>
+  cont.innerHTML = `<table class="emp-tabla"><thead><tr><th>Prioridad</th><th>Equipo</th><th>Qué se encontró</th><th>Estado</th><th>Registrado</th>${admin ? '<th><span class="solo-lector">Acciones</span></th>' : ''}</tr></thead><tbody>
     ${lista.map(h => `<tr>
       <td><span class="emp-chip ${esc(String(h.Prioridad || '').toLowerCase())}">${esc(h.Prioridad || '—')}</span></td>
       <td style="white-space:nowrap;font-weight:600">${esc(h.Equipo || '—')}</td>

@@ -2507,7 +2507,10 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
           tituloSobreActivo: prueba('<span style="color:var(--brand)">x</span>', 'var(--brand-light)'),
           pestanaActiva: prueba('<button class="inv-subtab active">Pestaña</button>'),
           peligro: prueba('<button class="btn btn-peligro">Eliminar</button>'),
-          costos: ['kpi-costo-rep', 'kpi-costo-ins', 'kpi-costo-serv'].map(c => prueba(`<div class="kpi-val ${c}">$ 0</div>`, 'var(--surface)')),
+          // E1: los indicadores van en el azul de la marca; urgentes, en rojo.
+          costos: [prueba('<div class="kpi-val">$ 0</div>', 'var(--surface)'), prueba('<div class="kpi-val" style="color:var(--estado-peligro-tx)">3</div>', 'var(--surface)')],
+          // El botón principal: el blanco sobre el color con que empieza su degradado.
+          principal: prueba('<button class="btn btn-primary">Guardar</button>', tema === 'dark' ? '#2b6f9e' : '#016a93'),
         };
       }
       document.documentElement.setAttribute('data-theme', 'light');
@@ -2537,14 +2540,103 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       && r.enter.panel === 'panel-pendientes' && r.enter.actual === 'Pendientes'
       && r.grupoAntes !== r.grupo.despues && r.grupo.foco === 'proyectos' && r.plegado === 'hidden', { menu: r.menu, enter: r.enter, grupoAntes: r.grupoAntes, grupo: r.grupo, plegado: r.plegado });
     const ok45 = v => v >= 4.5;
-    check('Accesibilidad A2 y A3: en claro y en oscuro, títulos, pestaña activa, botón de borrar y costos del Dashboard con contraste de 4,5:1 o más; los PDF con el gris legible',
-      ['light', 'dark'].every(t => ok45(r.contraste[t].titulo) && ok45(r.contraste[t].tituloSobreActivo) && ok45(r.contraste[t].pestanaActiva) && ok45(r.contraste[t].peligro) && r.contraste[t].costos.every(ok45))
+    check('Accesibilidad A2 y A3: en claro y en oscuro, títulos, pestaña activa, botón de borrar, indicadores del Dashboard y botón principal con contraste de 4,5:1 o más; los PDF con el gris legible',
+      ['light', 'dark'].every(t => ok45(r.contraste[t].titulo) && ok45(r.contraste[t].tituloSobreActivo) && ok45(r.contraste[t].pestanaActiva) && ok45(r.contraste[t].peligro) && r.contraste[t].costos.every(ok45) && ok45(r.contraste[t].principal))
       && r.contraste.papel, r.contraste);
     check('Accesibilidad C1: sin elección abre con el tema del teléfono y lo sigue si cambia; elegir el contrario se recuerda y volver al del teléfono deja el automático',
       r.auto.abre.tema === 'dark' && r.auto.abre.guardado === null && r.auto.contrario.tema === 'light' && r.auto.contrario.guardado === 'light'
       && r.auto.vuelve.tema === 'dark' && r.auto.vuelve.guardado === null && r.auto.telefonoClaro.tema === 'light'
       && r.auto.elegido.tema === 'dark' && r.auto.elegido.guardado === 'dark' && r.auto.respeta.tema === 'dark' && r.auto.recarga.tema === 'dark', r.auto);
     check('Accesibilidad: sin errores de JS', errs.length === 0, errs.slice(0, 3));
+  }
+  {
+    // Cierre de la auditoría (diciembre de 2026): foco de los campos (A5),
+    // encabezados de tabla con texto (A6), casillas de 24 px (A7), letra del
+    // sistema (E4), escala de letra y etiquetas en tipo oración (E3),
+    // indicadores en un solo color (E1), gráficas vacías con su mensaje (E6),
+    // filas de pestañas que abren en la primera (C2) y el avance del reporte
+    // de compresores (C3).
+    const fake = sheetsEnMemoria();
+    const { ctx, p, errs } = await nuevaPagina(b, { '**/sheets/v4/**': fake.route });
+    await p.setViewportSize({ width: 1366, height: 800 });
+    const entrar = () => p.evaluate(async () => {
+      document.getElementById('loginOverlay')?.remove();
+      googleAccessToken = 'SESS.x'; usuarioRol = 'admin'; currentUser = { name: 'Ana Prueba', email: 'ana@x', initials: 'AP' };
+      operacionActual = 'zipaquira'; operacionAutenticada = true; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.zipaquira.spreadsheetId;
+      _aplicarRolUI(); renderSidebarOperaciones(); await showPanel('nueva');
+    });
+    // La pantalla de ingreso y la barra de arriba también van en la escala
+    await p.waitForSelector('#loginTitulo');
+    const ingreso = await p.evaluate(() => [...new Set([...document.querySelectorAll('#loginOverlay *, .app-header *')]
+      .filter(el => el.offsetWidth && [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())).map(el => parseFloat(getComputedStyle(el).fontSize)))].sort((a, b) => a - b));
+    await entrar();
+    const r = await p.evaluate(async () => {
+      const espera = ms => new Promise(x => setTimeout(x, ms));
+      const cs = el => getComputedStyle(el), out = {};
+      const tamanos = panel => [...new Set([...document.querySelectorAll(panel + ' *')].filter(el => el.offsetWidth && [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()))
+        .map(el => parseFloat(cs(el).fontSize)))].sort((a, b) => a - b);
+      out.letra = cs(document.body).fontFamily.split(',')[0].trim();
+      const etiqueta = document.querySelector('#panel-nueva .field label'), cab = document.querySelector('#panel-nueva .card-head');
+      out.etiqueta = cs(etiqueta).textTransform + ' ' + cs(etiqueta).fontSize;
+      out.titulo = cs(cab).textTransform + ' ' + cs(cab).fontSize + ' ' + cab.textContent.trim();
+      out.tamNueva = tamanos('#panel-nueva');
+      out.encabezadosVacios = [...document.querySelectorAll('th')].filter(th => !th.textContent.trim()).map(th => th.closest('table')?.closest('[id]')?.id);
+      const campo = document.querySelector('#panel-nueva .field input'); campo.focus(); await espera(300);
+      out.foco = cs(campo).boxShadow;
+      // Dashboard sin órdenes y con una urgente
+      allOrdenes = [];
+      await showPanel('dashboard'); await cargarDashboard();
+      out.kpis = [...new Set([...document.querySelectorAll('#panel-dashboard .kpi-card')].map(k => cs(k).borderTopColor))];
+      out.vacias = [...document.querySelectorAll('#panel-dashboard .grafica-vacia')].map(x => x.textContent);
+      out.lienzosOcultos = [...document.querySelectorAll('#panel-dashboard canvas')].filter(c => c.hidden).length;
+      allOrdenes = [{ NumeroOrden: 'OT-0001', Estado: 'Pendiente', Prioridad: 'Urgente', TipoMantenimiento: 'Correctivo', FechaCreacion: '2026-12-01', Equipo: 'JOY 2' }];
+      await cargarDashboard();
+      const urg = document.getElementById('kpi_urgentes').closest('.kpi-card');
+      out.urgente = urg.classList.contains('kpi-peligro') && cs(urg).borderTopColor !== out.kpis[0];
+      out.vaciasConOrden = [...document.querySelectorAll('#panel-dashboard .grafica-vacia')].map(x => x.parentElement.querySelector('canvas').id);
+      out.tamDashboard = tamanos('#panel-dashboard');
+      // C3: el avance del reporte de compresores
+      await showPanel('cronograma'); await espera(500); cronMostrarSubTab('compresores'); await espera(300);
+      document.getElementById('rc_compresor').value = 'Compresor de Baja Presión #1'; _actualizarCamposMedicionesCompresor();
+      const cont = document.getElementById('rc_camposMediciones'), campos = _camposDelAvance(cont);
+      out.avance = [cont.querySelector('.avance-texto').textContent];
+      campos[0].value = '80'; campos[0].dispatchEvent(new Event('input', { bubbles: true }));
+      out.avance.push(cont.querySelector('.avance-texto').textContent);
+      campos.forEach(el => { if (el.tagName === 'SELECT') el.selectedIndex = el.options.length > 1 ? 1 : 0; else el.value = '1'; });
+      cont.dispatchEvent(new Event('change', { bubbles: true }));
+      out.avance.push(cont.querySelector('.avance-texto').textContent, cont.querySelector('.avance-formulario').classList.contains('completo'));
+      out.avanceFijo = cs(cont.querySelector('.avance-formulario')).position + ' ' + cs(cont.closest('.card')).overflow;
+      return out;
+    });
+    // En el celular: las filas de pestañas y las casillas de las actividades
+    await p.setViewportSize({ width: 390, height: 844 });
+    const m = await p.evaluate(async () => {
+      const espera = ms => new Promise(x => setTimeout(x, ms));
+      cronMostrarSubTab('temporal'); await espera(400);
+      const fila = document.querySelector('#cronGrupoTurno .cron-grupo-tabs') || document.querySelector('.cron-grupo-tabs');
+      const casilla = document.querySelector('.casilla-toque input');
+      return { inicio: fila.scrollLeft, clases: [...fila.classList].filter(c => c.startsWith('mas-')).join(','),
+        flecha: getComputedStyle(fila, '::after').content, texto: parseFloat(getComputedStyle(document.querySelector('[id^="cronTexto_"]')).fontSize), pestana: parseFloat(getComputedStyle(fila.querySelector('.inv-subtab')).fontSize),
+        casilla: casilla ? Math.round(casilla.getBoundingClientRect().width) + 'x' + Math.round(casilla.getBoundingClientRect().height) : 'sin casillas',
+        ancho: document.documentElement.scrollWidth, indicador: getComputedStyle(document.getElementById('storageIndicator')).fontSize };
+    });
+    await ctx.close();
+    const escala = l => l.length && l.every(t => [12, 14, 16, 20, 24].includes(t));
+    check('Auditoría (cierre) E3 y E4: letra del sistema; etiquetas y títulos de tarjeta en tipo oración; en el ingreso, la barra de arriba, Nueva orden y el Dashboard solo los tamaños de la escala (12, 14, 16, 20 y 24 px)',
+      r.letra === 'system-ui' && r.etiqueta === 'none 14px' && /^none 16px Identificación de la orden$/.test(r.titulo) && escala(r.tamNueva) && escala(r.tamDashboard) && escala(ingreso),
+      { letra: r.letra, etiqueta: r.etiqueta, titulo: r.titulo, nueva: r.tamNueva, dashboard: r.tamDashboard, ingreso });
+    check('Auditoría (cierre) A5 y A6: el campo enfocado lleva un halo sólido de 2 px; ningún encabezado de tabla queda sin texto',
+      /0px 0px 0px 2px/.test(r.foco) && !/0\.12\)/.test(r.foco) && r.encabezadosVacios.length === 0, { foco: r.foco, vacios: r.encabezadosVacios });
+    check('Auditoría (cierre) E1 y E6: los 7 indicadores en un solo color y "Urgentes" en rojo cuando hay alguna; sin órdenes, cada gráfica dice por qué está vacía; con una orden sin costos, solo las de costos',
+      r.kpis.length === 1 && r.urgente && r.vacias.length === 6 && r.lienzosOcultos === 6 && r.vacias.includes('Todavía no hay órdenes en este período.')
+      && JSON.stringify(r.vaciasConOrden.sort()) === JSON.stringify(['chartCostoEquipo', 'chartCostoRep', 'chartCostoTipo']),
+      { kpis: r.kpis, urgente: r.urgente, vacias: r.vacias, ocultos: r.lienzosOcultos, conOrden: r.vaciasConOrden });
+    check('Auditoría (cierre) C3: el reporte de compresores lleva el avance ("0 de 39 variables"), fijo arriba, que sube al digitar y se marca completo',
+      r.avance[0] === '0 de 39 variables' && r.avance[1] === '1 de 39 variables' && r.avance[2] === 'Las 39 variables están digitadas' && r.avance[3] === true
+      && r.avanceFijo === 'sticky clip', { avance: r.avance, fijo: r.avanceFijo });
+    check('Auditoría (cierre) C2 y A7 (celular): la fila de pestañas abre en la primera, con la flecha por donde hay más; el texto de trabajo va en 15 px (las pestañas, en 14, para que quepan); las casillas miden 24 px; la conexión sigue siendo solo un punto',
+      m.inicio === 0 && m.clases === 'mas-der' && m.flecha === '"›"' && m.texto === 15 && m.pestana === 14 && m.casilla === '24x24' && m.ancho <= 390 && m.indicador === '0px', m);
+    check('Auditoría (cierre): sin errores de JS', errs.length === 0, errs.slice(0, 3));
   }
   {
     // PIN de menos de 6 números: al entrar se pide crear uno nuevo (el proxy no
@@ -4758,6 +4850,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       out.inv = [estado(fi)];
       invMostrarSubTab('stock'); await espera(50); out.inv.push(estado(fi));
       invMostrarSubTab('reportes'); await espera(50); out.inv.push(estado(fi));
+      invMostrarSubTab('proveedores'); await espera(50); out.inv.push(estado(fi));
       abrirPlanMantenimiento('zipaquira'); await espera(200);
       pmMostrarSubTab('informetrimestral'); await espera(50);
       out.plan = estado(document.querySelector('#panel-planmantenimiento .subtabs'));
@@ -4769,7 +4862,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     check('Orden (celular): en Novedades la acción va debajo del título, que usa todo el ancho', m.accionDebajo && m.tituloAncho, m);
     check('Orden (celular): desplegar un grupo del menú no lo cierra; elegir una opción sí', m.menuSigueAbierto && m.opcionCierra, m);
     check('Subpestañas (N-03, celular): Inventario y Plan son una fila que se desliza como Reportes; la elegida queda a la vista y solo se difumina el borde por donde hay más',
-      JSON.stringify(m.inv) === JSON.stringify(['1 fila | mas-der | a la vista', '1 fila | mas-der,mas-izq | a la vista', '1 fila | mas-izq | a la vista'])
+      JSON.stringify(m.inv) === JSON.stringify(['1 fila | mas-der | a la vista', '1 fila | mas-der,mas-izq | a la vista', '1 fila | mas-der,mas-izq | a la vista', '1 fila | mas-izq | a la vista'])
       && m.plan === '1 fila | mas-der,mas-izq | a la vista' && m.anchoModulos <= 390, { inv: m.inv, plan: m.plan, ancho: m.anchoModulos });
     check('Orden: sin errores de JS', pc.errs.length === 0 && cel.errs.length === 0, { pc: pc.errs.slice(0, 2), cel: cel.errs.slice(0, 2) });
     await cel.ctx.close();
@@ -4928,7 +5021,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       const tarjetas = [...panel.querySelectorAll(':scope > .card')];
       const titulo = c => c.querySelector('.card-head').textContent.trim();
       out.orden = ['saludoInicio', 'accesosInicio', 'kpisInicio'].map(id => pos(document.getElementById(id))).every((v, i, a) => i === 0 || v > a[i - 1])
-        && tarjetas.map(titulo).join(' > ') === 'Tratamiento de Datos > Dónde Operamos';
+        && tarjetas.map(titulo).join(' > ') === 'Tratamiento de datos > Dónde operamos';
       out.botonesViejos = /Ir a Órdenes Pendientes|Ver Dashboard/.test(panel.innerText);
       out.altoBanner = Math.round(panel.querySelector('.inicio-banner').getBoundingClientRect().height);
       usuarioRol = 'operario'; _aplicarRolUI();
@@ -5235,7 +5328,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       && /4 mantenimientos listos para registrar: CB1 \(2\), JOY 3 \(2\)/.test(out.sencillo)
       && filasSencillo === 'CB1 | 2023-10-01 | 15200 | Ruido en el rodamiento lado acople / CB1 | 2024-08-10 | 16050 |  / JOY 3 | 2024-05-05 |  |  / JOY 3 | 2023-03-15 |  | Sin novedad'
       && out.sencilloTablas.vista === 'Equipos,Fecha,Actividades realizadas,Horómetro,Observaciones'
-      && out.sencilloTablas.lista === 'Fecha,Actividades realizadas,Horómetro,Observaciones,'
+      && out.sencilloTablas.lista === 'Fecha,Actividades realizadas,Horómetro,Observaciones,Quitar'
       && out.sencilloTablas.filas === 2 && out.sencilloTablas.ultimo === 'Limpieza de radiador',
       { vista: out.sencillo, filas: filasSencillo, tablas: out.sencilloTablas });
     // La ficha muestra todo lo que tiene cada cuadro, sin cortar ni esconder
@@ -7708,7 +7801,8 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     check('Auditoría: tocar el título de un campo lleva al campo', r.tituloEnfoca === 'f_fechaInicio', r.tituloEnfoca);
     check('Auditoría (celular): sin errores de JS', !errs.length, errs.slice(0, 2));
     await movil.close();
-    // En computador (con mouse) los controles y la letra quedan como estaban.
+    // En computador (con mouse) los controles no crecen; el título del campo
+    // va en 14 px, como manda la escala de letra (auditoría E3).
     const { ctx, p: pc } = await nuevaPagina(b);
     const enPc = await pc.evaluate(() => {
       document.getElementById('loginOverlay')?.remove();
@@ -7716,7 +7810,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       const etiqueta = document.getElementById('f_tipo').closest('.field').querySelector('label');
       return { campo: Math.round(document.getElementById('f_tipo').getBoundingClientRect().height), letra: getComputedStyle(etiqueta).fontSize };
     });
-    check('Auditoría (computador): los campos y los títulos no cambian de tamaño', enPc.campo < 44 && enPc.letra === '11px', enPc);
+    check('Auditoría (computador): los campos no crecen a 44 px y su título va en 14 px, el de la escala de letra', enPc.campo < 44 && enPc.letra === '14px', enPc);
     await ctx.close();
   }
   {

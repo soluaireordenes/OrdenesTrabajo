@@ -96,7 +96,7 @@ function _variablesRenderApartado(key) {
   }
 
   const filas = equipos.map((equipo, i) => `
-    <tr style="border-bottom:1px solid var(--border)">
+    <tr class="fila-borde">
       <td style="padding:10px 12px;color:var(--text3);font-size:12px;width:38px">${i + 1}</td>
       <td style="padding:10px 12px;font-weight:600;color:var(--text)">${esc(equipo)}</td>
       <td style="padding:10px 12px;color:var(--text3);font-size:13px">Sin variables definidas</td>
@@ -107,9 +107,9 @@ function _variablesRenderApartado(key) {
       ${equipos.length} ${equipos.length === 1 ? 'equipo' : 'equipos'} en ${esc(ap.label)}
     </div>
     <div style="overflow-x:auto">
-      <table class="tabla-datos" style="width:100%;border-collapse:collapse;font-size:13px">
+      <table class="tabla-datos tabla-simple">
         <thead>
-          <tr style="background:var(--surface2)">
+          <tr class="fila-cab">
             <th style="padding:8px 12px;text-align:left;border-bottom:2px solid var(--border);color:var(--text3);font-size:12px">#</th>
             <th style="padding:8px 12px;text-align:left;border-bottom:2px solid var(--border);color:var(--text3);font-size:12px">Equipo</th>
             <th style="padding:8px 12px;text-align:left;border-bottom:2px solid var(--border);color:var(--text3);font-size:12px">Variables</th>
@@ -486,20 +486,20 @@ function _auxHtmlPromedio() {
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px">
       <div style="border:1px solid var(--border);border-radius:8px;padding:10px 12px;border-left:4px solid var(--brand)">
         <div style="font-size:20px;font-weight:800;color:var(--brand)">${n(promedio)} <span style="font-size:12px;font-weight:600">m³/h</span></div>
-        <div style="font-size:12px;color:var(--text3)">Promedio por hora</div>
+        <div class="nota-tenue">Promedio por hora</div>
       </div>
       <div style="border:1px solid var(--border);border-radius:8px;padding:10px 12px;border-left:4px solid #0f766e">
         <div style="font-size:20px;font-weight:800;color:#0f766e">${n(totalConsumo)} <span style="font-size:12px;font-weight:600">m³</span></div>
-        <div style="font-size:12px;color:var(--text3)">Consumo del periodo · ${n(totalHoras)} h</div>
+        <div class="nota-tenue">Consumo del periodo · ${n(totalHoras)} h</div>
       </div>
       <div style="border:1px solid var(--border);border-radius:8px;padding:10px 12px;border-left:4px solid #b45309">
         <div style="font-size:20px;font-weight:800;color:var(--estado-alerta-tx)">${n(maximo.porHora)} <span style="font-size:12px;font-weight:600">m³/h</span></div>
-        <div style="font-size:12px;color:var(--text3)">Máximo · ${esc(maximo.turno)} del ${esc(maximo.fecha)}</div>
+        <div class="nota-tenue">Máximo · ${esc(maximo.turno)} del ${esc(maximo.fecha)}</div>
       </div>
       ${filasTurno.map(t => `
       <div style="border:1px solid var(--border);border-radius:8px;padding:10px 12px">
         <div style="font-size:18px;font-weight:800;color:var(--text)">${n(t.porHora)} <span style="font-size:12px;font-weight:600">m³/h</span></div>
-        <div style="font-size:12px;color:var(--text3)">Por hora · ${esc(t.turno)}</div>
+        <div class="nota-tenue">Por hora · ${esc(t.turno)}</div>
       </div>`).join('')}
     </div>
 
@@ -543,23 +543,23 @@ function _auxHtmlPromedioIndicador(label, prom, minimo, maximo, cuenta, tendenci
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px">
       <div style="border:1px solid var(--border);border-radius:8px;padding:10px 12px;border-left:4px solid var(--brand)">
         <div style="font-size:22px;font-weight:800;color:var(--brand)">${n(prom)}</div>
-        <div style="font-size:12px;color:var(--text3)">Promedio del rango</div>
+        <div class="nota-tenue">Promedio del rango</div>
       </div>
       <div style="border:1px solid var(--border);border-radius:8px;padding:10px 12px;border-left:4px solid #0f766e">
         <div style="font-size:18px;font-weight:800;color:#0f766e">${n(minimo)}</div>
-        <div style="font-size:12px;color:var(--text3)">Mínimo</div>
+        <div class="nota-tenue">Mínimo</div>
       </div>
       <div style="border:1px solid var(--border);border-radius:8px;padding:10px 12px;border-left:4px solid #b45309">
         <div style="font-size:18px;font-weight:800;color:var(--estado-alerta-tx)">${n(maximo)}</div>
-        <div style="font-size:12px;color:var(--text3)">Máximo</div>
+        <div class="nota-tenue">Máximo</div>
       </div>
       <div style="border:1px solid var(--border);border-radius:8px;padding:10px 12px">
         <div style="font-size:18px;font-weight:800;color:var(--text)">${cuenta}</div>
-        <div style="font-size:12px;color:var(--text3)">Datos en el rango</div>
+        <div class="nota-tenue">Datos en el rango</div>
       </div>
     </div>
     ${turnosHtml ? `
-    <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.4px;margin:14px 0 8px">Promedio por turno</div>
+    <div style="font-size:11px;font-weight:700;color:var(--text3);margin:14px 0 8px">Promedio por turno</div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px">${turnosHtml}</div>` : ''}
     <div id="auxCompPrevio" style="margin-top:12px;font-size:13px;color:var(--text3)">Comparando con el periodo anterior…</div>
   </div>`;
@@ -756,7 +756,7 @@ function _variablesDibujar(contId, bloques) {
   conDatos.forEach(b => b.campos.forEach(c => { if (!gruposTodos.includes(c.grupo)) gruposTodos.push(c.grupo); }));
   let htmlTexto = gruposTodos.length > 1 ? `
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
-      <label for="varFiltroGrupo" style="font-size:12px;color:var(--text3)">Grupo</label>
+      <label for="varFiltroGrupo" class="nota-tenue">Grupo</label>
       <select id="varFiltroGrupo" data-onchange="_variablesFiltrarGrupo(this.value)" class="form-control" style="max-width:280px">
         <option value="">Todos los grupos</option>
         ${gruposTodos.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join('')}
@@ -790,7 +790,7 @@ function _variablesDibujar(contId, bloques) {
 
   grupos.forEach(grupo => {
     htmlTexto += `<div class="var-grupo" data-grupo="${esc(grupo)}">
-      <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin:18px 0 8px">${esc(grupo)}</div>
+      <div style="font-size:11px;font-weight:700;color:var(--text3);margin:18px 0 8px">${esc(grupo)}</div>
       <div class="var-grid">`;
     campos.filter(c => c.grupo === grupo).forEach(campo => {
       const rango = _variablesParsearRango(campo.hint);
@@ -1139,12 +1139,12 @@ function volverDePlanMantenimiento() {
  *  agrupados por tipo, cada uno con un campo para digitar sus horas
  *  actuales. Reemplaza el formulario anterior (uno-a-la-vez) por un
  *  cuadro único donde se pueden actualizar todos de una sola vez. */
-const _PM_SIN_EQUIPOS_EMPRESAS = '<div style="color:var(--text3);font-size:13px">Todavía no hay equipos cargados. Un administrador los carga en el menú → Herramientas → Equipos de las empresas.</div>';
+const _PM_SIN_EQUIPOS_EMPRESAS = '<div class="texto-tenue">Todavía no hay equipos cargados. Un administrador los carga en el menú → Herramientas → Equipos de las empresas.</div>';
 
 async function pmRenderRegistroHoras() {
   const cont = document.getElementById('pmRegistroHorasContenido');
   if (!cont) return;
-  cont.innerHTML = '<div style="color:var(--text3);font-size:13px">Cargando…</div>';
+  cont.innerHTML = '<div class="texto-tenue">Cargando…</div>';
 
   let horasEquipos;
   try {
@@ -1172,7 +1172,7 @@ async function pmRenderRegistroHoras() {
   if (!grupos.length) { cont.innerHTML = _PM_SIN_EQUIPOS_EMPRESAS; return; }
   cont.innerHTML = grupos.map(grupo => `
     <div style="margin-bottom:18px">
-      <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">${esc(grupo.nombre)}</div>
+      <div style="font-size:11px;font-weight:700;color:var(--text3);margin-bottom:8px">${esc(grupo.nombre)}</div>
       <table class="ie-table"><thead><tr><th>Equipo</th><th style="width:160px">Horas actuales</th><th style="width:220px">Última actualización</th></tr></thead><tbody>
         ${grupo.equipos.map(eq => {
           const h = horasDe(eq);
@@ -1180,7 +1180,7 @@ async function pmRenderRegistroHoras() {
           return `<tr>
           <td><strong>${esc(_equipoSinEmpresa(eq))}</strong></td>
           <td style="font-variant-numeric:tabular-nums">${h === '' || h === undefined ? '<span style="color:var(--text3)">—</span>' : esc(Number(h).toLocaleString('es-CO')) + ' h'}</td>
-          <td style="font-size:12px;color:var(--text3)">${
+          <td class="nota-tenue">${
             cuando ? esc(cuando)
                    : !conCronograma ? 'Sin horas registradas'
                    : (conHorometro.has(eq) ? 'Sin reportes todavía'

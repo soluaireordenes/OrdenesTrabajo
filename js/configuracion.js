@@ -2107,7 +2107,7 @@ function _cfgHtmlImportacion() {
       <div class="card-body relleno-18">
         <p class="cap-sub cfg-p">El archivo tiene varias hojas con variables. Elige con cuál armar el formato (después se puede repetir con otra).</p>
         <div class="desplazable"><table class="tabla-datos cfg-tabla">
-          <thead><tr><th>Hoja</th><th>Variables</th><th>Equipos del archivo</th><th class="cfg-der"></th></tr></thead>
+          <thead><tr><th>Hoja</th><th>Variables</th><th>Equipos del archivo</th><th class="cfg-der"><span class="solo-lector">Acciones</span></th></tr></thead>
           <tbody>${imp.hojas.map((h, i) => html`<tr><td class="cfg-fuerte">${h.nombre}<br><span class="cfg-sub">${h.r.modo === 'ficha' ? 'Ficha del formato' : 'Lecturas exportadas'}</span></td>
             <td>${h.r.campos.length}: <span class="cfg-sub">${h.r.campos.slice(0, 6).map(c => c.label).join(', ')}${h.r.campos.length > 6 ? '…' : ''}</span></td>
             <td>${h.r.equiposArchivo.join(', ') || '—'}</td>

@@ -105,7 +105,7 @@ function _condicionYObsDeRegistro(f) {
 
 async function inicializarCondicionesInseguras() {
   const wrap = document.getElementById('cond_historialWrap');
-  if (wrap) wrap.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text3)">Cargando condiciones inseguras…</div>';
+  if (wrap) wrap.innerHTML = '<div class="vacio-tabla">Cargando condiciones inseguras…</div>';
   try {
     await asegurarHoja(SH.cronogramaRegistros, CRONOGRAMA_REGISTROS_COLS);
     const filas = await leerHojaGenericaCacheada(SH.cronogramaRegistros);
@@ -116,7 +116,7 @@ async function inicializarCondicionesInseguras() {
     _poblarFiltroAnioCondiciones();
     renderCondicionesInseguras();
   } catch (e) {
-    if (wrap) wrap.innerHTML = `<div style="padding:24px;text-align:center;color:var(--danger)">Error al cargar: ${esc(e.message)}</div>`;
+    if (wrap) wrap.innerHTML = `<div class="error-tabla">Error al cargar: ${esc(e.message)}</div>`;
   }
 }
 
@@ -146,17 +146,17 @@ function renderCondicionesInseguras() {
     wrap.innerHTML = _estadoVacio({ icono: 'escudo', titulo: 'Sin condiciones inseguras en este periodo', detalle: 'Las que se reporten al marcar actividades aparecerán aquí.' });
     return;
   }
-  let htmlTexto = `<table class="tabla-datos" style="width:100%;border-collapse:collapse;font-size:13px">
-    <thead><tr style="background:var(--surface2)">
+  let htmlTexto = `<table class="tabla-datos tabla-simple">
+    <thead><tr class="fila-cab">
       <th style="padding:8px 10px;text-align:left;border-bottom:2px solid var(--border);white-space:nowrap">Fecha</th>
       <th style="padding:8px 10px;text-align:left;border-bottom:2px solid var(--border);white-space:nowrap">Hora</th>
-      <th style="padding:8px 10px;text-align:left;border-bottom:2px solid var(--border)">Actividad</th>
+      <th class="celda-cab">Actividad</th>
       <th style="padding:8px 10px;text-align:left;border-bottom:2px solid var(--border);white-space:nowrap">Reportó</th>
-      <th style="padding:8px 10px;text-align:left;border-bottom:2px solid var(--border)">Condición insegura</th>
-      <th style="padding:8px 10px;text-align:left;border-bottom:2px solid var(--border)">Observación</th>
+      <th class="celda-cab">Condición insegura</th>
+      <th class="celda-cab">Observación</th>
     </tr></thead><tbody>`;
   filas.forEach(f => {
-    htmlTexto += `<tr style="border-bottom:1px solid var(--border)">
+    htmlTexto += `<tr class="fila-borde">
       <td style="padding:7px 10px;white-space:nowrap">${esc(f.Fecha)}</td>
       <td style="padding:7px 10px;white-space:nowrap">${esc(f.HoraRealizada || '')}</td>
       <td style="padding:7px 10px;min-width:150px">${esc(f.ActividadTexto || f.ActividadId || '')}</td>
@@ -938,7 +938,7 @@ function _htmlCheckpointCronograma(checkpoint, diaSemana, registros, editable, t
     <div style="background:var(--surface2);padding:12px 16px">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap">
         <div style="min-width:0">
-          <div style="font-weight:800;font-size:16px;color:var(--brand);text-transform:uppercase;letter-spacing:.4px;line-height:1.25">${_icono('lista')} Reporte de datos de los equipos</div>
+          <div style="font-weight:800;font-size:16px;color:var(--brand);line-height:1.25">${_icono('lista')} Reporte de datos de los equipos</div>
           <div style="font-size:12px;color:var(--text3);margin-top:2px">Ventana para reportar: ${esc(checkpoint.hora)} – ${esc(_horaMasUna(checkpoint.hora))}</div>
         </div>
         <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
@@ -964,7 +964,7 @@ function _htmlAdicionalesCronograma(turnoId, fecha, adicionales, registros, foto
       <button type="button" class="btn btn-primary" style="white-space:nowrap" data-onclick="agregarActividadAdicionalCronograma(${_jsArg(turnoId)},${_jsArg(fecha)})">+ Agregar</button>
     </div>` : '';
   return `<div style="margin-bottom:12px">
-    <div style="background:var(--surface2);color:var(--brand);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.4px;padding:6px 14px">Actividades adicionales</div>
+    <div style="background:var(--surface2);color:var(--brand);font-weight:700;font-size:12px;padding:6px 14px">Actividades adicionales</div>
     <div id="cronAdicionales_${esc(turnoId)}">${filas || (editable ? '' : '<div style="padding:10px 14px;color:var(--text3);font-size:12px;font-style:italic">Sin actividades adicionales.</div>')}</div>
     ${formAgregar}
   </div>`;

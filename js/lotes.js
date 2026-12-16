@@ -9,7 +9,7 @@ let _lotesProductoActual = null;
 
 async function invCargarListaLotes() {
   const cont = document.getElementById('lotesListaProductos');
-  cont.innerHTML = '<div style="padding:16px;color:var(--text3);font-size:13px">Cargando…</div>';
+  cont.innerHTML = '<div class="texto-cargando">Cargando…</div>';
   try {
     _lotesListaCache = await obtenerTodosLosLotesInventario(inventarioOperacionActual);
     invFiltrarListaLotes();
@@ -127,7 +127,7 @@ async function invPoblarCodigosReporte() {
 
 async function invCargarHistorial() {
   const cont = document.getElementById('invHistorialTabla');
-  cont.innerHTML = '<div style="color:var(--text3);font-size:13px">Cargando…</div>';
+  cont.innerHTML = '<div class="texto-tenue">Cargando…</div>';
   try {
     const filtros = {
       fechaDesde: document.getElementById('invr_desde').value,
@@ -136,7 +136,7 @@ async function invCargarHistorial() {
       codigo: document.getElementById('invr_codigo').value,
     };
     const historial = await obtenerHistorialInventarioDirecto(inventarioOperacionActual, filtros);
-    if (!historial.length) { cont.innerHTML = '<div style="color:var(--text3);font-size:13px">No hay movimientos en el período seleccionado</div>'; return; }
+    if (!historial.length) { cont.innerHTML = '<div class="texto-tenue">No hay movimientos en el período seleccionado</div>'; return; }
     const tipoLabel = { INGRESO:'Ingreso', SALIDA:'Salida', AJUSTE_POSITIVO:'Ajuste +', AJUSTE_NEGATIVO:'Ajuste −' };
     cont.innerHTML = `<table class="inv-table"><thead><tr><th>Fecha</th><th>Código Siesa</th><th>Producto</th><th>Tipo</th><th>Cant.</th><th>Destino</th><th>Responsable</th><th>Documento</th><th>Observaciones</th></tr></thead><tbody>` +
       historial.map(m => {
@@ -156,7 +156,7 @@ async function invRegistrarProveedor() {
   if (!esAdmin()) { alert('Solo un administrador puede registrar proveedores.'); return; }
   const msg = document.getElementById('provMsg');
   const nombre = document.getElementById('prov_nombre').value.trim();
-  if (!nombre) { msg.style.color = 'var(--danger)'; msg.innerHTML = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:-2px"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg> El nombre del proveedor es obligatorio.'; return; }
+  if (!nombre) { msg.style.color = 'var(--danger)'; msg.innerHTML = '<svg class="nav-icon icono-13" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg> El nombre del proveedor es obligatorio.'; return; }
 
   const fila = [
     nombre,
@@ -172,12 +172,12 @@ async function invRegistrarProveedor() {
     const spreadsheetId = _invSpreadsheetId(inventarioOperacionActual);
     await _invAsegurarHoja(spreadsheetId, 'Proveedores', INV_PROVEEDORES_COLS);
     await _invAppend(spreadsheetId, 'Proveedores', [fila]);
-    msg.style.color = 'var(--estado-ok-tx)'; msg.innerHTML = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:-2px"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg> Proveedor registrado correctamente.';
+    msg.style.color = 'var(--estado-ok-tx)'; msg.innerHTML = '<svg class="nav-icon icono-13" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg> Proveedor registrado correctamente.';
     ['prov_nombre','prov_contacto','prov_ciudadpais','prov_direccion','prov_insumo'].forEach(id => document.getElementById(id).value = '');
     invCargarProveedores();
     _proveedoresCache = null; // para que Nuevo Producto vea este proveedor nuevo
   } catch (e) {
-    msg.style.color = 'var(--danger)'; msg.innerHTML = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:-2px"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg> ' + esc(e.message);
+    msg.style.color = 'var(--danger)'; msg.innerHTML = '<svg class="nav-icon icono-13" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg> ' + esc(e.message);
   }
 }
 
@@ -185,7 +185,7 @@ let _proveedoresTablaCache = [];
 
 async function invCargarProveedores() {
   const cont = document.getElementById('provTabla');
-  cont.innerHTML = '<div style="padding:16px;color:var(--text3);font-size:13px">Cargando…</div>';
+  cont.innerHTML = '<div class="texto-cargando">Cargando…</div>';
   try {
     const spreadsheetId = _invSpreadsheetId(inventarioOperacionActual);
     await _invAsegurarHoja(spreadsheetId, 'Proveedores', INV_PROVEEDORES_COLS);

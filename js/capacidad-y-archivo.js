@@ -388,10 +388,10 @@ async function revisarArchivoAnual() {
       lista.innerHTML = `<div class="cap-sub">No hay años cerrados por archivar: todo es de ${new Date().getFullYear()}.</div>`;
       return;
     }
-    lista.innerHTML = `<table class="tabla-datos" style="width:100%;border-collapse:collapse;font-size:13px">
-      <thead><tr style="background:var(--surface2)"><th style="padding:7px 10px;text-align:left">Pestaña</th><th style="padding:7px 10px;text-align:left">Año</th><th style="padding:7px 10px;text-align:right">Filas</th><th style="padding:7px 10px"></th></tr></thead>
-      <tbody>${filas.map(f => `<tr style="border-bottom:1px solid var(--border)">
-        <td style="padding:7px 10px">${esc(f.nombre)}</td><td style="padding:7px 10px">${esc(f.anio)}</td>
+    lista.innerHTML = `<table class="tabla-datos tabla-simple">
+      <thead><tr class="fila-cab"><th style="padding:7px 10px;text-align:left">Pestaña</th><th style="padding:7px 10px;text-align:left">Año</th><th style="padding:7px 10px;text-align:right">Filas</th><th class="celda"><span class="solo-lector">Acciones</span></th></tr></thead>
+      <tbody>${filas.map(f => `<tr class="fila-borde">
+        <td class="celda">${esc(f.nombre)}</td><td class="celda">${esc(f.anio)}</td>
         <td style="padding:7px 10px;text-align:right;font-variant-numeric:tabular-nums">${f.n.toLocaleString('es-CO')}</td>
         <td style="padding:7px 10px;text-align:right"><button type="button" class="btn btn-ghost btn-sm" data-onclick="archivarAnioPestana(${_jsArg(f.pestana)}, ${_jsArg(f.nombre)}, ${Number(f.anio)}, this)">Archivar ${esc(f.anio)}</button></td>
       </tr>`).join('')}</tbody></table>`;

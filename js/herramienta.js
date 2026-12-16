@@ -318,15 +318,22 @@ function verInventarioInvh(fechaHora) {
   document.body.appendChild(ov);
 }
 
-/** En celular cada grupo de pestañas es una fila que se desliza: corre la
- *  fila para que la pestaña elegida quede a la vista. */
-/** Deja la pestaña elegida a la vista, centrada en su fila (en celular la
- *  fila se desliza de lado; en pantalla ancha no hace nada). */
+/** Deja la pestaña elegida a la vista en su fila (en celular la fila se
+ *  desliza de lado; en pantalla ancha no hace nada). Si la elegida cabe
+ *  desde el comienzo, la fila abre en la primera pestaña; si no, se corre
+ *  lo justo, más el ancho de la flecha del borde. Antes la centraba, y la
+ *  fila abría con la primera cortada (auditoría C2). */
 function _mostrarPestanaEnFila(tab) {
   const fila = tab && tab.closest('.subtabs');
   if (!fila) return;
   if (fila.scrollWidth > fila.clientWidth + 1 && tab.offsetWidth) {
-    fila.scrollLeft = Math.max(0, tab.offsetLeft - (fila.clientWidth - tab.offsetWidth) / 2);
+    const margen = 44;   // el ancho de la flecha del borde
+    const desde = tab.offsetLeft, hasta = tab.offsetLeft + tab.offsetWidth;
+    // Si cabe desde el comienzo, la fila va al comienzo (también cuando se
+    // midió mientras la pantalla cambiaba de ancho y quedó corrida).
+    if (hasta <= fila.clientWidth) fila.scrollLeft = 0;
+    else if (desde < fila.scrollLeft) fila.scrollLeft = Math.max(0, desde - margen);
+    else if (hasta > fila.scrollLeft + fila.clientWidth) fila.scrollLeft = hasta + margen - fila.clientWidth;
   }
   _sombrasSubtabs(fila);
 }
@@ -354,7 +361,14 @@ function _prepararSubtabs() {
   document.querySelectorAll('.subtabs').forEach(fila => {
     if (fila.dataset.subtabsListas) return;
     fila.dataset.subtabsListas = '1';
-    const alDia = () => { const activa = fila.querySelector('.inv-subtab.active'); if (activa) _mostrarPestanaEnFila(activa); else _sombrasSubtabs(fila); };
+    // Una fila sin pestaña elegida (en Reportes, la elegida está en el otro
+    // grupo) vuelve al comienzo, para que no quede con la primera cortada.
+    const alDia = () => {
+      const activa = fila.querySelector('.inv-subtab.active');
+      if (activa) { _mostrarPestanaEnFila(activa); return; }
+      fila.scrollLeft = 0;
+      _sombrasSubtabs(fila);
+    };
     fila.addEventListener('scroll', () => _sombrasSubtabs(fila), { passive: true });
     if (window.ResizeObserver) new ResizeObserver(alDia).observe(fila);
     new MutationObserver(cambios => {

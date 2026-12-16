@@ -417,9 +417,9 @@ function _htmlResumenEquiposEmpresas(grupos) {
   if (!empresas.length) return '<div class="cap-sub">Todavía no hay equipos cargados.</div>';
   const total = empresas.reduce((s, e) => s + grupos[e].length, 0);
   return String(html`<div class="cap-sub" style="margin-bottom:6px">${empresas.length} empresa(s) · ${total} equipo(s)</div>
-    <table style="width:100%;border-collapse:collapse;font-size:13px">
-      <thead><tr style="background:var(--surface2)"><th style="padding:7px 10px;text-align:left">Empresa</th><th style="padding:7px 10px;text-align:right">Equipos</th></tr></thead>
-      <tbody>${empresas.map(e => html`<tr style="border-bottom:1px solid var(--border)"><td style="padding:7px 10px">${e}</td><td style="padding:7px 10px;text-align:right;font-variant-numeric:tabular-nums">${grupos[e].length}</td></tr>`)}</tbody>
+    <table class="tabla-simple">
+      <thead><tr class="fila-cab"><th style="padding:7px 10px;text-align:left">Empresa</th><th style="padding:7px 10px;text-align:right">Equipos</th></tr></thead>
+      <tbody>${empresas.map(e => html`<tr class="fila-borde"><td class="celda">${e}</td><td style="padding:7px 10px;text-align:right;font-variant-numeric:tabular-nums">${grupos[e].length}</td></tr>`)}</tbody>
     </table>`);
 }
 
@@ -695,12 +695,12 @@ function renderEquiposAgregados() {
       <button type="button" class="btn btn-primary" id="eqAgrBoton" data-onclick="agregarEquipoOperacion()">Agregar a la operación</button>
       <div id="eqAgrMsg" class="cap-sub" style="margin-top:8px" role="status"></div>` : html`<div class="solo-lectura-aviso">Solo lectura: los equipos y técnicos los agrega o quita un administrador.</div>`}
       <div class="cap-titulo" style="margin:18px 0 8px">Equipos agregados (${activas.length})</div>
-      ${activas.length ? html`<div class="desplazable"><table class="tabla-datos" style="width:100%;border-collapse:collapse;font-size:13px">
-        <thead><tr style="background:var(--surface2)">${th(rotuloGrupo)}${th(rotuloCodigo)}${formato === 'par' ? th('Marca y modelo') : ''}${th('Tipo')}${th('Agregado por')}${th('Fecha')}${admin ? html`<th style="padding:7px 10px;text-align:right">Acciones</th>` : ''}</tr></thead>
-        <tbody>${activas.map(f => html`<tr style="border-bottom:1px solid var(--border)">
-          <td style="padding:7px 10px">${f.Grupo}</td><td style="padding:7px 10px;font-weight:600">${f.Codigo}</td>${formato === 'par' ? html`<td style="padding:7px 10px">${f.Modelo || '—'}</td>` : ''}
-          <td style="padding:7px 10px">${_nombreTipoEquipo(f.Tipo) || '—'}</td>
-          <td style="padding:7px 10px">${f.AgregadoPor}</td><td style="padding:7px 10px">${fmtFecha(f.Fecha)}</td>
+      ${activas.length ? html`<div class="desplazable"><table class="tabla-datos tabla-simple">
+        <thead><tr class="fila-cab">${th(rotuloGrupo)}${th(rotuloCodigo)}${formato === 'par' ? th('Marca y modelo') : ''}${th('Tipo')}${th('Agregado por')}${th('Fecha')}${admin ? html`<th style="padding:7px 10px;text-align:right">Acciones</th>` : ''}</tr></thead>
+        <tbody>${activas.map(f => html`<tr class="fila-borde">
+          <td class="celda">${f.Grupo}</td><td style="padding:7px 10px;font-weight:600">${f.Codigo}</td>${formato === 'par' ? html`<td class="celda">${f.Modelo || '—'}</td>` : ''}
+          <td class="celda">${_nombreTipoEquipo(f.Tipo) || '—'}</td>
+          <td class="celda">${f.AgregadoPor}</td><td class="celda">${fmtFecha(f.Fecha)}</td>
           ${admin ? html`<td style="padding:7px 10px;text-align:right"><button type="button" class="btn btn-ghost btn-sm" data-onclick="quitarEquipoAgregado(${html.arg(f.Codigo)})">Quitar</button></td>` : ''}
         </tr>`)}</tbody></table></div>` : html`<div class="cap-sub">Todavía no se ha agregado ningún equipo a esta operación.</div>`}
     </section>
@@ -886,11 +886,11 @@ function _htmlTecnicosOperacion(sede) {
       <button type="button" class="btn btn-primary" id="tecOpBoton" data-onclick="agregarTecnicoOperacion()">Agregar técnico</button>
       <div id="tecOpMsg" class="cap-sub" style="margin-top:8px" role="status"></div>` : ''}
       <div class="cap-titulo" style="margin:18px 0 8px">Técnicos de la operación (${tecnicos.length})</div>
-      ${tecnicos.length ? html`<div class="desplazable"><table class="tabla-datos" style="width:100%;border-collapse:collapse;font-size:13px">
-        <thead><tr style="background:var(--surface2)"><th style="padding:7px 10px;text-align:left">Nombre</th><th style="padding:7px 10px;text-align:left">Agregado</th>${admin ? html`<th style="padding:7px 10px;text-align:right">Acciones</th>` : ''}</tr></thead>
-        <tbody>${tecnicos.map(n => { const f = filaDe(n); return html`<tr style="border-bottom:1px solid var(--border)">
+      ${tecnicos.length ? html`<div class="desplazable"><table class="tabla-datos tabla-simple">
+        <thead><tr class="fila-cab"><th style="padding:7px 10px;text-align:left">Nombre</th><th style="padding:7px 10px;text-align:left">Agregado</th>${admin ? html`<th style="padding:7px 10px;text-align:right">Acciones</th>` : ''}</tr></thead>
+        <tbody>${tecnicos.map(n => { const f = filaDe(n); return html`<tr class="fila-borde">
           <td style="padding:7px 10px;font-weight:600">${n}</td>
-          <td style="padding:7px 10px">${f ? `${f.Por || '—'} · ${fmtFecha(f.Fecha)}` : 'Desde el inicio'}</td>
+          <td class="celda">${f ? `${f.Por || '—'} · ${fmtFecha(f.Fecha)}` : 'Desde el inicio'}</td>
           ${admin ? html`<td style="padding:7px 10px;text-align:right"><button type="button" class="btn btn-ghost btn-sm" data-onclick="quitarTecnicoOperacion(${html.arg(n)})">Quitar</button></td>` : ''}
         </tr>`; })}</tbody></table></div>` : html`<div class="cap-sub">Todavía no hay técnicos en esta operación.</div>`}
       ${quitados.length ? html`<div class="cap-sub" style="margin-top:10px">Quitados: ${quitados.join(', ')}.${admin ? ' Para volver a ponerlo, se escribe el nombre y "Agregar técnico".' : ''}</div>` : ''}
