@@ -282,7 +282,7 @@ function _pintarHistoricoEquipo(directosEquipo) {
     </tr></thead><tbody>`;
 
   ordenes.forEach(o => {
-    const estilo = badgeEstado[o.Estado] || 'background:#eee;color:var(--text2)';
+    const estilo = badgeEstado[o.Estado] || 'background:var(--surface2);color:var(--text2)';
     const costo  = Number(o.CostoReal || o.CostoTotal || 0);
     tabla += `<tr class="fila-borde">
       <td style="padding:7px 10px;font-family:'Courier New',monospace;font-weight:700;color:var(--brand)">${esc(o.NumeroOrden)}</td>

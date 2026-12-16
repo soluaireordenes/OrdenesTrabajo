@@ -327,7 +327,7 @@ function renderSidebarOperaciones() {
       data-onmouseout="_fondo(this, 'transparent')">
       <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex-shrink:0"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
       <span style="flex:1;line-height:1.25">Notificaciones</span>
-      <span id="notifBadge" style="display:${_notifBadgeEstado.visible ? 'flex' : 'none'};background:#dc2626;color:white;border-radius:50%;min-width:16px;height:16px;font-size:10px;font-weight:800;align-items:center;justify-content:center;padding:0 3px;line-height:1;flex-shrink:0">${esc(_notifBadgeEstado.texto)}</span>
+      <span id="notifBadge" style="display:${_notifBadgeEstado.visible ? 'flex' : 'none'};background:var(--danger);color:#fff;border-radius:50%;min-width:16px;height:16px;font-size:10px;font-weight:800;align-items:center;justify-content:center;padding:0 3px;line-height:1;flex-shrink:0">${esc(_notifBadgeEstado.texto)}</span>
     </div>
     <div style="border-top:1px solid var(--border);margin:8px 0"></div>
     <div class="solo-admin">

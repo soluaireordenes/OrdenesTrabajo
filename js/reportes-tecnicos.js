@@ -618,16 +618,16 @@ function _htmlGruposReporte(grupos, r) {
   return grupos.map(g => {
     const filas = g.campos.filter(c => (r[c.col] || '').toString().trim());
     if (!filas.length) return '';
-    return `<div style="margin-bottom:14px;border:1px solid #ddd;border-radius:6px;overflow:hidden;page-break-inside:avoid">
+    return `<div style="margin-bottom:14px;border:1px solid var(--border);border-radius:6px;overflow:hidden;page-break-inside:avoid">
       <div style="background:var(--surface2);color:var(--brand);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.4px;padding:6px 10px">${esc(g.nombre)}</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
         ${filas.map(c => {
           // Un número fuera de su rango normal ("Normal: 80 - 120") sale en rojo.
           const rango = c.opciones || c.texto ? null : _variablesParsearRango(c.hint);
           const fuera = rango && _variablesFueraDeRango(parseFloat(String(r[c.col]).replace(',', '.')), rango);
-          return `<div style="padding:8px 10px;border-left:1px solid #eee;font-size:12px">
+          return `<div style="padding:8px 10px;border-left:1px solid var(--border);font-size:12px">
           <div style="color:var(--text3);font-size:10px;text-transform:uppercase;letter-spacing:.3px;margin-bottom:2px">${esc(c.label)}</div>
-          <div style="font-weight:700;color:${fuera ? '#b91c1c' : 'var(--text)'}"${fuera ? ` title="Fuera de lo normal (${esc(_variablesTextoRango(rango))})"` : ''}>${esc(r[c.col])}</div>
+          <div style="font-weight:700;color:${fuera ? 'var(--estado-peligro-tx)' : 'var(--text)'}"${fuera ? ` title="Fuera de lo normal (${esc(_variablesTextoRango(rango))})"` : ''}>${esc(r[c.col])}</div>
         </div>`;
         }).join('')}
       </div>
@@ -643,7 +643,7 @@ function _htmlBloqueTextoReporte(titulo, contenido, comoLista) {
   const cuerpo = comoLista
     ? `<ul style="margin:0;padding:8px 10px 8px 26px;font-size:12px">${txt.split(';').map(s => s.trim()).filter(Boolean).map(s => `<li>${esc(s)}</li>`).join('')}</ul>`
     : `<div style="padding:8px 10px;font-size:12px;white-space:pre-wrap">${esc(txt)}</div>`;
-  return `<div style="margin-bottom:14px;border:1px solid #ddd;border-radius:6px;overflow:hidden;page-break-inside:avoid">
+  return `<div style="margin-bottom:14px;border:1px solid var(--border);border-radius:6px;overflow:hidden;page-break-inside:avoid">
     <div style="background:var(--surface2);color:var(--brand);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.4px;padding:6px 10px">${esc(titulo)}</div>
     ${cuerpo}
   </div>`;
@@ -2533,10 +2533,10 @@ function _construirHtmlEntregaTurno(e, conTitulo) {
   const gruposHtml = grupos.map(g => {
     const filas = g.campos.filter(c => (e[c.col] || '').trim());
     if (!filas.length) return '';
-    return `<div style="margin-bottom:14px;border:1px solid #ddd;border-radius:6px;overflow:hidden;page-break-inside:avoid">
+    return `<div style="margin-bottom:14px;border:1px solid var(--border);border-radius:6px;overflow:hidden;page-break-inside:avoid">
       <div style="background:var(--surface2);color:var(--brand);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.4px;padding:6px 10px">${esc(g.nombre)}</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
-        ${filas.map(c => `<div style="padding:8px 10px;border-left:1px solid #eee;font-size:12px">
+        ${filas.map(c => `<div style="padding:8px 10px;border-left:1px solid var(--border);font-size:12px">
           <div style="color:var(--text3);font-size:10px;text-transform:uppercase;letter-spacing:.3px;margin-bottom:2px">${esc(c.label)}</div>
           <div style="font-weight:700;color:var(--text)">${esc(e[c.col])}</div>
         </div>`).join('')}
@@ -2551,7 +2551,7 @@ function _construirHtmlEntregaTurno(e, conTitulo) {
       <b>Entregado por:</b> ${esc(e.EntregadoPor)}${e.RecibidoPor ? ` &nbsp;·&nbsp; <b>Recibido por:</b> ${esc(e.RecibidoPor)}` : ''}
     </div>
     ${gruposHtml}
-    ${e.NovedadesTurno ? `<div style="margin-top:14px;border-top:1px solid #ddd;padding-top:10px">
+    ${e.NovedadesTurno ? `<div style="margin-top:14px;border-top:1px solid var(--border);padding-top:10px">
       <div style="font-weight:700;color:var(--brand);font-size:13px;margin-bottom:4px">Novedades de turno</div>
       <div style="font-size:13px;line-height:1.6;white-space:pre-wrap">${esc(e.NovedadesTurno)}</div>
     </div>` : ''}

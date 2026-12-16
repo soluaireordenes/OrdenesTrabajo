@@ -311,7 +311,7 @@ function renderFotosOrden(orden, contId, readonly) {
   const minColW = readonly ? 280 : 220;
   const imgH    = readonly ? 320 : 180;
   const fit     = readonly ? 'contain' : 'cover';
-  const bg      = readonly ? '#fff' : '#f2f2f2';
+  const bg      = readonly ? 'var(--surface)' : 'var(--surface2)';
 
   // data-galeria: al tocar una foto se abre en el visor (js/fotos.js) y se
   // pasa a las demás de la orden con las flechas.
@@ -1128,7 +1128,7 @@ function mostrarIndicadorStorage(sheetsOk) {
   if (pendientes > 0) {
     el.innerHTML = `<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px"><path d="M22.61 16.95A5 5 0 0 0 18 10h-1.26a8 8 0 0 0-7.05-6M5 5a8 8 0 0 0 4 15h9a5 5 0 0 0 1.7-.3"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg> ${pendientes} orden(es) pendiente(s) de subir · <button data-onclick="intentarSincronizarPendientes()" style="background:none;border:none;color:var(--accent-tx);cursor:pointer;font-size:10px;text-decoration:underline;font-family:inherit">Sincronizar ahora</button>`;
   } else if (sheetsOk) {
-    el.innerHTML = '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e"></span> Google Sheets conectado';
+    el.innerHTML = '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent2)"></span> Google Sheets conectado';
   } else {
     const n = cargarLocal().length;
     el.innerHTML = `<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg> Local (${n} órdenes) · <button data-onclick="borrarDatosLocales()" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:10px;text-decoration:underline;font-family:inherit">Limpiar</button>`;

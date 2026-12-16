@@ -616,13 +616,13 @@ function _htmlTareasDetalle(tareas, orden) {
     salida += '</tr></thead><tbody>';
     tareas.forEach(function(t, idx) {
       const checked = t.ok ? 'checked' : '';
-      const rowStyle = t.ok ? 'background:#f0fff4;' : '';
+      const rowStyle = t.ok ? 'background:var(--estado-ok-bg);' : '';
       salida += `<tr style="border-bottom:1px solid var(--border);${rowStyle}" id="tarea-row-${idx}">`;
       salida += '<td style="padding:6px 10px">' + esc(t.descripcion||'—') + '</td>';
       salida += '<td style="padding:6px 10px">' + esc(t.tiempoReal||'—') + '</td>';
       salida += `<td style="padding:6px 10px;text-align:center">
         <input type="checkbox" ${checked} disabled
-          style="width:18px;height:18px;accent-color:#107C10;cursor:not-allowed;opacity:.85"
+          style="width:18px;height:18px;accent-color:var(--accent2);cursor:not-allowed;opacity:.85"
           title="Para marcar tareas usa el botón 'Completar' en Pendientes">
       </td>`;
       salida += '<td style="padding:6px 10px">' + esc(t.responsable||'—') + '</td>';

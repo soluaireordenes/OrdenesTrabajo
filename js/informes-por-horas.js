@@ -850,10 +850,10 @@ function invRenderComprometidos(comprometidos, stock) {
     const restante = disponible === null ? null : disponible - c.cantidad;
     const alerta = restante !== null && restante < 0;
     const estado = disponible === null
-      ? '<span class="inv-badge" style="background:var(--surface2);color:#475569">No está en inventario</span>'
+      ? '<span class="inv-badge neutro">No está en inventario</span>'
       : alerta
-        ? `<span class="inv-badge" style="background:var(--estado-peligro-bg);color:var(--estado-peligro-tx)">Faltarían ${Math.abs(restante)}</span>`
-        : `<span class="inv-badge" style="background:var(--estado-ok-bg);color:var(--estado-ok-tx)">Alcanza (quedarían ${restante})</span>`;
+        ? `<span class="inv-badge peligro">Faltarían ${Math.abs(restante)}</span>`
+        : `<span class="inv-badge ok">Alcanza (quedarían ${restante})</span>`;
     return `<tr>
       <td><strong>${esc(c.codigo || '—')}</strong></td>
       <td>${esc(c.nombre || '—')}</td>
@@ -874,9 +874,14 @@ async function invCargarDashboard() {
   try {
     const stock = await _stockInventarioParaPantalla(inventarioOperacionActual);
 
+    const sinStock = stock.filter(p => p.cantidad <= 0).length;
+    const bajo = stock.filter(p => p.cantidad > 0 && p.cantidad <= p.stockMin && p.stockMin > 0).length;
     document.getElementById('invKpiTotal').textContent    = stock.length;
-    document.getElementById('invKpiSinStock').textContent = stock.filter(p => p.cantidad <= 0).length;
-    document.getElementById('invKpiBajo').textContent     = stock.filter(p => p.cantidad > 0 && p.cantidad <= p.stockMin && p.stockMin > 0).length;
+    document.getElementById('invKpiSinStock').textContent = sinStock;
+    document.getElementById('invKpiBajo').textContent     = bajo;
+    // Rojo y ámbar solo cuando hay alguno (auditoría E1)
+    document.getElementById('invKpiSinStock').closest('.kpi-lateral')?.classList.toggle('kpi-peligro', sinStock > 0);
+    document.getElementById('invKpiBajo').closest('.kpi-lateral')?.classList.toggle('kpi-alerta', bajo > 0);
 
     const valorRep = stock.filter(p => p.tipo === 'Repuestos').reduce((s,p) => s + p.valorTotal, 0);
     const valorIns = stock.filter(p => p.tipo === 'Insumos').reduce((s,p) => s + p.valorTotal, 0);
@@ -890,7 +895,7 @@ async function invCargarDashboard() {
     } else {
       cont.innerHTML = `<table class="inv-table"><thead><tr><th>Código Siesa</th><th>Nombre</th><th>Stock</th><th>Mínimo</th><th>Estado</th></tr></thead><tbody>` +
         alertas.map(p => `<tr><td><strong>${esc(p.codigo)}</strong></td><td>${esc(p.nombre)}</td><td>${p.cantidad}</td><td>${p.stockMin}</td>
-          <td><span class="inv-badge" style="background:${p.cantidad<=0?'var(--estado-peligro-bg)':'var(--estado-alerta-bg)'};color:${p.cantidad<=0?'var(--estado-peligro-tx)':'var(--estado-alerta-tx)'}">${p.cantidad<=0?'Sin Stock':'Stock Bajo'}</span></td></tr>`).join('') +
+          <td><span class="inv-badge ${p.cantidad <= 0 ? 'peligro' : 'alerta'}">${p.cantidad <= 0 ? 'Sin stock' : 'Stock bajo'}</span></td></tr>`).join('') +
         `</tbody></table>`;
     }
 
@@ -927,15 +932,14 @@ function invRenderActividadReciente(historial) {
   if (!cont) return;
   if (!historial.length) { cont.innerHTML = '<div style="padding:14px;color:var(--text3);font-size:13px">No hay movimientos recientes</div>'; return; }
   const recientes = historial.slice(0, 10);
-  const tipoColor = { INGRESO:'#16a34a', SALIDA:'#dc2626', AJUSTE_POSITIVO:'#0891b2', AJUSTE_NEGATIVO:'#ca8a04' };
+  const tipoClase = { INGRESO: 'ok', SALIDA: 'peligro', AJUSTE_POSITIVO: 'info', AJUSTE_NEGATIVO: 'alerta' };
   const tipoLabel = { INGRESO:'Ingreso', SALIDA:'Salida', AJUSTE_POSITIVO:'Aj+', AJUSTE_NEGATIVO:'Aj−' };
   cont.innerHTML = `<table class="inv-table"><thead><tr><th>Fecha</th><th>Código Siesa</th><th>Producto</th><th>Tipo</th><th>Cant.</th><th>Destino</th><th>Responsable</th></tr></thead><tbody>` +
     recientes.map(m => {
-      const color = tipoColor[m.tipo] || '#64748b';
       return `<tr><td class="nota-tenue">${esc(m.fecha)}</td><td><strong>${esc(m.codigo)}</strong></td>
         <td style="max-width:120px;overflow:hidden;text-overflow:ellipsis">${esc(m.producto)}</td>
-        <td><span class="inv-badge" style="background:${color}22;color:${color}">${tipoLabel[m.tipo] || esc(m.tipo)}</span></td>
-        <td><strong>${m.cantidad}</strong></td><td>${esc(m.equipo)||'—'}${m.tipoDocumento === INV_DOC_HOJA_VIDA ? ' <span class="inv-badge" style="background:var(--estado-info-bg);color:var(--estado-info-tx)">Hoja de Vida</span>' : ''}</td><td>${esc(m.responsable)||'—'}</td></tr>`;
+        <td><span class="inv-badge ${tipoClase[m.tipo] || 'neutro'}">${tipoLabel[m.tipo] || esc(m.tipo)}</span></td>
+        <td><strong>${m.cantidad}</strong></td><td>${esc(m.equipo)||'—'}${m.tipoDocumento === INV_DOC_HOJA_VIDA ? ' <span class="inv-badge info">Hoja de Vida</span>' : ''}</td><td>${esc(m.responsable)||'—'}</td></tr>`;
     }).join('') + `</tbody></table>`;
 }
 
@@ -1261,13 +1265,13 @@ function invRenderTablaStock(stock) {
   if (!stock.length) { cont.innerHTML = '<div class="texto-cargando">No hay productos que coincidan con el filtro</div>'; return; }
   cont.innerHTML = `<table class="inv-table"><thead><tr><th>Código Siesa</th><th>Nombre</th><th>Tipo</th><th>Unidad</th><th>Ubicación</th><th>Proveedor</th><th>Stock Mín.</th><th>Stock Actual</th><th>Precio Unit.</th><th>Valor Total</th><th>Estado</th></tr></thead><tbody>` +
     stock.map(p => {
-      let estado = 'Normal', color = 'var(--estado-ok-bg)', tcolor = 'var(--estado-ok-tx)';
-      if (p.cantidad <= 0) { estado = 'Sin Stock'; color = 'var(--estado-peligro-bg)'; tcolor = 'var(--estado-peligro-tx)'; }
-      else if (p.cantidad <= p.stockMin && p.stockMin > 0) { estado = 'Stock Bajo'; color = 'var(--estado-alerta-bg)'; tcolor = 'var(--estado-alerta-tx)'; }
+      let estado = 'Normal', clase = 'ok';
+      if (p.cantidad <= 0) { estado = 'Sin stock'; clase = 'peligro'; }
+      else if (p.cantidad <= p.stockMin && p.stockMin > 0) { estado = 'Stock bajo'; clase = 'alerta'; }
       const numLotes = (p.lotes || []).length;
       const notaLotes = numLotes > 1 ? ` <span title="Este producto tiene ${numLotes} lotes con precios distintos — se muestra el del lote más antiguo" style="cursor:help;color:var(--text3);font-size:11px;display:inline-flex;align-items:center;gap:2px">(${numLotes} lotes <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:11px;height:11px"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>)</span>` : '';
       return `<tr><td><strong>${esc(p.codigo)}</strong></td><td>${esc(p.nombre)}</td><td>${esc(p.tipo)||'—'}</td><td>${esc(p.unidad)}</td><td>${esc(p.ubicacion)||'—'}</td><td>${esc(p.proveedor)||'—'}</td>
         <td>${p.stockMin}</td><td><strong>${p.cantidad}</strong></td><td>${fmtCOP(p.precioUnitario)}${notaLotes}</td><td><strong>${fmtCOP(p.valorTotal)}</strong></td>
-        <td><span class="inv-badge" style="background:${color};color:${tcolor}">${estado}</span></td></tr>`;
+        <td><span class="inv-badge ${clase}">${estado}</span></td></tr>`;
     }).join('') + `</tbody></table>`;
 }

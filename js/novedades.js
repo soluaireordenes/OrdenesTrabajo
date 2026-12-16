@@ -1214,7 +1214,7 @@ async function _construirHtmlInformeNovedad(n, incluirEncabezadoMarca) {
         <div style="width:100%;height:280px;border:1px solid #ccc;border-radius:6px;background:var(--surface);display:flex;align-items:center;justify-content:center;overflow:hidden">
           ${dataUrl
             ? `<img src="${dataUrl}" style="max-width:100%;max-height:100%;object-fit:contain">`
-            : `<span style="font-size:11px;color:#b00;display:inline-flex;align-items:center;gap:4px"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> No se pudo cargar esta foto${_htmlMotivoFotoFallida(f.driveFileId)}</span>`}
+            : `<span style="font-size:11px;color:var(--danger);display:inline-flex;align-items:center;gap:4px"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> No se pudo cargar esta foto${_htmlMotivoFotoFallida(f.driveFileId)}</span>`}
         </div>
         <div style="font-weight:700;font-size:12px;margin-top:6px;color:var(--brand)">${esc(f.titulo)}</div>
         ${f.descripcion ? `<div style="font-size:11px;color:var(--text2);margin-top:2px">${esc(f.descripcion)}</div>` : ''}

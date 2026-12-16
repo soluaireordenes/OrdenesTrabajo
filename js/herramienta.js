@@ -684,7 +684,7 @@ async function _renderChecklistCronograma(contId, cfg, editable) {
     _cargarMiniaturasFotosCronograma(Object.values(fotos).flat());
     if (editable) _iniciarCronometrosCheckpoints();
   } catch (e) {
-    cont.innerHTML = `<div class="card"><div class="card-body" style="padding:20px;text-align:center;color:#b00">Error cargando el cronograma: ${esc(e.message)}</div></div>`;
+    cont.innerHTML = `<div class="card"><div class="card-body" style="padding:20px;text-align:center;color:var(--danger)">Error cargando el cronograma: ${esc(e.message)}</div></div>`;
   }
 }
 
@@ -931,7 +931,7 @@ async function consultarCronogramaFecha() {
     cont.innerHTML = cfg.turnos.map(t => _htmlTurnoCronograma(t, diaSemana, fecha, registros, false, fotos, adicionalesFecha[t.id])).join('');
     _cargarMiniaturasFotosCronograma(Object.values(fotos).flat());
   } catch (e) {
-    cont.innerHTML = `<div style="padding:14px;color:#b00">Error: ${esc(e.message)}</div>`;
+    cont.innerHTML = `<div style="padding:14px;color:var(--danger)">Error: ${esc(e.message)}</div>`;
   }
 }
 
@@ -1131,7 +1131,7 @@ async function _seccionesInformeCronograma(fechas, datos, turnoIdFiltro, fotosIn
       for (const a of adicionales) filas.push(...await _filasActividadInforme(a.id, a.descripcion, registros, fotosFecha, fotosInforme, conteo));
       // La entrega de turno va primero (arriba), y después las actividades —
       // quien entrega el turno es quien marca lo realizado.
-      const entregaHtml = entregas.map(ent => `<div style="margin-bottom:14px;padding:12px 14px;background:var(--surface2);border-radius:6px;border:1px solid #e0e6f0">${_construirHtmlEntregaTurno(ent, false)}</div>`).join('');
+      const entregaHtml = entregas.map(ent => `<div style="margin-bottom:14px;padding:12px 14px;background:var(--surface2);border-radius:6px;border:1px solid var(--border)">${_construirHtmlEntregaTurno(ent, false)}</div>`).join('');
       seccionesHtml += `<div class="section-title">${esc(turno.nombre)} — ${esc(DIAS_SEMANA_LABEL[diaSemana])} ${esc(fmtFecha(fecha))}</div>
         ${entregaHtml}
         ${(bloques.length || adicionales.length) ? `<table><thead><tr><th>Actividad</th><th>Estado</th><th>Detalle</th><th>Observaciones</th></tr></thead><tbody>${filas.join('')}</tbody></table>` : ''}`;

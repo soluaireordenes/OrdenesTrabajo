@@ -2107,7 +2107,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       const doc = rep ? _construirHtmlReporteCompresor(rep) : '';
       return {
         doc: /Valores fuera de rango/.test(doc) && /Motor · MAT: Amperaje motor \[Amps\]: 2000 \(normal 170 – 220\)/.test(doc)
-          && /Observación de los valores fuera de rango/.test(doc) && /Arranque en frío después del mantenimiento/.test(doc) && /#b91c1c[^>]*>2000</.test(doc),
+          && /Observación de los valores fuera de rango/.test(doc) && /Arranque en frío después del mantenimiento/.test(doc) && /var\(--estado-peligro-tx\)[^>]*>2000</.test(doc),
         punto: _variablesObservacionDePunto('Arranque en frío después del mantenimiento programado de la semana', 2000, { min: 170, max: 220 }),
         puntoNormal: _variablesObservacionDePunto('Algo', 200, { min: 170, max: 220 }),
         avisos: window._avisos,
@@ -2120,7 +2120,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
           const doc = _construirHtmlReporteCompresor({ Codigo: 'RC-9', Fecha: '2026-12-12', Compresor: 'Compresor de Baja Presión #1', BPresionSistema: '80', BPresionDescarga: '50' });
           return { rangos: [h('BPresionSistema').hint, h('BPresionDescarga').hint, h('BTempAceite').hint].join(' | '), nota: h('BPresionSistema').ayuda,
             pantalla: ps.closest('.field').textContent.replace(/\s+/g, ' ').trim(), rojo80: ps.closest('.field').classList.contains('fuera-de-rango'),
-            rojo50: pd.closest('.field').classList.contains('fuera-de-rango'), doc80: />80</.test(doc) && !/#b91c1c[^>]*>80</.test(doc), doc50: /#b91c1c[^>]*>50</.test(doc),
+            rojo50: pd.closest('.field').classList.contains('fuera-de-rango'), doc80: />80</.test(doc) && !/var\(--estado-peligro-tx\)[^>]*>80</.test(doc), doc50: /var\(--estado-peligro-tx\)[^>]*>50</.test(doc),
             variables: _camposVariablesCompresor('Compresor de Baja Presión #1').find(x => x.col === 'BPresionSistema').hint,
             cb2: _camposReporteCompresor('Compresor de Baja Presión #2').find(x => x.col === 'BPresionSistema').hint };
         })(),
@@ -2655,6 +2655,44 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     check('Auditoría (cierre) C2 y A7 (celular): la fila de pestañas abre en la primera, con la flecha por donde hay más; el texto de trabajo va en 15 px (las pestañas, en 14, para que quepan); las casillas miden 24 px; la conexión sigue siendo solo un punto',
       m.inicio === 0 && m.clases === 'mas-der' && m.flecha === '"›"' && m.texto === 15 && m.pestana === 14 && m.casilla === '24x24' && m.ancho <= 390 && m.indicador === '0px', m);
     check('Auditoría (cierre): sin errores de JS', errs.length === 0, errs.slice(0, 3));
+  }
+  {
+    // Auditoría, tercera tanda (E1): los indicadores de Inventario van en el
+    // color de la marca (rojo o ámbar solo cuando hay alguno), las insignias de
+    // estado llevan su clase y no un color escrito, y en el modo oscuro se leen.
+    const { ctx, p, errs } = await nuevaPagina(b);
+    await p.setViewportSize({ width: 1366, height: 800 });
+    const r = await p.evaluate(async () => {
+      const espera = ms => new Promise(x => setTimeout(x, ms));
+      document.getElementById('loginOverlay')?.remove();
+      googleAccessToken = 'SESS.x'; usuarioRol = 'admin'; currentUser = { name: 'Ana Prueba', email: 'ana@x', initials: 'AP' };
+      operacionActual = 'zipaquira'; operacionAutenticada = true; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.zipaquira.spreadsheetId;
+      let stock = [{ codigo: 'A', nombre: 'Filtro', cantidad: 9, stockMin: 2, tipo: 'Repuestos', valorTotal: 100 }];
+      window._stockInventarioParaPantalla = async () => stock;
+      window.obtenerHistorialInventarioDirecto = async () => [];
+      abrirInventario('zipaquira'); await espera(800);
+      const cs = el => getComputedStyle(el);
+      const kpis = () => [...document.querySelectorAll('#panel-inventario .kpi-lateral')];
+      const out = { cuantos: kpis().length, sinAlertas: [...new Set(kpis().map(k => cs(k).borderLeftColor))] };
+      stock = stock.concat({ codigo: 'B', nombre: 'Aceite', cantidad: 0, stockMin: 1, tipo: 'Insumos', valorTotal: 0 },
+        { codigo: 'C', nombre: 'Correa', cantidad: 1, stockMin: 3, tipo: 'Repuestos', valorTotal: 50 });
+      await invCargarDashboard(); await espera(200);
+      const de = id => document.getElementById(id).closest('.kpi-lateral');
+      out.conAlertas = [de('invKpiTotal'), de('invKpiSinStock'), de('invKpiBajo')].map(k => cs(k).borderLeftColor);
+      out.insignias = [...document.querySelectorAll('#invAlertas .inv-badge')].map(x => x.className + ' ' + x.textContent);
+      out.conEstilo = [...document.querySelectorAll('#panel-inventario .inv-badge[style]')].length;
+      const fondoTexto = el => [cs(el).backgroundColor, cs(el).color];
+      out.claro = fondoTexto(document.querySelector('#invAlertas .inv-badge.peligro'));
+      document.documentElement.setAttribute('data-theme', 'dark'); await espera(500);
+      out.oscuro = fondoTexto(document.querySelector('#invAlertas .inv-badge.peligro'));
+      return out;
+    });
+    await ctx.close();
+    check('Auditoría (tercera tanda) E1: los 5 indicadores de Inventario en un solo color; "Sin stock" en rojo y "Stock bajo" en ámbar solo cuando hay alguno; las insignias con su clase y su color en cada modo',
+      r.cuantos === 5 && r.sinAlertas.length === 1 && r.conAlertas[0] === r.sinAlertas[0] && new Set(r.conAlertas).size === 3
+      && JSON.stringify(r.insignias) === JSON.stringify(['inv-badge peligro Sin stock', 'inv-badge alerta Stock bajo']) && r.conEstilo === 0
+      && r.claro[0] !== r.oscuro[0] && r.claro[1] !== r.oscuro[1], r);
+    check('Auditoría (tercera tanda): sin errores de JS', errs.length === 0, errs.slice(0, 3));
   }
   {
     // PIN de menos de 6 números: al entrar se pide crear uno nuevo (el proxy no
@@ -6531,7 +6569,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       /de menor a mayor/.test(r.rangoAlReves) && r.rango.min === 10 && r.rango.max === 30.5 && /Normal: 10 - 30\.5/.test(r.vistaPrevia) && r.ayuda, r);
     check('Rangos: un valor fuera de lo normal pregunta antes de guardar (con lo normal) y no se guarda si se cancela; guardado, sale en rojo y en Variables',
       /Temperatura de agua \[°C\]: 42 \(normal 10 – 30\.5\)/.test(r.pregunta) && r.noGuardo && /1 valor quedó fuera de lo normal/.test(r.msg)
-      && /color:#b91c1c" title="Fuera de lo normal \(10 – 30\.5\)">42</.test(r.documento) && r.rangoVariables && r.rangoVariables.min === 10 && r.rangoVariables.max === 30.5,
+      && /color:var\(--estado-peligro-tx\)" title="Fuera de lo normal \(10 – 30\.5\)">42</.test(r.documento) && r.rangoVariables && r.rangoVariables.min === 10 && r.rangoVariables.max === 30.5,
       { pregunta: r.pregunta, noGuardo: r.noGuardo, msg: r.msg, rangoVariables: r.rangoVariables });
     check('Alertas: al elegir una variable con rango normal, la alerta lo trae puesto; los correos se revisan; la lectura que la cumple lo dice',
       r.alertaPrellenada.condicion === 'fuera' && r.alertaPrellenada.min === '10' && r.alertaPrellenada.max === '30.5' && /Revisa estos correos: mal-correo/.test(r.correoMalo)

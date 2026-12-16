@@ -49,7 +49,7 @@
      bajan en paralelo sin frenar el pintado y corren EN ESTE ORDEN cuando la
      página terminó de leerse. Lo que un archivo usa al cargar tiene que
      venir de uno anterior. El ?v= lo pone scripts-despliegue/sellar-versiones.js. -->
-<link rel="stylesheet" href="css/app.css?v=a5df06710a">
+<link rel="stylesheet" href="css/app.css?v=cbc6e58608">
 <script src="js/manejadores.js?v=4f4e8c980d" defer></script>
 <script src="js/mapa.js?v=c1b9c8f495" defer></script>
 <script src="js/arranque.js?v=ba19ec5b66" defer></script>
@@ -59,26 +59,26 @@
 <script src="js/fotos.js?v=25b6014ebe" defer></script>
 <script src="js/repuestos.js?v=98a23d3335" defer></script>
 <script src="js/descuentos.js?v=0d413a09c1" defer></script>
-<script src="js/menu-lateral.js?v=ea93abe78a" defer></script>
-<script src="js/inicio-y-navegacion.js?v=7925830a3c" defer></script>
-<script src="js/ordenes-paneles.js?v=7f68a54bc5" defer></script>
+<script src="js/menu-lateral.js?v=3b5a233277" defer></script>
+<script src="js/inicio-y-navegacion.js?v=8a347bc2c8" defer></script>
+<script src="js/ordenes-paneles.js?v=a6c8e769ec" defer></script>
 <script src="js/equipos.js?v=238d607a5e" defer></script>
 <script src="js/cronograma-datos.js?v=b773b7f890" defer></script>
 <script src="js/sheets-ordenes.js?v=3f2594eb16" defer></script>
 <script src="js/capacidad-y-archivo.js?v=5fa88ad73f" defer></script>
-<script src="js/registro-fotografico.js?v=e7f208e2c7" defer></script>
-<script src="js/ordenes.js?v=27b3da8a40" defer></script>
+<script src="js/registro-fotografico.js?v=2cd2f72efb" defer></script>
+<script src="js/ordenes.js?v=27b558e94a" defer></script>
 <script src="js/dashboard.js?v=247b030415" defer></script>
 <script src="js/utilidades.js?v=12fcc0f1ec" defer></script>
-<script src="js/inventario.js?v=c771a95419" defer></script>
-<script src="js/informes-por-horas.js?v=0246c9f98f" defer></script>
-<script src="js/lotes.js?v=6ce9055fca" defer></script>
-<script src="js/novedades.js?v=8f13c709d3" defer></script>
-<script src="js/cronograma.js?v=42e1ba79d1" defer></script>
-<script src="js/herramienta.js?v=0a9dd3a23f" defer></script>
+<script src="js/inventario.js?v=31875a7ea5" defer></script>
+<script src="js/informes-por-horas.js?v=caf3e2d41d" defer></script>
+<script src="js/lotes.js?v=86864099f4" defer></script>
+<script src="js/novedades.js?v=8a7725260b" defer></script>
+<script src="js/cronograma.js?v=27dc3e8e77" defer></script>
+<script src="js/herramienta.js?v=ddb84f9793" defer></script>
 <script src="js/entrega-turno.js?v=9eba4c0e8f" defer></script>
 <script src="js/formatos-equipos.js?v=9218557905" defer></script>
-<script src="js/reportes-tecnicos.js?v=35a3d2bf3f" defer></script>
+<script src="js/reportes-tecnicos.js?v=37ae05decf" defer></script>
 <script src="js/automatizacion.js?v=0936c8a972" defer></script>
 <script src="js/activos.js?v=2592aec723" defer></script>
 <script src="js/informes.js?v=d88ba18505" defer></script>
@@ -89,8 +89,8 @@
 <script src="js/hoja-de-vida.js?v=8e41707fd7" defer></script>
 <script src="js/lector-excel.js?v=24023f901c" defer></script>
 <script src="js/empalme.js?v=e8f145feef" defer></script>
-<script src="js/plan-mantenimiento.js?v=f0e3b61b82" defer></script>
-<script src="js/extintores.js?v=b6ab542087" defer></script>
+<script src="js/plan-mantenimiento.js?v=2e79ed7044" defer></script>
+<script src="js/extintores.js?v=875431f30f" defer></script>
 <script src="js/proyectos.js?v=2c3b753db3" defer></script>
 </head>
 <body>
@@ -2312,25 +2312,27 @@
       <!-- ── Sub-panel: Dashboard ── -->
       <div id="invSub-dashboard" class="inv-subpanel active">
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px">
-          <div class="card" style="margin:0;padding:16px;border-left:4px solid var(--brand)">
-            <div style="font-size:24px;font-weight:800;color:var(--brand)" id="invKpiTotal">—</div>
-            <div class="nota-tenue">Total Productos</div>
+          <!-- Todos en el azul de la marca; "Sin stock" en rojo y "Stock bajo"
+               en ámbar solo cuando hay alguno (auditoría E1) -->
+          <div class="card kpi-lateral">
+            <div class="kpi-lateral-val" id="invKpiTotal">—</div>
+            <div class="nota-tenue">Total productos</div>
           </div>
-          <div class="card" style="margin:0;padding:16px;border-left:4px solid #dc2626">
-            <div style="font-size:24px;font-weight:800;color:#dc2626" id="invKpiSinStock">—</div>
-            <div class="nota-tenue">Sin Stock</div>
+          <div class="card kpi-lateral">
+            <div class="kpi-lateral-val" id="invKpiSinStock">—</div>
+            <div class="nota-tenue">Sin stock</div>
           </div>
-          <div class="card" style="margin:0;padding:16px;border-left:4px solid #ca8a04">
-            <div style="font-size:24px;font-weight:800;color:#ca8a04" id="invKpiBajo">—</div>
-            <div class="nota-tenue">Stock Bajo</div>
+          <div class="card kpi-lateral">
+            <div class="kpi-lateral-val" id="invKpiBajo">—</div>
+            <div class="nota-tenue">Stock bajo</div>
           </div>
-          <div class="card" style="margin:0;padding:16px;border-left:4px solid #7719aa">
-            <div style="font-size:20px;font-weight:800;color:#7719aa" id="invKpiValorRep">—</div>
-            <div class="nota-tenue">Valor Repuestos</div>
+          <div class="card kpi-lateral">
+            <div class="kpi-lateral-val monto" id="invKpiValorRep">—</div>
+            <div class="nota-tenue">Valor repuestos</div>
           </div>
-          <div class="card" style="margin:0;padding:16px;border-left:4px solid #0078d4">
-            <div style="font-size:20px;font-weight:800;color:#0078d4" id="invKpiValorIns">—</div>
-            <div class="nota-tenue">Valor Insumos</div>
+          <div class="card kpi-lateral">
+            <div class="kpi-lateral-val monto" id="invKpiValorIns">—</div>
+            <div class="nota-tenue">Valor insumos</div>
           </div>
         </div>
         <div class="grid-2-desigual" style="gap:16px">
