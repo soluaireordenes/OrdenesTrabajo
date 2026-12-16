@@ -1068,19 +1068,19 @@ function _ejecutarBusquedaGlobal(qRaw) {
   const listaNovedades = (typeof allNovedades !== 'undefined' && Array.isArray(allNovedades)) ? allNovedades : [];
   listaOrdenes.forEach(o => {
     const hay = _normBuscar([o.NumeroOrden, o.Title, o.Equipo].filter(Boolean).join(' '));
-    if (hay.includes(q)) res.push({ tipo: 'orden', chip: 'Orden', color: '#2563eb', valor: o.NumeroOrden || o.id, titulo: (o.NumeroOrden || '') + ' · ' + (o.Title || ''), sub: (o.Equipo || '') + (o.Estado ? ' — ' + o.Estado : '') });
+    if (hay.includes(q)) res.push({ tipo: 'orden', chip: 'Orden', valor: o.NumeroOrden || o.id, titulo: (o.NumeroOrden || '') + ' · ' + (o.Title || ''), sub: (o.Equipo || '') + (o.Estado ? ' — ' + o.Estado : '') });
   });
   listaNovedades.forEach(n => {
     const hay = _normBuscar([n.Codigo, n.Titulo].filter(Boolean).join(' '));
-    if (hay.includes(q)) res.push({ tipo: 'novedad', chip: 'Novedad', color: '#b45309', valor: n.Codigo || '', titulo: (n.Codigo || '') + (n.Titulo ? ' · ' + n.Titulo : ''), sub: n.FechaEvento || '' });
+    if (hay.includes(q)) res.push({ tipo: 'novedad', chip: 'Novedad', valor: n.Codigo || '', titulo: (n.Codigo || '') + (n.Titulo ? ' · ' + n.Titulo : ''), sub: n.FechaEvento || '' });
   });
   (typeof _listaEquiposPlanaSede === 'function' ? _listaEquiposPlanaSede() : []).forEach(e => {
-    if (_normBuscar(e).includes(q)) res.push({ tipo: 'equipo', chip: 'Equipo', color: '#15803d', valor: e, titulo: e, sub: 'Hoja de vida' });
+    if (_normBuscar(e).includes(q)) res.push({ tipo: 'equipo', chip: 'Equipo', valor: e, titulo: e, sub: 'Hoja de vida' });
   });
   // Productos del inventario de la sede (por código Siesa o nombre).
   _buscarProductos.forEach(p => {
     if (!_normBuscar(p.codigo + ' ' + p.nombre).includes(q)) return;
-    res.push({ tipo: 'producto', chip: 'Producto', color: '#7c3aed', valor: p.codigo, titulo: p.codigo + ' · ' + p.nombre,
+    res.push({ tipo: 'producto', chip: 'Producto', valor: p.codigo, titulo: p.codigo + ' · ' + p.nombre,
       sub: 'Stock: ' + Number(p.cantidad).toLocaleString('es-CO') + ' ' + (p.unidad || '') + (p.ubicacion ? ' — ' + p.ubicacion : '') });
   });
   // Reportes técnicos de la sede (por código, equipo, técnico o fecha).
@@ -1091,7 +1091,7 @@ function _ejecutarBusquedaGlobal(qRaw) {
       if (!r || !r.Codigo || r.Estado === 'Eliminada') return;
       const equipo = def.equipo ? r[def.equipo] : '';
       if (!_normBuscar([r.Codigo, equipo, r.Tecnico, r.Fecha].filter(Boolean).join(' ')).includes(q)) return;
-      res.push({ tipo: 'reporte', chip: 'Reporte', color: '#0e7490', valor: def.prefijo + '|' + r.Codigo,
+      res.push({ tipo: 'reporte', chip: 'Reporte', valor: def.prefijo + '|' + r.Codigo,
         titulo: r.Codigo + (equipo ? ' · ' + equipo : ''), sub: def.titulo + (r.Fecha ? ' — ' + fmtFecha(r.Fecha) : '') + (r.Tecnico ? ' — ' + r.Tecnico : '') });
     });
   });
@@ -1100,7 +1100,7 @@ function _ejecutarBusquedaGlobal(qRaw) {
   const top = res.slice(0, 40);
   cont.innerHTML = html`${top.map(r => html`
     <button class="buscar-item" data-tipo="${r.tipo}" data-valor="${String(r.valor)}" data-onclick="_clicResultadoBusqueda(this.dataset.tipo, this.dataset.valor)">
-      <span class="buscar-chip" style="background:${r.color}1a;color:${r.color}">${r.chip}</span>
+      <span class="buscar-chip">${r.chip}</span>
       <span style="min-width:0"><span style="font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r.titulo}</span>${r.sub ? html`<span style="color:var(--text3);font-size:12px">${r.sub}</span>` : ''}</span>
     </button>`)}${res.length > top.length ? html`<div style="padding:10px 14px;color:var(--text3);font-size:12px">Mostrando ${top.length} de ${res.length}. Escribe más para afinar.</div>` : ''}`;
 }

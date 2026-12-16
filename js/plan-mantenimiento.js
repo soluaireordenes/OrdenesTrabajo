@@ -886,7 +886,7 @@ async function _renderHistorialOrdenesEquipo(equipo) {
           <td>${_textoCambioDirecto(c)}</td>
           <td>—</td>
           <td>${fmtCOP(c.costo)}</td>
-          <td><span class="inv-badge" style="background:var(--estado-info-bg);color:var(--estado-info-tx)">Sin orden</span></td>
+          <td><span class="inv-badge info">Sin orden</span></td>
         </tr>`);
         }
         // El costo total de la orden (repuestos + insumos + servicios) ya

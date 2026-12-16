@@ -37,7 +37,7 @@ function invFiltrarListaLotes() {
                background:${activo ? 'var(--surface2)' : 'transparent'}"
         data-onmouseover="_fondo(this, 'var(--surface2)')"
         data-onmouseout="_fondo(this, '${activo ? 'var(--surface2)' : 'transparent'}')">
-        <div style="font-weight:700;font-size:13px;color:${activo ? 'var(--brand)' : 'inherit'}">${esc(p.codigo)} ${p.tipo === 'servicio' ? '<span class="inv-badge" style="background:var(--brand-light);color:var(--brand);font-weight:700">Servicio</span>' : ''}</div>
+        <div style="font-weight:700;font-size:13px;color:${activo ? 'var(--brand)' : 'inherit'}">${esc(p.codigo)} ${p.tipo === 'servicio' ? '<span class="inv-badge marca">Servicio</span>' : ''}</div>
         <div style="font-size:12px;color:var(--text3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.nombre)}</div>
         <div style="font-size:11px;color:var(--text3);margin-top:2px">${resumen}</div>
       </div>`;
@@ -74,7 +74,7 @@ function invSeleccionarProductoLotes(codigo) {
           <td>${fmtCOP(l.precio)}</td>
           <td>${esc(l.proveedor)||'—'}</td>
           <td>${esc(l.descripcion)||'—'}</td>
-          <td><span class="inv-badge" style="background:${vigente ? 'var(--estado-ok-bg)' : 'var(--surface2)'};color:${vigente ? 'var(--estado-ok-tx)' : 'var(--text3)'}">${vigente ? 'Vigente' : 'Histórico'}</span></td>
+          <td><span class="inv-badge ${vigente ? 'ok' : 'neutro'}">${vigente ? 'Vigente' : 'Histórico'}</span></td>
         </tr>`;
       }).join('') + `</tbody></table>`;
     return;
@@ -101,7 +101,7 @@ function invSeleccionarProductoLotes(codigo) {
         <td style="white-space:nowrap">${factura}</td>
         <td><strong>${Math.round(l.restante*100)/100}</strong> ${esc(producto.unidad)}</td>
         <td>${fmtCOP(Math.round(l.restante * l.precio * 100)/100)}</td>
-        <td><span class="inv-badge" style="background:${agotado ? 'var(--estado-peligro-bg)' : 'var(--estado-ok-bg)'};color:${agotado ? 'var(--estado-peligro-tx)' : 'var(--estado-ok-tx)'}">${agotado ? 'Agotado' : 'Disponible'}</span></td>
+        <td><span class="inv-badge ${agotado ? 'peligro' : 'ok'}">${agotado ? 'Agotado' : 'Disponible'}</span></td>
       </tr>`;
     }).join('') + `</tbody></table>`;
 }

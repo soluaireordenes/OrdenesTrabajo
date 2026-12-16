@@ -484,21 +484,21 @@ function _auxHtmlPromedio() {
     </div>` : ''}
 
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px">
-      <div style="border:1px solid var(--border);border-radius:8px;padding:10px 12px;border-left:4px solid var(--brand)">
-        <div style="font-size:20px;font-weight:800;color:var(--brand)">${n(promedio)} <span style="font-size:12px;font-weight:600">m³/h</span></div>
+      <div class="dato-caja lateral">
+        <div class="dato-val">${n(promedio)} <span class="dato-unidad">m³/h</span></div>
         <div class="nota-tenue">Promedio por hora</div>
       </div>
-      <div style="border:1px solid var(--border);border-radius:8px;padding:10px 12px;border-left:4px solid #0f766e">
-        <div style="font-size:20px;font-weight:800;color:#0f766e">${n(totalConsumo)} <span style="font-size:12px;font-weight:600">m³</span></div>
+      <div class="dato-caja lateral">
+        <div class="dato-val">${n(totalConsumo)} <span class="dato-unidad">m³</span></div>
         <div class="nota-tenue">Consumo del periodo · ${n(totalHoras)} h</div>
       </div>
-      <div style="border:1px solid var(--border);border-radius:8px;padding:10px 12px;border-left:4px solid #b45309">
-        <div style="font-size:20px;font-weight:800;color:var(--estado-alerta-tx)">${n(maximo.porHora)} <span style="font-size:12px;font-weight:600">m³/h</span></div>
+      <div class="dato-caja lateral">
+        <div class="dato-val">${n(maximo.porHora)} <span class="dato-unidad">m³/h</span></div>
         <div class="nota-tenue">Máximo · ${esc(maximo.turno)} del ${esc(maximo.fecha)}</div>
       </div>
       ${filasTurno.map(t => `
-      <div style="border:1px solid var(--border);border-radius:8px;padding:10px 12px">
-        <div style="font-size:18px;font-weight:800;color:var(--text)">${n(t.porHora)} <span style="font-size:12px;font-weight:600">m³/h</span></div>
+      <div class="dato-caja">
+        <div class="dato-val">${n(t.porHora)} <span class="dato-unidad">m³/h</span></div>
         <div class="nota-tenue">Por hora · ${esc(t.turno)}</div>
       </div>`).join('')}
     </div>
@@ -521,7 +521,7 @@ function _auxHtmlPromedioIndicador(label, prom, minimo, maximo, cuenta, tendenci
   let tendHtml = '';
   if (tendencia) {
     const subiendo = tendencia.pct > 0.05, bajando = tendencia.pct < -0.05;
-    const color = subiendo ? '#b45309' : (bajando ? '#0f766e' : 'var(--text3)');
+    const color = subiendo ? 'var(--estado-alerta-tx)' : (bajando ? 'var(--estado-ok-tx)' : 'var(--text3)');
     const flecha = subiendo ? '▲' : (bajando ? '▼' : '→');
     const txt = (subiendo || bajando) ? `${flecha} ${n(Math.abs(tendencia.pct))}%` : '→ estable';
     tendHtml = `<span style="display:inline-flex;align-items:center;gap:5px;background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;color:${color}">${txt} <span style="color:var(--text3);font-weight:500">tendencia</span></span>`;
@@ -541,20 +541,20 @@ function _auxHtmlPromedioIndicador(label, prom, minimo, maximo, cuenta, tendenci
       ${tendHtml}
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px">
-      <div style="border:1px solid var(--border);border-radius:8px;padding:10px 12px;border-left:4px solid var(--brand)">
-        <div style="font-size:22px;font-weight:800;color:var(--brand)">${n(prom)}</div>
+      <div class="dato-caja lateral">
+        <div class="dato-val">${n(prom)}</div>
         <div class="nota-tenue">Promedio del rango</div>
       </div>
-      <div style="border:1px solid var(--border);border-radius:8px;padding:10px 12px;border-left:4px solid #0f766e">
-        <div style="font-size:18px;font-weight:800;color:#0f766e">${n(minimo)}</div>
+      <div class="dato-caja lateral">
+        <div class="dato-val">${n(minimo)}</div>
         <div class="nota-tenue">Mínimo</div>
       </div>
-      <div style="border:1px solid var(--border);border-radius:8px;padding:10px 12px;border-left:4px solid #b45309">
-        <div style="font-size:18px;font-weight:800;color:var(--estado-alerta-tx)">${n(maximo)}</div>
+      <div class="dato-caja lateral">
+        <div class="dato-val">${n(maximo)}</div>
         <div class="nota-tenue">Máximo</div>
       </div>
-      <div style="border:1px solid var(--border);border-radius:8px;padding:10px 12px">
-        <div style="font-size:18px;font-weight:800;color:var(--text)">${cuenta}</div>
+      <div class="dato-caja">
+        <div class="dato-val">${cuenta}</div>
         <div class="nota-tenue">Datos en el rango</div>
       </div>
     </div>
@@ -593,7 +593,7 @@ async function _auxCompararPeriodoAnterior(col, promedioActual) {
     const promPrev = vals.reduce((a, b) => a + b, 0) / vals.length;
     const pct = promPrev !== 0 ? (promedioActual - promPrev) / promPrev * 100 : 0;
     const subiendo = pct > 0.05, bajando = pct < -0.05;
-    const color = subiendo ? '#b45309' : (bajando ? '#0f766e' : 'var(--text3)');
+    const color = subiendo ? 'var(--estado-alerta-tx)' : (bajando ? 'var(--estado-ok-tx)' : 'var(--text3)');
     const flecha = subiendo ? '▲' : (bajando ? '▼' : '→');
     const cambio = (subiendo || bajando) ? `<span style="color:${color};font-weight:700">${flecha} ${n(Math.abs(pct))}%</span>` : '<span style="color:var(--text3)">sin cambio</span>';
     el.innerHTML = `Periodo anterior (${esc(pD)} a ${esc(pH)}): <strong>${n(promPrev)}</strong> &nbsp;·&nbsp; cambio ${cambio}`;

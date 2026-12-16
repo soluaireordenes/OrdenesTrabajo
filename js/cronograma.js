@@ -703,7 +703,7 @@ function _htmlMiniaturaFotoCronograma(foto, actividadId, fecha, conBorrar) {
       <img id="${esc(imgId)}" style="width:52px;height:52px;object-fit:cover;border-radius:6px;border:1px solid var(--border);background:var(--surface2)" alt="Foto">
     </a>
     ${conBorrar ? `<button type="button" data-onclick="eliminarFotoCronograma(${_jsArg(foto.driveFileId)},${_jsArg(actividadId)},${_jsArg(fecha)},this)"
-        style="position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;background:#b91c1c;color:#fff;border:none;font-size:11px;line-height:1;cursor:pointer">✕</button>` : ''}
+        style="position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;background:var(--danger);color:#fff;border:none;font-size:11px;line-height:1;cursor:pointer">✕</button>` : ''}
   </span>`;
 }
 

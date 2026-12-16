@@ -860,7 +860,8 @@ body.autenticado #btnBuscarGlobal {
 #buscarResultados { max-height: 62vh; overflow: auto; }
 .buscar-item { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 11px 14px; background: none; border: none; border-top: 1px solid var(--border); cursor: pointer; font-size: var(--fs-sm); }
 .buscar-item:hover { background: var(--surface2); }
-.buscar-chip { font-size: var(--fs-xs); font-weight: 700; padding: 2px 7px; border-radius: 12px; white-space: nowrap; }
+.buscar-chip { font-size: var(--fs-xs); font-weight: 700; padding: 2px 7px; border-radius: 12px; white-space: nowrap;
+  background: var(--brand-light); color: var(--brand); }   /* un solo color: el texto dice qué es (auditoría E1) */
 
 /* ── KPIs de inicio (resumen operativo de un vistazo) ── */
 #kpisInicio {
@@ -1934,6 +1935,28 @@ body.rol-operario .btn-principal-operario {
 .icono-13 { width:13px; height:13px; vertical-align:-2px; }
 .texto-cargando { padding:16px; color:var(--text3); font-size:var(--fs-sm); }
 .nota-tenue { font-size:var(--fs-xs); color:var(--text3); }
+/* Tercera tanda (auditoría E1 y E2): los indicadores con borde lateral de
+   Inventario y de los consumos de aire, y las insignias de estado. Todo en
+   el azul de la marca; el rojo o el ámbar solo donde el dato pide atención,
+   y siempre con las variables, para que sigan el modo oscuro. */
+.kpi-lateral { margin:0; padding:16px; border-left:4px solid var(--brand); }
+.dato-caja { border:1px solid var(--border); border-radius:8px; padding:10px 12px; }
+.dato-caja.lateral { border-left:4px solid var(--brand); }
+.kpi-lateral-val { font-size:var(--fs-xl); font-weight:800; color:var(--brand); }
+.kpi-lateral-val.monto, .dato-val { font-size:var(--fs-lg); }
+.dato-val { font-weight:800; color:var(--text); }
+.dato-caja.lateral .dato-val { color:var(--brand); }
+.dato-unidad { font-size:var(--fs-xs); font-weight:600; }
+.kpi-lateral.kpi-peligro { border-left-color:var(--estado-peligro-tx); }
+.kpi-lateral.kpi-peligro .kpi-lateral-val { color:var(--estado-peligro-tx); }
+.kpi-lateral.kpi-alerta { border-left-color:var(--estado-alerta-tx); }
+.kpi-lateral.kpi-alerta .kpi-lateral-val { color:var(--estado-alerta-tx); }
+.inv-badge.ok { background:var(--estado-ok-bg); color:var(--estado-ok-tx); }
+.inv-badge.alerta { background:var(--estado-alerta-bg); color:var(--estado-alerta-tx); }
+.inv-badge.peligro { background:var(--estado-peligro-bg); color:var(--estado-peligro-tx); }
+.inv-badge.info { background:var(--estado-info-bg); color:var(--estado-info-tx); }
+.inv-badge.neutro { background:var(--surface2); color:var(--text2); }
+.inv-badge.marca { background:var(--brand-light); color:var(--brand); }
 
 /* ── La letra escrita a mano también sigue la escala (auditoría E3) ──
    Cientos de elementos traen su tamaño escrito en el código
