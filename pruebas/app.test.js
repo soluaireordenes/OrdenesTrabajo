@@ -2357,10 +2357,10 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     await p.waitForFunction(() => window._compartido.length > 0, null, { timeout: 10000 });
     r.compartido = await p.evaluate(() => window._compartido.slice());
     await p.evaluate(() => document.querySelector('.visor-doc [data-accion="cerrar"]').click());
-    // Con mensaje (el informe de Actividades Diarias), el texto va junto al archivo.
-    r.conMensaje = await p.evaluate(async () => {
+    // Un PDF sin mensaje se comparte solo con el archivo.
+    r.sinMensaje = await p.evaluate(async () => {
       const antes = window._compartido.length;
-      await _entregarPdf(new File(['%PDF-1.4'], 'Actividades Diarias.pdf', { type: 'application/pdf' }), 'Actividades diarias\nTurno 2');
+      await _entregarPdf(new File(['%PDF-1.4'], 'Orden OT-0001.pdf', { type: 'application/pdf' }));
       return window._compartido.slice(antes).map(c => c.nombre + ' | ' + c.texto);
     });
     // 3) Un celular que no comparte archivos: el PDF sale como descarga.
@@ -2388,9 +2388,10 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       && r.compartido[0].inicio === '%PDF-' && r.compartido[0].tam > 5000
       && r.descarga.nombre === 'Entrega de Turno - ET-0007.pdf' && r.descarga.inicio === '%PDF-' && r.descarga.tam > 5000 && r.alertas === 1
       && r.otros.iphone && !r.otros.android, { compartido: r.compartido, descarga: r.descarga, alertas: r.alertas, otros: r.otros });
-    check('iPhone: el PDF que trae mensaje se comparte con ese texto; el que no, solo con el archivo',
-      r.compartido[0].texto === undefined && JSON.stringify(r.conMensaje) === JSON.stringify(['Actividades Diarias.pdf | Actividades diarias\nTurno 2']),
-      { sinMensaje: r.compartido[0].texto, conMensaje: r.conMensaje });
+    check('iPhone: la entrega de turno se comparte con su resumen (código, sede, turno, día, quién entrega y recibe, novedades); un PDF sin mensaje, solo con el archivo',
+      r.compartido[0].texto === 'Entrega de turno ET-0007 · O-I ZIPAQUIRA\nMañana · Jueves 10/12/2026\nEntrega: Operario Uno · Recibe: Operario Dos\nNovedades: Sin novedad en la sala'
+      && JSON.stringify(r.sinMensaje) === JSON.stringify(['Orden OT-0001.pdf | undefined']),
+      { conMensaje: r.compartido[0].texto, sinMensaje: r.sinMensaje });
     check('iPhone: el PDF se arma sin errores de JS ni bloqueos de la CSP', errs.length === 0 && csp.length === 0, { errs: errs.slice(0, 3), csp: csp.slice(0, 3) });
     await ctx.close();
   }
