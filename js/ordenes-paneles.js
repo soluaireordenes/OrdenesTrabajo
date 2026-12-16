@@ -826,7 +826,7 @@ function _scopearCss(css, scope) {
  *  iframe: los celulares imprimen el iframe recortado a lo que se ve) y la
  *  impresión se dispara desde el toque del usuario, que es lo único que los
  *  navegadores de celular respetan siempre. */
-function _mostrarDocumentoEnVisor(htmlTexto) {
+function _mostrarDocumentoEnVisor(htmlTexto, mensaje = '') {
   const titulo = (htmlTexto.match(/<title>([\s\S]*?)<\/title>/i) || [])[1] || 'Documento';
   const cssDoc = [...htmlTexto.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map(m => m[1]).join('\n');
   const cuerpo = ((htmlTexto.match(/<body[^>]*>([\s\S]*)<\/body>/i) || [null, htmlTexto])[1] || '')
@@ -855,7 +855,7 @@ function _mostrarDocumentoEnVisor(htmlTexto) {
     document.body.classList.remove('imprimiendo-doc');
   };
   const boton = overlay.querySelector('[data-accion="imprimir"]');
-  if (_esIPhoneOIPad()) { _prepararPdfEnVisor(overlay, boton, titulo); return; }
+  if (_esIPhoneOIPad()) { _prepararPdfEnVisor(overlay, boton, titulo, mensaje); return; }
   boton.onclick = () => {
     // El @media print deja solo la hoja: la barra y el resto de la app se
     // ocultan, así que imprimir la página entrega justo el documento.
@@ -925,10 +925,14 @@ async function _pdfDeHoja(hoja, nombre) {
 }
 
 /** Entrega el PDF con "Compartir" si el celular deja compartir archivos; si
- *  no, como descarga. Cerrar "Compartir" sin elegir nada no es un error. */
-async function _entregarPdf(archivo) {
+ *  no, como descarga. Cerrar "Compartir" sin elegir nada no es un error.
+ *  `mensaje`, si lo hay, va como texto junto al archivo: WhatsApp lo pone
+ *  debajo del PDF (sin él, pone solo el nombre del archivo). */
+async function _entregarPdf(archivo, mensaje = '') {
   if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
-    try { await navigator.share({ files: [archivo], title: archivo.name }); }
+    const datos = { files: [archivo], title: archivo.name };
+    if (mensaje) datos.text = mensaje;
+    try { await navigator.share(datos); }
     catch (e) { if (e.name !== 'AbortError') throw e; }
     return;
   }
@@ -942,7 +946,7 @@ async function _entregarPdf(archivo) {
 /** El botón del visor en iPhone y iPad: "Preparando PDF…" mientras se arma y
  *  "Descargar PDF" cuando está listo. Si no se pudo (sin conexión la primera
  *  vez), tocarlo lo vuelve a intentar. */
-function _prepararPdfEnVisor(overlay, boton, titulo) {
+function _prepararPdfEnVisor(overlay, boton, titulo, mensaje = '') {
   const nombre = _nombreArchivoPdf(titulo);
   let archivo = null, preparando = null;
   const preparar = () => {
@@ -959,14 +963,16 @@ function _prepararPdfEnVisor(overlay, boton, titulo) {
   boton.onclick = () => {
     if (preparando) return;
     if (!archivo) { preparar(); return; }
-    _entregarPdf(archivo).catch(e => alert('No se pudo entregar el PDF: ' + e.message));
+    _entregarPdf(archivo, mensaje).catch(e => alert('No se pudo entregar el PDF: ' + e.message));
   };
   preparar();
 }
 
 /** Punto único por donde salen TODOS los PDF del sistema: en computador
  *  abre la pestaña ya reservada con el documento (auto-imprime), y en
- *  celular usa el visor interno con botón de descarga. */
+ *  celular usa el visor interno con botón de descarga. `mensaje` es el texto
+ *  que acompaña el PDF al compartirlo desde el iPhone (hoy solo el informe
+ *  de Actividades Diarias lo trae). */
 /* Los documentos para imprimir son papel: van siempre con la paleta clara de
    la marca. En la ventana nueva las variables de la app (var(--brand)...) no
    existen, y los títulos de los reportes técnicos salían negros y los bordes
@@ -986,7 +992,7 @@ function _conPaletaDePapel(htmlTexto) {
   return /<head[^>]*>/i.test(htmlTexto) ? htmlTexto.replace(/<head[^>]*>/i, m => m + estilo) : estilo + htmlTexto;
 }
 
-function _entregarDocumentoImprimible(htmlTexto, ventana) {
+function _entregarDocumentoImprimible(htmlTexto, ventana, mensaje = '') {
   htmlTexto = _conPaletaDePapel(htmlTexto);
   if (ventana && !_esNavegadorMovil()) {
     const url = URL.createObjectURL(new Blob([htmlTexto], { type: 'text/html;charset=utf-8' }));
@@ -995,7 +1001,7 @@ function _entregarDocumentoImprimible(htmlTexto, ventana) {
     return;
   }
   if (ventana) { try { ventana.close(); } catch (e) { /* la ventana ya se cerró */ } }
-  _mostrarDocumentoEnVisor(htmlTexto);
+  _mostrarDocumentoEnVisor(htmlTexto, mensaje);
 }
 
 /** Tareas, repuestos, insumos y servicios de una orden, como tablas para el

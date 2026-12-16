@@ -1046,8 +1046,9 @@ async function _fotosInformeCronograma(fechas, todasLasFotos, btn) {
 // Arma las 1-2 filas de la tabla (texto+estado+detalle+observaciones, y
 // debajo las fotos si tiene) para UNA actividad — la usan tanto las
 // fijas del cronograma como las adicionales agregadas a mano.
-function _filasActividadInforme(id, texto, registros, fotosFecha, fotosInforme) {
+function _filasActividadInforme(id, texto, registros, fotosFecha, fotosInforme, conteo) {
   const reg = registros[id];
+  if (conteo) conteo[reg?.realizado ? 'realizadas' : reg ? 'noRealizadas' : 'sinMarcar']++;
   const estado = reg?.realizado ? `<span style="color:var(--estado-ok-tx)">${_icono('ok')} Realizado</span>`
     : (reg ? `<span style="color:var(--estado-peligro-tx)">${_icono('error')} No realizado</span>` : `<span style="color:var(--text3)">${_icono('pendiente')} No marcado</span>`);
   const hora = reg?.horaRealizada || (reg?.fechaHora ? new Date(reg.fechaHora).toLocaleTimeString('es-CO') : '');
@@ -1082,8 +1083,10 @@ function _filasActividadInforme(id, texto, registros, fotosFecha, fotosInforme) 
 }
 
 /** Las secciones del informe: por día y turno, la entrega de turno y la
- *  tabla de actividades (las del cronograma de ese día y las adicionales). */
-async function _seccionesInformeCronograma(fechas, datos, turnoIdFiltro, fotosInforme) {
+ *  tabla de actividades (las del cronograma de ese día y las adicionales).
+ *  Si se le da `conteo`, suma ahí cuántas quedaron realizadas, no
+ *  realizadas y sin marcar (para el mensaje que acompaña el PDF). */
+async function _seccionesInformeCronograma(fechas, datos, turnoIdFiltro, fotosInforme, conteo = null) {
   const { todosLosRegistros, todasLasFotos, todasLasAdicionales, todasLasEntregas } = datos;
   // Cada fecha pudo trabajarse con el cronograma normal o con el temporal
   // (sus bloques tienen ids distintos: zpq_... vs tmp_...). Se elige el
@@ -1122,10 +1125,10 @@ async function _seccionesInformeCronograma(fechas, datos, turnoIdFiltro, fotosIn
         const bloquesCp = cp.bloques.filter(b => (b.actividad[diaSemana] || '').trim());
         if (!bloquesCp.length) continue;
         const checkpointId = _idReporteCheckpoint(turno.id, cp.hora);
-        filas.push(...await _filasActividadInforme(checkpointId, 'Reporte de datos de equipos ' + cp.hora, registros, fotosFecha, fotosInforme));
-        for (const b of bloquesCp) filas.push(...await _filasActividadInforme(b.id, b.actividad[diaSemana], registros, fotosFecha, fotosInforme));
+        filas.push(...await _filasActividadInforme(checkpointId, 'Reporte de datos de equipos ' + cp.hora, registros, fotosFecha, fotosInforme, conteo));
+        for (const b of bloquesCp) filas.push(...await _filasActividadInforme(b.id, b.actividad[diaSemana], registros, fotosFecha, fotosInforme, conteo));
       }
-      for (const a of adicionales) filas.push(...await _filasActividadInforme(a.id, a.descripcion, registros, fotosFecha, fotosInforme));
+      for (const a of adicionales) filas.push(...await _filasActividadInforme(a.id, a.descripcion, registros, fotosFecha, fotosInforme, conteo));
       // La entrega de turno va primero (arriba), y después las actividades —
       // quien entrega el turno es quien marca lo realizado.
       const entregaHtml = entregas.map(ent => `<div style="margin-bottom:14px;padding:12px 14px;background:var(--surface2);border-radius:6px;border:1px solid #e0e6f0">${_construirHtmlEntregaTurno(ent, false)}</div>`).join('');
@@ -1158,6 +1161,21 @@ ${seccionesHtml || '<p>No hay actividades configuradas para este rango.</p>'}
 <script>window.onload=()=>window.print()<\/script>
 </body></html>`;
   return htmlTexto;
+}
+
+/** El texto que acompaña el PDF al compartirlo desde el iPhone (WhatsApp lo
+ *  pone debajo del archivo): sede, turno, día y cuántas actividades se
+ *  hicieron. Ej.: "Actividades diarias · O-I ZIPAQUIRA / Turno 2 · Lunes
+ *  15/12/2026 / 14 realizadas · 1 no realizada · 2 sin marcar". */
+function _mensajeInformeCronograma(desde, ultimo, turnoIdFiltro, turnosAIncluir, conteo) {
+  const sede = (typeof OPERACIONES !== 'undefined' && OPERACIONES[operacionActual]?.nombre) || '';
+  const dias = desde === ultimo ? DIAS_SEMANA_LABEL[_diaSemanaDe(desde)] + ' ' + fmtFecha(desde) : fmtFecha(desde) + ' a ' + fmtFecha(ultimo);
+  const turno = turnoIdFiltro ? turnosAIncluir[0].nombre : 'Todos los turnos';
+  const cuenta = (n, uno, varios) => n + ' ' + (n === 1 ? uno : varios);
+  const total = conteo.realizadas + conteo.noRealizadas + conteo.sinMarcar;
+  const resumen = total ? [cuenta(conteo.realizadas, 'realizada', 'realizadas'), cuenta(conteo.noRealizadas, 'no realizada', 'no realizadas'),
+    conteo.sinMarcar + ' sin marcar'].join(' · ') : 'Sin actividades en este rango';
+  return ['Actividades diarias' + (sede ? ' · ' + sede : ''), turno + ' · ' + dias, resumen].join('\n');
 }
 
 async function descargarInformeCronograma(boton) {
@@ -1193,9 +1211,10 @@ async function descargarInformeCronograma(boton) {
     ]);
 
     const fotosInforme = await _fotosInformeCronograma(fechas, todasLasFotos, btn);
-    const seccionesHtml = await _seccionesInformeCronograma(fechas, { todosLosRegistros, todasLasFotos, todasLasAdicionales, todasLasEntregas }, turnoIdFiltro, fotosInforme);
+    const conteo = { realizadas: 0, noRealizadas: 0, sinMarcar: 0 };
+    const seccionesHtml = await _seccionesInformeCronograma(fechas, { todosLosRegistros, todasLasFotos, todasLasAdicionales, todasLasEntregas }, turnoIdFiltro, fotosInforme, conteo);
     const htmlTexto = _documentoInformeCronograma(desde, hasta, fechas, turnoIdFiltro, turnosAIncluir, seccionesHtml);
-    _entregarDocumentoImprimible(htmlTexto, ventana);
+    _entregarDocumentoImprimible(htmlTexto, ventana, _mensajeInformeCronograma(desde, fechas[fechas.length - 1] || hasta, turnoIdFiltro, turnosAIncluir, conteo));
   } catch (e) {
     if (ventana) ventana.close();
     console.error('descargarInformeCronograma:', e);
