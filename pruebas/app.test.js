@@ -2837,6 +2837,11 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
         otrosOcultos: ['es_entregadoPorOtroWrap', 'es_recibidoPorOtroWrap'].every(id => document.getElementById(id).style.display === 'none') && !document.getElementById('es_entregadoPorOtro').value };
       out.tabla = [...document.querySelectorAll('#es_tablaWrap tbody tr')].map(tr => [...tr.cells].slice(2, 6).map(c => c.textContent.trim()).join('/')).join(' | ');
       out.vista = _construirHtmlEntregaSala(allEntregasSala[0]);
+      // Al compartir el PDF, el mensaje que va con él (como en Zipaquirá)
+      let mensajePdf = null; const entregarAntes = _entregarDocumentoImprimible;
+      _entregarDocumentoImprimible = (h, v, m) => { mensajePdf = m; };
+      try { exportarEntregaSalaPDF(allEntregasSala[0].Codigo); } finally { _entregarDocumentoImprimible = entregarAntes; }
+      out.mensajePdf = mensajePdf;
       // Otra entrega del mismo turno pregunta antes (y aquí se cancela)
       // (escogidos a mano, como lo haría la persona)
       document.getElementById('es_turno').value = allEntregasSala[0].TurnoId; document.getElementById('es_turno').dispatchEvent(new Event('change'));
@@ -2877,6 +2882,8 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       && r.bombas === 'Bomba 1,Bomba 2,Bomba 3 | Bomba Worthington 8,Bomba Worthington 9,Bomba Worthington 10,Bomba Worthington 11'
       && r.vacio === 'En funcionamiento,Detenido,Fuera de servicio' && r.secadores
       && r.turnos === 'Mañana (6:00–14:00) | Tarde (14:00–22:00) | Noche (22:00–6:00)', r);
+    check('Entrega de turno Zipaquirá 2: al compartir el PDF va con su resumen (código, sede, turno, día, quién entrega y recibe, novedades)',
+      /^Entrega de turno \S+ · CO O-I ZIPAQUIRA 2\n.+ · \S+ \d{2}\/\d{2}\/\d{4}\nEntrega: .+\nNovedades: Sin novedad$/.test(r.mensajePdf || ''), r.mensajePdf);
     check('Entrega de turno Zipaquirá 2: sin quién entrega no se guarda (y se marca solo ese campo, o el nombre si eligió "Otra persona"); una temperatura que no es número no se acepta; los colores y el conteo siguen lo elegido',
       /Elige quién entrega el turno/.test(r.falta) && r.marcados === 1 && r.marcadaLista
       && r.otroVisible && /Escribe el nombre de quien entrega el turno/.test(r.faltaNombre) && r.marcadoNombre

@@ -972,7 +972,8 @@ function _prepararPdfEnVisor(overlay, boton, titulo, mensaje = '') {
  *  abre la pestaña ya reservada con el documento (auto-imprime), y en
  *  celular usa el visor interno con botón de descarga. `mensaje` es el texto
  *  que acompaña el PDF al compartirlo desde el iPhone (hoy lo traen el informe
- *  de Actividades Diarias y la entrega de turno). */
+ *  de Actividades Diarias y las entregas de turno, la de Zipaquirá y la de la
+ *  sala de Zipaquirá 2). */
 /* Los documentos para imprimir son papel: van siempre con la paleta clara de
    la marca. En la ventana nueva las variables de la app (var(--brand)...) no
    existen, y los títulos de los reportes técnicos salían negros y los bordes

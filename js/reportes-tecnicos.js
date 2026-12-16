@@ -1389,7 +1389,7 @@ function exportarEntregaSalaPDF(codigo) {
 ${_construirHtmlEntregaSala(r)}
 <script>window.onload=()=>window.print()<\/script>
 </body></html>`;
-  _entregarDocumentoImprimible(htmlTexto, ventana);
+  _entregarDocumentoImprimible(htmlTexto, ventana, _mensajeEntregaTurno(r));
 }
 
 async function eliminarEntregaSala(codigo) {
@@ -2577,14 +2577,16 @@ function verEntregaTurno(codigo) {
 
 /** El texto que acompaña el PDF de la entrega de turno al compartirlo desde
  *  el iPhone (WhatsApp lo pone debajo del archivo): código, sede, turno, día,
- *  quién entrega y recibe, y las novedades (recortadas si son muy largas). */
+ *  quién entrega y recibe, y las novedades (recortadas si son muy largas).
+ *  Sirve para la de Zipaquirá (NovedadesTurno) y para la de la sala de
+ *  compresores de Zipaquirá 2 (Novedades). */
 function _mensajeEntregaTurno(e) {
   const sede = (typeof OPERACIONES !== 'undefined' && OPERACIONES[operacionActual]?.nombre) || '';
   const turno = CRONOGRAMA_POR_SEDE[operacionActual]?.turnos.find(t => t.id === e.TurnoId)?.nombre || e.TurnoNombre || '';
   const iso = /^\d{4}-\d{2}-\d{2}/.test(e.Fecha || '') ? String(e.Fecha).slice(0, 10) : '';
   const diaSemana = iso ? DIAS_SEMANA_LABEL[_diaSemanaDe(iso)] : '';
   const dia = (diaSemana ? diaSemana + ' ' : '') + fmtFecha(e.Fecha);
-  const novedades = String(e.NovedadesTurno || '').replace(/\s+/g, ' ').trim();
+  const novedades = String(e.NovedadesTurno || e.Novedades || '').replace(/\s+/g, ' ').trim();
   return [
     'Entrega de turno ' + e.Codigo + (sede ? ' · ' + sede : ''),
     (turno ? turno + ' · ' : '') + dia,
