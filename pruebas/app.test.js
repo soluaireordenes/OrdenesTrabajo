@@ -388,17 +388,25 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       let reqs = 0; window.fetch = (url, opts) => { reqs++;
         if (modo === 'colgado') return new Promise((res, rej) => { opts && opts.signal && opts.signal.addEventListener('abort', () => { const e = new Error('a'); e.name = 'AbortError'; rej(e); }); });
         return Promise.resolve(new Response(JSON.stringify({ ok: true, mimeType: 'image/jpeg', base64: b64 }), { status: 200 })); };
-      let html = null; _entregarDocumentoImprimible = h => { html = h; }; _esNavegadorMovil = () => true; window.alert = m => { html = 'ALERT:' + m; };
+      let html = null, mensaje = null; _entregarDocumentoImprimible = (h, v, m) => { html = h; mensaje = m; }; _esNavegadorMovil = () => true; window.alert = m => { html = 'ALERT:' + m; };
       document.getElementById('cronInformeDesde').value = fecha; document.getElementById('cronInformeHasta').value = fecha;
       const sel = document.getElementById('cronInformeTurno'); sel.innerHTML = `<option value="${turno.id}">t</option>`; sel.value = turno.id;
       document.getElementById('cronInformeConFotos').checked = modo !== 'sinfotos';
       const btn = document.getElementById('btnDescargarInformeCron');
       const t0 = Date.now(); await descargarInformeCronograma(btn);
       return { ms: Date.now() - t0, reqs, imgs: ((html || '').match(/<img src="data:image/g) || []).length, notas: ((html || '').match(/2 fotos más/g) || []).length,
-        generado: !!html && !html.startsWith('ALERT'), n: bloques.length, btn: btn.textContent.trim() };
+        generado: !!html && !html.startsWith('ALERT'), n: bloques.length, btn: btn.textContent.trim(), mensaje,
+        // El mensaje con varios días, todos los turnos, singulares y sin actividades
+        otrosMensajes: [_mensajeInformeCronograma('2026-10-07', '2026-10-08', '', [], { realizadas: 1, noRealizadas: 1, sinMarcar: 0 }),
+          _mensajeInformeCronograma('2026-10-07', '2026-10-07', turno.id, [turno], { realizadas: 0, noRealizadas: 0, sinMarcar: 0 })] };
     }, modo);
     if (modo === 'normal') check('Informe: 6 fotos por actividad + nota de sobrantes', r.generado && r.imgs === r.n * 6 && r.notas === r.n && r.btn === 'Descargar', r);
     if (modo === 'sinfotos') check('Informe sin fotos: al instante y sin pedir fotos', r.generado && r.reqs === 0 && r.imgs === 0 && r.ms < 3000, r);
+    if (modo === 'sinfotos') check('Informe: al compartirlo, el PDF va con un resumen (sede, turno, día y cuántas actividades se hicieron)',
+      /^Actividades diarias · O-I ZIPAQUIRA\nTurno 1 · Miércoles 07\/10\/2026\n3 realizadas · 0 no realizadas · \d+ sin marcar$/.test(r.mensaje)
+      && r.otrosMensajes[0] === 'Actividades diarias · O-I ZIPAQUIRA\nTodos los turnos · 07/10/2026 a 08/10/2026\n1 realizada · 1 no realizada · 0 sin marcar'
+      && r.otrosMensajes[1] === 'Actividades diarias · O-I ZIPAQUIRA\nTurno 1 · Miércoles 07/10/2026\nSin actividades en este rango',
+      { mensaje: r.mensaje, otros: r.otrosMensajes });
     if (modo === 'colgado') check('Informe con servidor colgado: igual se genera (~45 s)', r.generado && r.imgs === 0 && r.ms >= 44000 && r.ms < 50000, r);
     await ctx.close();
   }
@@ -2341,7 +2349,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     sinLibreria = false;
     await p.evaluate(() => {
       navigator.canShare = d => !!(d && d.files && d.files.length);
-      navigator.share = async d => { const f = d.files[0]; window._compartido.push({ nombre: f.name, tipo: f.type, tam: f.size, inicio: await f.slice(0, 5).text() }); };
+      navigator.share = async d => { const f = d.files[0]; window._compartido.push({ nombre: f.name, tipo: f.type, tam: f.size, inicio: await f.slice(0, 5).text(), texto: d.text }); };
     });
     await p.tap(boton);
     await p.waitForFunction(s => document.querySelector(s)?.textContent === 'Descargar PDF' && !document.querySelector(s).disabled, boton, { timeout: 30000 });
@@ -2349,6 +2357,12 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     await p.waitForFunction(() => window._compartido.length > 0, null, { timeout: 10000 });
     r.compartido = await p.evaluate(() => window._compartido.slice());
     await p.evaluate(() => document.querySelector('.visor-doc [data-accion="cerrar"]').click());
+    // Con mensaje (el informe de Actividades Diarias), el texto va junto al archivo.
+    r.conMensaje = await p.evaluate(async () => {
+      const antes = window._compartido.length;
+      await _entregarPdf(new File(['%PDF-1.4'], 'Actividades Diarias.pdf', { type: 'application/pdf' }), 'Actividades diarias\nTurno 2');
+      return window._compartido.slice(antes).map(c => c.nombre + ' | ' + c.texto);
+    });
     // 3) Un celular que no comparte archivos: el PDF sale como descarga.
     await p.evaluate(() => { navigator.canShare = () => false; });
     await p.evaluate(() => exportarEntregaTurnoPDF('ET-0007'));
@@ -2374,6 +2388,9 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       && r.compartido[0].inicio === '%PDF-' && r.compartido[0].tam > 5000
       && r.descarga.nombre === 'Entrega de Turno - ET-0007.pdf' && r.descarga.inicio === '%PDF-' && r.descarga.tam > 5000 && r.alertas === 1
       && r.otros.iphone && !r.otros.android, { compartido: r.compartido, descarga: r.descarga, alertas: r.alertas, otros: r.otros });
+    check('iPhone: el PDF que trae mensaje se comparte con ese texto; el que no, solo con el archivo',
+      r.compartido[0].texto === undefined && JSON.stringify(r.conMensaje) === JSON.stringify(['Actividades Diarias.pdf | Actividades diarias\nTurno 2']),
+      { sinMensaje: r.compartido[0].texto, conMensaje: r.conMensaje });
     check('iPhone: el PDF se arma sin errores de JS ni bloqueos de la CSP', errs.length === 0 && csp.length === 0, { errs: errs.slice(0, 3), csp: csp.slice(0, 3) });
     await ctx.close();
   }
