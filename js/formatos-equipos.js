@@ -1,6 +1,6 @@
 /* ══════════════════════════════════════════════
-   LECTURAS POR FORMATO DE EQUIPO (Perú; y los secadores y las bombas de
-   vacío de Zipaquirá 2)
+   LECTURAS POR FORMATO DE EQUIPO (Perú; los secadores y las bombas de
+   vacío de Zipaquirá 2; y las bombas Sullair y Pneumofore en Zipaquirá)
 
    Perú anotaba las lecturas de sus equipos en listas de SharePoint, una
    por tipo de equipo, cada una con las variables de su panel. Aquí está
@@ -46,6 +46,21 @@ const _AIRE_SECADOR_Z2 = [
   ['Secado', 'PuntoRocio', 'Punto de rocío [°C]'],
 ];
 
+// Las variables de las bombas de vacío (Zipaquirá 2 y Zipaquirá): las IR,
+// la Kaeser y las Sullair llevan las tres primeras; las Pneumofore, las de
+// su panel. La presión de vacío de las Pneumofore es absoluta (no baja de
+// cero): sin el botón +/−.
+const _VARIABLES_BOMBA_VACIO = [
+  ['Aceite', 'PresionAceite', 'Presión de aceite [PSI]'],
+  ['Vacío', 'FiltroVacio', 'Filtro de vacío [inHg]'],
+  ['Agua', 'TempAgua', 'Temperatura de agua [°C]'],
+];
+const _VARIABLES_BOMBA_VACIO_PNEUMOFORE = [
+  ['Vacío', 'PresionAbsolutaVacio', 'Presión absoluta de vacío [mbar]', { negativo: false }],
+  ['Filtro', 'DiferencialFiltroAdmision', 'Diferencial del filtro de admisión [bar]'],
+  ['Aceite', 'TempAceite', 'Temperatura de aceite [°C]'],
+];
+const _BOMBAS_VACIO_Z2 = marca => EQUIPOS_ZIPAQUIRA2['Bombas de Vacío'].filter(e => marca.test(e));
 const FORMATOS_EQUIPOS = {
   // ── Arrancadores (Altronics) de los Hanwha ──
   // La lista decía CA1 a CA4, pero los datos se toman de los cuatro Hanwha:
@@ -269,18 +284,17 @@ const FORMATOS_EQUIPOS = {
   // Pneumofore, las de su panel (z2BombasVacioPneumofore). Sin rango normal
   // hasta que se conozcan.
   z2BombasVacio: { titulo: 'Bomba de vacío', equipos: EQUIPOS_ZIPAQUIRA2['Bombas de Vacío'].filter(e => !/PNEUMOFORE/i.test(e)),
-    campos: _camposLectura('Bvac', [
-      ['Aceite', 'PresionAceite', 'Presión de aceite [PSI]'],
-      ['Vacío', 'FiltroVacio', 'Filtro de vacío [inHg]'],
-      ['Agua', 'TempAgua', 'Temperatura de agua [°C]'],
-    ]) },
-  // La presión de vacío de las Pneumofore es absoluta (no baja de cero): sin el botón +/−.
-  z2BombasVacioPneumofore: { titulo: 'Bomba de vacío Pneumofore', equipos: EQUIPOS_ZIPAQUIRA2['Bombas de Vacío'].filter(e => /PNEUMOFORE/i.test(e)),
-    campos: _camposLectura('Bvac', [
-      ['Vacío', 'PresionAbsolutaVacio', 'Presión absoluta de vacío [mbar]', { negativo: false }],
-      ['Filtro', 'DiferencialFiltroAdmision', 'Diferencial del filtro de admisión [bar]'],
-      ['Aceite', 'TempAceite', 'Temperatura de aceite [°C]'],
-    ]) },
+    campos: _camposLectura('Bvac', _VARIABLES_BOMBA_VACIO) },
+  z2BombasVacioPneumofore: { titulo: 'Bomba de vacío Pneumofore', equipos: _BOMBAS_VACIO_Z2(/PNEUMOFORE/i),
+    campos: _camposLectura('Bvac', _VARIABLES_BOMBA_VACIO_PNEUMOFORE) },
+
+  // ── Bombas de vacío en Zipaquirá (diciembre de 2026) ──
+  // Copia de las Sullair y las Pneumofore de Zipaquirá 2: los mismos
+  // equipos y las mismas variables (y columnas), en la hoja de Zipaquirá.
+  z1BombasVacioSullair: { titulo: 'Bomba de vacío Sullair', equipos: _BOMBAS_VACIO_Z2(/SULLAIR/i),
+    campos: _camposLectura('Bvac', _VARIABLES_BOMBA_VACIO) },
+  z1BombasVacioPneumofore: { titulo: 'Bomba de vacío Pneumofore', equipos: _BOMBAS_VACIO_Z2(/PNEUMOFORE/i),
+    campos: _camposLectura('Bvac', _VARIABLES_BOMBA_VACIO_PNEUMOFORE) },
 };
 
 // Las pestañas de Reportes con lecturas por formato, por sede. codigo: el
@@ -295,6 +309,13 @@ const PESTANAS_FORMATOS_POR_SEDE = {
     { key: 'ldec', label: 'Decorado', titulo: 'Lectura de Compresor de Decorado', hoja: 'LecturasDecorado', codigo: 'LDE', formatos: ['curtisCD', 'irCD3'] },
     { key: 'leme', label: 'Emergencia', titulo: 'Lectura de Compresor de Emergencia', hoja: 'LecturasEmergencia', codigo: 'LEM', formatos: ['kaishan', 'curtisCE2'] },
     { key: 'lvac', label: 'Bombas de Vacío', titulo: 'Lectura de Bomba de Vacío', hoja: 'LecturasBombasVacio', codigo: 'LBV', formatos: ['pneumofore', 'sullair'] },
+  ],
+  // Zipaquirá: las bombas de vacío Sullair y Pneumofore, como en Zipaquirá 2
+  // (un grupo por marca). Sus equipos no están en el Plan de la sede: no
+  // cambian cómo se enlazan los horómetros de sus otros reportes.
+  zipaquira: [
+    { key: 'z1vac', label: 'Bombas de Vacío', titulo: 'Lectura de Bomba de Vacío', hoja: 'LecturasBombasVacio', codigo: 'LBV',
+      formatos: ['z1BombasVacioSullair', 'z1BombasVacioPneumofore'], sinHorasDelPlan: true },
   ],
   // gruposEquipos: cómo se eligen los equipos (si no, por formato). Los
   // secadores de la sala, por Alta y Baja Presión, como en sus equipos.
@@ -683,7 +704,9 @@ async function inicializarLecturaFormato(key) {
   if (!p || _pestanaSinFormulario(p)) return;
   const k = p.key;
   document.getElementById(k + '_tecnico').value = '';
-  _llenarTecnicosReporte(k, [], true);
+  // En Zipaquirá, los técnicos de sus demás reportes (en las otras sedes,
+  // los de la operación); alguien más, en "Otras".
+  _llenarTecnicosReporte(k, TECNICOS_REPORTE_COMPRESORES, true);
   document.getElementById(k + '_tecnicoOtroWrap').style.display = 'none';
   document.getElementById(k + '_tecnicoOtro').value = '';
   const fecha = document.getElementById(k + '_fecha');
