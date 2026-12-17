@@ -97,7 +97,7 @@ function hvdCambiarModo(modo) {
   const listaEl = document.getElementById('hvdListaEquipos');
   if (listaEl) listaEl.innerHTML = '<div class="texto-cargando">Cargando…</div>';
   document.getElementById('hvdTitulo').innerHTML = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path><rect x="9" y="3" width="6" height="4" rx="1" ry="1"></rect><line x1="9" y1="12" x2="15" y2="12"></line><line x1="9" y1="16" x2="15" y2="16"></line></svg> Selecciona un equipo';
-  document.getElementById('hvdContenido').innerHTML = '<div style="color:var(--text3);font-size:13px;text-align:center;padding:30px">Elige un equipo de la lista para ver su hoja de vida.</div>';
+  document.getElementById('hvdContenido').innerHTML = '<div class="vacio-centrado holgado">Elige un equipo de la lista para ver su hoja de vida.</div>';
   hvdRenderListaEquipos();
 }
 
@@ -147,7 +147,7 @@ async function hvdRenderListaEquipos() {
       ? fijos + registrados
       : _estadoVacio({ icono: 'caja', titulo: 'Todavía no hay otros equipos', detalle: 'Se registran en Inventario de Equipos con el tipo "Otros equipos".', compacto: true });
   } catch (e) {
-    cont.innerHTML = fijos + `<div style="padding:16px;color:var(--danger);font-size:13px">${esc(e.message)}</div>`;
+    cont.innerHTML = fijos + `<div class="error-carga-simple">${esc(e.message)}</div>`;
   }
 }
 
@@ -184,7 +184,7 @@ async function hvdSeleccionarEquipo(equipo) {
   try {
     specs = await _leerFilaHVD(equipo);
   } catch (e) {
-    cont.innerHTML = `<div style="color:var(--danger);font-size:13px;display:flex;align-items:center;gap:6px"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> ${esc(e.message)}</div>`;
+    cont.innerHTML = `<div style="color:var(--danger);font-size:13px;display:flex;align-items:center;gap:6px"><svg class="nav-icon sin-encoger" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> ${esc(e.message)}</div>`;
     return;
   }
   specs = specs || {};
@@ -225,7 +225,7 @@ async function hvdSeleccionarEquipo(equipo) {
         <div id="hvdFotoMsg" style="font-size:12px;margin-top:4px"></div>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px">
-        ${_camposSpecsParaEquipo(equipo).map(c => `<div class="field"${c.full ? ' style="grid-column:1/-1"' : ''}><label for="${c.id}">${esc(c.label)}</label><input id="${c.id}"${c.type ? ` type="${c.type}"` : ''} value="${esc(specs[c.col] || '')}"${soloLectura ? ' readonly' : ''}></div>`).join('')}
+        ${_camposSpecsParaEquipo(equipo).map(c => `<div class="field ancho-completo"${c.full ? '' : ''}><label for="${c.id}">${esc(c.label)}</label><input id="${c.id}"${c.type ? ` type="${c.type}"` : ''} value="${esc(specs[c.col] || '')}"${soloLectura ? ' readonly' : ''}></div>`).join('')}
       </div>
     </div>
     ${hvdModoActual === 'seguridad' ? '' : `
@@ -247,7 +247,7 @@ async function hvdSeleccionarEquipo(equipo) {
 
     <div style="margin-top:28px">
       <div style="font-weight:700;color:var(--brand);font-size:14px;margin-bottom:10px;display:flex;align-items:center;gap:8px"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg> ${conComentarios ? 'Comentarios (los que se agreguen desde Inventario de Equipos de Seguridad)' : 'Historial de mantenimientos (órdenes cerradas y repuestos cambiados sin orden)'}</div>
-      <div id="hvdHistorial" style="overflow-x:auto"></div>
+      <div id="hvdHistorial" class="desplazable"></div>
     </div>`;
   // En celular la hoja de vida queda debajo de la lista: al elegir otro
   // equipo se lleva la vista hasta ella, ya dibujada (con "Cargando…" la
@@ -331,7 +331,7 @@ function _htmlFilaRepuestoHVD(r) {
   const dis = !esAdmin() ? ' disabled' : '';
   const td = 'style="padding:3px 4px"';
   return `<tr>
-    <td ${td}><input type="text" data-campo="codigo" value="${esc(r.codigo||'')}" placeholder="COD-001" style="text-transform:uppercase" data-oninput="_aMayusculas(this)"${ro}></td>
+    <td ${td}><input type="text" data-campo="codigo" value="${esc(r.codigo||'')}" placeholder="COD-001" class="mayusculas" data-oninput="_aMayusculas(this)"${ro}></td>
     <td ${td}><input type="text" data-campo="nombre" value="${esc(r.nombre||'')}" placeholder="Nombre del repuesto"${ro}></td>
     <td ${td}><input type="text" data-campo="numeroParte" value="${esc(r.numeroParte||'')}" placeholder="Del fabricante"${ro}></td>
     <td ${td}><input type="text" data-campo="cantidad" value="${esc(r.cantidad||'')}" placeholder="Ej: 2" style="max-width:80px"${ro}></td>
@@ -345,7 +345,7 @@ function _htmlFilaRepuestoHVD(r) {
 
 // Tabla del editor de repuestos, con el tbody que se le indique.
 function _htmlTablaRepuestos(tbodyId, repuestos) {
-  return `<div style="overflow-x:auto">
+  return `<div class="desplazable">
     <table class="dyn-table tabla-repuestos tabla-simple">
       <thead><tr>${REPUESTOS_EDITOR_ENCABEZADOS.map(h => `<th style="text-align:left;padding:6px 8px;border-bottom:2px solid var(--border);color:var(--text3);font-size:11px;font-weight:700">${h}</th>`).join('')}</tr></thead>
       <tbody id="${tbodyId}">${repuestos.map(_htmlFilaRepuestoHVD).join('')}</tbody>

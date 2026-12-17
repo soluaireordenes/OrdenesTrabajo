@@ -13,7 +13,7 @@ async function inicializarPanelHistorico() {
   try {
     await cargarOrdenes();
   } catch (e) {
-    listaEl.innerHTML = '<div style="padding:18px;text-align:center;color:var(--danger);font-size:13px;display:flex;align-items:center;justify-content:center;gap:6px"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> ' + esc(e.message) + '</div>';
+    listaEl.innerHTML = '<div style="padding:18px;text-align:center;color:var(--danger);font-size:13px;display:flex;align-items:center;justify-content:center;gap:6px"><svg class="nav-icon icono-13-recto" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> ' + esc(e.message) + '</div>';
     return;
   }
   equipoHistoricoSeleccionado = null;
@@ -426,7 +426,7 @@ async function cargarInventarioEquipos() {
 
     ieAplicarFiltros();
   } catch (e) {
-    cont.innerHTML = `<div style="padding:16px;color:var(--danger);font-size:13px;display:flex;align-items:center;gap:6px"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> ${esc(e.message)}</div>`;
+    cont.innerHTML = `<div class="error-carga"><svg class="nav-icon sin-encoger" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> ${esc(e.message)}</div>`;
   }
 }
 
@@ -463,7 +463,7 @@ function _ieRenderTabla(filas) {
       <td>${esc(f.Codificacion)}</td>
       <td>${esc(f.Ubicacion)}</td>
       <td>${esc(f.Serial)}</td>
-      <td>${esc(f.Anio) || '<span style="color:var(--text3)">— sin observaciones aún —</span>'}</td>
+      <td>${esc(f.Anio) || '<span class="tenue">— sin observaciones aún —</span>'}</td>
       <td style="white-space:pre-wrap;word-break:break-word">${esc(f.Observaciones)}</td>
     </tr>`).join('') + `</tbody></table>`;
 }

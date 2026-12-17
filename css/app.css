@@ -1957,6 +1957,85 @@ body.rol-operario .btn-principal-operario {
 .inv-badge.info { background:var(--estado-info-bg); color:var(--estado-info-tx); }
 .inv-badge.neutro { background:var(--surface2); color:var(--text2); }
 .inv-badge.marca { background:var(--brand-light); color:var(--brand); }
+/* Cuarta tanda (auditoría E2): los estilos escritos a mano que más se
+   repetían en las pantallas pasan a estas clases. Los documentos para
+   imprimir (reportes técnicos, acta de empalme, orden en PDF, informes)
+   no las usan: se arman con su propia paleta y conservan sus estilos. */
+.tenue { color:var(--text3); }
+.texto-peligro { color:var(--danger); }
+.texto-ok { color:var(--estado-ok-tx); }
+.texto-base { color:var(--text); }
+.aclaracion { color:var(--text3); font-weight:400; }
+.fuerte-peligro { color:var(--estado-peligro-tx); font-weight:700; }
+.texto-error { color:var(--danger); font-size:var(--fs-sm); }
+.error-campo { font-size:var(--fs-xs); color:var(--danger); margin-bottom:10px; }
+.nota-bajo { font-size:var(--fs-xs); color:var(--text3); margin-top:2px; }
+.letra-sm { font-size:var(--fs-sm); }
+.motivo { font-style:italic; font-weight:400; color:var(--text3); margin-top:2px; }
+.quienes { font-weight:600; color:var(--text2); margin-top:2px; }
+.subtitulo-bloque { font-size:var(--fs-sm); font-weight:700; margin-bottom:8px; }
+.rotulo, .rotulo-tenue { font-size:var(--fs-xs); font-weight:700; color:var(--text2); margin-bottom:6px; }
+.rotulo-tenue { color:var(--text3); margin-bottom:8px; }
+.error-carga, .error-carga-simple { padding:16px; color:var(--danger); font-size:var(--fs-sm); }
+.error-carga { display:flex; align-items:center; gap:6px; }
+.texto-cargando.holgado { padding:18px; }
+.texto-cargando.ajustado { padding:14px; }
+.vacio-centrado.estrecho { padding:20px 0; }
+.vacio-centrado.holgado { padding:30px; }
+.vacio-simple { padding:20px; text-align:center; color:var(--text3); }
+.texto-tenue.en-linea { padding:12px 0; }
+.aviso-peligro { margin-bottom:8px; padding:8px 12px; border-radius:6px; background:var(--estado-peligro-bg); color:var(--estado-peligro-tx); font-size:var(--fs-sm); font-weight:700; }
+.aviso-campo { font-size:var(--fs-xs); color:var(--estado-alerta-tx); margin-top:2px; }
+.rejilla-200 { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; }
+.rejilla-180 { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px; margin-bottom:14px; }
+.rejilla-240 { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:6px; }
+.fila-entre, .fila-extremos { display:flex; justify-content:space-between; align-items:center; }
+.fila-entre { flex-wrap:wrap; gap:10px; }
+.fila-envuelta { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.barra-filtros-amplia { padding:14px 18px; display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; }
+.linea-divisoria { border-top:1px solid var(--border); margin:8px 0; }
+.contenido-centrado { max-width:1100px; margin:0 auto; width:100%; }
+.etiqueta-menu { flex:1; line-height:1.25; }
+.flex-llena { flex:1; min-width:0; }
+.ancho-completo { grid-column:1/-1; }
+.texto-pre { white-space:pre-wrap; }
+.sin-salto { white-space:nowrap; }
+.centrado { text-align:center; }
+.mt-6 { margin-top:6px; }
+.mt-8 { margin-top:8px; }
+.mt-10 { margin-top:10px; }
+.mt-12 { margin-top:12px; }
+.mt-16 { margin-top:16px; }
+.mb-6 { margin-bottom:6px; }
+.mb-12 { margin-bottom:12px; }
+.parrafo-intro { margin:0 0 14px; }
+.relleno-16 { padding:16px; }
+.relleno-20 { padding:20px; }
+.relleno-16-18 { padding:16px 18px; }
+.relleno-12-18 { padding:12px 18px; }
+.relleno-18-20 { padding:18px 20px; }
+.lienzo { position:relative; height:280px; }
+.lienzo.alto-200 { height:200px; }
+.lienzo.alto-220 { height:220px; }
+.lienzo.alto-260 { height:260px; }
+.lienzo.alto-320 { height:320px; }
+.icono-16 { width:16px; height:16px; flex-shrink:0; }
+.icono-13-recto { width:13px; height:13px; }
+.icono-12 { width:12px; height:12px; }
+.icono-12.bajado { vertical-align:-1px; }
+.sin-encoger { flex-shrink:0; }
+.sin-encoger.baja-1 { margin-top:1px; }
+.btn.btn-chico { font-size:var(--fs-xs); padding:4px 10px; }
+.etiqueta-chica, .field label.etiqueta-chica { display:block; font-size:var(--fs-xs); color:var(--text3); margin-bottom:4px; }
+.area-texto { width:100%; resize:vertical; }
+.img-ancha { width:100%; height:auto; }
+/* Cronómetro de la ventana de reporte: en los formularios y en cada actividad */
+.cron-timer.en-formulario, .cron-timer.en-actividad { font-weight:800; border-radius:8px; background:var(--surface2); color:var(--brand); }
+.cron-timer.en-formulario { margin-top:6px; font-size:var(--fs-sm); padding:7px 12px; align-self:flex-start; max-width:100%; }
+.cron-timer.en-actividad { font-size:var(--fs-md); padding:8px 14px; white-space:nowrap; }
+.resumen-cumplimiento { margin-bottom:8px; text-align:center; }
+.subtabs.subtabs-separadas { margin-bottom:16px; padding-bottom:4px; }
+.cabecera-ventana { background:var(--brand-fondo); color:white; padding:14px 20px; font-weight:700; border-radius:12px 12px 0 0; display:flex; justify-content:space-between; align-items:center; gap:10px; }
 
 /* ── La letra escrita a mano también sigue la escala (auditoría E3) ──
    Cientos de elementos traen su tamaño escrito en el código

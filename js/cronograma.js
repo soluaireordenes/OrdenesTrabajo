@@ -225,9 +225,9 @@ function abrirModalNoRealizadaCronograma(actividadId, turnoId, fecha) {
   overlay.innerHTML = `
     <div style="background:var(--surface);border-radius:12px;max-width:400px;width:100%;padding:26px 24px;box-shadow:0 12px 48px rgba(0,0,0,.3)">
       <div style="font-weight:800;font-size:16px;color:var(--danger);margin-bottom:16px;display:flex;align-items:center;gap:8px"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg> Marcar como NO realizada</div>
-      <div class="field" style="margin-bottom:6px">
-        <label for="cronModalMotivo" style="margin-bottom:4px;display:block">¿Por qué no se realizó? *</label>
-        <textarea id="cronModalMotivo" rows="3" placeholder="Explica brevemente el motivo..." style="width:100%;resize:vertical"></textarea>
+      <div class="field mb-6">
+        <label for="cronModalMotivo" class="etiqueta-bloque">¿Por qué no se realizó? *</label>
+        <textarea id="cronModalMotivo" rows="3" placeholder="Explica brevemente el motivo..." class="area-texto"></textarea>
       </div>
       <div id="cronModalMotivoError" style="color:var(--danger);font-size:12px;margin-bottom:12px"></div>
       <div style="display:flex;gap:10px;justify-content:flex-end">
@@ -301,7 +301,7 @@ function abrirModalMarcarCronograma(checkboxEl, actividadId, turnoId, fecha) {
         </div>
         <div id="cronCondCualWrap" style="display:none;margin-bottom:6px">
           <label for="cronCondCual" style="margin-bottom:4px;display:block;font-size:12px;font-weight:700;color:var(--estado-alerta-tx)">¿Cuál? Especifique *</label>
-          <textarea id="cronCondCual" rows="2" placeholder="Describa la condición insegura encontrada..." style="width:100%;resize:vertical"></textarea>
+          <textarea id="cronCondCual" rows="2" placeholder="Describa la condición insegura encontrada..." class="area-texto"></textarea>
         </div>
         <div id="cronCondError" style="color:var(--danger);font-size:12px;margin-top:2px"></div>
       </div>
@@ -309,21 +309,21 @@ function abrirModalMarcarCronograma(checkboxEl, actividadId, turnoId, fecha) {
       <!-- Paso 3: Quién y a qué hora -->
       <div data-paso="3" style="display:none">
         <div style="font-weight:800;font-size:16px;color:var(--brand);margin-bottom:14px;display:flex;align-items:center;gap:8px"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg> ¿Quién la realizó y a qué hora?</div>
-        <div class="field" style="margin-bottom:12px">
-          <label for="cronModalHora" style="margin-bottom:4px;display:block">Hora en que se realizó</label>
+        <div class="field mb-12">
+          <label for="cronModalHora" class="etiqueta-bloque">Hora en que se realizó</label>
           <input type="time" id="cronModalHora" value="${horaDefault}" style="margin:0">
         </div>
         ${conOperarios ? `
-        <div class="field" style="margin-bottom:12px">
-          <label style="margin-bottom:4px;display:block">¿Quién la realizó? <span style="color:var(--text3);font-weight:400">(máximo 3)</span></label>
+        <div class="field mb-12">
+          <label class="etiqueta-bloque">¿Quién la realizó? <span class="aclaracion">(máximo 3)</span></label>
           <div style="border:1px solid var(--border);border-radius:8px;max-height:170px;overflow:auto;padding:2px">
             <div id="cronModalOperariosLista" style="padding:8px 10px;font-size:12px;color:var(--text3)">Cargando operarios…</div>
           </div>
           <div id="cronModalOperariosMsg" style="color:var(--danger);font-size:11px;margin-top:3px"></div>
         </div>` : ''}
-        <div class="field" style="margin-bottom:14px">
-          <label for="cronModalObservacion" style="margin-bottom:4px;display:block">Observaciones (opcional)</label>
-          <textarea id="cronModalObservacion" rows="3" placeholder="Algo que valga la pena anotar sobre esta actividad..." style="width:100%;resize:vertical"></textarea>
+        <div class="field mb-14">
+          <label for="cronModalObservacion" class="etiqueta-bloque">Observaciones (opcional)</label>
+          <textarea id="cronModalObservacion" rows="3" placeholder="Algo que valga la pena anotar sobre esta actividad..." class="area-texto"></textarea>
         </div>
       </div>
 
@@ -441,8 +441,8 @@ async function marcarActividadCronograma(actividadId, turnoId, fecha, realizado,
       const quien = currentUser?.name || currentUser?.email || '';
       const htmlCondInsegura = condicionInsegura ? `<div style="font-weight:600;color:var(--estado-alerta-tx);margin-top:2px">${_icono('alerta')} Condición insegura: ${esc(condicionInsegura)}</div>` : '';
       marcaEl.innerHTML = realizado
-        ? `<span style="color:var(--estado-ok-tx)">✓ ${esc(quien)} · ${esc(horaRealizada || '')}</span>${operariosRealizaron ? `<div style="font-weight:600;color:var(--text2);margin-top:2px">${_icono('personas')} Realizado por: ${esc(operariosRealizaron)}</div>` : ''}${htmlCondInsegura}${observacion ? `<div style="font-style:italic;font-weight:400;color:var(--text3);margin-top:2px">${_icono('nota')} ${esc(observacion)}</div>` : ''}`
-        : `<span style="color:var(--danger)">✗ No realizada — ${esc(quien)}</span>${observacion ? `<div style="font-style:italic;font-weight:400;color:var(--text3);margin-top:2px">${_icono('nota')} Motivo: ${esc(observacion)}</div>` : ''}`;
+        ? `<span class="texto-ok">✓ ${esc(quien)} · ${esc(horaRealizada || '')}</span>${operariosRealizaron ? `<div class="quienes">${_icono('personas')} Realizado por: ${esc(operariosRealizaron)}</div>` : ''}${htmlCondInsegura}${observacion ? `<div class="motivo">${_icono('nota')} ${esc(observacion)}</div>` : ''}`
+        : `<span class="texto-peligro">✗ No realizada — ${esc(quien)}</span>${observacion ? `<div class="motivo">${_icono('nota')} Motivo: ${esc(observacion)}</div>` : ''}`;
     }
     // El botón "No realizado" ya no aplica una vez que quedó una decisión
     // guardada (sea cual sea) — se oculta en vez de solo deshabilitarse.
@@ -651,7 +651,7 @@ async function manejarSubidaFotoCronograma(inputEl, actividadId, turnoId, fecha)
   }
 
   const zona = document.getElementById('cronFotos_' + actividadId);
-  if (zona) zona.insertAdjacentHTML('beforeend', `<span class="foto-subiendo" style="font-size:11px;color:var(--text3)">Subiendo...</span>`);
+  if (zona) zona.insertAdjacentHTML('beforeend', `<span class="foto-subiendo nota-tenue">Subiendo...</span>`);
 
   try {
     const foto = await subirFotoCronograma(file, fecha, turnoId, actividadId);
@@ -734,9 +734,9 @@ function _htmlFilaActividadCronograma(actividadId, texto, turnoId, fecha, reg, f
   const hora = reg?.horaRealizada || (reg?.fechaHora ? new Date(reg.fechaHora).toLocaleTimeString('es-CO', {hour:'2-digit', minute:'2-digit'}) : '');
   let marcaTxt = '';
   if (reg?.realizado) {
-    marcaTxt = `<span style="color:var(--estado-ok-tx)">✓ ${quien} · ${esc(hora)}</span>${reg.operariosRealizaron ? `<div style="font-weight:600;color:var(--text2);margin-top:2px">${_icono('personas')} Realizado por: ${esc(reg.operariosRealizaron)}</div>` : ''}${reg.condicionInsegura ? `<div style="font-weight:600;color:var(--estado-alerta-tx);margin-top:2px">${_icono('alerta')} Condición insegura: ${esc(reg.condicionInsegura)}</div>` : ''}${reg.observacion ? `<div style="font-style:italic;font-weight:400;color:var(--text3);margin-top:2px">${_icono('nota')} ${esc(reg.observacion)}</div>` : ''}`;
+    marcaTxt = `<span class="texto-ok">✓ ${quien} · ${esc(hora)}</span>${reg.operariosRealizaron ? `<div class="quienes">${_icono('personas')} Realizado por: ${esc(reg.operariosRealizaron)}</div>` : ''}${reg.condicionInsegura ? `<div style="font-weight:600;color:var(--estado-alerta-tx);margin-top:2px">${_icono('alerta')} Condición insegura: ${esc(reg.condicionInsegura)}</div>` : ''}${reg.observacion ? `<div class="motivo">${_icono('nota')} ${esc(reg.observacion)}</div>` : ''}`;
   } else if (reg) {
-    marcaTxt = `<span style="color:var(--danger)">✗ No realizada — ${quien}</span>${reg.observacion ? `<div style="font-style:italic;font-weight:400;color:var(--text3);margin-top:2px">${_icono('nota')} Motivo: ${esc(reg.observacion)}</div>` : ''}`;
+    marcaTxt = `<span class="texto-peligro">✗ No realizada — ${quien}</span>${reg.observacion ? `<div class="motivo">${_icono('nota')} Motivo: ${esc(reg.observacion)}</div>` : ''}`;
   }
   const fotosHtml = (fotosActividad || []).map(f => _htmlMiniaturaFotoCronograma(f, actividadId, fecha, editable)).join('');
   const botonCamara = editable ? `<label style="cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;border:1px dashed var(--border);border-radius:6px;color:var(--text3)" title="Adjuntar foto">
@@ -814,9 +814,9 @@ function _textoDeActividadCronograma(actividadId, fecha) {
 function _htmlCheckpointRealizadoControl(checkpointId, turnoId, fecha, reg, editable, grande, hora) {
   let marcaTxt = '';
   if (reg?.realizado) {
-    marcaTxt = `<span style="color:var(--estado-ok-tx)">✓ Realizado — ${esc(reg.realizadoPor || '')} · ${esc(reg.horaRealizada || '')}</span>`;
+    marcaTxt = `<span class="texto-ok">✓ Realizado — ${esc(reg.realizadoPor || '')} · ${esc(reg.horaRealizada || '')}</span>`;
   } else if (reg) {
-    marcaTxt = `<span style="color:var(--danger)">✗ No realizado${reg.observacion ? ' — ' + esc(reg.observacion) : ''}</span>`;
+    marcaTxt = `<span class="texto-peligro">✗ No realizado${reg.observacion ? ' — ' + esc(reg.observacion) : ''}</span>`;
   }
   // El "grande" es para el reporte de equipos: botón bien visible para que el
   // operario no se lo pierda (lo pidió así). El chico se usa donde no aplica.
@@ -847,8 +847,8 @@ function _htmlCheckpointRealizadoControl(checkpointId, turnoId, fecha, reg, edit
       <label for="cronMotivo_${checkpointId}" style="display:block;margin-bottom:4px;font-size:11px;font-weight:700;color:var(--danger)">¿Por qué no se realizó? *</label>
       <textarea id="cronMotivo_${checkpointId}" rows="2" style="width:100%;resize:vertical;font-size:13px" placeholder="Explica brevemente el motivo..."></textarea>
       <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px">
-        <button type="button" class="btn btn-ghost" style="font-size:11px;padding:4px 10px" data-onclick="_mostrarElemento('cronMotivoWrap_${checkpointId}', 'none')">Cancelar</button>
-        <button type="button" class="btn btn-primary" style="font-size:11px;padding:4px 10px" data-onclick="guardarNoRealizadoCheckpoint(${_jsArg(checkpointId)},${_jsArg(turnoId)},${_jsArg(fecha)})">Guardar</button>
+        <button type="button" class="btn btn-ghost btn-chico" data-onclick="_mostrarElemento('cronMotivoWrap_${checkpointId}', 'none')">Cancelar</button>
+        <button type="button" class="btn btn-primary btn-chico" data-onclick="guardarNoRealizadoCheckpoint(${_jsArg(checkpointId)},${_jsArg(turnoId)},${_jsArg(fecha)})">Guardar</button>
       </div>
     </div>
   </div>`;
@@ -922,8 +922,8 @@ function _estadoVentanaReporte(hora) {
  *  Si ya está reportado o el turno no está activo, no hay cronómetro. */
 function _htmlCronometroCheckpoint(checkpointId, hora, reg, editable) {
   if (reg || !editable) return '';
-  return `<div class="cron-timer" id="cronTimer_${checkpointId}" data-hora="${esc(hora)}"
-    style="font-size:16px;font-weight:800;padding:8px 14px;border-radius:8px;background:var(--surface2);color:var(--brand);white-space:nowrap">${_icono('arena')} …</div>`;
+  return `<div class="cron-timer en-actividad" id="cronTimer_${checkpointId}" data-hora="${esc(hora)}"
+   >${_icono('arena')} …</div>`;
 }
 
 function _htmlCheckpointCronograma(checkpoint, diaSemana, registros, editable, turnoId, fecha, fotos) {
@@ -961,9 +961,9 @@ function _htmlAdicionalesCronograma(turnoId, fecha, adicionales, registros, foto
     .join('');
   const formAgregar = editable ? `<div style="display:flex;gap:8px;padding:10px 14px">
       <input type="text" id="cronNuevaAdicional_${esc(turnoId)}" placeholder="Describe la actividad adicional..." style="flex:1;margin:0" data-onkeydown="if(event.key==='Enter'){event.preventDefault();agregarActividadAdicionalCronograma(${_jsArg(turnoId)},${_jsArg(fecha)});}">
-      <button type="button" class="btn btn-primary" style="white-space:nowrap" data-onclick="agregarActividadAdicionalCronograma(${_jsArg(turnoId)},${_jsArg(fecha)})">+ Agregar</button>
+      <button type="button" class="btn btn-primary sin-salto" data-onclick="agregarActividadAdicionalCronograma(${_jsArg(turnoId)},${_jsArg(fecha)})">+ Agregar</button>
     </div>` : '';
-  return `<div style="margin-bottom:12px">
+  return `<div class="mb-12">
     <div style="background:var(--surface2);color:var(--brand);font-weight:700;font-size:12px;padding:6px 14px">Actividades adicionales</div>
     <div id="cronAdicionales_${esc(turnoId)}">${filas || (editable ? '' : '<div style="padding:10px 14px;color:var(--text3);font-size:12px;font-style:italic">Sin actividades adicionales.</div>')}</div>
     ${formAgregar}
@@ -974,12 +974,12 @@ function _htmlAdicionalesCronograma(turnoId, fecha, adicionales, registros, foto
 function _htmlTurnoCronograma(turno, diaSemana, fecha, registros, editable, fotos, adicionales) {
   const checkpointsHtml = turno.checkpoints.map(cp => _htmlCheckpointCronograma(cp, diaSemana, registros, editable, turno.id, fecha, fotos)).join('');
   const adicionalesHtml = _htmlAdicionalesCronograma(turno.id, fecha, adicionales, registros, fotos, editable);
-  return `<div class="card" style="margin-bottom:14px">
+  return `<div class="card mb-14">
     <div class="card-head" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
       <span>${esc(turno.nombre)} <span style="font-weight:400;color:var(--text3);font-size:12px">(${esc(turno.horaInicio)} – ${esc(turno.horaFin)})</span></span>
       ${editable ? '<span class="badge" style="background:var(--estado-ok-bg);color:var(--estado-ok-tx)">Turno activo ahora</span>' : ''}
     </div>
-    <div class="card-body" style="padding:0">${checkpointsHtml || '<div style="padding:14px;color:var(--text3);font-size:13px">Sin actividades para este día.</div>'}${adicionalesHtml}</div>
+    <div class="card-body" style="padding:0">${checkpointsHtml || '<div class="texto-cargando ajustado">Sin actividades para este día.</div>'}${adicionalesHtml}</div>
   </div>`;
 }
 

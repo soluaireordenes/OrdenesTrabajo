@@ -113,7 +113,7 @@ function _htmlCapacidadArchivo(nombre, m) {
     <div class="cap-numero"><b>${_fmtCeldas(m.usadas)}</b> de 10 millones de celdas · <b>${pctTxt}%</b></div>
     <div class="cap-barra ${nivel.clase}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}"><span style="width:${Math.min(100, Math.max(pct, 0.5))}%"></span></div>
     <ul class="cap-datos"><li>${ritmo}</li>${vaciasTxt}</ul>
-    <div style="overflow-x:auto">
+    <div class="desplazable">
       <table class="cap-tabla">
         <thead><tr><th>Pestaña</th><th class="cap-filas">Filas con datos</th><th class="cap-columnas">Columnas</th><th>Celdas</th><th title="Parte del archivo que ocupa la pestaña">%</th></tr></thead>
         <tbody>${top.map(t => `<tr>
@@ -125,7 +125,7 @@ function _htmlCapacidadArchivo(nombre, m) {
         </tr>`).join('')}</tbody>
       </table>
     </div>
-    ${resto > 0 ? `<div class="cap-sub" style="margin-top:6px">Y ${resto} ${resto === 1 ? 'pestaña más' : 'pestañas más'}, más livianas.</div>` : ''}
+    ${resto > 0 ? `<div class="cap-sub mt-6">Y ${resto} ${resto === 1 ? 'pestaña más' : 'pestañas más'}, más livianas.</div>` : ''}
   </div>`;
 }
 
@@ -143,13 +143,13 @@ async function abrirCapacidadHojas() {
   overlay.style = 'position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-start;justify-content:center;z-index:3000;padding:16px;overflow-y:auto';
   overlay.innerHTML = `
     <div role="dialog" aria-modal="true" aria-labelledby="capacidadTitulo" style="background:var(--surface);border-radius:12px;max-width:760px;width:100%;margin:auto;box-shadow:0 12px 48px rgba(0,0,0,.3)">
-      <div style="background:var(--brand-fondo);color:white;padding:14px 20px;font-weight:700;border-radius:12px 12px 0 0;display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <div class="cabecera-ventana">
         <span id="capacidadTitulo">Capacidad de las hojas</span>
         <button type="button" data-onclick="_quitarElemento('capacidadOverlay')" aria-label="Cerrar" style="background:none;border:none;color:white;font-size:18px;cursor:pointer">✕</button>
       </div>
-      <div style="padding:18px 20px">
-        <p class="cap-sub" style="margin:0 0 14px">Google admite hasta 10 millones de celdas por archivo y cuenta todas las celdas de cada pestaña, también las vacías. Cuando un archivo pase del 70%, conviene pasar los años cerrados a un archivo de histórico.</p>
-        ${archivos.map((a, i) => `<div id="capArchivo${i}" class="cap-archivo"><div class="cap-titulo">${esc(a.nombre)}</div><div class="cap-sub" style="margin-top:6px">Midiendo…</div></div>`).join('')}
+      <div class="relleno-18-20">
+        <p class="cap-sub parrafo-intro">Google admite hasta 10 millones de celdas por archivo y cuenta todas las celdas de cada pestaña, también las vacías. Cuando un archivo pase del 70%, conviene pasar los años cerrados a un archivo de histórico.</p>
+        ${archivos.map((a, i) => `<div id="capArchivo${i}" class="cap-archivo"><div class="cap-titulo">${esc(a.nombre)}</div><div class="cap-sub mt-6">Midiendo…</div></div>`).join('')}
         ${_htmlArchivoAnual()}
       </div>
     </div>`;
@@ -207,7 +207,7 @@ function _htmlArchivoAnual() {
     <div class="field" style="margin-bottom:8px"><label for="archDestino">Enlace de la hoja de histórico</label>
       <input id="archDestino" type="url" autocomplete="off" placeholder="https://docs.google.com/spreadsheets/d/…"></div>
     <button type="button" class="btn btn-ghost" id="archRevisar" data-onclick="revisarArchivoAnual()">Ver qué se puede archivar</button>
-    <div id="archLista" style="margin-top:10px"></div>
+    <div id="archLista" class="mt-10"></div>
   </div>`;
 }
 
@@ -396,7 +396,7 @@ async function revisarArchivoAnual() {
         <td style="padding:7px 10px;text-align:right"><button type="button" class="btn btn-ghost btn-sm" data-onclick="archivarAnioPestana(${_jsArg(f.pestana)}, ${_jsArg(f.nombre)}, ${Number(f.anio)}, this)">Archivar ${esc(f.anio)}</button></td>
       </tr>`).join('')}</tbody></table>`;
   } catch (e) {
-    lista.innerHTML = `<div class="cap-sub" style="color:var(--danger)">No se pudo revisar: ${esc(e.message)}</div>`;
+    lista.innerHTML = `<div class="cap-sub texto-peligro">No se pudo revisar: ${esc(e.message)}</div>`;
   }
 }
 
