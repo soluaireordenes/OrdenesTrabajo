@@ -171,7 +171,7 @@ function _columnaDeReferencia(ref) {
 /** Una fecha escrita en un archivo → 'YYYY-MM-DD' ('' si no se reconoce).
  *  Entiende 2024-03-15, 15/03/2024 (día primero, como en Colombia; si el
  *  segundo número pasa de 12 es mes primero), 15-mar-2024, "15 de marzo de
- *  2024" y el número de fecha de Excel. */
+ *  2024", "Marzo 15/2024" y el número de fecha de Excel. */
 const _MESES_TEXTO = { ene: 1, jan: 1, feb: 2, mar: 3, abr: 4, apr: 4, may: 5, jun: 6, jul: 7, ago: 8, aug: 8, sep: 9, set: 9, oct: 10, nov: 11, dic: 12, dec: 12 };
 function _fechaDeTexto(valor) {
   const s = _normBuscar(String(valor || '').trim());
@@ -183,6 +183,9 @@ function _fechaDeTexto(valor) {
     if (m > 12 && d <= 12) [d, m] = [m, d];
   } else if ((r = s.match(/^(\d{1,2})[\s\-/.]*(?:de\s+)?([a-z]{3,})\.?[\s\-/.]*(?:de\s+|del\s+)?(\d{2,4})\b/))) {
     [d, m, a] = [+r[1], _MESES_TEXTO[r[2].slice(0, 3)], +r[3]];
+  } else if ((r = s.match(/^([a-z]{3,})\.?\s*(\d{1,2})(?:\s*[-/.,]\s*|\s+(?:de\s+|del\s+)?)(\d{2,4})\b/)) && _MESES_TEXTO[r[1].slice(0, 3)]) {
+    // El mes primero, como en los historiales: "Mayo 27/2024", "Enero 03 / 2025".
+    [d, m, a] = [+r[2], _MESES_TEXTO[r[1].slice(0, 3)], +r[3]];
   } else if (/^\d{5}(\.\d+)?$/.test(s) && +s > 20000 && +s < 80000) return _fechaDeSerialExcel(+s, false);
   else return '';
   if (a < 100) a += a < 70 ? 2000 : 1900;

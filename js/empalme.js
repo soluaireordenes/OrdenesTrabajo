@@ -813,38 +813,77 @@ function _empEncabezadoMantenimientos(filas) {
   return null;
 }
 
-/** Las filas del archivo como mantenimientos: los listos para registrar,
- *  cuántos ya estaban y las filas con problemas. null si no se encontraron
- *  las columnas en ninguna hoja. */
-function _empInterpretarMantenimientos(hojas, equipoActual, existentes) {
-  let hoja = null, enc = null;
-  for (const h of hojas) { enc = _empEncabezadoMantenimientos(h.filas); if (enc) { hoja = h; break; } }
-  if (!enc) return null;
-  const c = enc.columnas;
-  const conEquipo = 'Equipo' in c;
-  const porNombre = new Map(_empEquiposSede(operacionActual).map(e => [_empNormEquipo(e), e]));
-  // "CA-1" es CA1; "Compresor JOY 2" es JOY 2 si adentro hay un solo
-  // equipo, contando por palabras enteras: "JOY 20" no es JOY 2.
-  const reconocer = texto => {
+/** Una función que dice qué equipo de la sede nombra un texto (null si no
+ *  nombra ninguno o nombra varios). "CA-1" es CA1; "Compresor JOY 2" es
+ *  JOY 2 si adentro hay un solo equipo, contando por palabras enteras:
+ *  "JOY 20" no es JOY 2. Si así no sale, el equipo que tenga todas sus
+ *  palabras en el texto, en cualquier orden y sin ceros a la izquierda:
+ *  "BOMBA DE VACIO 01 PNEUMOFORE" es BOMBA DE VACIO PNEUMOFORE 1, y "BV"
+ *  es "bomba de vacío". */
+function _empReconocedorEquipos(sede) {
+  const equipos = _empEquiposSede(sede);
+  const porNombre = new Map(equipos.map(e => [_empNormEquipo(e), e]));
+  const palabrasDe = s => _empNormTexto(s).replace(/\bbv\b/g, 'bomba de vacio').split(' ').filter(Boolean)
+    .map(w => (/^\d+$/.test(w) ? String(+w) : w));
+  const conPalabras = equipos.map(e => ({ e, palabras: palabrasDe(e) }));
+  return texto => {
     const n = _empNormEquipo(texto);
     if (!n) return null;
     if (porNombre.has(n)) return porNombre.get(n);
-    const palabras = _empNormTexto(texto).split(' ');
+    const sueltas = _empNormTexto(texto).split(' ');
     const dentro = new Set();
-    palabras.forEach((_, i) => {
+    sueltas.forEach((_, i) => {
       let junto = '';
-      for (let j = i; j < palabras.length; j++) { junto += palabras[j]; if (porNombre.has(junto)) dentro.add(junto); }
+      for (let j = i; j < sueltas.length; j++) { junto += sueltas[j]; if (porNombre.has(junto)) dentro.add(junto); }
     });
     const finales = [...dentro].filter(k => ![...dentro].some(o => o !== k && o.includes(k)));
-    return finales.length === 1 ? porNombre.get(finales[0]) : null;
+    if (finales.length) return finales.length === 1 ? porNombre.get(finales[0]) : null;
+    const delTexto = new Set(palabrasDe(texto));
+    const todas = conPalabras.filter(x => x.palabras.every(w => delTexto.has(w)));
+    const mas = Math.max(0, ...todas.map(x => x.palabras.length));
+    const mejores = todas.filter(x => x.palabras.length === mas);
+    return mejores.length === 1 ? mejores[0].e : null;
   };
-  const val = (fila, campo) => (campo in c ? String(fila[c[campo]] ?? '').trim() : '');
+}
+
+/** Lo leído del archivo, ya revisado: los mantenimientos listos para
+ *  registrar, cuántos ya estaban o venían repetidos y las filas con
+ *  problemas. Cada leído trae su fila, el mantenimiento (m) y lo que decía
+ *  el archivo del equipo y de la fecha. */
+function _empRevisarLeidos(leidos, existentes) {
   const yaRegistrados = new Set((existentes || []).map(_empClaveMant));
   const vistos = new Set();
   const listos = [], problemas = [];
-  let repetidos = 0, duplicados = 0, equipoAnterior = '';
+  let repetidos = 0, duplicados = 0;
+  for (const { fila, m, textoEquipo, fechaTexto, sinEquipo } of leidos) {
+    if (!m.Equipo) { problemas.push({ fila, motivo: sinEquipo || (textoEquipo ? `el equipo "${textoEquipo}" no está en la lista de la sede` : 'no dice el equipo') }); continue; }
+    if (!m.Fecha) { problemas.push({ fila, motivo: fechaTexto ? `la fecha "${fechaTexto}" no se reconoce` : 'no tiene fecha' }); continue; }
+    if (!m.Tipo && !m.Descripcion) { problemas.push({ fila, motivo: 'no dice qué se hizo' }); continue; }
+    const clave = _empClaveMant(m);
+    if (yaRegistrados.has(clave)) { repetidos++; continue; }
+    if (vistos.has(clave)) { duplicados++; continue; }
+    vistos.add(clave);
+    listos.push(m);
+  }
+  return { listos, repetidos, duplicados, problemas };
+}
+
+/** Las filas del archivo como mantenimientos: los listos para registrar,
+ *  cuántos ya estaban y las filas con problemas. Si ninguna hoja trae la
+ *  fila de títulos, se lee como historial por fechas
+ *  (_empInterpretarHistorial). null si tampoco. */
+function _empInterpretarMantenimientos(hojas, equipoActual, existentes, nombreArchivo = '') {
+  let hoja = null, enc = null;
+  for (const h of hojas) { enc = _empEncabezadoMantenimientos(h.filas); if (enc) { hoja = h; break; } }
+  const reconocer = _empReconocedorEquipos(operacionActual);
+  if (!enc) return _empInterpretarHistorial(hojas, equipoActual, existentes, nombreArchivo, reconocer);
+  const c = enc.columnas;
+  const conEquipo = 'Equipo' in c;
+  const val = (fila, campo) => (campo in c ? String(fila[c[campo]] ?? '').trim() : '');
+  const leidos = [];
+  let equipoAnterior = '';
   for (let i = enc.indice + 1; i < hoja.filas.length; i++) {
-    const fila = hoja.filas[i], n = hoja.numeros[i];
+    const fila = hoja.filas[i];
     let textoEquipo = conEquipo ? val(fila, 'Equipo') : '';
     // Celdas combinadas: el equipo queda escrito solo en la primera fila del grupo.
     if (conEquipo) { if (textoEquipo) equipoAnterior = textoEquipo; else textoEquipo = equipoAnterior; }
@@ -856,16 +895,57 @@ function _empInterpretarMantenimientos(hojas, equipoActual, existentes) {
       Responsable: val(fila, 'Responsable'), Observaciones: val(fila, 'Observaciones'),
     };
     if (!fechaTexto && !m.Tipo && !m.Descripcion) continue; // totales, notas sueltas
-    if (!m.Equipo) { problemas.push({ fila: n, motivo: textoEquipo ? `el equipo "${textoEquipo}" no está en la lista de la sede` : 'no dice el equipo' }); continue; }
-    if (!m.Fecha) { problemas.push({ fila: n, motivo: fechaTexto ? `la fecha "${fechaTexto}" no se reconoce` : 'no tiene fecha' }); continue; }
-    if (!m.Tipo && !m.Descripcion) { problemas.push({ fila: n, motivo: 'no dice qué se hizo' }); continue; }
-    const clave = _empClaveMant(m);
-    if (yaRegistrados.has(clave)) { repetidos++; continue; }
-    if (vistos.has(clave)) { duplicados++; continue; }
-    vistos.add(clave);
-    listos.push(m);
+    leidos.push({ fila: hoja.numeros[i], m, textoEquipo, fechaTexto });
   }
-  return { hoja: hojas.length > 1 ? hoja.nombre : '', columnas: c, titulos: enc.titulos, listos, repetidos, duplicados, problemas, sinColumnaEquipo: !conEquipo };
+  return { hoja: hojas.length > 1 ? hoja.nombre : '', columnas: c, titulos: enc.titulos, ..._empRevisarLeidos(leidos, existentes), sinColumnaEquipo: !conEquipo };
+}
+
+/** Un historial escrito por fechas, como el de las bombas de vacío: arriba
+ *  el nombre del equipo y debajo cada fecha en su renglón ("Mayo 27/2024")
+ *  seguida de lo que se hizo, una actividad por renglón. Cada fecha es un
+ *  mantenimiento con las actividades que tiene debajo (si la fecha trae
+ *  texto al lado, en la misma fila, también cuenta). Cada hoja es de un
+ *  equipo: el que nombre su título, el nombre de la hoja o el del archivo;
+ *  si ninguno lo nombra y es la única hoja con fechas, el equipo abierto.
+ *  null si ninguna hoja trae fechas en su propio renglón. */
+function _empInterpretarHistorial(hojas, equipoActual, existentes, nombreArchivo, reconocer) {
+  // Una fecha sola: a lo sumo una palabra (el mes), sin contar "de".
+  const fechaSola = t => (t.length <= 30
+    && (_normBuscar(t).match(/[a-z]{2,}/g) || []).filter(w => w !== 'de' && w !== 'del').length <= 1 ? _fechaDeTexto(t) : '');
+  const conFechas = hojas.map(h => {
+    const renglones = h.filas.map((f, i) => {
+      const celdas = f.filter(Boolean);
+      const fecha = fechaSola(celdas[0] || '');
+      return { fila: h.numeros[i], fecha, fechaTexto: fecha ? celdas[0] : '', texto: (fecha ? celdas.slice(1) : celdas).join(' ').trim() };
+    });
+    return { h, renglones, primera: renglones.findIndex(r => r.fecha) };
+  }).filter(x => x.primera >= 0);
+  if (!conFechas.length) return null;
+  const archivo = String(nombreArchivo || '').replace(/\.[a-z0-9]+$/i, '');
+  const unaSola = conFechas.length === 1;
+  const leidos = [], porHoja = [];
+  conFechas.forEach(({ h, renglones, primera }) => {
+    const dondeBuscar = [
+      ...renglones.slice(0, primera).map(r => [r.texto, 'titulo']), [h.nombre, 'hoja'], ...(unaSola ? [[archivo, 'archivo']] : []),
+    ];
+    let equipo = null, origen = '';
+    for (const [texto, o] of dondeBuscar) { if ((equipo = reconocer(texto))) { origen = o; break; } }
+    if (!equipo && unaSola) { equipo = equipoActual; origen = 'abierto'; }
+    porHoja.push({ hoja: h.nombre, equipo, origen });
+    const sinEquipo = equipo ? '' : `la hoja "${h.nombre}" no dice de qué equipo es`;
+    let actual = null;
+    renglones.slice(primera).forEach(r => {
+      if (r.fecha) {
+        actual = { fila: r.fila, fechaTexto: r.fechaTexto, sinEquipo, lineas: [],
+          m: { Equipo: equipo, Fecha: r.fecha, Tipo: '', Descripcion: '', Horometro: '', Responsable: '', Observaciones: '' } };
+        leidos.push(actual);
+      }
+      const linea = r.texto.replace(/[\s,;.]+$/, '');
+      if (linea) actual.lineas.push(linea);
+    });
+  });
+  leidos.forEach(l => { l.m.Descripcion = l.lineas.join('\n'); });
+  return { hoja: '', columnas: {}, titulos: {}, porFechas: porHoja, ..._empRevisarLeidos(leidos, existentes), sinColumnaEquipo: false };
 }
 
 /** La fecha de una fila, con el año de la columna AÑO si el archivo la
@@ -892,11 +972,11 @@ function _empHtmlBloqueMantenimientos(equipo) {
     <label>Mantenimientos anteriores <span id="empf_mantCuenta" class="emp-mant-cuenta">${n ? '(' + n + ')' : ''}</span></label>
     <div id="empf_mantLista">${_empHtmlListaMantenimientos(equipo)}</div>
     <div class="emp-mant-acciones solo-admin">
-      <label class="btn btn-ghost"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg> Subir Excel de mantenimientos
+      <label class="btn btn-ghost"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg> Subir Excel o historial de mantenimientos
         <input type="file" accept=".xlsx,.csv,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" style="display:none" data-onchange="empLeerExcelMantenimientos(this)"></label>
       <button type="button" class="btn btn-ghost" data-onclick="empFormatoMantenimientos()"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg> Formato de ejemplo</button>
     </div>
-    <div class="emp-mant-ayuda solo-admin">Excel (.xlsx) o CSV con una fila de títulos: <b>EQUIPOS</b>, <b>FECHA</b>, <b>AÑO</b>, <b>ACTIVIDADES REALIZADAS</b>, <b>HORÓMETRO</b> y <b>OBSERVACIONES</b>. Horómetro y observaciones pueden ir vacíos. El año sale de la columna AÑO; si la FECHA ya lo trae, AÑO puede faltar. Sin la columna EQUIPOS, todo queda en ${esc(equipo)}. Antes de registrar se ve qué entra.</div>
+    <div class="emp-mant-ayuda solo-admin">Excel (.xlsx) o CSV con una fila de títulos: <b>EQUIPOS</b>, <b>FECHA</b>, <b>AÑO</b>, <b>ACTIVIDADES REALIZADAS</b>, <b>HORÓMETRO</b> y <b>OBSERVACIONES</b>. Horómetro y observaciones pueden ir vacíos. El año sale de la columna AÑO; si la FECHA ya lo trae, AÑO puede faltar. Sin la columna EQUIPOS, todo queda en ${esc(equipo)}. También sirve el historial de un equipo: su nombre arriba y cada fecha en su renglón ("Mayo 27/2024") con lo que se hizo debajo. Antes de registrar se ve qué entra.</div>
     <div id="empf_mantImport"></div>
   </div>`;
 }
@@ -909,7 +989,7 @@ function _empTablaMantenimientos(lista, { conEquipo = false, quitar = false } = 
     conEquipo && { titulo: 'Equipos', celda: m => `<td>${esc(m.Equipo)}</td>` },
     { titulo: 'Fecha', celda: m => `<td class="num">${esc(fmtFecha(m.Fecha))}</td>` },
     hay('Tipo') && { titulo: 'Tipo', celda: m => `<td>${esc(m.Tipo || '—')}</td>` },
-    { titulo: 'Actividades realizadas', celda: m => `<td>${esc(m.Descripcion || '—')}</td>` },
+    { titulo: 'Actividades realizadas', celda: m => `<td class="emp-mant-desc">${esc(m.Descripcion || '—')}</td>` },
     hay('Horometro') && { titulo: 'Horómetro', celda: m => `<td class="num">${m.Horometro ? esc(_empFmtHorometro(m.Horometro)) : '—'}</td>` },
     hay('Responsable') && { titulo: 'Responsable', celda: m => `<td>${esc(m.Responsable || '—')}</td>` },
     hay('Observaciones') && { titulo: 'Observaciones', celda: m => `<td>${esc(m.Observaciones || '—')}</td>` },
@@ -945,13 +1025,13 @@ async function empLeerExcelMantenimientos(input) {
   cont.innerHTML = '<div class="emp-import"><div class="mut">Leyendo el archivo…</div></div>';
   let imp;
   try {
-    imp = _empInterpretarMantenimientos(await _leerHojasDeArchivo(file), equipo, _emp.mantenimientos);
+    imp = _empInterpretarMantenimientos(await _leerHojasDeArchivo(file), equipo, _emp.mantenimientos, file.name);
   } catch (e) {
     cont.innerHTML = `<div class="emp-import error">No se pudo leer "${esc(file.name)}": ${esc(e.message)}</div>`;
     return;
   }
   if (!imp) {
-    cont.innerHTML = `<div class="emp-import error">No se encontraron las columnas en "${esc(file.name)}". El archivo necesita una fila de títulos con al menos <b>FECHA</b> y <b>ACTIVIDADES REALIZADAS</b>; si trae varios equipos, también <b>EQUIPOS</b>. Mira el formato de ejemplo.</div>`;
+    cont.innerHTML = `<div class="emp-import error">No se encontraron mantenimientos en "${esc(file.name)}". El archivo necesita una fila de títulos con al menos <b>FECHA</b> y <b>ACTIVIDADES REALIZADAS</b> (si trae varios equipos, también <b>EQUIPOS</b>), o ser un historial con cada fecha en su renglón y debajo lo que se hizo. Mira el formato de ejemplo.</div>`;
     return;
   }
   _empImportacion = { ...imp, archivo: file.name, equipo };
@@ -969,7 +1049,7 @@ function _empHtmlVistaPreviaMantenimientos(imp) {
   const p = imp.problemas;
   return `<div class="emp-import">
     <div class="emp-import-titulo">${esc(imp.archivo)}${imp.hoja ? ` · hoja "${esc(imp.hoja)}"` : ''}</div>
-    <div class="mut">Columnas: ${esc(columnas)}${imp.sinColumnaEquipo ? ` · sin columna de equipo: todo va a <b>${esc(imp.equipo)}</b>` : ''}</div>
+    <div class="mut">${imp.porFechas ? _empHtmlEquiposHistorial(imp) : `Columnas: ${esc(columnas)}${imp.sinColumnaEquipo ? ` · sin columna de equipo: todo va a <b>${esc(imp.equipo)}</b>` : ''}`}</div>
     <ul class="emp-import-resumen">
       <li><b>${n}</b> ${n === 1 ? 'mantenimiento listo' : 'mantenimientos listos'} para registrar${n ? ': ' + Object.entries(porEquipo).map(([e, k]) => `${esc(e)} (${k})`).join(', ') : ''}.</li>
       ${imp.repetidos ? `<li>${imp.repetidos} ya ${imp.repetidos === 1 ? 'estaba registrado' : 'estaban registrados'}: no se repite${imp.repetidos === 1 ? '' : 'n'}.</li>` : ''}
@@ -984,6 +1064,17 @@ function _empHtmlVistaPreviaMantenimientos(imp) {
       <span id="empMantMsg" style="font-size:13px"></span>
     </div>
   </div>`;
+}
+
+/** De qué equipo es cada hoja de un historial por fechas, y por qué. */
+function _empHtmlEquiposHistorial(imp) {
+  const por = { titulo: 'lo dice el título', hoja: 'lo dice el nombre de la hoja', archivo: 'lo dice el nombre del archivo' };
+  const deHoja = x => (x.origen === 'abierto' ? `el archivo no dice de qué equipo es: todo va a <b>${esc(x.equipo)}</b>`
+    : x.equipo ? `<b>${esc(x.equipo)}</b> (${por[x.origen]})` : 'no dice de qué equipo es');
+  const hojas = imp.porFechas;
+  return 'Historial por fechas: cada fecha es un mantenimiento con lo que tiene escrito debajo · '
+    + (hojas.length === 1 ? (hojas[0].origen === 'abierto' ? '' : 'Equipo: ') + deHoja(hojas[0])
+      : hojas.map(x => `hoja "${esc(x.hoja)}": ${deHoja(x)}`).join('; '));
 }
 
 function empCancelarImportacionMantenimientos() {
@@ -1015,8 +1106,10 @@ async function empRegistrarMantenimientosImportados() {
     const fichas = await _empActualizarUltimoMantenimiento(nuevos);
     _empImportacion = null;
     const porEquipo = new Set(nuevos.map(m => m.Equipo)).size;
+    // Si todo fue a otro equipo (el que dice el archivo), se dice a cuál: en la lista del abierto no sale.
+    const otro = porEquipo === 1 && nuevos[0].Equipo !== imp.equipo ? nuevos[0].Equipo : '';
     document.getElementById('empf_mantImport').innerHTML = `<div class="emp-import ok">
-      <div><b>${nuevos.length}</b> ${nuevos.length === 1 ? 'mantenimiento registrado' : 'mantenimientos registrados'}${porEquipo > 1 ? ` en ${porEquipo} equipos` : ''}${
+      <div><b>${nuevos.length}</b> ${nuevos.length === 1 ? 'mantenimiento registrado' : 'mantenimientos registrados'}${porEquipo > 1 ? ` en ${porEquipo} equipos` : otro ? ` en ${esc(otro)}` : ''}${
         fichas ? `; el último mantenimiento quedó en la ficha de ${fichas === 1 ? '1 equipo' : fichas + ' equipos'}` : ''}.</div>
       ${nuevos.length ? `<div class="emp-import-acciones"><button type="button" class="btn btn-ghost" data-onclick="empDeshacerCargaMantenimientos(${_jsArg(carga)})">Deshacer esta carga</button></div>` : ''}
     </div>`;
@@ -1037,7 +1130,9 @@ async function _empActualizarUltimoMantenimiento(nuevos) {
   Object.entries(ultimo).forEach(([equipo, m]) => {
     const f = _empFicha(equipo);
     if (f?.UltimoMantFecha && f.UltimoMantFecha >= m.Fecha) return;
-    cambios[equipo] = { UltimoMantFecha: m.Fecha, UltimoMantDetalle: [m.Tipo || m.Descripcion, m.Responsable].filter(Boolean).join(' — ').slice(0, 140) };
+    // Las actividades de un historial vienen una por renglón: aquí van en uno solo.
+    const hecho = String(m.Tipo || m.Descripcion).replace(/\s*\n\s*/g, '; ');
+    cambios[equipo] = { UltimoMantFecha: m.Fecha, UltimoMantDetalle: [hecho, m.Responsable].filter(Boolean).join(' — ').slice(0, 140) };
   });
   if (!Object.keys(cambios).length) return 0;
   await _actualizarFilasPorClaveEnLote(SH.empalmeRecepcion, EMPALME_RECEPCION_COLS, 'Equipo', cambios);

@@ -5525,6 +5525,103 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     await ctx.close();
   }
   {
+    // Empalme: el historial de mantenimiento de una bomba de vacío no trae
+    // fila de títulos: arriba el nombre del equipo (en otro orden y con
+    // "01") y cada fecha ("Marzo 14/2024") con lo que se hizo debajo, en la
+    // columna B. Cada fecha es un mantenimiento; va al equipo que dice el
+    // título aunque la ficha abierta sea otra.
+    const fake = sheetsEnMemoria();
+    const { ctx, p, errs } = await nuevaPagina(b, { '**/sheets/v4/**': fake.route });
+    const id = await p.evaluate(() => OPERACIONES.zipaquira2.spreadsheetId);
+    await p.evaluate(async () => {
+      document.getElementById('loginOverlay')?.remove();
+      googleAccessToken = 'SESS.x'; usuarioRol = 'admin'; currentUser = { name: 'Ana Prueba', email: 'ana@x', initials: 'AP' };
+      operacionActual = 'zipaquira2'; operacionAutenticada = true; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.zipaquira2.spreadsheetId;
+      _aplicarRolUI();
+      await showPanel('empalme');
+      for (let i = 0; i < 80 && !document.querySelector('#empListaEquipos .emp-equipo'); i++) await new Promise(x => setTimeout(x, 100));
+      empSeleccionarEquipo('BOMBA DE VACIO SULLAIR 1');
+    });
+    const historial = xlsxDePrueba([
+      ['', 'BOMBA DE VACIO 01 PNEUMOFORE'], null, null,
+      ['', 'Marzo 14/2024'], ['', 'Se realiza mantenimiento general'], ['', 'Cambio filtros de aceite,'], ['', 'cambio de aceite 15 gls.'], null,
+      ['', 'Octubre 02 / 2024'], ['', 'Se drena tanque separador'], null,
+      ['', 'Febrero 20 / 2025'], ['', 'Revisión de válvulas'], ['', 'limpieza general.'],
+      ['', 'Julio 8 / 2025'], // sin actividades: fila 15
+    ]);
+    const entrada = '#empFicha input[type="file"][data-onchange^="empLeerExcelMantenimientos"]';
+    const subir = async (name, buffer) => {
+      await p.setInputFiles(entrada, { name, mimeType: 'application/octet-stream', buffer });
+      await p.waitForFunction(() => !/Leyendo/.test(document.getElementById('empf_mantImport').innerText), null, { timeout: 10000 });
+      return p.evaluate(() => document.getElementById('empf_mantImport').innerText.replace(/\s+/g, ' ').trim());
+    };
+    const out = {};
+    out.boton = await p.evaluate(() => document.querySelector('#empFicha .emp-mant-acciones label.btn').textContent.trim());
+    out.vista = await subir('Historial_Bomba_de_Vacio_01_Pneumofore_1.xlsx', historial);
+    out.registro = await p.evaluate(async () => {
+      await empRegistrarMantenimientosImportados();
+      return { msg: document.getElementById('empf_mantImport').innerText.replace(/\s+/g, ' ').trim(),
+        abierta: document.getElementById('empf_mantLista').innerText.trim() };
+    });
+    const hoja = fake.hoja(id, 'EmpalmeMantenimientos');
+    const col = nombre => hoja[0].indexOf(nombre);
+    out.filas = hoja.slice(1).map(f => [f[col('Equipo')], f[col('Fecha')], f[col('Descripcion')]].join(' | '));
+    out.pneumofore = await p.evaluate(() => {
+      empSeleccionarEquipo('BOMBA DE VACIO PNEUMOFORE 1');
+      const celdas = [...document.querySelectorAll('#empf_mantLista tbody tr')].map(tr => tr.cells[1]);
+      return { fechas: [...document.querySelectorAll('#empf_mantLista tbody tr')].map(tr => tr.cells[0].textContent).join(', '),
+        renglones: celdas.map(td => td.innerText.split('\n').length).join(','), espacio: getComputedStyle(celdas[0]).whiteSpace,
+        ultimo: document.getElementById('empf_mantFecha').value + ' | ' + document.getElementById('empf_mantDetalle').value };
+    });
+    out.otraVez = await subir('Historial_Bomba_de_Vacio_01_Pneumofore_1.xlsx', historial);
+    // Sin título ni nombre de equipo, y con la actividad al lado de la fecha: va a la ficha abierta.
+    out.sinTitulo = await subir('historial.xlsx', xlsxDePrueba([['15/01/2023', 'Cambio de rodamientos'], ['20-feb-2023', 'Limpieza del radiador']]));
+    out.directo = await p.evaluate(() => {
+      empCancelarImportacionMantenimientos();
+      const varias = _empInterpretarMantenimientos([
+        { nombre: 'BV 02 PNEUMOFORE', filas: [['Marzo 3/2025'], ['Limpieza del filtro']], numeros: [1, 2] },
+        { nombre: 'Resumen', filas: [['Marzo 4/2025'], ['Cambio de aceite']], numeros: [1, 2] },
+      ], 'BOMBA DE VACIO SULLAIR 1', [], 'bombas.xlsx');
+      const porArchivo = _empInterpretarMantenimientos([{ nombre: 'Hoja1', filas: [['Abril 24 / 2025'], ['Cambio de filtros']], numeros: [3, 4] }],
+        'BOMBA DE VACIO SULLAIR 1', [], 'Historial_Bomba_de_Vacio_03_Pneumofore.xlsx');
+      const reconocer = _empReconocedorEquipos('zipaquira2');
+      return {
+        varias: varias.listos.map(m => m.Equipo + ' ' + m.Fecha).join(', ') + ' / ' + varias.problemas.map(x => x.fila + ': ' + x.motivo).join(', ')
+          + ' / ' + _empHtmlEquiposHistorial(varias).replace(/<[^>]+>/g, ''),
+        porArchivo: porArchivo.listos.map(m => m.Equipo + ' ' + m.Fecha).join(', ') + ' / ' + porArchivo.porFechas[0].origen,
+        equipos: ['Bomba de vacío Pneumofore 10', 'BV 01 PNEUMOFORE', 'Bomba de vacío 1', 'BOMBA DE VACIO SULLAIR 01'].map(t => reconocer(t)).join(', '),
+        fechas: ['Mayo 27/2024', 'Enero 03 / 2025', 'May 27, 2024', 'Septiembre 5 de 2024', 'Mantenimiento 5 2024', 'Mayo 27', 'Mar 2024'].map(_fechaDeTexto).join(','),
+      };
+    });
+    check('Empalme: el historial por fechas de una bomba de vacío se lee sin fila de títulos y va al equipo que dice su título',
+      out.boton === 'Subir Excel o historial de mantenimientos'
+      && /Historial por fechas/.test(out.vista) && /Equipo: BOMBA DE VACIO PNEUMOFORE 1 \(lo dice el título\)/.test(out.vista)
+      && /3 mantenimientos listos para registrar: BOMBA DE VACIO PNEUMOFORE 1 \(3\)/.test(out.vista) && /Fila 15: no dice qué se hizo/.test(out.vista),
+      { boton: out.boton, vista: out.vista });
+    check('Empalme: cada fecha del historial queda como un mantenimiento con sus actividades, una por renglón, y el último pasa a la ficha',
+      /^3 mantenimientos registrados en BOMBA DE VACIO PNEUMOFORE 1; el último mantenimiento quedó en la ficha de 1 equipo/.test(out.registro.msg)
+      && /Todavía no hay mantenimientos/.test(out.registro.abierta)
+      && out.filas.join(' / ') === 'BOMBA DE VACIO PNEUMOFORE 1 | 2024-03-14 | Se realiza mantenimiento general\nCambio filtros de aceite\ncambio de aceite 15 gls'
+        + ' / BOMBA DE VACIO PNEUMOFORE 1 | 2024-10-02 | Se drena tanque separador / BOMBA DE VACIO PNEUMOFORE 1 | 2025-02-20 | Revisión de válvulas\nlimpieza general'
+      && out.pneumofore.fechas === '20/02/2025, 02/10/2024, 14/03/2024' && out.pneumofore.renglones === '2,1,3' && out.pneumofore.espacio === 'pre-line'
+      && out.pneumofore.ultimo === '2025-02-20 | Revisión de válvulas; limpieza general',
+      { registro: out.registro, filas: out.filas, pneumofore: out.pneumofore });
+    check('Empalme: el mismo historial otra vez no repite nada; sin nombre de equipo va a la ficha abierta',
+      /0 mantenimientos listos para registrar/.test(out.otraVez) && /3 ya estaban registrados/.test(out.otraVez)
+      && /el archivo no dice de qué equipo es: todo va a BOMBA DE VACIO PNEUMOFORE 1/.test(out.sinTitulo)
+      && /2 mantenimientos listos para registrar: BOMBA DE VACIO PNEUMOFORE 1 \(2\)/.test(out.sinTitulo),
+      { otraVez: out.otraVez, sinTitulo: out.sinTitulo });
+    check('Empalme: en un historial cada hoja va a su equipo (título, nombre de la hoja o del archivo) y las fechas con el mes primero se leen',
+      out.directo.varias === 'BOMBA DE VACIO PNEUMOFORE 2 2025-03-03 / 1: la hoja "Resumen" no dice de qué equipo es'
+        + ' / Historial por fechas: cada fecha es un mantenimiento con lo que tiene escrito debajo · hoja "BV 02 PNEUMOFORE": BOMBA DE VACIO PNEUMOFORE 2 (lo dice el nombre de la hoja); hoja "Resumen": no dice de qué equipo es'
+      && out.directo.porArchivo === 'BOMBA DE VACIO PNEUMOFORE 3 2025-04-24 / archivo'
+      && out.directo.equipos === 'BOMBA DE VACIO PNEUMOFORE 10, BOMBA DE VACIO PNEUMOFORE 1, , BOMBA DE VACIO SULLAIR 1'
+      && out.directo.fechas === '2024-05-27,2025-01-03,2024-05-27,2024-09-05,,,',
+      out.directo);
+    check('Empalme (historial por fechas): sin errores de JS', errs.length === 0, errs.slice(0, 2));
+    await ctx.close();
+  }
+  {
     // Lo que salió de revisar Zipaquirá 1 y 2: en celular la ficha del
     // empalme se ve desde el primer toque; Variables solo en las sedes con
     // reportes que graficar; en Zipaquirá 2 el acceso de Inicio y el botón de
