@@ -451,6 +451,8 @@ body::before {
 .emp-mant-cuenta { color: var(--text3); }
 /* Todos los mantenimientos a la vista, sin barra propia: la página baja. */
 .emp-mant-lista { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+/* Las actividades de un historial por fechas vienen una por renglón. */
+.emp-tabla td.emp-mant-desc { white-space: pre-line; }
 .emp-mant-vacio, .emp-mant-ayuda { font-size: var(--fs-xs); color: var(--text3); line-height: 1.5; }
 .emp-mant-ayuda { margin-top: 6px; max-width: 760px; }
 .emp-mant-acciones { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }

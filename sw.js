@@ -19,7 +19,7 @@
 
 // Sube este número cada vez que publiques una actualización del sistema,
 // así los navegadores descartan el caché viejo y traen la versión nueva.
-const CACHE_VERSION = 'v248';
+const CACHE_VERSION = 'v249';
 const CACHE_NAME = 'solucionaire-shell-' + CACHE_VERSION;
 
 // Cuánto se espera a la red antes de resignarse a mostrar el caché.
@@ -55,7 +55,7 @@ const APP_SHELL = [
   // El estilo y el código de la app, con su huella. Esta parte la escribe
   // scripts-despliegue/sellar-versiones.js: no se edita a mano.
   // <archivos-de-la-app>
-  './css/app.css?v=83c85f1481',
+  './css/app.css?v=eed9202e13',
   './js/manejadores.js?v=4f4e8c980d',
   './js/mapa.js?v=c1b9c8f495',
   './js/arranque.js?v=ba19ec5b66',
@@ -93,8 +93,8 @@ const APP_SHELL = [
   './js/mejoras.js?v=76f5491f8b',
   './js/historico.js?v=3dc00ea012',
   './js/hoja-de-vida.js?v=2374d99349',
-  './js/lector-excel.js?v=24023f901c',
-  './js/empalme.js?v=e8f145feef',
+  './js/lector-excel.js?v=c9e4dac663',
+  './js/empalme.js?v=105f2b63b6',
   './js/plan-mantenimiento.js?v=babc4c7dc4',
   './js/extintores.js?v=05220ccdcd',
   './js/proyectos.js?v=2c3b753db3',
