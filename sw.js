@@ -19,7 +19,7 @@
 
 // Sube este número cada vez que publiques una actualización del sistema,
 // así los navegadores descartan el caché viejo y traen la versión nueva.
-const CACHE_VERSION = 'v246';
+const CACHE_VERSION = 'v247';
 const CACHE_NAME = 'solucionaire-shell-' + CACHE_VERSION;
 
 // Cuánto se espera a la red antes de resignarse a mostrar el caché.
@@ -55,32 +55,32 @@ const APP_SHELL = [
   // El estilo y el código de la app, con su huella. Esta parte la escribe
   // scripts-despliegue/sellar-versiones.js: no se edita a mano.
   // <archivos-de-la-app>
-  './css/app.css?v=cbc6e58608',
+  './css/app.css?v=83c85f1481',
   './js/manejadores.js?v=4f4e8c980d',
   './js/mapa.js?v=c1b9c8f495',
   './js/arranque.js?v=ba19ec5b66',
   './js/sedes.js?v=4da0972111',
   './js/inventario-sheets.js?v=059a29f716',
   './js/servicios.js?v=31ed227c99',
-  './js/fotos.js?v=25b6014ebe',
-  './js/repuestos.js?v=98a23d3335',
-  './js/descuentos.js?v=0d413a09c1',
-  './js/menu-lateral.js?v=3b5a233277',
-  './js/inicio-y-navegacion.js?v=8a347bc2c8',
+  './js/fotos.js?v=41129ea3fd',
+  './js/repuestos.js?v=aa5487b3bc',
+  './js/descuentos.js?v=41bac8b15a',
+  './js/menu-lateral.js?v=44ed079b79',
+  './js/inicio-y-navegacion.js?v=8c34cd180a',
   './js/ordenes-paneles.js?v=a6c8e769ec',
-  './js/equipos.js?v=238d607a5e',
+  './js/equipos.js?v=5b8c7c8ab4',
   './js/cronograma-datos.js?v=b773b7f890',
   './js/sheets-ordenes.js?v=3f2594eb16',
-  './js/capacidad-y-archivo.js?v=5fa88ad73f',
+  './js/capacidad-y-archivo.js?v=6f97d9cb23',
   './js/registro-fotografico.js?v=2cd2f72efb',
   './js/ordenes.js?v=27b558e94a',
-  './js/dashboard.js?v=247b030415',
+  './js/dashboard.js?v=b5c409c747',
   './js/utilidades.js?v=12fcc0f1ec',
-  './js/inventario.js?v=31875a7ea5',
-  './js/informes-por-horas.js?v=caf3e2d41d',
-  './js/lotes.js?v=86864099f4',
+  './js/inventario.js?v=3e2e83c60a',
+  './js/informes-por-horas.js?v=987f2d8eee',
+  './js/lotes.js?v=5ae8184ed1',
   './js/novedades.js?v=8a7725260b',
-  './js/cronograma.js?v=27dc3e8e77',
+  './js/cronograma.js?v=613425e3b7',
   './js/herramienta.js?v=ddb84f9793',
   './js/entrega-turno.js?v=9eba4c0e8f',
   './js/formatos-equipos.js?v=9218557905',
@@ -91,12 +91,12 @@ const APP_SHELL = [
   './js/gobierno.js?v=3cbc3c1631',
   './js/configuracion.js?v=1559c8107e',
   './js/mejoras.js?v=76f5491f8b',
-  './js/historico.js?v=816f3dcd26',
-  './js/hoja-de-vida.js?v=8e41707fd7',
+  './js/historico.js?v=3dc00ea012',
+  './js/hoja-de-vida.js?v=2374d99349',
   './js/lector-excel.js?v=24023f901c',
   './js/empalme.js?v=e8f145feef',
-  './js/plan-mantenimiento.js?v=2e79ed7044',
-  './js/extintores.js?v=875431f30f',
+  './js/plan-mantenimiento.js?v=8b3fc155f6',
+  './js/extintores.js?v=05220ccdcd',
   './js/proyectos.js?v=2c3b753db3',
   // </archivos-de-la-app>
 ];

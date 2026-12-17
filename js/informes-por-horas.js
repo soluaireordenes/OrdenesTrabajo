@@ -27,7 +27,7 @@ async function pmRenderHoraBase() {
   cont.innerHTML = '<div class="texto-tenue">Cargando…</div>';
   let horasEquipos;
   try { horasEquipos = await cargarHorasEquipos(); }
-  catch (e) { cont.innerHTML = `<div style="color:var(--danger);font-size:13px">${esc(e.message)}</div>`; return; }
+  catch (e) { cont.innerHTML = `<div class="texto-error">${esc(e.message)}</div>`; return; }
 
   // Se leen tambien las hojas de estado para poder decir, equipo por
   // equipo, que va a hacer el sistema. Sin esto, cuando no aparece una
@@ -93,7 +93,7 @@ async function pmRenderHoraBase() {
   }).join('');
 
   cont.innerHTML = `
-    <div style="overflow-x:auto">
+    <div class="desplazable">
       <table class="tabla-datos tabla-simple">
         <thead><tr class="fila-cab">
           <th style="padding:8px 10px;text-align:left;border-bottom:2px solid var(--border);color:var(--text3);font-size:12px">Equipo</th>
@@ -179,7 +179,7 @@ async function pmRenderActividadesInforme(frecuencia, tipo) {
   // Las actividades solo sirven para las órdenes automáticas; en una sede
   // que no las genera, el editor mostraría equipos de otra sede.
   if (!_pmGeneraOrdenesAutomaticas(planMantOperacionActual)) {
-    cont.innerHTML = '<div style="color:var(--text3);font-size:13px;text-align:center;padding:20px 0">Las actividades de los informes por horas aplican a los equipos de Zipaquirá — todavía no están disponibles para esta sede.</div>';
+    cont.innerHTML = '<div class="vacio-centrado estrecho">Las actividades de los informes por horas aplican a los equipos de Zipaquirá — todavía no están disponibles para esta sede.</div>';
     return;
   }
 
@@ -188,7 +188,7 @@ async function pmRenderActividadesInforme(frecuencia, tipo) {
   try {
     await asegurarHoja(SH.informeActividades, INFORME_ACTIVIDADES_COLS);
     filas = await leerHojaGenericaCacheada(SH.informeActividades) || [];
-  } catch (e) { cont.innerHTML = `<div style="color:var(--danger);font-size:13px">${esc(e.message)}</div>`; return; }
+  } catch (e) { cont.innerHTML = `<div class="texto-error">${esc(e.message)}</div>`; return; }
 
   const propias = filas
     .filter(f => f.Frecuencia === frecuencia && f.TipoEquipo === tipo && (f.Actividad || '').trim())
@@ -205,13 +205,13 @@ async function pmRenderActividadesInforme(frecuencia, tipo) {
   cont.innerHTML = `
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px">
       <div style="min-width:170px">
-        <label for="pmActFrecuencia" style="display:block;font-size:11px;color:var(--text3);margin-bottom:4px">Frecuencia</label>
+        <label for="pmActFrecuencia" class="etiqueta-chica">Frecuencia</label>
         <select id="pmActFrecuencia" class="form-control" data-onchange="pmRenderActividadesInforme(this.value, _valorDe('pmActTipo'))">
           ${INFORME_FRECUENCIAS.map(f => `<option value="${f.key}"${f.key === frecuencia ? ' selected' : ''}>${esc(f.label)}</option>`).join('')}
         </select>
       </div>
       <div style="min-width:210px">
-        <label for="pmActTipo" style="display:block;font-size:11px;color:var(--text3);margin-bottom:4px">Tipo de equipo</label>
+        <label for="pmActTipo" class="etiqueta-chica">Tipo de equipo</label>
         <select id="pmActTipo" class="form-control" data-onchange="pmRenderActividadesInforme(_valorDe('pmActFrecuencia'), this.value)">
           ${INFORME_TIPOS_EQUIPO.map(t => `<option value="${t.tipo}"${t.tipo === tipo ? ' selected' : ''}>${esc(t.nombreTipo)}</option>`).join('')}
         </select>
@@ -221,7 +221,7 @@ async function pmRenderActividadesInforme(frecuencia, tipo) {
     <div style="font-size:12px;color:var(--text2);background:var(--surface2);border-radius:6px;padding:10px 12px;margin-bottom:12px">
       Se aplica a <strong>${equipos.length}</strong> ${equipos.length === 1 ? 'equipo' : 'equipos'}${equipos.length ? ': ' + esc(equipos.join(', ')) : ''}.
       La orden se crea al cumplir ${marcas.primeraHora.toLocaleString('es-CO')} h y luego cada ${marcas.cadaHoras.toLocaleString('es-CO')} h.
-      ${usandoDefecto ? '<br><span style="color:var(--text3)">Ahora mismo usa el checklist por defecto del sistema. Si guardas, quedará esta lista configurada.</span>' : ''}
+      ${usandoDefecto ? '<br><span class="tenue">Ahora mismo usa el checklist por defecto del sistema. Si guardas, quedará esta lista configurada.</span>' : ''}
     </div>
 
     <div id="pmActLista"></div>
@@ -352,7 +352,7 @@ async function pmRenderHorasMantenimiento() {
   cont.innerHTML = '<div class="texto-tenue">Cargando…</div>';
 
   if (planMantOperacionActual !== 'zipaquira') {
-    cont.innerHTML = '<div style="color:var(--text3);font-size:13px;text-align:center;padding:20px 0">Esta tabla replica el Programa de Mantenimiento real de Zipaquirá — todavía no está disponible para esta sede.</div>';
+    cont.innerHTML = '<div class="vacio-centrado estrecho">Esta tabla replica el Programa de Mantenimiento real de Zipaquirá — todavía no está disponible para esta sede.</div>';
     return;
   }
 
@@ -360,7 +360,7 @@ async function pmRenderHorasMantenimiento() {
   try {
     horasEquipos = await cargarHorasEquipos();
   } catch (e) {
-    cont.innerHTML = `<div style="color:var(--danger);font-size:13px">${esc(e.message)}</div>`;
+    cont.innerHTML = `<div class="texto-error">${esc(e.message)}</div>`;
     return;
   }
 
@@ -429,7 +429,7 @@ async function pmRenderHorasMantenimiento() {
       // un ancho de X% cae justo sobre la marca de X% del eje.
       const anchoBarra = horasActuales === null ? 0 : Math.max(0, Math.min(100, (horasActuales / MAX_HORAS) * 100));
       filas += `<tr class="fila-cab">
-        <td style="padding:6px 10px;white-space:nowrap;position:sticky;left:0;background:var(--surface2);border:${BORDE}"><strong style="font-size:13px">${esc(equipo)}</strong> <span style="font-size:11px;color:var(--text3)">— ${horasActuales === null ? 'sin horas registradas' : horasActuales.toLocaleString('es-CO') + ' h'}${pct === null ? '' : ' (' + pct + '%)'}</span></td>
+        <td style="padding:6px 10px;white-space:nowrap;position:sticky;left:0;background:var(--surface2);border:${BORDE}"><strong style="font-size:13px">${esc(equipo)}</strong> <span class="nota-tenue">— ${horasActuales === null ? 'sin horas registradas' : horasActuales.toLocaleString('es-CO') + ' h'}${pct === null ? '' : ' (' + pct + '%)'}</span></td>
         <td colspan="${columnas.length}" style="padding:0;border:${BORDE}" title="${esc(equipo)}: ${horasActuales === null ? 'sin horas registradas' : horasActuales.toLocaleString('es-CO') + ' h de ' + MAX_HORAS.toLocaleString('es-CO')}">
           <div style="position:relative;height:16px">
             <div style="position:absolute;top:0;bottom:0;left:0;width:${anchoBarra}%;background:var(--pm-barra);${anchoBarra > 0 ? 'border-right:1px solid var(--pm-barra-borde);' : ''}"></div>
@@ -478,7 +478,7 @@ async function pmRenderPrograma2026(hoy = new Date()) {
   const sede = planMantOperacionActual;
   const programa = _pmProgramaVigente(hoy, sede);
   if (!programa) {
-    cont.innerHTML = '<div style="color:var(--text3);font-size:13px;text-align:center;padding:20px 0">Esta sede todavía no tiene cargado su Programa de Mantenimiento.</div>';
+    cont.innerHTML = '<div class="vacio-centrado estrecho">Esta sede todavía no tiene cargado su Programa de Mantenimiento.</div>';
     return;
   }
   document.querySelectorAll('.pm-programa-anio').forEach(el => { el.textContent = programa.anio; });
@@ -491,7 +491,7 @@ async function pmRenderPrograma2026(hoy = new Date()) {
   try {
     horasEquipos = await cargarHorasEquipos();
   } catch (e) {
-    cont.innerHTML = `<div style="color:var(--danger);font-size:13px">${esc(e.message)}</div>`;
+    cont.innerHTML = `<div class="texto-error">${esc(e.message)}</div>`;
     return;
   }
 
@@ -534,7 +534,7 @@ async function pmRenderPrograma2026(hoy = new Date()) {
     cat.equipos.forEach(eq => {
       const horasActuales = horasDe(eq.equipo);
       filas += `<tr class="fila-cab">
-        <td colspan="${COLS_TOTALES}" style="padding:6px 10px;border:${BORDE}"><strong style="font-size:13px">${esc(eq.equipo)}</strong>${modeloDe[eq.equipo] ? ` <span style="font-size:12px;color:var(--text2)">— ${esc(modeloDe[eq.equipo])}</span>` : ''}${horasActuales === null ? '' : ` <span style="font-size:11px;color:var(--text3)">— ${horasActuales.toLocaleString('es-CO')} h</span>`}</td>
+        <td colspan="${COLS_TOTALES}" style="padding:6px 10px;border:${BORDE}"><strong style="font-size:13px">${esc(eq.equipo)}</strong>${modeloDe[eq.equipo] ? ` <span style="font-size:12px;color:var(--text2)">— ${esc(modeloDe[eq.equipo])}</span>` : ''}${horasActuales === null ? '' : ` <span class="nota-tenue">— ${horasActuales.toLocaleString('es-CO')} h</span>`}</td>
       </tr>`;
 
       eq.actividades.forEach(a => {
@@ -595,7 +595,7 @@ async function _pmRenderInformePeriodico(contId, informeId, { nombreCorto, frecu
   cont.innerHTML = '<div class="texto-tenue">Cargando…</div>';
 
   if (planMantOperacionActual !== 'zipaquira') {
-    cont.innerHTML = `<div style="color:var(--text3);font-size:13px;text-align:center;padding:20px 0">El ${nombreCorto} aplica a los equipos de Zipaquirá — todavía no está disponible para esta sede.</div>`;
+    cont.innerHTML = `<div class="vacio-centrado estrecho">El ${nombreCorto} aplica a los equipos de Zipaquirá — todavía no está disponible para esta sede.</div>`;
     return;
   }
 
@@ -605,7 +605,7 @@ async function _pmRenderInformePeriodico(contId, informeId, { nombreCorto, frecu
     await asegurarHoja(hojaEstado, colsEstado);
     estado = await leerHojaGenericaCacheada(hojaEstado);
   } catch (e) {
-    cont.innerHTML = `<div style="color:var(--danger);font-size:13px">${esc(e.message)}</div>`;
+    cont.innerHTML = `<div class="texto-error">${esc(e.message)}</div>`;
     return;
   }
 
@@ -680,16 +680,16 @@ async function _pmRenderInformePeriodico(contId, informeId, { nombreCorto, frecu
       <select data-onchange="pmCambiarTipoInforme(${_jsArg(informeId)}, this.value)" style="padding:5px 10px;border-radius:6px;border:1px solid var(--border);font-size:13px">
         ${opcionesTipo}
       </select>
-      ${tipoSel !== 'compresores' ? '<span style="font-size:11px;color:var(--text3)">Checklist provisional (copia del de Compresores) — horas en 0 hasta tener una fuente de datos real.</span>' : ''}
+      ${tipoSel !== 'compresores' ? '<span class="nota-tenue">Checklist provisional (copia del de Compresores) — horas en 0 hasta tener una fuente de datos real.</span>' : ''}
     </div>
     <div style="margin-bottom:18px">
-      <div style="font-size:11px;font-weight:700;color:var(--text3);margin-bottom:8px">Checklist — al cumplir ${marcas.primeraHora.toLocaleString('es-CO')} h y luego cada ${marcas.cadaHoras.toLocaleString('es-CO')} h</div>
+      <div class="rotulo-tenue">Checklist — al cumplir ${marcas.primeraHora.toLocaleString('es-CO')} h y luego cada ${marcas.cadaHoras.toLocaleString('es-CO')} h</div>
       <table class="ie-table"><thead><tr><th>Actividad</th><th>Descripción</th></tr></thead><tbody>
         ${actividades.map(a => `<tr><td><strong>${esc(a.actividad)}</strong></td><td>${esc(a.descripcion)}</td></tr>`).join('')}
       </tbody></table>
     </div>
     <div>
-      <div style="font-size:11px;font-weight:700;color:var(--text3);margin-bottom:8px">Progreso por equipo</div>
+      <div class="rotulo-tenue">Progreso por equipo</div>
       <table class="ie-table"><thead><tr><th>Equipo</th><th>Horas actuales</th><th>Próxima orden a las</th><th>Estado</th></tr></thead><tbody>
         ${filasEquipos}
       </tbody></table>
@@ -918,7 +918,7 @@ async function invCargarDashboard() {
       const comprometidos = await obtenerRepuestosComprometidos(inventarioOperacionActual);
       invRenderComprometidos(comprometidos, stock);
     } catch (e) {
-      if (contComp) contComp.innerHTML = `<div style="color:var(--danger);font-size:13px">No se pudieron cargar los comprometidos: ${esc(e.message)}</div>`;
+      if (contComp) contComp.innerHTML = `<div class="texto-error">No se pudieron cargar los comprometidos: ${esc(e.message)}</div>`;
     }
 
     msg.textContent = '';
@@ -930,7 +930,7 @@ async function invCargarDashboard() {
 function invRenderActividadReciente(historial) {
   const cont = document.getElementById('invActividadReciente');
   if (!cont) return;
-  if (!historial.length) { cont.innerHTML = '<div style="padding:14px;color:var(--text3);font-size:13px">No hay movimientos recientes</div>'; return; }
+  if (!historial.length) { cont.innerHTML = '<div class="texto-cargando ajustado">No hay movimientos recientes</div>'; return; }
   const recientes = historial.slice(0, 10);
   const tipoClase = { INGRESO: 'ok', SALIDA: 'peligro', AJUSTE_POSITIVO: 'info', AJUSTE_NEGATIVO: 'alerta' };
   const tipoLabel = { INGRESO:'Ingreso', SALIDA:'Salida', AJUSTE_POSITIVO:'Aj+', AJUSTE_NEGATIVO:'Aj−' };
@@ -991,7 +991,7 @@ function invRenderEquiposChart(historial) {
       </div>
       <div style="min-width:0">
         <div style="font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(eq)}">${esc(eq)}</div>
-        <div style="font-size:11px;color:var(--text3)">${cnt} movimiento${cnt!==1?'s':''}</div>
+        <div class="nota-tenue">${cnt} movimiento${cnt!==1?'s':''}</div>
       </div>
     </div>`;
   }).join('') + `</div>`;
@@ -1091,7 +1091,7 @@ async function invCargarServicios() {
     _invServiciosCacheTabla = servicios;
     invFiltrarServicios();
   } catch (e) {
-    cont.innerHTML = `<div style="padding:16px;color:var(--danger);font-size:13px;display:flex;align-items:center;gap:6px"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> ${esc(e.message)}</div>`;
+    cont.innerHTML = `<div class="error-carga"><svg class="nav-icon sin-encoger" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> ${esc(e.message)}</div>`;
   }
 }
 
@@ -1241,7 +1241,7 @@ async function invCargarStock() {
     _invStockCacheTabla = stock;
     invFiltrarStock();
   } catch (e) {
-    cont.innerHTML = `<div style="padding:16px;color:var(--danger);font-size:13px;display:flex;align-items:center;gap:6px"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> ${esc(e.message)}</div>`;
+    cont.innerHTML = `<div class="error-carga"><svg class="nav-icon sin-encoger" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> ${esc(e.message)}</div>`;
   }
 }
 

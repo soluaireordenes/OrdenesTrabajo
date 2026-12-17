@@ -428,7 +428,7 @@ function renderGraficasAntioquia(ordenesFiltradas, directos = []) {
     <div class="card">
       <div class="card-head">${e}</div>
       <div class="card-body" style="padding:14px">
-        <div style="position:relative;height:220px"><canvas id="chartEmpresaAntioquia_${n}"></canvas></div>
+        <div class="lienzo alto-220"><canvas id="chartEmpresaAntioquia_${n}"></canvas></div>
       </div>
     </div>`)}`;
 

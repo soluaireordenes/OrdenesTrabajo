@@ -110,11 +110,11 @@ function _htmlEstadoScriptFotos(sede, r) {
   const e = ESTADOS_SCRIPT_FOTOS[r.estado];
   const que = r.estado === 'propiedad' ? r.detalle : e.que;
   return html`<div class="cap-archivo" data-sede="${sede}" data-estado="${r.estado}">
-    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    <div class="fila-envuelta">
       <span class="cap-titulo" style="flex:1">${OPERACIONES[sede]?.nombre || sede}</span>
       <span style="font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--estado-${e.tono}-bg);color:var(--estado-${e.tono}-tx)">${e.texto}</span>
     </div>
-    ${que ? html`<div class="cap-sub" style="margin-top:6px">${que}</div>` : ''}
+    ${que ? html`<div class="cap-sub mt-6">${que}</div>` : ''}
   </div>`;
 }
 
@@ -129,13 +129,13 @@ async function revisarScriptsFotos() {
   overlay.style = 'position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-start;justify-content:center;z-index:3000;padding:16px;overflow-y:auto';
   overlay.innerHTML = html`
     <div role="dialog" aria-modal="true" aria-labelledby="fotosScriptsTitulo" style="background:var(--surface);border-radius:12px;max-width:760px;width:100%;margin:auto;box-shadow:0 12px 48px rgba(0,0,0,.3)">
-      <div style="background:var(--brand-fondo);color:white;padding:14px 20px;font-weight:700;border-radius:12px 12px 0 0;display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <div class="cabecera-ventana">
         <span id="fotosScriptsTitulo">Scripts de fotos de las sedes</span>
         <button type="button" data-onclick="_quitarElemento('fotosScriptsOverlay')" aria-label="Cerrar" style="background:none;border:none;color:white;font-size:18px;cursor:pointer">✕</button>
       </div>
-      <div style="padding:18px 20px">
-        <p class="cap-sub" style="margin:0 0 14px">Cada sede guarda sus fotos con su propio script de Google. La versión nueva solo atiende a quien trae el pase del sistema. Esta revisión no sube, no lee ni borra fotos. Los pasos para actualizar un script están al principio de fotos-apps-script.gs.</p>
-        <div id="fotosScriptsLista">${sedes.map(s => html`<div class="cap-archivo"><div class="cap-titulo">${OPERACIONES[s].nombre}</div><div class="cap-sub" style="margin-top:6px">Revisando…</div></div>`)}</div>
+      <div class="relleno-18-20">
+        <p class="cap-sub parrafo-intro">Cada sede guarda sus fotos con su propio script de Google. La versión nueva solo atiende a quien trae el pase del sistema. Esta revisión no sube, no lee ni borra fotos. Los pasos para actualizar un script están al principio de fotos-apps-script.gs.</p>
+        <div id="fotosScriptsLista">${sedes.map(s => html`<div class="cap-archivo"><div class="cap-titulo">${OPERACIONES[s].nombre}</div><div class="cap-sub mt-6">Revisando…</div></div>`)}</div>
         <button type="button" class="btn btn-ghost" style="margin-top:6px" data-onclick="revisarScriptsFotos()">Revisar otra vez</button>
       </div>
     </div>`;

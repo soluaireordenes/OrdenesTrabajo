@@ -14,7 +14,7 @@ async function invCargarListaLotes() {
     _lotesListaCache = await obtenerTodosLosLotesInventario(inventarioOperacionActual);
     invFiltrarListaLotes();
   } catch (e) {
-    cont.innerHTML = `<div style="padding:16px;color:var(--danger);font-size:13px;display:flex;align-items:center;gap:6px"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> ${esc(e.message)}</div>`;
+    cont.innerHTML = `<div class="error-carga"><svg class="nav-icon sin-encoger" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> ${esc(e.message)}</div>`;
   }
 }
 
@@ -39,7 +39,7 @@ function invFiltrarListaLotes() {
         data-onmouseout="_fondo(this, '${activo ? 'var(--surface2)' : 'transparent'}')">
         <div style="font-weight:700;font-size:13px;color:${activo ? 'var(--brand)' : 'inherit'}">${esc(p.codigo)} ${p.tipo === 'servicio' ? '<span class="inv-badge marca">Servicio</span>' : ''}</div>
         <div style="font-size:12px;color:var(--text3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.nombre)}</div>
-        <div style="font-size:11px;color:var(--text3);margin-top:2px">${resumen}</div>
+        <div class="nota-bajo">${resumen}</div>
       </div>`;
   }).join('');
 }
@@ -53,15 +53,15 @@ function invSeleccionarProductoLotes(codigo) {
   const cont = document.getElementById('lotesContenido');
 
   if (!producto || !producto.lotes.length) {
-    cont.innerHTML = `<div style="color:var(--text3);font-size:13px;text-align:center;padding:30px">Este ${producto && producto.tipo === 'servicio' ? 'servicio todavía no tiene ningún precio registrado' : 'producto todavía no tiene ningún ingreso registrado'}.</div>`;
+    cont.innerHTML = `<div class="vacio-centrado holgado">Este ${producto && producto.tipo === 'servicio' ? 'servicio todavía no tiene ningún precio registrado' : 'producto todavía no tiene ningún ingreso registrado'}.</div>`;
     return;
   }
 
   if (producto.tipo === 'servicio') {
     cont.innerHTML = `
       <div style="display:flex;gap:20px;flex-wrap:wrap;margin-bottom:18px;font-size:13px">
-        <div><span style="color:var(--text3)">Precios registrados:</span> <strong>${producto.lotes.length}</strong></div>
-        <div><span style="color:var(--text3)">Precio vigente:</span> <strong>${fmtCOP(producto.lotes[producto.lotes.length-1].precio)}</strong></div>
+        <div><span class="tenue">Precios registrados:</span> <strong>${producto.lotes.length}</strong></div>
+        <div><span class="tenue">Precio vigente:</span> <strong>${fmtCOP(producto.lotes[producto.lotes.length-1].precio)}</strong></div>
       </div>
       <table class="ie-table"><thead><tr>
           <th>#</th><th>Fecha</th><th>Precio</th><th>Proveedor</th><th>Descripción</th><th>Estado</th>
@@ -83,9 +83,9 @@ function invSeleccionarProductoLotes(codigo) {
   const valorTotalDisponible = producto.lotes.reduce((s,l) => s + l.restante * l.precio, 0);
   cont.innerHTML = `
     <div style="display:flex;gap:20px;flex-wrap:wrap;margin-bottom:18px;font-size:13px">
-      <div><span style="color:var(--text3)">Total de lotes:</span> <strong>${producto.lotes.length}</strong></div>
-      <div><span style="color:var(--text3)">Con existencia:</span> <strong>${producto.lotes.filter(l=>l.restante>0.0001).length}</strong></div>
-      <div><span style="color:var(--text3)">Valor total disponible:</span> <strong>${fmtCOP(valorTotalDisponible)}</strong></div>
+      <div><span class="tenue">Total de lotes:</span> <strong>${producto.lotes.length}</strong></div>
+      <div><span class="tenue">Con existencia:</span> <strong>${producto.lotes.filter(l=>l.restante>0.0001).length}</strong></div>
+      <div><span class="tenue">Valor total disponible:</span> <strong>${fmtCOP(valorTotalDisponible)}</strong></div>
     </div>
     <table class="ie-table"><thead><tr>
         <th>#</th><th>Fecha de Ingreso</th><th>Cantidad Ingresada</th><th>Precio Unitario</th><th>Facturación</th><th>Restante</th><th>Valor del Lote</th><th>Estado</th>
@@ -146,7 +146,7 @@ async function invCargarHistorial() {
       }).join('') +
       `</tbody></table>`;
   } catch (e) {
-    cont.innerHTML = `<div style="color:var(--danger);font-size:13px;display:flex;align-items:center;gap:6px"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> ${esc(e.message)}</div>`;
+    cont.innerHTML = `<div style="color:var(--danger);font-size:13px;display:flex;align-items:center;gap:6px"><svg class="nav-icon sin-encoger" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> ${esc(e.message)}</div>`;
   }
 }
 
@@ -195,7 +195,7 @@ async function invCargarProveedores() {
     }));
     invFiltrarProveedores();
   } catch (e) {
-    cont.innerHTML = `<div style="padding:16px;color:var(--danger);font-size:13px;display:flex;align-items:center;gap:6px"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> ${esc(e.message)}</div>`;
+    cont.innerHTML = `<div class="error-carga"><svg class="nav-icon sin-encoger" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> ${esc(e.message)}</div>`;
   }
 }
 

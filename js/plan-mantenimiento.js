@@ -817,7 +817,7 @@ async function _renderDropdownNotificaciones() {
       style="padding:16px 26px;border-bottom:1px solid var(--border);font-size:14px;cursor:pointer;background:${noLeida ? 'var(--brand-light)' : 'transparent'};display:flex;gap:10px;align-items:flex-start">
       ${noLeida ? '<span class="notif-dot" style="width:8px;height:8px;border-radius:50%;background:var(--accent2);margin-top:5px;flex-shrink:0"></span>' : '<span style="width:8px;flex-shrink:0"></span>'}
       <div>
-        <div style="color:var(--text)">${esc(n.Mensaje)}</div>
+        <div class="texto-base">${esc(n.Mensaje)}</div>
         <div style="color:var(--text3);font-size:12px;margin-top:4px">${esc(n.Fecha)}</div>
       </div>
     </div>`;
@@ -871,7 +871,7 @@ async function _renderHistorialOrdenesEquipo(equipo) {
       ...directos.map(c => ({ fecha: c.fecha, directo: c })),
     ].sort((a, b) => fechaDe(b.fecha) - fechaDe(a.fecha));
     if (!filas.length) {
-      cont.innerHTML = `<div style="color:var(--text3);font-size:13px;padding:12px 0">${cargando ? 'Cargando historial…' : 'Este equipo todavía no tiene órdenes cerradas ni repuestos cambiados sin orden.'}</div>`;
+      cont.innerHTML = `<div class="texto-tenue en-linea">${cargando ? 'Cargando historial…' : 'Este equipo todavía no tiene órdenes cerradas ni repuestos cambiados sin orden.'}</div>`;
       return;
     }
     cont.innerHTML = `<table class="ie-table"><thead><tr>

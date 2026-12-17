@@ -4874,7 +4874,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       return { desliza: f.scrollWidth > f.clientWidth, mascara: cs.maskImage || cs.webkitMaskImage, clases: f.className };
     });
     check('Subpestañas (N-03, PC): en pantalla ancha se acomodan en filas, sin deslizar ni difuminar',
-      !enPc.desliza && enPc.mascara === 'none' && enPc.clases === 'subtabs', enPc);
+      !enPc.desliza && enPc.mascara === 'none' && /^subtabs\b/.test(enPc.clases) && !/\bmas-/.test(enPc.clases), enPc);
     await pc.ctx.close();
 
     const cel = await nuevo({ width: 390, height: 844 });
@@ -5580,7 +5580,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
         let dibujadas = 0;
         window.Chart = function () { dibujadas++; this.destroy = () => {}; };
         await renderDashboardCronograma();
-        r.conLibreria = { aviso: aviso('chartCumplimientoTurnos'), dibujadas, alto: document.getElementById('chartCumplimientoTurnos').parentElement.style.height };
+        r.conLibreria = { aviso: aviso('chartCumplimientoTurnos'), dibujadas, alto: getComputedStyle(document.getElementById('chartCumplimientoTurnos').parentElement).height };
         window.Chart = original;
         _cargaGraficas = null; _graficasFallaron = false;
         return r;

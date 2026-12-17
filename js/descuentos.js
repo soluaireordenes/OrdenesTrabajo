@@ -26,7 +26,7 @@ async function invRevisarDescuentosPendientes() {
   try {
     _invDescuentosPendientes = await _calcularDescuentosPendientes(inputDesde.value);
   } catch (e) {
-    cont.innerHTML = `<div style="color:var(--danger);font-size:13px">No se pudo revisar: ${esc(e.message)}</div>`;
+    cont.innerHTML = `<div class="texto-error">No se pudo revisar: ${esc(e.message)}</div>`;
     return;
   }
   if (!_invDescuentosPendientes.length) {
@@ -42,7 +42,7 @@ async function invRevisarDescuentosPendientes() {
       ${_invDescuentosPendientes.map((p, i) => `<tr class="fila-borde">
         <td style="padding:6px 8px;text-align:center"><input type="checkbox" class="invdp-check" data-i="${i}" checked aria-label="Descontar"></td>
         <td style="padding:6px 8px;font-weight:600">${esc(p.numeroOrden)}<div style="font-weight:400;color:var(--text3);font-size:12px">${esc(p.equipo || '')}</div></td>
-        <td style="padding:6px 8px">${esc(fmtFecha(p.fechaCierre))}<div style="color:var(--text3);font-size:12px">${esc(p.cerradaPor || '')}</div></td>
+        <td style="padding:6px 8px">${esc(fmtFecha(p.fechaCierre))}<div class="nota-tenue">${esc(p.cerradaPor || '')}</div></td>
         <td style="padding:6px 8px">${esc(p.codigo)} — ${esc(p.nombre)}</td>
         <td style="padding:6px 8px;text-align:right;font-weight:700">${esc(String(p.faltante))}</td>
       </tr>`).join('')}

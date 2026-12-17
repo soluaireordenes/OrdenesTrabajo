@@ -82,7 +82,7 @@ async function recalcularTodosLosFIFO() {
       const cantidad = parseFloat(inCantidad?.value) || 0;
 
       if (hintsSinExistir) {
-        if (hint) { hint.innerHTML = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;vertical-align:-1px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> No existe en inventario — puedes escribirlo igual'; hint.style.display = 'block'; }
+        if (hint) { hint.innerHTML = '<svg class="nav-icon icono-12 bajado" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> No existe en inventario — puedes escribirlo igual'; hint.style.display = 'block'; }
         delete tr.dataset.fifoRestante;
         return;
       }
@@ -93,7 +93,7 @@ async function recalcularTodosLosFIFO() {
         tr.dataset.fifoRestante = '0';
         tr.dataset.fifoFecha = '';
         if (hint) {
-          if (cantidad > 0) { hint.innerHTML = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;vertical-align:-1px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> No queda inventario disponible para este código.'; hint.style.display = 'block'; }
+          if (cantidad > 0) { hint.innerHTML = '<svg class="nav-icon icono-12 bajado" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> No queda inventario disponible para este código.'; hint.style.display = 'block'; }
           else hint.style.display = 'none';
         }
         return;
@@ -106,7 +106,7 @@ async function recalcularTodosLosFIFO() {
 
       if (cantidad > lote.restante) {
         if (hint) {
-          hint.innerHTML = `<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;vertical-align:-1px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> Solo hay ${Math.round(lote.restante * 100) / 100} disponibles a este precio (lote del ${esc(lote.fecha || '—')}). Agrega otra fila con el mismo código para tomar el siguiente lote.`;
+          hint.innerHTML = `<svg class="nav-icon icono-12 bajado" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> Solo hay ${Math.round(lote.restante * 100) / 100} disponibles a este precio (lote del ${esc(lote.fecha || '—')}). Agrega otra fila con el mismo código para tomar el siguiente lote.`;
           hint.style.display = 'block';
         }
         lote.restante = 0; // esta fila se lleva todo lo que quedaba de este lote
@@ -147,7 +147,7 @@ async function buscarProductoEnInventario(inputEl, campo) {
     if (inNombre) inNombre.value = producto.nombre;
     if (hint) hint.style.display = 'none';
   } else if (hint) {
-    hint.innerHTML  = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;vertical-align:-1px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> No existe en inventario — puedes escribirlo igual';
+    hint.innerHTML  = '<svg class="nav-icon icono-12 bajado" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> No existe en inventario — puedes escribirlo igual';
     hint.style.display = 'block';
     delete tr.dataset.fifoRestante;
   }
@@ -190,7 +190,7 @@ async function buscarServicioEnInventario(inputEl, campo) {
     if (inCosto && !inCosto.value && servicio.precioUnitario) inCosto.value = servicio.precioUnitario;
     if (hint) hint.style.display = 'none';
   } else if (hint) {
-    hint.innerHTML  = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;vertical-align:-1px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> No existe en el catálogo de servicios — puedes escribirlo igual';
+    hint.innerHTML  = '<svg class="nav-icon icono-12 bajado" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> No existe en el catálogo de servicios — puedes escribirlo igual';
     hint.style.display = 'block';
   }
   autocalcularCierre(); // el precio autocompletado (o no) puede haber cambiado el Costo Total del cierre

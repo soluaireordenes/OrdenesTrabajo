@@ -66,23 +66,23 @@ function _variablesRenderApartado(key) {
       cont.innerHTML = `
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:8px">
           <div style="flex:2;min-width:220px">
-            <label for="varEquipo-${key}" style="display:block;font-size:11px;color:var(--text3);margin-bottom:4px">${esc(ap.etiquetaLista || 'Equipo')}</label>
+            <label for="varEquipo-${key}" class="etiqueta-chica">${esc(ap.etiquetaLista || 'Equipo')}</label>
             <select id="varEquipo-${key}" class="form-control">
               ${opciones}
             </select>
           </div>
           <div style="flex:1;min-width:140px">
-            <label for="varDesde-${key}" style="display:block;font-size:11px;color:var(--text3);margin-bottom:4px">Desde</label>
+            <label for="varDesde-${key}" class="etiqueta-chica">Desde</label>
             <input type="date" id="varDesde-${key}" class="form-control">
           </div>
           <div style="flex:1;min-width:140px">
-            <label for="varHasta-${key}" style="display:block;font-size:11px;color:var(--text3);margin-bottom:4px">Hasta</label>
+            <label for="varHasta-${key}" class="etiqueta-chica">Hasta</label>
             <input type="date" id="varHasta-${key}" class="form-control">
           </div>
           <button class="btn btn-primary" data-onclick="variablesGraficar('${key}')">Ver comportamiento</button>
         </div>
         <div id="varMsg-${key}" style="font-size:12px;min-height:16px;margin-bottom:6px"></div>
-        <div id="varGraficas-${key}" style="color:var(--text3);font-size:13px;text-align:center;padding:26px 0">
+        <div id="varGraficas-${key}" class="vacio-centrado">
           ${ap.etiquetaLista ? 'Elige qué graficar y un rango de fechas.' : 'Elige un equipo y un rango de fechas para ver el comportamiento de sus variables.'}
         </div>`;
       cont.dataset.listo = operacionActual;
@@ -91,7 +91,7 @@ function _variablesRenderApartado(key) {
   }
 
   if (!equipos.length) {
-    cont.innerHTML = '<div style="color:var(--text3);font-size:13px;text-align:center;padding:26px 0">Todavía no hay equipos configurados para este apartado.</div>';
+    cont.innerHTML = '<div class="vacio-centrado">Todavía no hay equipos configurados para este apartado.</div>';
     return;
   }
 
@@ -106,7 +106,7 @@ function _variablesRenderApartado(key) {
     <div style="color:var(--text3);font-size:13px;margin-bottom:10px">
       ${equipos.length} ${equipos.length === 1 ? 'equipo' : 'equipos'} en ${esc(ap.label)}
     </div>
-    <div style="overflow-x:auto">
+    <div class="desplazable">
       <table class="tabla-datos tabla-simple">
         <thead>
           <tr class="fila-cab">
@@ -531,7 +531,7 @@ function _auxHtmlPromedioIndicador(label, prom, minimo, maximo, cuenta, tendenci
   const turnosHtml = (porTurno || []).map(t => `
       <div style="border:1px solid var(--border);border-radius:8px;padding:8px 11px">
         <div style="font-size:16px;font-weight:800;color:var(--text)">${n(t.prom)}</div>
-        <div style="font-size:11px;color:var(--text3)">${esc(t.turno)} · ${t.n} dato(s)</div>
+        <div class="nota-tenue">${esc(t.turno)} · ${t.n} dato(s)</div>
       </div>`).join('');
 
   return `
@@ -589,13 +589,13 @@ async function _auxCompararPeriodoAnterior(col, promedioActual) {
       .filter(v => isFinite(v));
 
     const n = v => (Math.round(v * 100) / 100).toLocaleString('es-CO');
-    if (!vals.length) { el.innerHTML = `Periodo anterior (${esc(pD)} a ${esc(pH)}): <span style="color:var(--text3)">sin datos para comparar.</span>`; return; }
+    if (!vals.length) { el.innerHTML = `Periodo anterior (${esc(pD)} a ${esc(pH)}): <span class="tenue">sin datos para comparar.</span>`; return; }
     const promPrev = vals.reduce((a, b) => a + b, 0) / vals.length;
     const pct = promPrev !== 0 ? (promedioActual - promPrev) / promPrev * 100 : 0;
     const subiendo = pct > 0.05, bajando = pct < -0.05;
     const color = subiendo ? 'var(--estado-alerta-tx)' : (bajando ? 'var(--estado-ok-tx)' : 'var(--text3)');
     const flecha = subiendo ? '▲' : (bajando ? '▼' : '→');
-    const cambio = (subiendo || bajando) ? `<span style="color:${color};font-weight:700">${flecha} ${n(Math.abs(pct))}%</span>` : '<span style="color:var(--text3)">sin cambio</span>';
+    const cambio = (subiendo || bajando) ? `<span style="color:${color};font-weight:700">${flecha} ${n(Math.abs(pct))}%</span>` : '<span class="tenue">sin cambio</span>';
     el.innerHTML = `Periodo anterior (${esc(pD)} a ${esc(pH)}): <strong>${n(promPrev)}</strong> &nbsp;·&nbsp; cambio ${cambio}`;
   } catch (e) {
     el.textContent = '';
@@ -746,7 +746,7 @@ function _variablesDibujar(contId, bloques) {
   const conDatos = bloques.filter(b => b.lecturas.length);
   if (!conDatos.length) {
     const texto = (bloques[0] && bloques[0].sinDatos) || 'No hay reportes de ese equipo en el rango de fechas elegido.';
-    cont.innerHTML = `<div style="color:var(--text3);font-size:13px;text-align:center;padding:26px 0">${esc(texto)}</div>`;
+    cont.innerHTML = `<div class="vacio-centrado">${esc(texto)}</div>`;
     return;
   }
 
@@ -830,7 +830,7 @@ function _variablesDibujar(contId, bloques) {
           <div style="font-size:12px;font-weight:600;color:var(--text);line-height:1.3;margin-bottom:2px">${esc(campo.label)}</div>
           <div style="font-size:11px;color:var(--text3);margin-bottom:6px">
             ${stats}${rango ? ' · normal ' + esc(_variablesTextoRango(rango)) : ''}
-            ${fuera ? `<span style="color:var(--estado-peligro-tx);font-weight:700"> · ${fuera} fuera de rango</span>` : ''}
+            ${fuera ? `<span class="fuerte-peligro"> · ${fuera} fuera de rango</span>` : ''}
           </div>
           <div style="height:230px"><canvas id="${canvasId}"></canvas></div>
         </div>`;
@@ -949,7 +949,7 @@ async function variablesGraficar(key) {
 
   msg.style.color = 'var(--text3)'; msg.textContent = 'Cargando lecturas…';
   _variablesDestruirCharts();
-  cont.innerHTML = '<div style="color:var(--text3);font-size:13px;text-align:center;padding:26px 0">Cargando…</div>';
+  cont.innerHTML = '<div class="vacio-centrado">Cargando…</div>';
 
   try {
     // Un apartado puede alimentarse de varios formularios (los drycoolers
@@ -1150,7 +1150,7 @@ async function pmRenderRegistroHoras() {
   try {
     horasEquipos = await cargarHorasEquipos();
   } catch (e) {
-    cont.innerHTML = `<div style="color:var(--danger);font-size:13px">${esc(e.message)}</div>`;
+    cont.innerHTML = `<div class="texto-error">${esc(e.message)}</div>`;
     return;
   }
   function horasDe(equipo) {
@@ -1172,14 +1172,14 @@ async function pmRenderRegistroHoras() {
   if (!grupos.length) { cont.innerHTML = _PM_SIN_EQUIPOS_EMPRESAS; return; }
   cont.innerHTML = grupos.map(grupo => `
     <div style="margin-bottom:18px">
-      <div style="font-size:11px;font-weight:700;color:var(--text3);margin-bottom:8px">${esc(grupo.nombre)}</div>
+      <div class="rotulo-tenue">${esc(grupo.nombre)}</div>
       <table class="ie-table"><thead><tr><th>Equipo</th><th style="width:160px">Horas actuales</th><th style="width:220px">Última actualización</th></tr></thead><tbody>
         ${grupo.equipos.map(eq => {
           const h = horasDe(eq);
           const cuando = actualizadoDe(eq);
           return `<tr>
           <td><strong>${esc(_equipoSinEmpresa(eq))}</strong></td>
-          <td style="font-variant-numeric:tabular-nums">${h === '' || h === undefined ? '<span style="color:var(--text3)">—</span>' : esc(Number(h).toLocaleString('es-CO')) + ' h'}</td>
+          <td style="font-variant-numeric:tabular-nums">${h === '' || h === undefined ? '<span class="tenue">—</span>' : esc(Number(h).toLocaleString('es-CO')) + ' h'}</td>
           <td class="nota-tenue">${
             cuando ? esc(cuando)
                    : !conCronograma ? 'Sin horas registradas'

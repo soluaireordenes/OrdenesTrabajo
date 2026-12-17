@@ -1022,7 +1022,7 @@ function abrirBuscadorGlobal() {
   ov.classList.add('abierto');
   const inp = document.getElementById('buscarInput');
   if (inp) { inp.value = ''; setTimeout(() => inp.focus(), 30); }
-  document.getElementById('buscarResultados').innerHTML = '<div style="padding:18px;color:var(--text3);font-size:13px">Escribe al menos 2 letras…</div>';
+  document.getElementById('buscarResultados').innerHTML = '<div class="texto-cargando holgado">Escribe al menos 2 letras…</div>';
   _precargarParaBuscar();
 }
 
@@ -1061,7 +1061,7 @@ function _ejecutarBusquedaGlobal(qRaw) {
   const q = _normBuscar(qRaw).trim();
   const cont = document.getElementById('buscarResultados');
   if (!cont) return;
-  if (q.length < 2) { cont.innerHTML = '<div style="padding:18px;color:var(--text3);font-size:13px">Escribe al menos 2 letras…</div>'; return; }
+  if (q.length < 2) { cont.innerHTML = '<div class="texto-cargando holgado">Escribe al menos 2 letras…</div>'; return; }
 
   const res = [];
   const listaOrdenes = (typeof allOrdenes !== 'undefined' && Array.isArray(allOrdenes)) ? allOrdenes : [];
@@ -1096,12 +1096,12 @@ function _ejecutarBusquedaGlobal(qRaw) {
     });
   });
 
-  if (!res.length) { cont.innerHTML = html`<div style="padding:18px;color:var(--text3);font-size:13px">Sin resultados para "${qRaw}".</div>`; return; }
+  if (!res.length) { cont.innerHTML = html`<div class="texto-cargando holgado">Sin resultados para "${qRaw}".</div>`; return; }
   const top = res.slice(0, 40);
   cont.innerHTML = html`${top.map(r => html`
     <button class="buscar-item" data-tipo="${r.tipo}" data-valor="${String(r.valor)}" data-onclick="_clicResultadoBusqueda(this.dataset.tipo, this.dataset.valor)">
       <span class="buscar-chip">${r.chip}</span>
-      <span style="min-width:0"><span style="font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r.titulo}</span>${r.sub ? html`<span style="color:var(--text3);font-size:12px">${r.sub}</span>` : ''}</span>
+      <span style="min-width:0"><span style="font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r.titulo}</span>${r.sub ? html`<span class="nota-tenue">${r.sub}</span>` : ''}</span>
     </button>`)}${res.length > top.length ? html`<div style="padding:10px 14px;color:var(--text3);font-size:12px">Mostrando ${top.length} de ${res.length}. Escribe más para afinar.</div>` : ''}`;
 }
 

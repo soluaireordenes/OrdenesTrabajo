@@ -42,7 +42,7 @@ async function _renderRecargasExtintor(equipo) {
     filas = (await _leerRecargasExtintores()).filter(f => f.Equipo === equipo)
       .sort((a, b) => String(b.FechaRecarga).localeCompare(String(a.FechaRecarga)));
   } catch (e) {
-    cont.innerHTML = `<div style="color:var(--danger);font-size:13px">No se pudieron leer las recargas: ${esc(e.message)}</div>`;
+    cont.innerHTML = `<div class="texto-error">No se pudieron leer las recargas: ${esc(e.message)}</div>`;
     return;
   }
   if (hvdEquipoActual !== equipo) return; // se cambió de equipo mientras cargaba
@@ -130,14 +130,14 @@ async function eliminarRecargaExtintor(codigo) {
  *  InventarioEquiposObs — aquí solo se filtra por esta codificación). */
 async function _renderComentariosEquipoSeguridad(codificacion) {
   const cont = document.getElementById('hvdHistorial');
-  cont.innerHTML = '<div style="color:var(--text3);font-size:13px;padding:12px 0">Cargando comentarios…</div>';
+  cont.innerHTML = '<div class="texto-tenue en-linea">Cargando comentarios…</div>';
   try {
     await asegurarHoja(SH.inventarioEquiposObs, INVENTARIO_EQUIPOS_OBS_COLS);
     const obs = await leerHojaGenericaCacheada(SH.inventarioEquiposObs);
     const comentarios = obs.filter(o => o.Codificacion === codificacion)
       .sort((a, b) => (b.Anio || '').localeCompare(a.Anio || ''));
 
-    if (!comentarios.length) { cont.innerHTML = '<div style="color:var(--text3);font-size:13px;padding:12px 0">Este equipo todavía no tiene comentarios registrados.</div>'; return; }
+    if (!comentarios.length) { cont.innerHTML = '<div class="texto-tenue en-linea">Este equipo todavía no tiene comentarios registrados.</div>'; return; }
 
     cont.innerHTML = `<table class="ie-table"><thead><tr>
         <th style="width:15%">Año</th><th>Comentario</th>
