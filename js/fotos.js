@@ -126,12 +126,12 @@ async function revisarScriptsFotos() {
   document.getElementById('fotosScriptsOverlay')?.remove();
   const overlay = document.createElement('div');
   overlay.id = 'fotosScriptsOverlay';
-  overlay.style = 'position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-start;justify-content:center;z-index:3000;padding:16px;overflow-y:auto';
+  overlay.className = 'ventana-fondo arriba';
   overlay.innerHTML = html`
-    <div role="dialog" aria-modal="true" aria-labelledby="fotosScriptsTitulo" style="background:var(--surface);border-radius:12px;max-width:760px;width:100%;margin:auto;box-shadow:0 12px 48px rgba(0,0,0,.3)">
+    <div role="dialog" aria-modal="true" aria-labelledby="fotosScriptsTitulo" class="ventana-caja" style="max-width:760px;margin:auto">
       <div class="cabecera-ventana">
         <span id="fotosScriptsTitulo">Scripts de fotos de las sedes</span>
-        <button type="button" data-onclick="_quitarElemento('fotosScriptsOverlay')" aria-label="Cerrar" style="background:none;border:none;color:white;font-size:18px;cursor:pointer">✕</button>
+        <button type="button" class="ventana-cerrar" data-onclick="_quitarElemento('fotosScriptsOverlay')" aria-label="Cerrar">✕</button>
       </div>
       <div class="relleno-18-20">
         <p class="cap-sub parrafo-intro">Cada sede guarda sus fotos con su propio script de Google. La versión nueva solo atiende a quien trae el pase del sistema. Esta revisión no sube, no lee ni borra fotos. Los pasos para actualizar un script están al principio de fotos-apps-script.gs.</p>
@@ -141,6 +141,7 @@ async function revisarScriptsFotos() {
     </div>`;
   overlay.addEventListener('click', ev => { if (ev.target === overlay) overlay.remove(); });
   document.body.appendChild(overlay);
+  _ventanaAccesible(overlay);
   const pase = await _paseFotos(true);
   const estados = await Promise.all(sedes.map(s => _estadoScriptFotos(FOTOS_CONFIG[s], pase)));
   const lista = document.getElementById('fotosScriptsLista');

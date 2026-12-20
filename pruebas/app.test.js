@@ -3417,7 +3417,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       abrirBuscadorGlobal(); await buscar('rs-0007');
       document.querySelector('#buscarResultados .buscar-item[data-tipo="reporte"]').click();
       await espera(200);
-      out.alReporte = [...document.querySelectorAll('div[style*="fixed"] span')].map(x => x.textContent).find(t => /RS-0007/.test(t)) || '';
+      out.alReporte = [...document.querySelectorAll('.ventana-fondo span')].map(x => x.textContent).find(t => /RS-0007/.test(t)) || '';
       return out;
     });
     check('N-04: el buscador encuentra órdenes y equipos, y también productos del inventario (por nombre o código, con su stock) y reportes técnicos (por código o técnico, sin los eliminados)',
@@ -5251,6 +5251,84 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       out.arrastre === '1 | pendiente | Ampliación de planta' && out.afuera === '0 null', out);
     check('Ventanas: la clave de sede tampoco se cierra con un doble clic', out.clave === '1 pendiente' && out.claveEscape === 'null', out);
     check('Ventanas: sin errores de JS', errs.length === 0, errs.slice(0, 2));
+    await ctx.close();
+  }
+  {
+    // Auditoría A8: las ventanas armadas a mano (ver un reporte o una
+    // entrega, una novedad, marcar una actividad, la clave de la sede…) se
+    // usan con el teclado y un lector de pantalla: dicen que son una ventana
+    // y cómo se llaman, el foco entra, Tab no se sale, Escape las cierra como
+    // su ✕ o su Cancelar (y avisa a quien la abrió) y el foco vuelve.
+    const ctx = await b.newContext({ viewport: { width: 1366, height: 800 } });
+    await ctx.route('**/*.workers.dev/**', r => r.fulfill({ status: 404, contentType: 'application/json', body: '{"ok":false}' }));
+    await ctx.route('**/sheets/v4/**', sheetsEnMemoria().route);
+    const p = await ctx.newPage();
+    const errs = []; p.on('pageerror', e => errs.push(String(e)));
+    await p.goto(BASE, { waitUntil: 'load' });
+    await p.waitForTimeout(500);
+    await p.evaluate(async () => {
+      document.getElementById('loginOverlay')?.remove();
+      googleAccessToken = 'SESS.x'; usuarioRol = 'admin'; currentUser = { name: 'Ana Prueba', email: 'ana@x', initials: 'AP' };
+      operacionActual = 'zipaquira'; operacionAutenticada = true;
+      try { _aplicarRolUI(); renderSidebarOperaciones(); } catch (_) {}
+      await showPanel('inicio');
+      const b = document.createElement('button'); b.id = 'abridorPrueba'; b.textContent = 'Abrir';
+      document.querySelector('.panel.active').prepend(b);
+    });
+    const casos = [
+      ['reporte', 'zipaquira', `_verReporteTecnico({ ...REPORTES_TECNICOS_DEF.compresores, lista: () => [{ Codigo: 'RC-0001', Fecha: '2026-12-01', Hora: '08:00', Compresor: 'Compresor de Baja Presión #1', Tecnico: 'Ana' }] }, 'RC-0001')`],
+      ['entrega de sala', 'zipaquira2', `allEntregasSala.push({ Codigo: 'ES-0001', Fecha: '2026-12-01', Turno: 'Día', Entrega: 'Ana', Recibe: 'Luis' }); verEntregaSala('ES-0001')`],
+      ['entrega de turno', 'zipaquira', `allEntregasTurno.push({ Codigo: 'ET-0001', Fecha: '2026-12-01', Turno: 'Día', Entrega: 'Ana', Recibe: 'Luis' }); verEntregaTurno('ET-0001')`],
+      ['herramienta', 'zipaquira', `allInventarioHerramientaReg.push({ FechaHora: '2026-12-01 08:00', Fecha: '2026-12-01', Turno: 'Día', Completo: 'SI', RegistradoPor: 'Ana' }); verInventarioInvh('2026-12-01 08:00')`],
+      ['novedad', 'zipaquira', `abrirModalNovedad()`],
+      ['no realizada', 'zipaquira', `abrirModalNoRealizadaCronograma('A1', 'T1', '2026-12-01')`],
+      ['marcar actividad', 'zipaquira', `const c = document.createElement('input'); c.type = 'checkbox'; c.id = 'casillaPrueba'; c.checked = true; document.body.appendChild(c); abrirModalMarcarCronograma(c, 'A1', 'T1', '2026-12-01')`],
+      ['capacidad', 'zipaquira', `abrirCapacidadHojas()`],
+      ['equipos', 'antioquia', `abrirEquiposEmpresas()`],
+      ['scripts de fotos', 'zipaquira', `revisarScriptsFotos()`],
+      ['clave de sede', 'zipaquira', `window._clave = 'pendiente'; _pedirClaveSede('Sede de prueba').then(v => { window._clave = String(v); })`],
+    ];
+    const malas = [];
+    for (const [nombre, sede, abrir] of casos) {
+      await p.evaluate(s => { operacionActual = s; GOOGLE_CONFIG.spreadsheetId = OPERACIONES[s].spreadsheetId; document.getElementById('abridorPrueba').focus(); }, sede);
+      await p.evaluate(`(() => { ${abrir}; })(); 0`);
+      await p.waitForTimeout(400);
+      const m = await p.evaluate(() => {
+        const fondo = _ventanaAbierta(); window.__fondo = fondo;
+        if (!fondo) return null;
+        const dlg = fondo.querySelector('[role=dialog]');
+        const ids = (dlg?.getAttribute('aria-labelledby') || '').split(' ').filter(Boolean);
+        const x = [...fondo.querySelectorAll('*')].find(el => /^[✕×]$/.test(el.textContent.trim()) && !el.children.length);
+        return { modal: dlg?.getAttribute('aria-modal'), nombre: dlg?.getAttribute('aria-label') || ids.map(id => document.getElementById(id)?.textContent || '').join(' ').trim(),
+          foco: fondo.contains(document.activeElement), equis: x ? x.tagName : '' };
+      });
+      if (!m) { malas.push(nombre + ': no abrió'); continue; }
+      let fuera = 0;
+      for (let i = 0; i < 8; i++) { await p.keyboard.press(i % 3 === 2 ? 'Shift+Tab' : 'Tab'); if (!(await p.evaluate(() => window.__fondo.contains(document.activeElement)))) fuera++; }
+      await p.keyboard.press('Escape'); await p.waitForTimeout(150);
+      const fin = await p.evaluate(() => ({ cerrada: !window.__fondo.isConnected, foco: document.activeElement?.id }));
+      const fallas = [m.modal !== 'true' && 'sin aria-modal', !m.nombre && 'sin nombre', !m.foco && 'el foco no entra',
+        m.equis && m.equis !== 'BUTTON' && 'la ✕ no es botón', fuera && `Tab se salió ${fuera} veces`,
+        !fin.cerrada && 'Escape no la cierra', fin.cerrada && fin.foco !== 'abridorPrueba' && 'el foco no vuelve'].filter(Boolean);
+      if (fallas.length) malas.push(nombre + ': ' + fallas.join(', '));
+    }
+    // Quien la abrió se entera del cierre con Escape: la casilla se desmarca y la clave responde null.
+    const avisados = await p.evaluate(() => [document.getElementById('casillaPrueba').checked, window._clave].join(' '));
+    // La de sesión vencida es un aviso que pide volver a entrar: Escape no la quita.
+    const sesion = await p.evaluate(async () => {
+      document.getElementById('abridorPrueba').focus();
+      mostrarModalSesionExpirada();
+      const caja = document.querySelector('#modalSesionExpirada [role=alertdialog]');
+      return { rol: !!caja, nombre: caja && document.getElementById(caja.getAttribute('aria-labelledby'))?.textContent, foco: caja?.contains(document.activeElement) };
+    });
+    await p.keyboard.press('Escape'); await p.waitForTimeout(150);
+    sesion.sigue = await p.evaluate(() => !!document.getElementById('modalSesionExpirada'));
+    check('Ventanas (A8): las armadas a mano dicen qué son y cómo se llaman, el foco entra, Tab no se sale, Escape cierra y el foco vuelve',
+      malas.length === 0, malas);
+    check('Ventanas (A8): cerrar con Escape avisa a quien la abrió (desmarca la actividad, la clave responde null)', avisados === 'false null', avisados);
+    check('Ventanas (A8): la de sesión vencida es un aviso con nombre y foco, y Escape no la quita',
+      sesion.rol && sesion.nombre === 'Tu sesión expiró' && sesion.foco && sesion.sigue, sesion);
+    check('Ventanas (A8): sin errores de JS', errs.length === 0, errs.slice(0, 2));
     await ctx.close();
   }
   {

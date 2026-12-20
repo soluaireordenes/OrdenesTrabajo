@@ -302,9 +302,9 @@ function verInventarioInvh(fechaHora) {
     : `<span style="color:var(--estado-peligro-tx);font-weight:700">${_icono('alerta')} ${esc(resumen.TotalFaltantes || dets.length)} novedad(es)</span>`;
 
   const ov = document.createElement('div');
-  ov.className = 'invh-modal-ov';
-  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:flex-start;justify-content:center;padding:24px 14px;overflow-y:auto';
-  ov.innerHTML = `<div style="background:var(--surface);border-radius:12px;max-width:760px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.3);margin:auto">
+  ov.className = 'invh-modal-ov ventana-fondo arriba';
+  ov.style.zIndex = '9999';
+  ov.innerHTML = `<div class="ventana-caja" style="max-width:760px;margin:auto">
       <div style="display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--border)">
         <div style="flex:1">
           <div style="font-size:16px;font-weight:800;color:var(--brand)">Inspección de inventario</div>
@@ -316,6 +316,7 @@ function verInventarioInvh(fechaHora) {
     </div>`;
   ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
   document.body.appendChild(ov);
+  _ventanaAccesible(ov, { titulo: 'Inspección de inventario' });
 }
 
 /** Deja la pestaña elegida a la vista en su fila (en celular la fila se

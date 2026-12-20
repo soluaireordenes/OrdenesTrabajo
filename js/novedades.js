@@ -700,14 +700,14 @@ function abrirModalNovedad(codigo) {
 
   const overlay = document.createElement('div');
   overlay.id = 'modalNovedadOverlay';
-  overlay.style = 'position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:3000;padding:16px;overflow-y:auto';
+  overlay.className = 'ventana-fondo';
   overlay.innerHTML = `
-    <div style="background:var(--surface);border-radius:12px;max-width:680px;width:100%;max-height:92vh;overflow-y:auto;box-shadow:0 12px 48px rgba(0,0,0,.3)">
-      <div style="background:var(--brand-fondo);color:white;padding:14px 20px;font-weight:700;border-radius:12px 12px 0 0;display:flex;justify-content:space-between;align-items:center">
+    <div class="ventana-caja alta" style="max-width:680px">
+      <div class="cabecera-ventana">
         <span style="display:flex;align-items:center;gap:8px"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4Z"></path></svg> ${existente ? 'Editar' : 'Nuevo'} Informe — <span id="nov_codigoDisplay">${esc(codigoNuevo)}</span></span>
-        <span data-onclick="_quitarElemento('modalNovedadOverlay')" style="cursor:pointer;font-size:18px">✕</span>
+        <button type="button" class="ventana-cerrar" aria-label="Cerrar" data-onclick="_quitarElemento('modalNovedadOverlay')">✕</button>
       </div>
-      <div style="padding:20px">
+      <div class="relleno-20">
 
         ${!existente ? `
         <div style="display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:10px;margin-bottom:14px">
@@ -751,6 +751,7 @@ function abrirModalNovedad(codigo) {
       </div>
     </div>`;
   document.body.appendChild(overlay);
+  _ventanaAccesible(overlay);
   overlay._codigoActual = codigoNuevo;
   overlay._tipoActual = tipoInicial;
   overlay._esEdicion = !!existente;

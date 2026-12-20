@@ -19,7 +19,7 @@
 
 // Sube este número cada vez que publiques una actualización del sistema,
 // así los navegadores descartan el caché viejo y traen la versión nueva.
-const CACHE_VERSION = 'v249';
+const CACHE_VERSION = 'v250';
 const CACHE_NAME = 'solucionaire-shell-' + CACHE_VERSION;
 
 // Cuánto se espera a la red antes de resignarse a mostrar el caché.
@@ -55,36 +55,36 @@ const APP_SHELL = [
   // El estilo y el código de la app, con su huella. Esta parte la escribe
   // scripts-despliegue/sellar-versiones.js: no se edita a mano.
   // <archivos-de-la-app>
-  './css/app.css?v=eed9202e13',
+  './css/app.css?v=8c7a06abb3',
   './js/manejadores.js?v=4f4e8c980d',
   './js/mapa.js?v=c1b9c8f495',
   './js/arranque.js?v=ba19ec5b66',
   './js/sedes.js?v=4da0972111',
   './js/inventario-sheets.js?v=059a29f716',
   './js/servicios.js?v=31ed227c99',
-  './js/fotos.js?v=41129ea3fd',
+  './js/fotos.js?v=766495a8aa',
   './js/repuestos.js?v=aa5487b3bc',
   './js/descuentos.js?v=41bac8b15a',
-  './js/menu-lateral.js?v=44ed079b79',
-  './js/inicio-y-navegacion.js?v=8c34cd180a',
+  './js/menu-lateral.js?v=da8cf8c113',
+  './js/inicio-y-navegacion.js?v=a8bb784805',
   './js/ordenes-paneles.js?v=a6c8e769ec',
-  './js/equipos.js?v=5b8c7c8ab4',
+  './js/equipos.js?v=2f6f10c793',
   './js/cronograma-datos.js?v=b773b7f890',
-  './js/sheets-ordenes.js?v=3f2594eb16',
-  './js/capacidad-y-archivo.js?v=6f97d9cb23',
+  './js/sheets-ordenes.js?v=099e6d468e',
+  './js/capacidad-y-archivo.js?v=7c14d3ff4a',
   './js/registro-fotografico.js?v=2cd2f72efb',
   './js/ordenes.js?v=27b558e94a',
   './js/dashboard.js?v=b5c409c747',
-  './js/utilidades.js?v=12fcc0f1ec',
+  './js/utilidades.js?v=f19cbfcd33',
   './js/inventario.js?v=3e2e83c60a',
   './js/informes-por-horas.js?v=987f2d8eee',
   './js/lotes.js?v=5ae8184ed1',
-  './js/novedades.js?v=8a7725260b',
-  './js/cronograma.js?v=613425e3b7',
-  './js/herramienta.js?v=ddb84f9793',
+  './js/novedades.js?v=60b24ea417',
+  './js/cronograma.js?v=bf3d33139c',
+  './js/herramienta.js?v=8591f91d8e',
   './js/entrega-turno.js?v=9eba4c0e8f',
   './js/formatos-equipos.js?v=0ac1b981be',
-  './js/reportes-tecnicos.js?v=37ae05decf',
+  './js/reportes-tecnicos.js?v=4a6d12ec68',
   './js/automatizacion.js?v=0936c8a972',
   './js/activos.js?v=2592aec723',
   './js/informes.js?v=d88ba18505',

@@ -430,12 +430,12 @@ function abrirEquiposEmpresas() {
   _equiposEmpresasPorGuardar = null;
   const overlay = document.createElement('div');
   overlay.id = 'equiposEmpresasOverlay';
-  overlay.style = 'position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-start;justify-content:center;z-index:3000;padding:16px;overflow-y:auto';
+  overlay.className = 'ventana-fondo arriba';
   overlay.innerHTML = `
-    <div role="dialog" aria-modal="true" aria-labelledby="eqEmpTitulo" style="background:var(--surface);border-radius:12px;max-width:640px;width:100%;margin:auto;box-shadow:0 12px 48px rgba(0,0,0,.3)">
+    <div role="dialog" aria-modal="true" aria-labelledby="eqEmpTitulo" class="ventana-caja" style="max-width:640px;margin:auto">
       <div class="cabecera-ventana">
         <span id="eqEmpTitulo">Equipos de las empresas — ${esc(OPERACIONES[operacionActual]?.nombre || '')}</span>
-        <button type="button" data-onclick="_quitarElemento('equiposEmpresasOverlay')" aria-label="Cerrar" style="background:none;border:none;color:white;font-size:18px;cursor:pointer">✕</button>
+        <button type="button" class="ventana-cerrar" data-onclick="_quitarElemento('equiposEmpresasOverlay')" aria-label="Cerrar">✕</button>
       </div>
       <div class="relleno-18-20">
         <p class="cap-sub" style="margin:0 0 12px">Las empresas y sus equipos para las órdenes, la Hoja de Vida y el Dashboard. Se cargan desde el Excel del inventario de equipos por planta; las tarifas no se cargan.</p>
@@ -448,6 +448,7 @@ function abrirEquiposEmpresas() {
     </div>`;
   overlay.addEventListener('click', ev => { if (ev.target === overlay) overlay.remove(); });
   document.body.appendChild(overlay);
+  _ventanaAccesible(overlay);
 }
 
 async function previsualizarEquiposEmpresas(input) {

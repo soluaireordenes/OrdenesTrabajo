@@ -221,9 +221,9 @@ function abrirModalNoRealizadaCronograma(actividadId, turnoId, fecha) {
 
   const overlay = document.createElement('div');
   overlay.id = 'modalMarcarCronograma';
-  overlay.style = 'position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:5000;padding:16px';
+  overlay.className = 'ventana-fondo encima';
   overlay.innerHTML = `
-    <div style="background:var(--surface);border-radius:12px;max-width:400px;width:100%;padding:26px 24px;box-shadow:0 12px 48px rgba(0,0,0,.3)">
+    <div class="ventana-caja" style="max-width:400px;padding:26px 24px">
       <div style="font-weight:800;font-size:16px;color:var(--danger);margin-bottom:16px;display:flex;align-items:center;gap:8px"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg> Marcar como NO realizada</div>
       <div class="field mb-6">
         <label for="cronModalMotivo" class="etiqueta-bloque">¿Por qué no se realizó? *</label>
@@ -236,6 +236,7 @@ function abrirModalNoRealizadaCronograma(actividadId, turnoId, fecha) {
       </div>
     </div>`;
   document.body.appendChild(overlay);
+  _ventanaAccesible(overlay, { titulo: overlay.querySelector('.ventana-caja > div') });
 
   document.getElementById('cronModalCancelar').onclick = () => cerrar();
   document.getElementById('cronModalGuardar').onclick = () => {
@@ -276,9 +277,9 @@ function abrirModalMarcarCronograma(checkboxEl, actividadId, turnoId, fecha) {
 
   const overlay = document.createElement('div');
   overlay.id = 'modalMarcarCronograma';
-  overlay.style = 'position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:5000;padding:16px';
+  overlay.className = 'ventana-fondo encima';
   overlay.innerHTML = `
-    <div style="background:var(--surface);border-radius:12px;max-width:440px;width:100%;padding:24px;box-shadow:0 12px 48px rgba(0,0,0,.3);max-height:92vh;overflow:auto">
+    <div class="ventana-caja alta" style="max-width:440px;padding:24px">
       <div id="cronPasoIndicador" style="font-size:11px;font-weight:700;color:var(--text3);letter-spacing:.4px;margin-bottom:10px">PASO 1 DE 3</div>
 
       <!-- Paso 1: Procedimiento -->
@@ -337,6 +338,7 @@ function abrirModalMarcarCronograma(checkboxEl, actividadId, turnoId, fecha) {
       </div>
     </div>`;
   document.body.appendChild(overlay);
+  _ventanaAccesible(overlay, { titulo: 'Marcar la actividad como realizada' });
   if (conOperarios) _pintarOperariosModalCronograma();
 
   let paso = 1;
