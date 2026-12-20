@@ -5332,6 +5332,263 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     await ctx.close();
   }
   {
+    // iPhone: un reporte a medias no se pierde. Antes una petición sin
+    // respuesta dejaba "Guardando..." para siempre y el botón muerto; lo
+    // escrito se perdía al recargar, al vencer la sesión o al ir a otra
+    // pestaña o sección y volver.
+    const { devices } = require('playwright');
+    const texto = 'Compresor CB1 con fuga de aceite por el visor; queda pendiente cambio de empaque.';
+    const preparar = async (p, email = 'ana@x') => {
+      await p.goto(BASE, { waitUntil: 'load' }); await p.waitForTimeout(400);
+      await p.evaluate(e => {
+        document.getElementById('loginOverlay')?.remove();
+        googleAccessToken = 'SESS.x'; usuarioRol = 'operario'; currentUser = { name: 'Ana Prueba', email: e, initials: 'AP' };
+        operacionActual = 'zipaquira'; operacionAutenticada = true; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.zipaquira.spreadsheetId;
+        try { sessionStorage.setItem('gToken', 'SESS.x'); sessionStorage.setItem('gUser', JSON.stringify(currentUser)); sessionStorage.setItem('operacionAutenticada', 'zipaquira'); } catch (_) {}
+        _aplicarRolUI(); renderSidebarOperaciones();
+        // Topes cortos para no esperar 45 segundos en la prueba.
+        TOPES_PROXY_MS.lectura = 2500; TOPES_PROXY_MS.escritura = 2000;
+      }, email);
+    };
+    const ctx = await b.newContext({ ...devices['iPhone 13'], timezoneId: 'America/Bogota' });
+    await ctx.route('**/*.workers.dev/**', r => r.fulfill({ status: 404, contentType: 'application/json', body: '{"ok":false}' }));
+    const fake = sheetsEnMemoria();
+    await ctx.route('**/sheets/v4/**', fake.route);
+    const p = await ctx.newPage();
+    const errs = []; p.on('pageerror', e => errs.push(String(e).slice(0, 200)));
+    p.on('dialog', d => d.dismiss());
+    const msg = () => p.evaluate(() => document.getElementById('et_msg').textContent.trim());
+    const filas = async () => Math.max(0, fake.hoja(await p.evaluate(() => GOOGLE_CONFIG.spreadsheetId), 'EntregaTurno').length - 1);
+    const guardar = 'button[data-onclick="guardarEntregaTurno()"]';
+    const claves = () => p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('borradorReporte:')));
+
+    // 1. Sin señal al abrir Reportes (la lectura de encabezados no responde)
+    //    y al guardar (la escritura no responde): pasado el tope el botón
+    //    vuelve a servir y lo escrito sigue ahí.
+    let colgar = true;
+    await p.route('**/sheets/v4/**', route => {
+      const u = decodeURIComponent(route.request().url());
+      if (colgar && (/EntregaTurno!1:1/.test(u) || /EntregaTurno!A:[A-Z]+:append/.test(u))) return; // nunca responde
+      return route.fallback();
+    });
+    await preparar(p);
+    await p.evaluate(() => showPanel('cronograma'));
+    await p.waitForTimeout(800);
+    await p.fill('#et_novedadesTurno', texto);
+    await p.click(guardar);
+    await p.waitForTimeout(300);
+    await p.click(guardar); // segundo toque mientras espera
+    const avisoEspera = await p.evaluate(() => document.getElementById('avisos')?.textContent || '');
+    await p.waitForTimeout(6000);
+    const r1 = { msg: await msg(), texto: await p.inputValue('#et_novedadesTurno'), filas: await filas() };
+    colgar = false; // vuelve la señal
+    await p.click(guardar);
+    await p.waitForTimeout(2500);
+    r1.msgDespues = await msg(); r1.filasDespues = await filas(); r1.borradores = await claves();
+    r1.textoDespues = await p.inputValue('#et_novedadesTurno');
+    check('iPhone: sin respuesta de Google, "Guardando..." termina, dice que no hubo respuesta y lo escrito sigue ahí',
+      /Sin respuesta: Google no respondió/.test(r1.msg) && /sigue aquí/.test(r1.msg) && r1.texto === texto && r1.filas === 0, r1);
+    check('iPhone: un segundo toque mientras guarda avisa que espere (no guarda dos veces)', /Todavía se está procesando/.test(avisoEspera), avisoEspera);
+    check('iPhone: después de la falta de señal, Guardar vuelve a servir, guarda una fila y borra el borrador',
+      /guardada correctamente/.test(r1.msgDespues) && r1.filasDespues === 1 && r1.borradores.length === 0 && r1.textoDespues === '', r1);
+    await p.unroute('**/sheets/v4/**');
+
+    // 2. Ir a Inicio y volver, o mirar otra pestaña de Reportes y volver:
+    //    lo escrito sigue ahí (entrega de turno y compresores).
+    await p.fill('#et_novedadesTurno', texto);
+    await p.evaluate(() => showPanel('inicio'));
+    await p.waitForTimeout(400);
+    await p.evaluate(() => showPanel('cronograma'));
+    await p.waitForTimeout(1200);
+    const r2 = { entrega: await p.inputValue('#et_novedadesTurno'), aviso: await p.evaluate(() => !!document.querySelector('.borrador-aviso')) };
+    const compresor = await p.evaluate(async () => {
+      cronMostrarSubTab('compresores'); await new Promise(x => setTimeout(x, 900));
+      const sel = document.getElementById('rc_compresor');
+      const op = [...sel.options].find(o => o.value);
+      if (!op) return '';
+      sel.value = op.value; sel.dispatchEvent(new Event('change', { bubbles: true }));
+      await new Promise(x => setTimeout(x, 300));
+      return op.value;
+    });
+    const ids = await p.evaluate(() => [...document.querySelectorAll('#cronSub-compresores .card-body input[inputmode]')].filter(i => i.offsetParent && !i.value).slice(0, 4).map(i => i.id));
+    for (const [k, id] of ids.entries()) await p.fill('[id="' + id + '"]', String(11 + k));
+    await p.evaluate(async () => { cronMostrarSubTab('dashboard'); await new Promise(x => setTimeout(x, 500)); cronMostrarSubTab('compresores'); await new Promise(x => setTimeout(x, 1200)); });
+    r2.compresor = compresor; r2.ids = ids;
+    r2.compresorDespues = await p.inputValue('#rc_compresor');
+    r2.valoresDespues = await p.evaluate(ids => ids.map(id => document.getElementById(id)?.value || ''), ids);
+    check('iPhone: la entrega de turno sigue escrita después de ir a Inicio y volver (sin aviso de recuperado)', r2.entrega === texto && !r2.aviso, r2);
+    check('iPhone: el reporte de compresores sigue con su equipo y sus mediciones después de mirar el Dashboard',
+      !!compresor && ids.length > 0 && r2.compresorDespues === compresor && r2.valoresDespues.join(',') === ids.map((_, k) => String(11 + k)).join(','), r2);
+
+    // 3. La app se recarga (o el iPhone la cierra): vuelve lo escrito, con
+    //    el aviso y la opción de descartarlo. Otra persona no lo ve.
+    await p.waitForTimeout(600); // la copia en el celular se escribe a los 400 ms
+    await preparar(p, 'otro@x');
+    await p.evaluate(() => showPanel('cronograma'));
+    await p.waitForTimeout(1200);
+    const r3 = { otro: await p.inputValue('#et_novedadesTurno') };
+    await preparar(p);
+    await p.evaluate(() => showPanel('cronograma'));
+    await p.waitForTimeout(1200);
+    r3.mismo = await p.inputValue('#et_novedadesTurno');
+    r3.aviso = await p.evaluate(() => document.querySelector('#cronEntregaTurnoWrap .borrador-aviso')?.textContent.replace(/\s+/g, ' ').trim() || '');
+    await p.click('.borrador-aviso button');
+    await p.waitForTimeout(700); // la ventana no atiende toques en su primer medio segundo
+    await p.click('.confirmar-ventana button:has-text("Descartar")');
+    await p.waitForTimeout(1200);
+    r3.trasDescartar = await p.inputValue('#et_novedadesTurno');
+    r3.avisoTras = await p.evaluate(() => !!document.querySelector('#cronEntregaTurnoWrap .borrador-aviso'));
+    r3.borradores = await claves();
+    check('iPhone: después de recargar vuelve lo escrito, con aviso de recuperado; otra persona en el mismo celular no lo ve',
+      r3.otro === '' && r3.mismo === texto && /Se recuperó lo que escribiste/.test(r3.aviso), r3);
+    check('iPhone: "Descartar" deja el formulario vacío y borra el borrador', r3.trasDescartar === '' && !r3.avisoTras && !r3.borradores.some(k => /entregaTurno/.test(k)), r3);
+
+    // 4. Vence la sesión al guardar: se vuelve a entrar con el PIN sin
+    //    recargar; lo escrito sigue y al tocar Guardar queda guardado.
+    let vencida = false, pinBueno = '246810'; const tokens = [];
+    await p.route('**/sheets/v4/**', route => {
+      tokens.push(route.request().headers().authorization || '');
+      return vencida ? route.fulfill({ status: 401, contentType: 'application/json', body: '{"ok":false,"mensaje":"Sesión inválida o vencida."}' }) : route.fallback();
+    });
+    await p.route('**/login', route => {
+      const d = JSON.parse(route.request().postData() || '{}');
+      return d.pin === pinBueno
+        ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, session: 'SESS.nuevo', nombre: 'Ana Prueba', rol: 'operario' }) })
+        : route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ ok: false, mensaje: 'Documento o PIN incorrecto.' }) });
+    });
+    const filasAntes = await filas();
+    await p.evaluate(() => { window.__sinRecargar = 1; });
+    await p.fill('#et_novedadesTurno', texto);
+    vencida = true;
+    await p.click(guardar);
+    await p.waitForTimeout(1200);
+    const r4 = { msg: await msg(), ventana: await p.evaluate(() => document.querySelector('#modalSesionExpirada')?.innerText.replace(/\s+/g, ' ').trim() || '') };
+    r4.focoEnPin = await p.evaluate(() => document.activeElement?.id);
+    await p.fill('#sesionExpiradaPin', '1111');
+    await p.keyboard.press('Enter');
+    await p.waitForTimeout(800);
+    r4.errorPin = await p.evaluate(() => document.getElementById('sesionExpiradaError')?.textContent || '');
+    await p.fill('#sesionExpiradaPin', pinBueno);
+    vencida = false;
+    await p.click('#sesionExpiradaBtn');
+    await p.waitForTimeout(800);
+    r4.cerrada = await p.evaluate(() => !document.getElementById('modalSesionExpirada'));
+    r4.sinRecargar = await p.evaluate(() => window.__sinRecargar === 1);
+    r4.token = await p.evaluate(() => [googleAccessToken, sessionStorage.getItem('gToken')].join(' '));
+    r4.texto = await p.inputValue('#et_novedadesTurno');
+    tokens.length = 0;
+    await p.click(guardar);
+    await p.waitForTimeout(2500);
+    r4.msgDespues = await msg(); r4.filas = (await filas()) - filasAntes;
+    r4.conPaseNuevo = tokens.length > 0 && tokens.every(t => t === 'Bearer SESS.nuevo');
+    check('iPhone: con la sesión vencida al guardar, el mensaje dice que se vuelva a entrar con el PIN (no "cierra sesión") y la ventana pide el PIN',
+      /la sesión venció/.test(r4.msg) && /sigue aquí/.test(r4.msg) && /12 horas/.test(r4.ventana) && r4.focoEnPin === 'sesionExpiradaPin', r4);
+    check('iPhone: un PIN equivocado lo dice y la ventana sigue', /incorrecto/i.test(r4.errorPin), r4.errorPin);
+    check('iPhone: con el PIN se sigue sin recargar, con el pase nuevo y lo escrito intacto; Guardar lo guarda una vez',
+      r4.cerrada && r4.sinRecargar && r4.token === 'SESS.nuevo SESS.nuevo' && r4.texto === texto && /guardada correctamente/.test(r4.msgDespues) && r4.filas === 1 && r4.conPaseNuevo, r4);
+    await p.unroute('**/sheets/v4/**'); await p.unroute('**/login');
+
+    // 5. Se abre la app con el pase ya vencido: pide el PIN de una vez, con
+    //    el documento escrito, en vez de dejar llenar un reporte que no se
+    //    va a poder guardar.
+    const r5 = await p.evaluate(() => {
+      const b64 = o => btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      sessionStorage.setItem('gUser', JSON.stringify({ name: 'Ana Prueba', email: '1234567', initials: 'AP' }));
+      sessionStorage.setItem('gToken', 'h.' + b64({ doc: '1234567', exp: Math.floor(Date.now() / 1000) - 60 }) + '.f');
+      return 0;
+    });
+    await p.reload({ waitUntil: 'load' }); await p.waitForTimeout(800);
+    const r5b = await p.evaluate(() => ({ login: !!document.getElementById('loginOverlay'), doc: document.getElementById('loginDocumento')?.value,
+      aviso: document.getElementById('loginError')?.textContent, token: googleAccessToken }));
+    check('iPhone: al abrir con la sesión de 12 horas ya vencida, pide el PIN con el documento escrito', r5b.login && r5b.doc === '1234567' && /12 horas/.test(r5b.aviso) && !r5b.token, { r5, r5b });
+    check('iPhone: reportes a medias sin errores de JS', errs.length === 0, errs.slice(0, 3));
+    await ctx.close();
+  }
+  {
+    // Borrador en todos los formularios de reportes de todas las sedes: lo
+    // escrito sigue ahí después de mirar otra pestaña y volver.
+    const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, timezoneId: 'America/Bogota' });
+    await ctx.route('**/*.workers.dev/**', r => r.fulfill({ status: 404, contentType: 'application/json', body: '{"ok":false}' }));
+    await ctx.route('**/sheets/v4/**', sheetsEnMemoria().route);
+    const p = await ctx.newPage();
+    const errs = []; p.on('pageerror', e => errs.push(String(e).slice(0, 200)));
+    await p.goto(BASE, { waitUntil: 'load' }); await p.waitForTimeout(400);
+    const sedes = await p.evaluate(() => Object.keys(OPERACIONES));
+    const malos = [], probados = [];
+    for (const sede of sedes) {
+      await p.evaluate(s => {
+        document.getElementById('loginOverlay')?.remove();
+        googleAccessToken = 'SESS.x'; usuarioRol = 'admin'; currentUser = { name: 'Ana Prueba', email: 'ana@x', initials: 'AP' };
+        operacionActual = s; operacionAutenticada = true; GOOGLE_CONFIG.spreadsheetId = OPERACIONES[s].spreadsheetId;
+        _aplicarRolUI();
+      }, sede);
+      await p.evaluate(() => showPanel('cronograma'));
+      await p.waitForTimeout(900);
+      const subs = await p.evaluate(() => [...document.querySelectorAll('#panel-cronograma .inv-subtab[data-crontab]')]
+        .filter(b => b.offsetParent).map(b => b.dataset.crontab));
+      const objetivos = ['temporal', ...subs.filter(s => s !== 'temporal')];
+      for (const sub of objetivos) {
+        const sel = await p.evaluate(async s => {
+          cronMostrarSubTab(s); await new Promise(x => setTimeout(x, 700));
+          if (s === 'temporal') return document.querySelector('#cronEntregaTurnoWrap')?.offsetParent ? '#cronEntregaTurnoWrap .card-body' : '';
+          if (['entregasala', 'compresores', 'secadores', 'drycoolers', 'decorado', 'emergencia', 'presiondrycooler', 'formacion'].includes(s) || _pestanaFormato(s)) return '#' + CSS.escape('cronSub-' + s) + ' .card-body';
+          return '';
+        }, sub);
+        if (!sel) continue;
+        const campoLibre = sel => {
+          const el = [...document.querySelectorAll(sel + ' input, ' + sel + ' textarea')]
+            .find(i => i.offsetParent && !i.disabled && !i.readOnly && i.id && (i.tagName === 'TEXTAREA' || /^(text|number|)$/.test(i.getAttribute('type') || '')));
+          return el ? el.id : '';
+        };
+        let id = await p.evaluate(campoLibre, sel);
+        if (!id || /tecnicoOtro/i.test(id)) {
+          // Los campos de medición salen al elegir el equipo.
+          await p.evaluate(async sel => {
+            for (const s of document.querySelectorAll(sel + ' select')) {
+              if (!s.offsetParent || s.value || !/equipo|compresor|secador|dry|maquina|bomba/i.test(s.id)) continue;
+              const op = [...s.options].find(o => o.value);
+              if (op) { s.value = op.value; s.dispatchEvent(new Event('change', { bubbles: true })); }
+            }
+            await new Promise(x => setTimeout(x, 400));
+          }, sel);
+          id = await p.evaluate(campoLibre, sel);
+        }
+        if (!id) { malos.push(sede + '/' + sub + ': sin campo para escribir'); continue; }
+        const valor = await p.evaluate(id => document.getElementById(id).inputMode === 'decimal' || document.getElementById(id).type === 'number' ? '7' : 'Prueba borrador', id);
+        await p.fill('[id="' + id + '"]', valor);
+        await p.evaluate(async s => { cronMostrarSubTab('dashboard'); await new Promise(x => setTimeout(x, 300)); cronMostrarSubTab(s); await new Promise(x => setTimeout(x, 900)); }, sub);
+        const despues = await p.evaluate(id => document.getElementById(id)?.value, id);
+        probados.push(sede + '/' + sub);
+        if (despues !== valor) malos.push(`${sede}/${sub}: ${id} quedó "${despues}"`);
+      }
+      await p.evaluate(() => _borrarTodosLosBorradores());
+    }
+    // Las filas de equipos de la entrega de la sala no tienen id: se
+    // reconocen por su columna (data-col).
+    await p.evaluate(() => { operacionActual = 'zipaquira2'; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.zipaquira2.spreadsheetId; showPanel('cronograma'); });
+    await p.waitForTimeout(900);
+    await p.evaluate(async () => { cronMostrarSubTab('entregasala'); await new Promise(x => setTimeout(x, 900)); });
+    const sala = await p.evaluate(() => {
+      const c = document.querySelector('#cronSub-entregasala .card-body');
+      const sel = [...c.querySelectorAll('select[data-col]')].find(x => x.offsetParent && [...x.options].some(o => o.value));
+      const inp = [...c.querySelectorAll('input[data-col]')].find(x => x.offsetParent);
+      return { sel: sel && sel.dataset.col, op: sel && [...sel.options].find(o => o.value).value, inp: inp && inp.dataset.col };
+    });
+    if (sala.sel && sala.inp) {
+      await p.selectOption(`#cronSub-entregasala [data-col="${sala.sel}"]`, sala.op);
+      await p.fill(`#cronSub-entregasala input[data-col="${sala.inp}"]`, '28');
+      await p.evaluate(async () => { cronMostrarSubTab('dashboard'); await new Promise(x => setTimeout(x, 300)); cronMostrarSubTab('entregasala'); await new Promise(x => setTimeout(x, 1200)); });
+      sala.despues = await p.evaluate(s => [document.querySelector(`#cronSub-entregasala [data-col="${s.sel}"]`)?.value, document.querySelector(`#cronSub-entregasala input[data-col="${s.inp}"]`)?.value], sala);
+    }
+    check('Borrador: la entrega de la sala conserva el estado y las lecturas de sus equipos (campos sin id)',
+      !!sala.despues && sala.despues[0] === sala.op && sala.despues[1] === '28', sala);
+    console.log('PROBADOS ' + probados.join(' '));
+    check('Borrador: en todos los formularios de reportes de todas las sedes, lo escrito sigue después de mirar otra pestaña y volver',
+      malos.length === 0 && probados.length >= 8, { malos, probados: probados.length });
+    check('Borrador en todas las sedes: sin errores de JS', errs.length === 0, errs.slice(0, 3));
+    await ctx.close();
+  }
+  {
     // Modo oscuro sin parches claros ni letra que no se lea: listas de
     // órdenes, el detalle con una observación interna, el Histórico y el
     // inventario de equipos, la herramienta incompleta, Movimientos del

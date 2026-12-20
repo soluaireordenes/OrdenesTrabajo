@@ -1029,6 +1029,15 @@ function _paseDebeCambiarPin(pase) {
   } catch (_) { return false; }
 }
 
+/** ¿Ya pasaron las 12 horas del pase de sesión? (con un minuto de margen) */
+function _paseVencido(pase) {
+  try {
+    const datos = String(pase || '').split('.')[1] || '';
+    const exp = Number(JSON.parse(atob(datos.replace(/-/g, '+').replace(/_/g, '/'))).exp);
+    return exp > 0 && exp * 1000 < Date.now() + 60000;
+  } catch (_) { return false; }
+}
+
 /** El PIN de 4 números se adivina probando: quien entra con uno así crea
  *  uno nuevo de 6 a 8 números antes de usar la app (el proxy no deja hacer
  *  nada más hasta entonces). pinActual es el que acaba de escribir al

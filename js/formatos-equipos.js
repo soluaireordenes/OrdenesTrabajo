@@ -788,6 +788,7 @@ async function guardarLecturaFormato(key) {
   const boton = document.getElementById(k + '_btnGuardar');
   boton.disabled = true;
   msg.style.color = 'var(--text3)'; msg.textContent = 'Guardando...';
+  let guardado = false;
   try {
     if (horas && !(await _confirmarHorometro(equipo, horas))) { msg.textContent = ''; return; }
     const colsHoja = await asegurarHoja(p.hoja, _colsHojaLecturas(p));
@@ -799,6 +800,7 @@ async function guardarLecturaFormato(key) {
     });
     await appendHoja(p.hoja, [colsHoja.map(c => porColumna[c] ?? '')]);
     _invalidarCacheHoja(p.hoja);
+    guardado = _borradorReporteGuardado('formato-' + k);
     const equipoHoras = horas ? await _sincronizarHorasDesdeReporte(equipo, horas) : '';
     await inicializarLecturaFormato(k);
     msg.style.color = 'var(--estado-ok-tx)';
@@ -813,7 +815,7 @@ async function guardarLecturaFormato(key) {
       msg.textContent = textoBase + (textos.length ? ' Reglas: ' + textos.join(' ') : '');
     }
   } catch (e) {
-    msg.style.color = 'var(--danger)'; msg.textContent = 'Error al guardar: ' + e.message;
+    _mensajeErrorAlGuardar(msg, e, guardado);
   } finally {
     boton.disabled = false;
   }

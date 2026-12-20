@@ -2277,26 +2277,86 @@ const INFORME_ANUAL_ESTADO_COLS = ['Equipo', 'UltimaGeneracionHoras'];
  *  archivo o por una extensión de navegador maliciosa. Se quitó: ahora,
  *  cuando el token expira, simplemente se le pide volver a escribir su
  *  documento+PIN. */
+/* La sesión dura 12 horas desde que se entró (el pase del proxy), no desde
+   la última vez que se usó. Antes esta ventana decía "inactividad… para
+   continuar donde estabas", pero su botón recargaba la app y lo que se
+   estaba escribiendo se perdía: había que repetir el reporte. Ahora se
+   vuelve a entrar aquí mismo con el PIN, sin recargar: el formulario se
+   queda como estaba y basta con tocar Guardar otra vez. */
 async function mostrarModalSesionExpirada() {
   if (document.getElementById('modalSesionExpirada')) return; // ya está mostrándose
 
+  const documento = String((currentUser && currentUser.email) || '');
+  const nombre = String((currentUser && currentUser.name) || documento);
   const overlay = document.createElement('div');
   overlay.id = 'modalSesionExpirada';
   overlay.className = 'ventana-fondo encima';
-  overlay.innerHTML = `
-    <div class="ventana-caja" style="max-width:380px;padding:32px 28px;text-align:center" aria-describedby="sesionExpiradaTexto">
-      <div style="margin-bottom:10px;color:var(--brand)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:42px;height:42px"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2 2"></path><path d="M5 3 2 6"></path><path d="M22 6l-3-3"></path></svg></div>
-      <div id="sesionExpiradaTitulo" style="font-weight:800;font-size:18px;color:var(--brand);margin-bottom:8px">Tu sesión expiró</div>
-      <div id="sesionExpiradaTexto" style="font-size:13px;color:var(--text2);margin-bottom:22px;line-height:1.5">
-        Por seguridad, el acceso se cierra después de un tiempo de inactividad.
-        Vuelve a iniciar sesión con tu documento y PIN para continuar donde estabas.
-      </div>
-      <button class="btn btn-primary" style="width:100%" data-onclick="cerrarSesion()"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg> Volver a iniciar sesión</button>
-    </div>`;
+  overlay.innerHTML = String(html`
+    <div class="ventana-caja sesion-vencida" aria-describedby="sesionExpiradaTexto">
+      <div class="sesion-vencida-icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2 2"></path><path d="M5 3 2 6"></path><path d="M22 6l-3-3"></path></svg></div>
+      <h2 id="sesionExpiradaTitulo" class="sesion-vencida-titulo">Tu sesión expiró</h2>
+      <p id="sesionExpiradaTexto" class="sesion-vencida-texto">
+        Por seguridad, la sesión dura 12 horas desde que entraste.
+        ${documento ? html`Escribe tu PIN para seguir: lo que tienes en pantalla se queda como está.` : html`Vuelve a entrar con tu documento y PIN.`}
+      </p>
+      ${documento ? html`
+        <form id="sesionExpiradaForm" class="sesion-vencida-form" novalidate>
+          <input type="text" name="username" autocomplete="username" value="${documento}" hidden>
+          <label for="sesionExpiradaPin">PIN de ${nombre}</label>
+          <input type="password" id="sesionExpiradaPin" inputmode="numeric" autocomplete="current-password" maxlength="8">
+          <div id="sesionExpiradaError" class="sesion-vencida-error" role="alert"></div>
+          <button type="submit" id="sesionExpiradaBtn" class="btn btn-primary ancho-total">Seguir</button>
+        </form>
+        <button type="button" class="btn btn-ghost btn-sm ancho-total" data-onclick="cerrarSesion()">Entrar con otro documento</button>`
+      : html`<button type="button" class="btn btn-primary ancho-total" data-onclick="cerrarSesion()">Volver a iniciar sesión</button>`}
+    </div>`);
   document.body.appendChild(overlay);
+  const form = overlay.querySelector('#sesionExpiradaForm');
+  if (form) form.addEventListener('submit', e => { e.preventDefault(); _volverAEntrarSinRecargar(documento); });
   // No se cierra con Escape: sin volver a entrar no hay cómo seguir.
   _ventanaAccesible(overlay, { titulo: overlay.querySelector('#sesionExpiradaTitulo'), escape: false, alerta: true });
-  overlay.querySelector('button').focus();
+  (overlay.querySelector('#sesionExpiradaPin') || overlay.querySelector('button')).focus();
+}
+
+/** "Seguir" en la ventana de sesión vencida: entra otra vez con el mismo
+ *  documento y el PIN y cambia solo el pase de sesión. Si hay que crear un
+ *  PIN nuevo, se recarga (lo que estaba escrito en un reporte vuelve con su
+ *  borrador). */
+let _volviendoAEntrar = false;
+async function _volverAEntrarSinRecargar(documento) {
+  const pinEl = document.getElementById('sesionExpiradaPin');
+  const errorEl = document.getElementById('sesionExpiradaError');
+  const btn = document.getElementById('sesionExpiradaBtn');
+  if (!pinEl || _volviendoAEntrar) return;
+  const pin = pinEl.value.trim();
+  errorEl.textContent = '';
+  if (!pin) { errorEl.textContent = 'Escribe tu PIN.'; pinEl.focus(); return; }
+  _volviendoAEntrar = true;
+  btn.disabled = true; btn.textContent = 'Verificando…';
+  try {
+    const data = await _loginPorProxy(documento, pin);
+    if (!data.ok) {
+      errorEl.textContent = data.error || data.mensaje || 'PIN incorrecto.';
+      pinEl.value = ''; pinEl.focus();
+      return;
+    }
+    const rolAntes = usuarioRol;
+    usuarioRol = _rolValido(data.rol);
+    try {
+      sessionStorage.setItem('gToken', data.session);
+      sessionStorage.setItem('gRol', usuarioRol);
+    } catch (_) { /* almacenamiento bloqueado: el pase nuevo sirve mientras la app siga abierta */ }
+    if (data.cambiarPin) { _borradorEscribirTodos(); location.reload(); return; }
+    googleAccessToken = data.session;
+    if (usuarioRol !== rolAntes) _aplicarRolUI();
+    document.getElementById('modalSesionExpirada')?.remove();
+    aviso('Listo, sigues donde estabas. Si estabas guardando algo, toca Guardar otra vez.', 'exito');
+  } catch (e) {
+    errorEl.textContent = e.message;
+  } finally {
+    _volviendoAEntrar = false;
+    if (btn.isConnected) { btn.disabled = false; btn.textContent = 'Seguir'; }
+  }
 }
 
 async function sheetsRequest(method, range, body) {
