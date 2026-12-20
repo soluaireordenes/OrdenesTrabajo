@@ -245,11 +245,64 @@ window.addEventListener('unhandledrejection', ev => _reportarError('promesa sin 
 // proxy solo deja a un operario abrir las hojas de la sede cuya clave
 // escribió. Y si el proxy responde que falta la clave de la sede o que hay
 // que crear el PIN nuevo, aquí se le pide a la persona.
+//
+// Y todo lo que va al proxy (Sheets, el ingreso, la clave de la sede) tiene
+// un tope de tiempo. Sin él, una petición que se quedaba sin respuesta (la
+// señal se cae, o el iPhone congela la app porque se bloqueó la pantalla o
+// se cambió a otra app mientras guardaba) esperaba para siempre: "Guardando…"
+// no terminaba, la protección contra doble toque dejaba el botón sin hacer
+// nada, y la única salida era recargar y perder el reporte. Ahora, pasado el
+// tope, falla como una falta de señal: el botón vuelve a servir, lo escrito
+// sigue ahí y una orden queda en la cola para subirse sola (al reintentar,
+// la orden mira si ya había llegado). El cuerpo de la respuesta también se
+// lee dentro del tope: la señal se puede caer a mitad de la descarga.
+const TOPES_PROXY_MS = {
+  lectura: 90000,   // leer una hoja grande con poca señal tarda
+  escritura: 45000, // guardar manda y recibe muy poco
+};
+const _ESTADOS_SIN_CUERPO = [101, 204, 205, 304];
+async function _fetchConTope(fetchOriginal, input, init) {
+  const metodo = String((init && init.method) || (typeof input !== 'string' && input && input.method) || 'GET').toUpperCase();
+  const ms = metodo === 'GET' ? TOPES_PROXY_MS.lectura : TOPES_PROXY_MS.escritura;
+  const ctrl = new AbortController();
+  const externa = init && init.signal;
+  if (externa) {
+    if (externa.aborted) ctrl.abort();
+    else externa.addEventListener('abort', () => ctrl.abort(), { once: true });
+  }
+  let vencio = false;
+  const reloj = setTimeout(() => { vencio = true; ctrl.abort(); }, ms);
+  try {
+    const resp = await fetchOriginal(input, Object.assign({}, init, { signal: ctrl.signal }));
+    const cuerpo = _ESTADOS_SIN_CUERPO.includes(resp.status) ? null : await resp.arrayBuffer();
+    return new Response(cuerpo, { status: resp.status, statusText: resp.statusText, headers: resp.headers });
+  } catch (e) {
+    // TypeError, como una falta de señal: así lo reconocen quienes guardan
+    // sin conexión (ver guardarOrden).
+    if (vencio) {
+      const err = new TypeError(metodo === 'GET'
+        ? `Google no respondió en ${ms / 1000} segundos (señal débil). Revisa la señal e intenta de nuevo.`
+        : `Google no respondió en ${ms / 1000} segundos (señal débil, o la app quedó en segundo plano). Puede que sí haya llegado: revisa la lista antes de volver a guardar.`);
+      err.sinRespuesta = true;
+      throw err;
+    }
+    // "Load failed" (iPhone) o "Failed to fetch" no le dicen nada a nadie.
+    if (e instanceof TypeError && !(externa && externa.aborted)) {
+      const err = new TypeError(`Sin conexión con Google (${e.message}). Revisa la señal e intenta de nuevo.`);
+      err.cause = e;
+      throw err;
+    }
+    throw e;
+  } finally {
+    clearTimeout(reloj);
+  }
+}
 (function instalarReintentoCuotaSheets() {
   const fetchOriginal = window.fetch.bind(window);
   window.fetch = async function (input, init) {
     const url = typeof input === 'string' ? input : (input && input.url) || '';
-    if (!url.startsWith(SHEETS_API)) return fetchOriginal(input, init);
+    if (!url.startsWith(PROXY_URL)) return fetchOriginal(input, init);
+    if (!url.startsWith(SHEETS_API)) return _fetchConTope(fetchOriginal, input, init);
     const pase = typeof input === 'string' ? _paseSedeActual() : '';
     if (pase) {
       const cabeceras = new Headers((init && init.headers) || undefined);
@@ -258,7 +311,7 @@ window.addEventListener('unhandledrejection', ev => _reportarError('promesa sin 
     }
     let resp;
     for (let intento = 0; intento <= 4; intento++) {
-      resp = await fetchOriginal(input, init);
+      resp = await _fetchConTope(fetchOriginal, input, init);
       if (resp.status === 403) _revisarAvisoDelProxy(resp.clone(), url);
       if (resp.status !== 429 || intento === 4) return resp;
       const espera = 2000 * Math.pow(2, intento) + Math.random() * 1000;

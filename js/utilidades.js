@@ -345,6 +345,235 @@ function _cerrarVentanaDe(v) {
   if (v.isConnected && getComputedStyle(v).display !== 'none') v.remove();
 }
 
+/* ══════════════════════════════════════════════
+   BORRADOR DE LOS REPORTES
+   Lo que se escribe en una entrega de turno o en un reporte de equipos se
+   va guardando en el celular mientras se escribe. Antes el formulario
+   aparecía vacío si la app se recargaba (una versión nueva, la sesión
+   vencida), si el iPhone la cerraba en segundo plano para liberar memoria
+   (al ir a la cámara o a WhatsApp), si se entraba a otra sección o si se
+   miraba otra pestaña de Reportes y se volvía: había que llenarlo otra vez.
+   Ahora vuelve solo y se borra al guardar el reporte. Es de quien lo
+   escribió (otra persona en el mismo celular no lo ve), dura 12 horas y
+   "Salir" lo borra.
+
+   Solo cuenta lo que hace la persona (eventos isTrusted): lo que cambia la
+   app al armar el formulario, o el propio borrador al ponerlo, no lo pisa.
+══════════════════════════════════════════════ */
+const BORRADOR_VIGENCIA_MS = 12 * 60 * 60 * 1000;
+const BORRADOR_PREFIJO = 'borradorReporte:';
+// La función que arma cada formulario, el nombre de su borrador y dónde
+// están sus campos (la tarjeta del formulario, sin los filtros de la lista).
+// Al envolver la función, el borrador vuelve en el mismo instante en que se
+// arma el formulario y otra vez cuando termina de cargar (hay campos, como
+// los equipos de la entrega de la sala, que se pintan al llegar los datos).
+const FORMULARIOS_CON_BORRADOR = [
+  { iniciar: 'inicializarEntregaTurno', nombre: () => 'entregaTurno', campos: () => '#cronEntregaTurnoWrap .card-body' },
+  { iniciar: 'inicializarEntregaTurnoSala', nombre: () => 'entregaSala', campos: () => '#cronSub-entregasala .card-body' },
+  { iniciar: 'inicializarReporteCompresores', nombre: () => 'compresores', campos: () => '#cronSub-compresores .card-body' },
+  { iniciar: 'inicializarReporteSecadores', nombre: () => 'secadores', campos: () => '#cronSub-secadores .card-body' },
+  { iniciar: 'inicializarReporteDrycoolers', nombre: () => 'drycoolers', campos: () => '#cronSub-drycoolers .card-body' },
+  { iniciar: 'inicializarReporteDecorado', nombre: () => 'decorado', campos: () => '#cronSub-decorado .card-body' },
+  { iniciar: 'inicializarReporteEmergencia', nombre: () => 'emergencia', campos: () => '#cronSub-emergencia .card-body' },
+  { iniciar: 'inicializarReportePresionDrycooler', nombre: () => 'presiondrycooler', campos: () => '#cronSub-presiondrycooler .card-body' },
+  { iniciar: 'inicializarReporteMaquinasFormacion', nombre: () => 'formacion', campos: () => '#cronSub-formacion .card-body' },
+  // Las lecturas por formato (Perú): una pestaña por formato.
+  { iniciar: 'inicializarLecturaFormato', nombre: k => 'formato-' + k, campos: k => '#' + CSS.escape('cronSub-' + k) + ' .card-body' },
+];
+const _borradores = {};          // clave → { u, t, campos }: lo último que se escribió
+const _borradorPorEscribir = {}; // clave → temporizador de la copia en el celular
+const _borradorContenedor = {};  // nombre → selector de sus campos
+// Los que vinieron del celular (una recarga, el iPhone cerró la app) y
+// todavía no se han avisado: el aviso sale la primera vez que se ponen.
+const _borradorPorAvisar = new Set();
+
+function _borradorClave(nombre) { return BORRADOR_PREFIJO + operacionActual + ':' + nombre; }
+function _borradorUsuario() { return String((currentUser && (currentUser.email || currentUser.name)) || ''); }
+
+/** Cómo se reconoce un campo: por su id o, en las filas de equipos de la
+ *  entrega de la sala (que no tienen id), por su columna (data-col). */
+function _borradorNombreDeCampo(el) { return el.id || (el.dataset.col ? 'col:' + el.dataset.col : ''); }
+function _borradorElemento(cont, nombre) {
+  if (nombre.startsWith('col:')) return cont.querySelector('[data-col="' + CSS.escape(nombre.slice(4)) + '"]');
+  const el = document.getElementById(nombre);
+  return el && cont.contains(el) ? el : null;
+}
+
+/** Los campos del formulario: [nombre del campo, valor, elegido a mano]. */
+function _borradorCampos(cont) {
+  return [...cont.querySelectorAll('input, select, textarea')]
+    .filter(el => !/^(file|password|hidden|button|submit|reset|image)$/.test(el.type) && _borradorNombreDeCampo(el))
+    .map(el => [_borradorNombreDeCampo(el), el.type === 'checkbox' || el.type === 'radio' ? (el.checked ? '1' : '') : el.value, el.dataset.manual === '1' ? 1 : 0]);
+}
+
+function _borradorEscribir(clave) {
+  clearTimeout(_borradorPorEscribir[clave]);
+  delete _borradorPorEscribir[clave];
+  try {
+    if (_borradores[clave]) localStorage.setItem(clave, JSON.stringify(_borradores[clave]));
+    else localStorage.removeItem(clave);
+  } catch (_) { /* almacenamiento lleno o bloqueado: el borrador queda solo mientras la app esté abierta */ }
+}
+function _borradorEscribirTodos() { Object.keys(_borradorPorEscribir).forEach(_borradorEscribir); }
+// El iPhone puede cerrar la app apenas pasa a segundo plano: se escribe ya.
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') _borradorEscribirTodos(); });
+window.addEventListener('pagehide', _borradorEscribirTodos);
+
+/** Anota lo que la persona escribe o elige en el formulario. Los campos que
+ *  en este momento no están (los equipos mientras cargan) conservan lo que
+ *  tenían en el borrador. */
+function _borradorVigilar(nombre, cont) {
+  cont._borradorNombre = nombre;
+  if (cont._borradorVigilado) return;
+  cont._borradorVigilado = true;
+  const anotar = () => {
+    const clave = _borradorClave(cont._borradorNombre);
+    const campos = _borradorCampos(cont);
+    const ids = new Set(campos.map(c => c[0]));
+    const antes = _borradores[clave] ? _borradores[clave].campos.filter(c => !ids.has(c[0]) && !_borradorElemento(cont, c[0])) : [];
+    _borradores[clave] = { u: _borradorUsuario(), t: Date.now(), campos: campos.concat(antes) };
+    _borradorPorAvisar.delete(clave);
+    clearTimeout(_borradorPorEscribir[clave]);
+    _borradorPorEscribir[clave] = setTimeout(() => _borradorEscribir(clave), 400);
+  };
+  const siEsDeLaPersona = e => { if (e.isTrusted && e.target && e.target.matches && e.target.matches('input, select, textarea')) anotar(); };
+  cont.addEventListener('input', siEsDeLaPersona);
+  cont.addEventListener('change', siEsDeLaPersona);
+  // Un botón del formulario (el ± de los negativos, por ejemplo) cambia un
+  // valor por código: se anota apenas termina.
+  cont.addEventListener('click', e => { if (e.isTrusted && e.target.closest && e.target.closest('button') && !e.target.closest('.borrador-aviso')) setTimeout(anotar, 0); });
+}
+
+/** El borrador de ese formulario, si es de quien está y no venció. */
+function _borradorDe(nombre) {
+  const clave = _borradorClave(nombre);
+  let b = _borradores[clave];
+  if (!b) {
+    try { b = JSON.parse(localStorage.getItem(clave) || 'null'); } catch (_) { b = null; }
+    if (b) _borradorPorAvisar.add(clave);
+  }
+  if (!b || !Array.isArray(b.campos) || b.u !== _borradorUsuario()) return null;
+  if (Date.now() - b.t > BORRADOR_VIGENCIA_MS) { _borradorBorrar(nombre); return null; }
+  _borradores[clave] = b;
+  return { b, clave };
+}
+
+/** Pone en el formulario lo del borrador. Va campo por campo, en el orden en
+ *  que estaban, avisando del cambio como si se eligiera a mano: elegir el
+ *  compresor arma sus campos de medición y después se llenan. Lo que todavía
+ *  no existe (una opción, un campo) se deja para la siguiente pasada. */
+function _borradorPoner(nombre) {
+  const sel = _borradorContenedor[nombre];
+  const cont = sel && document.querySelector(sel);
+  const d = cont && _borradorDe(nombre);
+  if (!d) return false;
+  let cambio = false;
+  for (let pasada = 0; pasada < 3; pasada++) {
+    let algo = false;
+    for (const [campo, valor, manual] of d.b.campos) {
+      const el = _borradorElemento(cont, campo);
+      if (!el) continue;
+      const casilla = el.type === 'checkbox' || el.type === 'radio';
+      if (manual) el.dataset.manual = '1';
+      if ((casilla ? (el.checked ? '1' : '') : el.value) === valor) continue;
+      if (el.tagName === 'SELECT' && ![...el.options].some(o => o.value === valor)) continue;
+      if (casilla) el.checked = valor === '1'; else el.value = valor;
+      algo = cambio = true;
+      if (!casilla && el.tagName !== 'SELECT') el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    if (!algo) break;
+  }
+  // Después de una recarga (o de que el iPhone cerrara la app), se dice.
+  if (cambio && _borradorPorAvisar.has(d.clave)) {
+    _borradorPorAvisar.delete(d.clave);
+    const hora = new Date(d.b.t).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' });
+    if (!cont.querySelector(':scope > .borrador-aviso')) {
+      cont.insertAdjacentHTML('afterbegin', String(html`<div class="borrador-aviso" role="status">
+        <span>Se recuperó lo que escribiste a las ${hora} y no alcanzó a guardarse.</span>
+        <button type="button" class="btn btn-ghost btn-sm" data-onclick="_borradorDescartar(this)">Descartar</button></div>`));
+    }
+  }
+  return cambio;
+}
+
+/** Se guardó el reporte (o se descartó lo recuperado): el borrador sobra. */
+function _borradorBorrar(nombre) {
+  const clave = _borradorClave(nombre);
+  delete _borradores[clave];
+  _borradorPorAvisar.delete(clave);
+  clearTimeout(_borradorPorEscribir[clave]);
+  delete _borradorPorEscribir[clave];
+  try { localStorage.removeItem(clave); } catch (_) { /* almacenamiento bloqueado: no había copia */ }
+  const sel = _borradorContenedor[nombre];
+  const cont = sel && document.querySelector(sel);
+  const avisoBorrador = cont && cont.querySelector(':scope > .borrador-aviso');
+  if (avisoBorrador) avisoBorrador.remove();
+}
+
+/** Lo llaman las funciones de guardar apenas Google recibe el reporte.
+ *  Devuelve true, para marcar que ya quedó guardado. */
+function _borradorReporteGuardado(nombre) { _borradorBorrar(nombre); return true; }
+
+/** "Descartar" lo recuperado: el formulario vuelve a quedar como nuevo. */
+async function _borradorDescartar(boton) {
+  const cont = boton.closest('.card-body');
+  const nombre = cont && cont._borradorNombre;
+  if (!nombre) return;
+  if (!(await confirmarAccion({ titulo: '¿Descartar lo recuperado?', texto: 'El formulario queda vacío para empezar de nuevo.', aceptar: 'Descartar', cancelar: 'Conservar', peligro: true }))) return;
+  _borradorBorrar(nombre);
+  if (typeof cont._borradorRearmar === 'function') cont._borradorRearmar();
+}
+
+/** El mensaje cuando guardar falla. Si Google ya había recibido el reporte
+ *  y lo que falló fue lo de después (poner al día las horas, volver a leer
+ *  la lista), se dice que quedó guardado: si no, se repetía. */
+function _mensajeErrorAlGuardar(msg, e, guardado) {
+  let motivo = String((e && e.message) || e || 'error desconocido').trim();
+  // La sesión vencida se arregla en su ventana, sin salir: el "cierra
+  // sesión y vuelve a entrar" de antes hacía perder lo escrito.
+  if (/token expirado|sesi[oó]n (venci|inválida)/i.test(motivo)) motivo = 'la sesión venció. Vuelve a entrar con tu PIN y toca Guardar otra vez';
+  if (!/[.!?)]$/.test(motivo)) motivo += '.';
+  msg.style.color = guardado ? 'var(--estado-alerta-tx)' : 'var(--danger)';
+  // Sin respuesta (pasó el tope de tiempo) no se sabe si llegó: se dice así.
+  msg.textContent = guardado
+    ? 'El reporte quedó guardado (no lo repitas), pero después falló algo: ' + motivo
+    : (e && e.sinRespuesta ? 'Sin respuesta: ' : 'No se guardó: ') + motivo + ' Lo que escribiste sigue aquí.';
+}
+
+/** Envuelve las funciones que arman los formularios (se llama al cargar la
+ *  app, cuando ya existen todas). */
+function _instalarBorradores() {
+  FORMULARIOS_CON_BORRADOR.forEach(f => {
+    const original = window[f.iniciar];
+    if (typeof original !== 'function') { console.warn('Borrador: no existe la función ' + f.iniciar); return; }
+    window[f.iniciar] = function (...args) {
+      const nombre = f.nombre(...args);
+      _borradorContenedor[nombre] = f.campos(...args);
+      const resultado = original.apply(this, args);
+      const cont = document.querySelector(_borradorContenedor[nombre]);
+      if (!cont) return resultado;
+      _borradorVigilar(nombre, cont);
+      cont._borradorRearmar = () => window[f.iniciar](...args);
+      _borradorPoner(nombre);
+      if (resultado && typeof resultado.then === 'function') {
+        return resultado.then(valor => { _borradorPoner(nombre); return valor; });
+      }
+      return resultado;
+    };
+  });
+}
+
+/** "Salir": en un celular compartido, lo que quedó a medias no se queda. */
+function _borrarTodosLosBorradores() {
+  Object.keys(_borradores).forEach(k => delete _borradores[k]);
+  _borradorPorAvisar.clear();
+  Object.keys(_borradorPorEscribir).forEach(k => { clearTimeout(_borradorPorEscribir[k]); delete _borradorPorEscribir[k]; });
+  try {
+    Object.keys(localStorage).filter(k => k.startsWith(BORRADOR_PREFIJO)).forEach(k => localStorage.removeItem(k));
+  } catch (_) { /* almacenamiento bloqueado: no hay copias */ }
+}
+
 /** Un aviso que quedó a medias por una recarga se muestra otra vez. */
 function _mostrarAvisoPendiente() {
   let p = null;

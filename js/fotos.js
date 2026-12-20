@@ -156,6 +156,10 @@ async function _urlScriptFotos(params, renovarPase) {
   return _fotosUrlSede() + '?' + q.toString();
 }
 
+// Con tope de tiempo: sin él, una subida que se quedaba sin respuesta (señal
+// que se cae, el iPhone que congela la app en segundo plano) dejaba
+// "Subiendo…" para siempre y el botón sin responder.
+const FOTO_SUBIDA_TOPE_MS = 120000;
 /** POST al script de fotos (subir o borrar) con el pase. Si el script dice
  *  que el pase venció, se pide otro y se reintenta una vez. Devuelve la
  *  respuesta igual que fetch. */
@@ -163,11 +167,16 @@ async function _postScriptFotos(cuerpo) {
   let resp;
   for (let intento = 0; intento < 2; intento++) {
     const pase = await _paseFotos(intento > 0);
-    resp = await fetch(_fotosUrlSede(), {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(pase ? { ...cuerpo, pase } : cuerpo),
-    });
+    try {
+      resp = await _fetchFotoConTimeout(_fotosUrlSede(), FOTO_SUBIDA_TOPE_MS, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(pase ? { ...cuerpo, pase } : cuerpo),
+      });
+    } catch (e) {
+      if (e && e.name === 'AbortError') throw new Error(`no hubo respuesta en ${FOTO_SUBIDA_TOPE_MS / 60000} minutos (señal débil). Intenta de nuevo`);
+      throw e;
+    }
     let datos = null;
     try { datos = await resp.clone().json(); } catch (_) { /* la respuesta no trae JSON: queda el mensaje general */ }
     if (!(datos && datos.paseInvalido)) break;

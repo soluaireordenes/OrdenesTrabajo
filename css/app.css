@@ -392,6 +392,26 @@ body::before {
 @keyframes confirmarEntra { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .confirmar-fondo, .confirmar-ventana { animation: none; } }
 
+/* Borrador de un reporte que volvió después de una recarga (utilidades.js). */
+.borrador-aviso {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px;
+  margin-bottom: 14px; padding: 10px 12px; border-radius: var(--radius);
+  background: var(--nota-bg); color: var(--nota-tx); border: 1px solid var(--nota-borde);
+  font-size: var(--fs-sm); line-height: 1.45;
+}
+.borrador-aviso .btn { flex: none; }
+/* Sesión vencida: se vuelve a entrar con el PIN sin recargar (sheets-ordenes.js). */
+.sesion-vencida { max-width:380px; padding:28px 24px 20px; text-align:center; display:grid; gap:10px; }
+.sesion-vencida-icono { color:var(--brand); }
+.sesion-vencida-icono svg { width:42px; height:42px; }
+.sesion-vencida-titulo { margin:0; font-size:var(--fs-lg); font-weight:800; color:var(--brand); text-wrap:balance; }
+.sesion-vencida-texto { margin:0 0 6px; font-size:var(--fs-sm); color:var(--text2); line-height:1.5; }
+.sesion-vencida-form { display:grid; gap:8px; text-align:left; }
+.sesion-vencida-form label { font-size:var(--fs-sm); font-weight:600; color:var(--text2); }
+.sesion-vencida-form input { width:100%; min-width:0; }
+.sesion-vencida-error { font-size:var(--fs-xs); font-weight:600; color:var(--estado-peligro-tx); }
+.sesion-vencida-error:empty { display:none; }
+
 /* Empalme de entrega: avance, estado de cada equipo y hallazgos */
 .emp-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
 @media (max-width: 720px) { .emp-kpis { grid-template-columns: 1fr; } }

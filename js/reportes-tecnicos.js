@@ -808,6 +808,7 @@ async function guardarReporteCompresor() {
 
   msg.style.color = 'var(--text3)'; msg.textContent = 'Guardando...';
 
+  let guardado = false;
   try {
     // Antes de guardar: una lectura de horometro que baja o que pega un
     // salto enorme casi siempre es un tecleo malo, y estas horas mueven
@@ -825,6 +826,7 @@ async function guardarReporteCompresor() {
     const valores = colsHoja.map(col => porColumna[col] ?? '');
     await appendHoja(SH.reporteCompresores, [valores]);
     _invalidarCacheHoja(SH.reporteCompresores);
+    guardado = _borradorReporteGuardado('compresores');
 
     // Las horas del reporte alimentan "Horas de Operación de Equipos".
     const _eqHoras = await _sincronizarHorasDesdeReporte(compresor, horasReporte);
@@ -834,7 +836,7 @@ async function guardarReporteCompresor() {
       + (vacios ? ` Quedaron ${vacios === 1 ? '1 campo vacío' : vacios + ' campos vacíos'}.` : '')
       + (revision.cuantos ? ` ${revision.cuantos === 1 ? '1 valor quedó' : revision.cuantos + ' valores quedaron'} fuera de rango, con su observación.` : '');
   } catch (e) {
-    msg.style.color = 'var(--danger)'; msg.textContent = 'Error al guardar: ' + e.message;
+    _mensajeErrorAlGuardar(msg, e, guardado);
   }
 }
 
@@ -1264,6 +1266,7 @@ async function guardarEntregaTurnoSala() {
     aceptar: 'Guardar otra', cancelar: 'Revisar' }))) return;
 
   msg.style.color = 'var(--text3)'; msg.textContent = 'Guardando...';
+  let guardado = false;
   try {
     const colsHoja = await asegurarHoja(SH.entregaTurnoSala, _columnasEntregaSala(operacionActual));
     const porColumna = {
@@ -1276,13 +1279,14 @@ async function guardarEntregaTurnoSala() {
     campos.forEach(c => { porColumna[c.dataset.col] = c.value.trim(); });
     await appendHoja(SH.entregaTurnoSala, [colsHoja.map(c => porColumna[c] ?? '')]);
     _invalidarCacheHoja(SH.entregaTurnoSala);
+    guardado = _borradorReporteGuardado('entregaSala');
     await inicializarEntregaTurnoSala();
     msg.style.color = 'var(--estado-ok-tx)';
     // Dice qué turno quedó entregado: si la pantalla propuso uno, que se vea cuál.
     msg.textContent = `Entrega de turno ${porColumna.Codigo} (${turno.nombre}, ${fmtFecha(fecha)}) guardada.`
       + (vacios ? ` Quedaron ${vacios === 1 ? '1 dato vacío' : vacios + ' datos vacíos'}.` : '');
   } catch (e) {
-    msg.style.color = 'var(--danger)'; msg.textContent = 'Error al guardar: ' + e.message;
+    _mensajeErrorAlGuardar(msg, e, guardado);
   }
 }
 
@@ -1600,6 +1604,7 @@ async function guardarReporteSecador() {
 
   msg.style.color = 'var(--text3)'; msg.textContent = 'Guardando...';
 
+  let guardado = false;
   try {
     // Antes de guardar: una lectura de horometro que baja o que pega un
     // salto enorme casi siempre es un tecleo malo, y estas horas mueven
@@ -1616,6 +1621,7 @@ async function guardarReporteSecador() {
     const valores = colsHoja.map(col => porColumna[col] ?? '');
     await appendHoja(SH.reporteSecadores, [valores]);
     _invalidarCacheHoja(SH.reporteSecadores);
+    guardado = _borradorReporteGuardado('secadores');
 
     // Las horas del reporte alimentan "Horas de Operación de Equipos".
     const _eqHoras = await _sincronizarHorasDesdeReporte(secador, porColumna.FHrS);
@@ -1623,7 +1629,7 @@ async function guardarReporteSecador() {
     msg.style.color = 'var(--estado-ok-tx)';
     msg.textContent = 'Reporte guardado correctamente.' + (_eqHoras ? ` Horas de ${_eqHoras} actualizadas.` : '');
   } catch (e) {
-    msg.style.color = 'var(--danger)'; msg.textContent = 'Error al guardar: ' + e.message;
+    _mensajeErrorAlGuardar(msg, e, guardado);
   }
 }
 
@@ -1761,6 +1767,7 @@ async function guardarReporteDrycooler() {
 
   msg.style.color = 'var(--text3)'; msg.textContent = 'Guardando...';
 
+  let guardado = false;
   try {
     const colsHoja = await asegurarHoja(SH.reporteDrycoolers, REPORTE_DRYCOOLERS_COLS);
     const codigo = _siguienteCodigoReporteDrycooler();
@@ -1774,11 +1781,12 @@ async function guardarReporteDrycooler() {
     const valores = colsHoja.map(col => porColumna[col] ?? '');
     await appendHoja(SH.reporteDrycoolers, [valores]);
     _invalidarCacheHoja(SH.reporteDrycoolers);
+    guardado = _borradorReporteGuardado('drycoolers');
 
     await inicializarReporteDrycoolers();
     msg.style.color = 'var(--estado-ok-tx)'; msg.textContent = 'Reporte guardado correctamente.';
   } catch (e) {
-    msg.style.color = 'var(--danger)'; msg.textContent = 'Error al guardar: ' + e.message;
+    _mensajeErrorAlGuardar(msg, e, guardado);
   }
 }
 
@@ -1930,6 +1938,7 @@ async function guardarReporteDecorado() {
 
   msg.style.color = 'var(--text3)'; msg.textContent = 'Guardando...';
 
+  let guardado = false;
   try {
     // Antes de guardar: una lectura de horometro que baja o que pega un
     // salto enorme casi siempre es un tecleo malo, y estas horas mueven
@@ -1950,6 +1959,7 @@ async function guardarReporteDecorado() {
     const valores = colsHoja.map(col => porColumna[col] ?? '');
     await appendHoja(SH.reporteDecorado, [valores]);
     _invalidarCacheHoja(SH.reporteDecorado);
+    guardado = _borradorReporteGuardado('decorado');
 
     // Las horas del reporte alimentan "Horas de Operación de Equipos".
     const _eqHoras = await _sincronizarHorasDesdeReporte(compresor, porColumna.HorasTotales);
@@ -1957,7 +1967,7 @@ async function guardarReporteDecorado() {
     msg.style.color = 'var(--estado-ok-tx)';
     msg.textContent = 'Reporte guardado correctamente.' + (_eqHoras ? ` Horas de ${_eqHoras} actualizadas.` : '');
   } catch (e) {
-    msg.style.color = 'var(--danger)'; msg.textContent = 'Error al guardar: ' + e.message;
+    _mensajeErrorAlGuardar(msg, e, guardado);
   }
 }
 
@@ -2135,6 +2145,7 @@ async function guardarReporteEmergencia() {
 
   msg.style.color = 'var(--text3)'; msg.textContent = 'Guardando...';
 
+  let guardado = false;
   try {
     // Antes de guardar: una lectura de horometro que baja o que pega un
     // salto enorme casi siempre es un tecleo malo, y estas horas mueven
@@ -2157,6 +2168,7 @@ async function guardarReporteEmergencia() {
     const valores = colsHoja.map(col => porColumna[col] ?? '');
     await appendHoja(SH.reporteEmergencia, [valores]);
     _invalidarCacheHoja(SH.reporteEmergencia);
+    guardado = _borradorReporteGuardado('emergencia');
 
     // Las horas del reporte alimentan "Horas de Operación de Equipos".
     const _eqHoras = await _sincronizarHorasDesdeReporte(compresor, porColumna.RunTime);
@@ -2164,7 +2176,7 @@ async function guardarReporteEmergencia() {
     msg.style.color = 'var(--estado-ok-tx)';
     msg.textContent = 'Reporte guardado correctamente.' + (_eqHoras ? ` Horas de ${_eqHoras} actualizadas.` : '');
   } catch (e) {
-    msg.style.color = 'var(--danger)'; msg.textContent = 'Error al guardar: ' + e.message;
+    _mensajeErrorAlGuardar(msg, e, guardado);
   }
 }
 
@@ -2279,6 +2291,7 @@ async function guardarReportePresionDrycooler() {
 
   msg.style.color = 'var(--text3)'; msg.textContent = 'Guardando...';
 
+  let guardado = false;
   try {
     const colsHoja = await asegurarHoja(SH.reportePresionDrycooler, REPORTE_PRESION_DRYCOOLER_COLS);
     const codigo = _siguienteCodigoReportePresionDrycooler();
@@ -2290,11 +2303,12 @@ async function guardarReportePresionDrycooler() {
     const valores = colsHoja.map(col => porColumna[col] ?? '');
     await appendHoja(SH.reportePresionDrycooler, [valores]);
     _invalidarCacheHoja(SH.reportePresionDrycooler);
+    guardado = _borradorReporteGuardado('presiondrycooler');
 
     await inicializarReportePresionDrycooler();
     msg.style.color = 'var(--estado-ok-tx)'; msg.textContent = 'Reporte guardado correctamente.';
   } catch (e) {
-    msg.style.color = 'var(--danger)'; msg.textContent = 'Error al guardar: ' + e.message;
+    _mensajeErrorAlGuardar(msg, e, guardado);
   }
 }
 
@@ -2406,6 +2420,7 @@ async function guardarReporteMaquinasFormacion() {
   }
 
   msg.style.color = 'var(--text3)'; msg.textContent = 'Guardando...';
+  let guardado = false;
   try {
     const colsHoja = await asegurarHoja(SH.reporteMaquinasFormacion, REPORTE_MAQUINAS_FORMACION_COLS);
     const fila = {
@@ -2417,6 +2432,7 @@ async function guardarReporteMaquinasFormacion() {
     };
     await appendHoja(SH.reporteMaquinasFormacion, [colsHoja.map(c => fila[c] ?? '')]);
     _invalidarCacheHoja(SH.reporteMaquinasFormacion);
+    guardado = _borradorReporteGuardado('formacion');
     await inicializarReporteMaquinasFormacion();
     // Quien reporta suele registrar varias máquinas seguidas: se le deja elegido.
     document.getElementById('rmf_tecnico').value = tecnico;
@@ -2426,7 +2442,7 @@ async function guardarReporteMaquinasFormacion() {
     }
     msg.style.color = 'var(--estado-ok-tx)'; msg.textContent = `Reporte de ${datos.Maquina} guardado correctamente.`;
   } catch (e) {
-    msg.style.color = 'var(--danger)'; msg.textContent = 'Error al guardar: ' + e.message;
+    _mensajeErrorAlGuardar(msg, e, guardado);
   }
 }
 
@@ -2475,6 +2491,7 @@ async function guardarEntregaTurno() {
 
   msg.style.color = 'var(--text3)'; msg.textContent = 'Guardando...';
 
+  let guardado = false;
   try {
     const colsHoja = await asegurarHoja(SH.entregaTurno, ENTREGA_TURNO_COLS);
     const turno = cfg.turnos.find(t => t.id === turnoId);
@@ -2491,6 +2508,7 @@ async function guardarEntregaTurno() {
     const valores = colsHoja.map(col => porColumna[col] ?? '');
     await appendHoja(SH.entregaTurno, [valores]);
     _invalidarCacheHoja(SH.entregaTurno);
+    guardado = _borradorReporteGuardado('entregaTurno');
 
     msg.style.color = 'var(--estado-ok-tx)'; msg.textContent = 'Entrega guardada correctamente.';
     document.getElementById('et_recibidoPor').value = '';
@@ -2498,8 +2516,7 @@ async function guardarEntregaTurno() {
     document.getElementById('et_camposEquipos').innerHTML = _htmlCamposEquiposEntregaTurno(null);
     await inicializarEntregaTurno();
   } catch (e) {
-    msg.style.color = 'var(--danger)';
-    msg.textContent = 'Error al guardar: ' + e.message;
+    _mensajeErrorAlGuardar(msg, e, guardado);
   }
 }
 

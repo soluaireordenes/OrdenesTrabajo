@@ -60,6 +60,8 @@ function _limpiarCopiasLocalesAlSalir() {
   // La lista de equipos de las empresas (clientes y seriales) tampoco se
   // queda en un equipo del que ya se salió.
   SEDES_CON_EMPRESAS.forEach(sede => { try { localStorage.removeItem(_LS_EQUIPOS_EMPRESAS + sede); } catch (_) { /* navegador sin almacenamiento (modo privado o bloqueado): se sigue sin recordarlo */ } });
+  // Ni los reportes que quedaron a medias.
+  _borrarTodosLosBorradores();
 }
 
 /** El botón "Salir". */
@@ -182,6 +184,7 @@ const FUNCIONES_DE_UN_SOLO_TOQUE = [
   'empCrearOrdenDeHallazgo',
 ];
 
+const DOBLE_TOQUE_MAX_MS = 5 * 60 * 1000;
 function _protegerContraDobleToque(nombres) {
   nombres.forEach(nombre => {
     const original = window[nombre];
@@ -191,10 +194,18 @@ function _protegerContraDobleToque(nombres) {
       console.warn('Doble toque: no existe la función ' + nombre);
       return;
     }
-    let enVuelo = false;
+    let enVuelo = false, desde = 0;
     window[nombre] = function (...args) {
-      if (enVuelo) return;
-      enVuelo = true;
+      if (enVuelo) {
+        // Se dice, para que no parezca que la app se trabó. Y si lleva más de
+        // DOBLE_TOQUE_MAX_MS (algo que nunca respondió, aunque las peticiones
+        // ya tienen tope de tiempo), se deja intentar otra vez.
+        if (Date.now() - desde < DOBLE_TOQUE_MAX_MS) {
+          aviso('Todavía se está procesando lo anterior: espera la respuesta.', 'info', { guardar: false });
+          return;
+        }
+      }
+      enVuelo = true; desde = Date.now();
       let resultado;
       try {
         resultado = original.apply(this, args);
@@ -228,6 +239,9 @@ window.addEventListener('load', async () => {
   // Aquí, y no antes: al dispararse "load" ya se ejecutaron todos los
   // bloques <script>, así que todas las funciones a proteger existen.
   _protegerContraDobleToque(FUNCIONES_DE_UN_SOLO_TOQUE);
+  // Lo que se va escribiendo en los reportes se guarda en el celular hasta
+  // que se guarda el reporte (utilidades.js).
+  _instalarBorradores();
 
   // La dirección con la que se abrió (enlace directo): queda guardada si
   // antes hay que entrar o escribir la clave de la sede. La pantalla de
@@ -259,6 +273,21 @@ window.addEventListener('load', async () => {
 
   if (!googleAccessToken) {
     mostrarLoginOverlay();
+    _ocultarPantallaCarga();
+    return;
+  }
+  // Se abrió la app con el pase ya vencido (12 horas desde que se entró):
+  // antes arrancaba igual y la primera vez que se guardaba algo salía la
+  // ventana de sesión vencida, con el reporte ya escrito. Se pide el PIN
+  // de una vez; lo que quedó a medias en un reporte vuelve con su borrador.
+  if (_paseVencido(googleAccessToken)) {
+    googleAccessToken = null;
+    try { sessionStorage.removeItem('gToken'); } catch (_) { /* almacenamiento bloqueado: no había copia */ }
+    mostrarLoginOverlay();
+    const docEl = document.getElementById('loginDocumento');
+    const errEl = document.getElementById('loginError');
+    if (docEl && currentUser && currentUser.email) docEl.value = currentUser.email;
+    if (errEl) errEl.textContent = 'Tu sesión de 12 horas terminó: escribe tu PIN para seguir.';
     _ocultarPantallaCarga();
     return;
   }
