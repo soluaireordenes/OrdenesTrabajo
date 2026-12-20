@@ -677,17 +677,18 @@ function _verReporteTecnico(def, codigo) {
   const r = def.lista().find(x => x.Codigo === codigo);
   if (!r) return;
   const overlay = document.createElement('div');
-  overlay.style = 'position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:3000;padding:16px;overflow-y:auto';
+  overlay.className = 'ventana-fondo';
   overlay.innerHTML = `
-    <div style="background:var(--surface);border-radius:12px;max-width:640px;width:100%;max-height:92vh;overflow-y:auto;box-shadow:0 12px 48px rgba(0,0,0,.3)">
-      <div style="background:var(--brand-fondo);color:white;padding:14px 20px;font-weight:700;border-radius:12px 12px 0 0;display:flex;justify-content:space-between;align-items:center">
+    <div class="ventana-caja alta" style="max-width:640px">
+      <div class="cabecera-ventana">
         <span>${def.titulo} — ${esc(r.Codigo)}</span>
-        <span data-onclick="_quitarCercano(this, 'div[style*=fixed]')" style="cursor:pointer;font-size:18px">✕</span>
+        <button type="button" class="ventana-cerrar" aria-label="Cerrar" data-onclick="_quitarCercano(this, '.ventana-fondo')">✕</button>
       </div>
-      <div style="padding:20px">${def.documento(r)}</div>
+      <div class="relleno-20">${def.documento(r)}</div>
     </div>`;
   overlay.addEventListener('click', (ev) => { if (ev.target === overlay) overlay.remove(); });
   document.body.appendChild(overlay);
+  _ventanaAccesible(overlay);
 }
 
 /** PDF: el documento listo para imprimir o guardar (con la sede en el
@@ -1363,17 +1364,18 @@ function verEntregaSala(codigo) {
   const r = allEntregasSala.find(x => x.Codigo === codigo);
   if (!r) return;
   const overlay = document.createElement('div');
-  overlay.style = 'position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:3000;padding:16px;overflow-y:auto';
+  overlay.className = 'ventana-fondo';
   overlay.innerHTML = `
-    <div style="background:var(--surface);border-radius:12px;max-width:720px;width:100%;max-height:92vh;overflow-y:auto;box-shadow:0 12px 48px rgba(0,0,0,.3)">
-      <div style="background:var(--brand-fondo);color:white;padding:14px 20px;font-weight:700;border-radius:12px 12px 0 0;display:flex;justify-content:space-between;align-items:center">
+    <div class="ventana-caja alta" style="max-width:720px">
+      <div class="cabecera-ventana">
         <span>Entrega de Turno — ${esc(r.Codigo)}</span>
-        <span data-onclick="_quitarCercano(this, 'div[style*=fixed]')" style="cursor:pointer;font-size:18px">✕</span>
+        <button type="button" class="ventana-cerrar" aria-label="Cerrar" data-onclick="_quitarCercano(this, '.ventana-fondo')">✕</button>
       </div>
-      <div style="padding:20px">${_construirHtmlEntregaSala(r, false)}</div>
+      <div class="relleno-20">${_construirHtmlEntregaSala(r, false)}</div>
     </div>`;
   overlay.addEventListener('click', (ev) => { if (ev.target === overlay) overlay.remove(); });
   document.body.appendChild(overlay);
+  _ventanaAccesible(overlay);
 }
 
 function exportarEntregaSalaPDF(codigo) {
@@ -2562,17 +2564,18 @@ function verEntregaTurno(codigo) {
   const e = allEntregasTurno.find(x => x.Codigo === codigo);
   if (!e) return;
   const overlay = document.createElement('div');
-  overlay.style = 'position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:3000;padding:16px;overflow-y:auto';
+  overlay.className = 'ventana-fondo';
   overlay.innerHTML = `
-    <div style="background:var(--surface);border-radius:12px;max-width:640px;width:100%;max-height:92vh;overflow-y:auto;box-shadow:0 12px 48px rgba(0,0,0,.3)">
-      <div style="background:var(--brand-fondo);color:white;padding:14px 20px;font-weight:700;border-radius:12px 12px 0 0;display:flex;justify-content:space-between;align-items:center">
+    <div class="ventana-caja alta" style="max-width:640px">
+      <div class="cabecera-ventana">
         <span>Entrega de Turno — ${esc(e.Codigo)}</span>
-        <span data-onclick="_quitarCercano(this, 'div[style*=fixed]')" style="cursor:pointer;font-size:18px">✕</span>
+        <button type="button" class="ventana-cerrar" aria-label="Cerrar" data-onclick="_quitarCercano(this, '.ventana-fondo')">✕</button>
       </div>
-      <div style="padding:20px">${_construirHtmlEntregaTurno(e)}</div>
+      <div class="relleno-20">${_construirHtmlEntregaTurno(e)}</div>
     </div>`;
   overlay.addEventListener('click', (ev) => { if (ev.target === overlay) overlay.remove(); });
   document.body.appendChild(overlay);
+  _ventanaAccesible(overlay);
 }
 
 /** El texto que acompaña el PDF de la entrega de turno al compartirlo desde

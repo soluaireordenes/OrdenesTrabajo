@@ -276,6 +276,75 @@ function pedirDatos({ titulo, texto = '', campos = [], aceptar = 'Aceptar', canc
   });
 }
 
+/* ══════════════════════════════════════════════
+   VENTANAS ARMADAS A MANO (auditoría A8)
+   Ver un reporte, una entrega o una inspección, una novedad, marcar una
+   actividad, la clave de la sede… se arman cada una a su manera. Con esto
+   se portan como las de confirmar: dicen que son una ventana y cómo se
+   llaman, el foco entra en ellas y Tab no se sale, Escape las cierra como
+   su ✕ o su Cancelar, y al cerrarse el foco vuelve a donde estaba.
+══════════════════════════════════════════════ */
+let _ventanasN = 0;
+/** fondo: el que cubre la pantalla, ya en la página; la ventana es su
+ *  primer hijo. titulo: el elemento que la nombra o un texto (si no, el
+ *  primer título que tenga). escape: false si Escape no la cierra (la de
+ *  sesión vencida). alerta: es un aviso que pide respuesta. */
+function _ventanaAccesible(fondo, { titulo = null, escape = true, alerta = false } = {}) {
+  const caja = fondo.firstElementChild;
+  if (!caja) return;
+  const antes = fondo.contains(document.activeElement) ? null : document.activeElement;
+  caja.classList.add('ventana-caja');
+  if (!caja.hasAttribute('role')) caja.setAttribute('role', alerta ? 'alertdialog' : 'dialog');
+  caja.setAttribute('aria-modal', 'true');
+  if (!caja.hasAttribute('aria-labelledby') && !caja.hasAttribute('aria-label')) {
+    const t = typeof titulo === 'string' ? null : titulo || caja.querySelector('h1, h2, h3, .cabecera-ventana > :first-child');
+    if (t) { if (!t.id) t.id = 'ventanaTitulo' + (++_ventanasN); caja.setAttribute('aria-labelledby', t.id); }
+    else if (typeof titulo === 'string') caja.setAttribute('aria-label', titulo);
+  }
+  if (!caja.hasAttribute('tabindex')) caja.tabIndex = -1;
+  const enfocables = () => [...caja.querySelectorAll('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+    .filter(el => !el.disabled && el.getClientRects().length);
+  const teclas = e => {
+    if (!fondo.isConnected) { limpiar(); return; }
+    // Con otra ventana encima (una confirmación), las teclas son de esa.
+    const encima = typeof _ventanaAbierta === 'function' ? _ventanaAbierta() : null;
+    if (encima && encima !== fondo && fondo.compareDocumentPosition(encima) & Node.DOCUMENT_POSITION_FOLLOWING) return;
+    if (e.key === 'Escape' && escape) { e.preventDefault(); _cerrarVentanaDe(fondo); }
+    else if (e.key === 'Tab') {
+      const l = enfocables(), i = l.indexOf(document.activeElement);
+      if (!l.length) { e.preventDefault(); caja.focus(); }
+      else if (i === -1) { e.preventDefault(); (e.shiftKey ? l[l.length - 1] : l[0]).focus(); }
+      else if (e.shiftKey && i === 0) { e.preventDefault(); l[l.length - 1].focus(); }
+      else if (!e.shiftKey && i === l.length - 1) { e.preventDefault(); l[0].focus(); }
+    }
+  };
+  let limpia = false;
+  const vigia = new MutationObserver(() => { if (!fondo.isConnected) limpiar(); });
+  function limpiar() {
+    if (limpia) return;
+    limpia = true;
+    vigia.disconnect();
+    document.removeEventListener('keydown', teclas, true);
+    // Si nadie movió el foco a otra parte, vuelve a lo que abrió la ventana.
+    const foco = document.activeElement;
+    if (antes && antes.isConnected && (!foco || foco === document.body)) { try { antes.focus(); } catch (_) { /* ya no se puede enfocar */ } }
+  }
+  vigia.observe(fondo.parentNode || document.body, { childList: true });
+  document.addEventListener('keydown', teclas, true);
+  if (!caja.contains(document.activeElement)) caja.focus({ preventScroll: true });
+}
+
+/** Cierra una ventana como lo haría la persona: con su ✕, su Cerrar o su
+ *  Cancelar, para que quien la abrió se entere (desmarcar la actividad,
+ *  resolver la promesa); si no tiene, se quita. */
+function _cerrarVentanaDe(v) {
+  const boton = [...v.querySelectorAll('[data-accion="cerrar"], [data-accion="cancelar"], [aria-label="Cerrar"], button, [data-onclick]')]
+    .find(b => b.matches('[data-accion="cerrar"], [data-accion="cancelar"]')
+      || /^(?:[✕×]\s*)?(?:Cancelar|Cerrar|Volver)$|^[✕×]$/.test((b.getAttribute('aria-label') || b.textContent || '').trim()));
+  if (boton) boton.click();
+  if (v.isConnected && getComputedStyle(v).display !== 'none') v.remove();
+}
+
 /** Un aviso que quedó a medias por una recarga se muestra otra vez. */
 function _mostrarAvisoPendiente() {
   let p = null;

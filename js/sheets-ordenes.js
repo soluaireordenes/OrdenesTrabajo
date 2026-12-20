@@ -2282,18 +2282,21 @@ async function mostrarModalSesionExpirada() {
 
   const overlay = document.createElement('div');
   overlay.id = 'modalSesionExpirada';
-  overlay.style = 'position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:5000;padding:16px';
+  overlay.className = 'ventana-fondo encima';
   overlay.innerHTML = `
-    <div style="background:var(--surface);border-radius:12px;max-width:380px;width:100%;padding:32px 28px;text-align:center;box-shadow:0 12px 48px rgba(0,0,0,.3)">
+    <div class="ventana-caja" style="max-width:380px;padding:32px 28px;text-align:center" aria-describedby="sesionExpiradaTexto">
       <div style="margin-bottom:10px;color:var(--brand)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:42px;height:42px"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2 2"></path><path d="M5 3 2 6"></path><path d="M22 6l-3-3"></path></svg></div>
-      <div style="font-weight:800;font-size:18px;color:var(--brand);margin-bottom:8px">Tu sesión expiró</div>
-      <div style="font-size:13px;color:var(--text2);margin-bottom:22px;line-height:1.5">
+      <div id="sesionExpiradaTitulo" style="font-weight:800;font-size:18px;color:var(--brand);margin-bottom:8px">Tu sesión expiró</div>
+      <div id="sesionExpiradaTexto" style="font-size:13px;color:var(--text2);margin-bottom:22px;line-height:1.5">
         Por seguridad, el acceso se cierra después de un tiempo de inactividad.
         Vuelve a iniciar sesión con tu documento y PIN para continuar donde estabas.
       </div>
       <button class="btn btn-primary" style="width:100%" data-onclick="cerrarSesion()"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg> Volver a iniciar sesión</button>
     </div>`;
   document.body.appendChild(overlay);
+  // No se cierra con Escape: sin volver a entrar no hay cómo seguir.
+  _ventanaAccesible(overlay, { titulo: overlay.querySelector('#sesionExpiradaTitulo'), escape: false, alerta: true });
+  overlay.querySelector('button').focus();
 }
 
 async function sheetsRequest(method, range, body) {

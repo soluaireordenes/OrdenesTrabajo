@@ -2038,32 +2038,45 @@ body.rol-operario .btn-principal-operario {
 .resumen-cumplimiento { margin-bottom:8px; text-align:center; }
 .subtabs.subtabs-separadas { margin-bottom:16px; padding-bottom:4px; }
 .cabecera-ventana { background:var(--brand-fondo); color:white; padding:14px 20px; font-weight:700; border-radius:12px 12px 0 0; display:flex; justify-content:space-between; align-items:center; gap:10px; }
+/* Quinta tanda (auditoría A8 y E2): las ventanas que se arman cada una a
+   su manera (ver un reporte, una entrega, una novedad…). El fondo cubre la
+   pantalla; la caja es la ventana (su ancho queda en cada una); el ✕ es un
+   botón de verdad, con su contorno blanco sobre la cabecera azul. */
+.ventana-fondo { position:fixed; inset:0; background:rgba(0,0,0,.5); display:flex; align-items:center; justify-content:center; z-index:3000; padding:16px; overflow-y:auto; }
+.ventana-fondo.arriba { align-items:flex-start; }
+.ventana-fondo.encima { z-index:5000; }
+.ventana-caja { background:var(--surface); color:var(--text); border-radius:12px; width:100%; box-shadow:0 12px 48px rgba(0,0,0,.3); }
+.ventana-caja.alta { max-height:92vh; overflow-y:auto; }
+.ventana-caja:focus { outline:none; }
+.ventana-cerrar { background:none; border:none; color:inherit; font-size:18px; line-height:1; cursor:pointer; min-width:32px; min-height:32px; padding:0; border-radius:6px; display:inline-flex; align-items:center; justify-content:center; flex:none; }
+.ventana-cerrar:hover { background:rgba(255,255,255,.15); }
+.ventana-cerrar:focus-visible { outline:2px solid #fff; outline-offset:1px; }
 
 /* ── La letra escrita a mano también sigue la escala (auditoría E3) ──
    Cientos de elementos traen su tamaño escrito en el código
    (style="font-size:13px"), con los mismos 14 tamaños sueltos de antes.
    Mientras se pasan a clases (auditoría E2), dentro de las pantallas, las
-   ventanas, la barra de arriba, el menú lateral y el ingreso cada tamaño
+   ventanas (las de confirmar y las .ventana-caja), la barra de arriba, el menú lateral y el ingreso cada tamaño
    se lleva al de la escala más cercano (los id van como [id="…"] para
    que pesen como una clase y no le ganen a reglas como la que esconde el
    texto de #storageIndicator en el celular). Los
    documentos para imprimir van fuera de las pantallas y no cambian. Antes
    esto solo subía en el celular lo de 10 y 11 px a 12. */
-:is(.panel, .confirmar-ventana, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size:10px"], :is(.panel, .confirmar-ventana, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size: 10px"],
-:is(.panel, .confirmar-ventana, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size:11px"], :is(.panel, .confirmar-ventana, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size: 11px"],
-:is(.panel, .confirmar-ventana, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size:12px"], :is(.panel, .confirmar-ventana, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size: 12px"] { font-size: var(--fs-xs) !important; }
-:is(.panel, .confirmar-ventana, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size:13px"], :is(.panel, .confirmar-ventana, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size: 13px"],
-:is(.panel, .confirmar-ventana, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size:14px"], :is(.panel, .confirmar-ventana, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size: 14px"] { font-size: var(--fs-sm) !important; }
-:is(.panel, .confirmar-ventana, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size:15px"], :is(.panel, .confirmar-ventana, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size: 15px"],
-:is(.panel, .confirmar-ventana, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size:16px"], :is(.panel, .confirmar-ventana, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size: 16px"] { font-size: var(--fs-md) !important; }
-:is(.panel, .confirmar-ventana, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size:17px"], :is(.panel, .confirmar-ventana, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size: 17px"],
-:is(.panel, .confirmar-ventana, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size:18px"], :is(.panel, .confirmar-ventana, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size: 18px"],
-:is(.panel, .confirmar-ventana, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size:20px"], :is(.panel, .confirmar-ventana, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size: 20px"] { font-size: var(--fs-lg) !important; }
-:is(.panel, .confirmar-ventana, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size:22px"], :is(.panel, .confirmar-ventana, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size: 22px"],
-:is(.panel, .confirmar-ventana, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size:24px"], :is(.panel, .confirmar-ventana, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size: 24px"],
-:is(.panel, .confirmar-ventana, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size:26px"], :is(.panel, .confirmar-ventana, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size: 26px"],
-:is(.panel, .confirmar-ventana, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size:28px"], :is(.panel, .confirmar-ventana, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size: 28px"],
-:is(.panel, .confirmar-ventana, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size:30px"], :is(.panel, .confirmar-ventana, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size: 30px"] { font-size: var(--fs-xl) !important; }
+:is(.panel, .confirmar-ventana, .ventana-caja, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size:10px"], :is(.panel, .confirmar-ventana, .ventana-caja, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size: 10px"],
+:is(.panel, .confirmar-ventana, .ventana-caja, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size:11px"], :is(.panel, .confirmar-ventana, .ventana-caja, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size: 11px"],
+:is(.panel, .confirmar-ventana, .ventana-caja, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size:12px"], :is(.panel, .confirmar-ventana, .ventana-caja, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size: 12px"] { font-size: var(--fs-xs) !important; }
+:is(.panel, .confirmar-ventana, .ventana-caja, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size:13px"], :is(.panel, .confirmar-ventana, .ventana-caja, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size: 13px"],
+:is(.panel, .confirmar-ventana, .ventana-caja, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size:14px"], :is(.panel, .confirmar-ventana, .ventana-caja, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size: 14px"] { font-size: var(--fs-sm) !important; }
+:is(.panel, .confirmar-ventana, .ventana-caja, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size:15px"], :is(.panel, .confirmar-ventana, .ventana-caja, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size: 15px"],
+:is(.panel, .confirmar-ventana, .ventana-caja, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size:16px"], :is(.panel, .confirmar-ventana, .ventana-caja, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size: 16px"] { font-size: var(--fs-md) !important; }
+:is(.panel, .confirmar-ventana, .ventana-caja, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size:17px"], :is(.panel, .confirmar-ventana, .ventana-caja, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size: 17px"],
+:is(.panel, .confirmar-ventana, .ventana-caja, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size:18px"], :is(.panel, .confirmar-ventana, .ventana-caja, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size: 18px"],
+:is(.panel, .confirmar-ventana, .ventana-caja, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size:20px"], :is(.panel, .confirmar-ventana, .ventana-caja, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size: 20px"] { font-size: var(--fs-lg) !important; }
+:is(.panel, .confirmar-ventana, .ventana-caja, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size:22px"], :is(.panel, .confirmar-ventana, .ventana-caja, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size: 22px"],
+:is(.panel, .confirmar-ventana, .ventana-caja, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size:24px"], :is(.panel, .confirmar-ventana, .ventana-caja, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size: 24px"],
+:is(.panel, .confirmar-ventana, .ventana-caja, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size:26px"], :is(.panel, .confirmar-ventana, .ventana-caja, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size: 26px"],
+:is(.panel, .confirmar-ventana, .ventana-caja, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size:28px"], :is(.panel, .confirmar-ventana, .ventana-caja, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size: 28px"],
+:is(.panel, .confirmar-ventana, .ventana-caja, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size:30px"], :is(.panel, .confirmar-ventana, .ventana-caja, .app-header, [id="sidebarOperaciones"], [id="loginOverlay"]) [style*="font-size: 30px"] { font-size: var(--fs-xl) !important; }
 
 /* ── Visor de fotos (js/fotos.js): pantalla completa, con zoom ── */
 a[data-visor-foto] { cursor: zoom-in; }

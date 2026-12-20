@@ -415,9 +415,10 @@ async function seleccionarOperacion(key) {
 function _pedirClaveSede(nombreSede) {
   return new Promise(resolve => {
     const ov = document.createElement('div');
-    ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px';
+    ov.className = 'ventana-fondo';
+    ov.style.zIndex = '9000'; // encima del menú del celular, desde donde se abre
     ov.innerHTML = `
-      <form style="background:var(--surface);color:var(--text);border-radius:12px;max-width:360px;width:100%;padding:22px;box-shadow:0 12px 40px rgba(0,0,0,.3)">
+      <form class="ventana-caja" style="max-width:360px;padding:22px">
         <div style="font-size:16px;font-weight:700;color:var(--brand);margin-bottom:6px">Entrar a ${esc(nombreSede)}</div>
         <label for="claveSedeInput" style="display:block;font-size:13px;color:var(--text2);margin-bottom:6px">Contraseña de la sede</label>
         <input id="claveSedeInput" type="password" autocomplete="off" style="width:100%;padding:10px 12px;font-size:16px;border:1.5px solid var(--border);border-radius:8px;box-sizing:border-box">
@@ -436,6 +437,7 @@ function _pedirClaveSede(nombreSede) {
     _clicsDeVentana(ov, () => cerrar(null)); // sin doble clic ni cierre al arrastrar (ver _clicsDeVentana)
     document.addEventListener('keydown', teclas, true);
     document.body.appendChild(ov);
+    _ventanaAccesible(ov, { titulo: ov.querySelector('form > div') });
     ov.querySelector('#claveSedeInput').focus();
   });
 }

@@ -111,7 +111,7 @@ function _htmlCapacidadArchivo(nombre, m) {
       <span class="cap-chip ${nivel.clase}">${nivel.texto}</span>
     </div>
     <div class="cap-numero"><b>${_fmtCeldas(m.usadas)}</b> de 10 millones de celdas · <b>${pctTxt}%</b></div>
-    <div class="cap-barra ${nivel.clase}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}"><span style="width:${Math.min(100, Math.max(pct, 0.5))}%"></span></div>
+    <div class="cap-barra ${nivel.clase}" role="progressbar" aria-label="Celdas usadas de ${esc(nombre)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}"><span style="width:${Math.min(100, Math.max(pct, 0.5))}%"></span></div>
     <ul class="cap-datos"><li>${ritmo}</li>${vaciasTxt}</ul>
     <div class="desplazable">
       <table class="cap-tabla">
@@ -140,12 +140,12 @@ async function abrirCapacidadHojas() {
   document.getElementById('capacidadOverlay')?.remove();
   const overlay = document.createElement('div');
   overlay.id = 'capacidadOverlay';
-  overlay.style = 'position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-start;justify-content:center;z-index:3000;padding:16px;overflow-y:auto';
+  overlay.className = 'ventana-fondo arriba';
   overlay.innerHTML = `
-    <div role="dialog" aria-modal="true" aria-labelledby="capacidadTitulo" style="background:var(--surface);border-radius:12px;max-width:760px;width:100%;margin:auto;box-shadow:0 12px 48px rgba(0,0,0,.3)">
+    <div role="dialog" aria-modal="true" aria-labelledby="capacidadTitulo" class="ventana-caja" style="max-width:760px;margin:auto">
       <div class="cabecera-ventana">
         <span id="capacidadTitulo">Capacidad de las hojas</span>
-        <button type="button" data-onclick="_quitarElemento('capacidadOverlay')" aria-label="Cerrar" style="background:none;border:none;color:white;font-size:18px;cursor:pointer">✕</button>
+        <button type="button" class="ventana-cerrar" data-onclick="_quitarElemento('capacidadOverlay')" aria-label="Cerrar">✕</button>
       </div>
       <div class="relleno-18-20">
         <p class="cap-sub parrafo-intro">Google admite hasta 10 millones de celdas por archivo y cuenta todas las celdas de cada pestaña, también las vacías. Cuando un archivo pase del 70%, conviene pasar los años cerrados a un archivo de histórico.</p>
@@ -155,6 +155,7 @@ async function abrirCapacidadHojas() {
     </div>`;
   overlay.addEventListener('click', ev => { if (ev.target === overlay) overlay.remove(); });
   document.body.appendChild(overlay);
+  _ventanaAccesible(overlay);
   _prepararArchivoAnual();
 
   await Promise.all(archivos.map(async (a, i) => {

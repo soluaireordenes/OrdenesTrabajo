@@ -527,12 +527,7 @@ function _cerrarVentanaOMenu() {
   const v = _ventanaAbierta();
   if (v) {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
-    if (v.isConnected && getComputedStyle(v).display !== 'none') {
-      const boton = [...v.querySelectorAll('[data-accion="cerrar"], [aria-label="Cerrar"], button, [data-onclick]')]
-        .find(b => b.matches('[data-accion="cerrar"]') || /^(Cancelar|Cerrar|✕|×|Volver)$/.test((b.getAttribute('aria-label') || b.textContent || '').trim()));
-      if (boton) boton.click();
-    }
-    if (v.isConnected && getComputedStyle(v).display !== 'none') v.remove();
+    if (v.isConnected && getComputedStyle(v).display !== 'none') _cerrarVentanaDe(v);
     return true;
   }
   const menu = document.getElementById('sidebarOperaciones');
