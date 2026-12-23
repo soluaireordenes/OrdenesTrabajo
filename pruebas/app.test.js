@@ -5599,15 +5599,17 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       await ctx.addInitScript(s => {
         if (s) { sessionStorage.setItem('gUser', JSON.stringify({ name: 'ANA PÉREZ', email: '1234567', initials: 'AP' })); sessionStorage.setItem('gToken', 'SESS.x'); sessionStorage.setItem('gRol', 'operario'); }
         const o = Element.prototype.animate;
-        Element.prototype.animate = function (...a) { if (this.classList && this.classList.contains('carga-logo')) window.__vuelo = a[0][1].transform; return o.apply(this, a); };
+        Element.prototype.animate = function (...a) { if (this.classList && this.classList.contains('carga-logo')) { window.__vuelo = a[0][1].transform; window.__completaMs = Math.round(performance.now() - window.__completaDesde); } return o.apply(this, a); };
+        const mirar = () => { const g = document.querySelector('.carga-saludo'); if (g && getComputedStyle(g).opacity === '1') window.__completaDesde = performance.now(); else requestAnimationFrame(mirar); };
+        requestAnimationFrame(mirar);
       }, conSesion);
       const p = await ctx.newPage();
       const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error' && /Content Security|Refused/.test(m.text())) errs.push(m.text().slice(0, 160)); });
       await p.goto(BASE, { waitUntil: 'commit' });
       await p.waitForSelector('#cargaSaludo', { state: 'attached' });
       const saludo = await p.evaluate(() => document.getElementById('cargaSaludo').textContent);
-      await p.waitForTimeout(2600);
-      const fin = await p.evaluate(() => ({ queda: (() => { const c = document.getElementById('pantallaCarga'); return c ? (c.classList.contains('oculta') ? 'oculta' : 'visible') : 'quitada'; })(),
+      await p.waitForFunction(() => !document.getElementById('pantallaCarga'), null, { timeout: 12000 }).catch(() => {});
+      const fin = await p.evaluate(() => ({ completaMs: window.__completaMs || 0, queda: (() => { const c = document.getElementById('pantallaCarga'); return c ? (c.classList.contains('oculta') ? 'oculta' : 'visible') : 'quitada'; })(),
         vuelo: window.__vuelo || '', logoEncabezado: getComputedStyle(document.querySelector('.app-header .header-logo-img')).visibility, ingreso: !!document.getElementById('loginOverlay') }));
       await ctx.close();
       return { saludo, ...fin, errs };
@@ -5617,6 +5619,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     const quieto = await abrir({ reducedMotion: 'reduce' }, true);
     check('Pantalla de carga: con la sesión abierta saluda con el primer nombre, el logo vuela al encabezado y la pantalla se quita',
       /^Buen(os|as) (días|tardes|noches), Ana$/.test(con.saludo) && /^translate\(.+\) scale\(0?\.\d+\)$/.test(con.vuelo) && con.queda === 'quitada' && con.logoEncabezado === 'visible' && !con.ingreso, con);
+    check('Pantalla de carga: el logo y el saludo se quedan completos un segundo antes de salir', con.completaMs >= 950 && con.completaMs < 3000, con);
     check('Pantalla de carga: sin sesión saluda sin nombre y solo se desvanece detrás del ingreso (sin vuelo)',
       /^Buen(os|as) (días|tardes|noches)$/.test(sin.saludo) && !sin.vuelo && sin.queda === 'quitada' && sin.ingreso, sin);
     check('Pantalla de carga: con "reducir movimiento" no hay vuelo, solo se desvanece', !quieto.vuelo && quieto.queda === 'quitada' && quieto.logoEncabezado === 'visible', quieto);

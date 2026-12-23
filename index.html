@@ -12,7 +12,7 @@
      traer scripts de afuera ni mandar datos a otros servidores: solo al
      proxy y a los scripts de fotos de Google. Si se agrega un servicio
      nuevo, va aquí en connect-src. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-+GwDLacQQL5DBbovKQu9so8vkBV7NGlQIT2kzh2ZQHU=' 'sha256-OGmm1Ky9U0dXvG2Zt+adh3WzOzVKWQTyw70+tvEF9vE=' 'sha256-waAFp+nEM92VFxxnkw1rbaBpbBJFADairET27BLw6Qc=' 'sha256-x3YjsL+/I/f/xiChBPCEb528IwlkKmb9y5187A9IsVo=' 'sha256-XsEvYQeI61UwT9Mz4WdasBY8eAeHqQfnMuYdrCWz23s='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://solucionaire-proxy.soluaire-ordenes.workers.dev https://script.google.com https://script.googleusercontent.com; media-src 'self' data: blob:; frame-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-+GwDLacQQL5DBbovKQu9so8vkBV7NGlQIT2kzh2ZQHU=' 'sha256-OGmm1Ky9U0dXvG2Zt+adh3WzOzVKWQTyw70+tvEF9vE=' 'sha256-waAFp+nEM92VFxxnkw1rbaBpbBJFADairET27BLw6Qc=' 'sha256-SBFlnHLhzN7Ml4sfOEtWTR557/fwM/pfYh0aPIRhtd4=' 'sha256-XsEvYQeI61UwT9Mz4WdasBY8eAeHqQfnMuYdrCWz23s='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://solucionaire-proxy.soluaire-ordenes.workers.dev https://script.google.com https://script.googleusercontent.com; media-src 'self' data: blob:; frame-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Órdenes de Trabajo — SolucionAIRE</title>
 <!-- Aplica el tema guardado ANTES de pintar, para que no haya destello claro
      al abrir en modo oscuro. Por defecto queda en claro (el modo oscuro es
@@ -49,7 +49,7 @@
      bajan en paralelo sin frenar el pintado y corren EN ESTE ORDEN cuando la
      página terminó de leerse. Lo que un archivo usa al cargar tiene que
      venir de uno anterior. El ?v= lo pone scripts-despliegue/sellar-versiones.js. -->
-<link rel="stylesheet" href="css/app.css?v=c9e9e3cd14">
+<link rel="stylesheet" href="css/app.css?v=3ec4083d7e">
 <script src="js/manejadores.js?v=4f4e8c980d" defer></script>
 <script src="js/mapa.js?v=c1b9c8f495" defer></script>
 <script src="js/arranque.js?v=b182e3cdba" defer></script>
@@ -60,7 +60,7 @@
 <script src="js/repuestos.js?v=aa5487b3bc" defer></script>
 <script src="js/descuentos.js?v=41bac8b15a" defer></script>
 <script src="js/menu-lateral.js?v=da8cf8c113" defer></script>
-<script src="js/inicio-y-navegacion.js?v=9b217e17e9" defer></script>
+<script src="js/inicio-y-navegacion.js?v=70b24d8ec0" defer></script>
 <script src="js/ordenes-paneles.js?v=a6c8e769ec" defer></script>
 <script src="js/equipos.js?v=2f6f10c793" defer></script>
 <script src="js/cronograma-datos.js?v=b773b7f890" defer></script>
@@ -140,6 +140,10 @@
   (function () {
     var p = document.getElementById('pantallaCarga');
     window._pantallaCargaDesde = Date.now();
+    // El tiempo a la vista cuenta desde que el teléfono la pinta y el saludo
+    // termina de aparecer (en un celular lento, eso se demora más).
+    requestAnimationFrame(function () { window._pantallaCargaDesde = Date.now(); });
+    p.querySelector('.carga-saludo').addEventListener('animationend', function () { window._pantallaCargaCompleta = Date.now(); });
     // El saludo, como el de Inicio; con el primer nombre si ya se había entrado.
     var h = new Date().getHours();
     var saludo = h >= 5 && h < 12 ? 'Buenos días' : h >= 12 && h < 19 ? 'Buenas tardes' : 'Buenas noches';
