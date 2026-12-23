@@ -19,7 +19,7 @@
 
 // Sube este número cada vez que publiques una actualización del sistema,
 // así los navegadores descartan el caché viejo y traen la versión nueva.
-const CACHE_VERSION = 'v258';
+const CACHE_VERSION = 'v259';
 const CACHE_NAME = 'solucionaire-shell-' + CACHE_VERSION;
 
 // Cuánto se espera a la red antes de resignarse a mostrar el caché.
@@ -68,7 +68,7 @@ const APP_SHELL = [
   './js/menu-lateral.js?v=da8cf8c113',
   './js/inicio-y-navegacion.js?v=70b24d8ec0',
   './js/ordenes-paneles.js?v=a6c8e769ec',
-  './js/equipos.js?v=2f6f10c793',
+  './js/equipos.js?v=1f6e3bc00f',
   './js/cronograma-datos.js?v=b773b7f890',
   './js/sheets-ordenes.js?v=39b59ec30e',
   './js/capacidad-y-archivo.js?v=7c14d3ff4a',
