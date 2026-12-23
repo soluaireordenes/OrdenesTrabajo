@@ -19,6 +19,14 @@ const HORA_REPORTE_A_24H = {
   '6:00 p.m.': '18:00', '10:00 p.m.': '22:00', '2:00 a.m.': '02:00',
 };
 
+function _sumarDiasIso(iso, dias) {
+  const d = new Date(iso + 'T12:00:00');
+  d.setDate(d.getDate() + dias);
+  return _isoLocal(d);
+}
+/** El lunes de la semana de esa fecha ("2026-12-23" → "2026-12-21"). */
+function _lunesDe(iso) { return _sumarDiasIso(iso, -((new Date(iso + 'T12:00:00').getDay() + 6) % 7)); }
+
 /** Gráfica compacta de cumplimiento para un formulario de reporte técnico
  *  — recibe las filas YA cargadas (allReportesXxx, filtradas sin
  *  "Eliminada") para no repetir la lectura de la hoja. Si `horas` es un
@@ -28,13 +36,21 @@ const HORA_REPORTE_A_24H = {
  *  inicializarReporteXxx(), que a su vez se vuelve a llamar automáticamente
  *  después de cada guardado exitoso — así el punto de "hoy" pasa a
  *  cumplido apenas se da clic en "Guardar Reporte", sin ninguna marca
- *  aparte. */
-function _renderCumplimientoReporteTecnico(filas, horas, resumenId, canvasId, chartVar, desde, hasta, colEquipo) {
+ *  aparte.
+ *
+ *  semanal ({ desde }): un reporte que se hace una vez por semana, los lunes
+ *  (las vibraciones). Cada punto es una semana, con la fecha de su lunes, y
+ *  cuenta el reporte hecho cualquier día de ella. No se cobran las semanas
+ *  anteriores a `desde` (el reporte no existía) ni el lunes de hoy, que
+ *  todavía está a tiempo. */
+function _renderCumplimientoReporteTecnico(filas, horas, resumenId, canvasId, chartVar, desde, hasta, colEquipo, semanal) {
   const canvas = document.getElementById(canvasId);
   const resumenEl = document.getElementById(resumenId);
   if (!canvas) return;
   if (window[chartVar]) { window[chartVar].destroy(); window[chartVar] = null; }
   const conGrafica = _avisoSinGrafica(canvas);
+  if (semanal) desde = _lunesDe(desde);
+  const puntoDe = f => semanal ? _lunesDe(f.Fecha) : f.Fecha;
 
   // Una hoja puede cubrir varios equipos (p. ej. Compresores tiene 3 de Alta
   // y 4 de Baja), así que la franja no es "sí/no": se mide QUÉ PROPORCIÓN de
@@ -42,7 +58,7 @@ function _renderCumplimientoReporteTecnico(filas, horas, resumenId, canvasId, ch
   // menos una vez en el rango elegido — así un equipo fuera de servicio
   // durante todo el periodo no castiga el indicador, pero sí se nota cuando
   // un equipo activo se deja de reportar en algunas franjas.
-  const dentroRango = (filas || []).filter(f => f.Fecha >= desde && f.Fecha <= hasta);
+  const dentroRango = (filas || []).filter(f => f.Fecha && puntoDe(f) >= desde && puntoDe(f) <= hasta);
   const equiposDelRango = colEquipo
     ? [...new Set(dentroRango.map(f => (f[colEquipo] || '').trim()).filter(Boolean))]
     : [];
@@ -57,13 +73,13 @@ function _renderCumplimientoReporteTecnico(filas, horas, resumenId, canvasId, ch
   // técnico, queda quien tenía la sesión abierta al guardar.
   const quienReporto = f => ((f.Tecnico === 'Otras' ? f.TecnicoOtro : f.Tecnico) || f.RegistradoPor || '').trim();
   dentroRango.forEach(f => {
-    const k = horas ? (f.Fecha + '|' + f.Hora) : f.Fecha;
+    const k = horas ? (f.Fecha + '|' + f.Hora) : puntoDe(f);
     if (!porFranja.has(k)) porFranja.set(k, new Set());
     porFranja.get(k).add(colEquipo ? (f[colEquipo] || '').trim() : '1');
     const quien = quienReporto(f);
     if (quien) {
       if (!personasPorFranja.has(k)) personasPorFranja.set(k, new Set());
-      personasPorFranja.get(k).add(quien);
+      personasPorFranja.get(k).add(semanal ? `${quien} (${fmtFecha(f.Fecha).slice(0, 5)})` : quien);
     }
   });
   const reportadosEn = k => (porFranja.get(k) ? porFranja.get(k).size : 0);
@@ -88,7 +104,8 @@ function _renderCumplimientoReporteTecnico(filas, horas, resumenId, canvasId, ch
   const fechas = [];
   const cursor = new Date(desde + 'T12:00:00');
   const fin = new Date(hasta + 'T12:00:00');
-  while (cursor <= fin && fechas.length < 45) { fechas.push(_isoLocal(cursor)); cursor.setDate(cursor.getDate() + 1); }
+  const tope = semanal ? 106 : 45; // en semanas, dos años
+  while (cursor <= fin && fechas.length < tope) { fechas.push(_isoLocal(cursor)); cursor.setDate(cursor.getDate() + (semanal ? 7 : 1)); }
 
   const labels = [], valores = [], colores = [], detalles = [], responsables = [];
   let sumaReportados = 0, total = 0;
@@ -105,6 +122,7 @@ function _renderCumplimientoReporteTecnico(filas, horas, resumenId, canvasId, ch
   };
   fechas.forEach(fecha => {
     if (fecha > hoyIso) return;
+    if (semanal && !reportadosEn(fecha) && (fecha < semanal.desde || fecha === hoyIso)) return;
     if (horas) {
       horasCronologicas.forEach(hora => {
         if (fecha === hoyIso && (HORA_REPORTE_A_24H[hora] || '00:00') > horaAhora) return;
@@ -115,8 +133,11 @@ function _renderCumplimientoReporteTecnico(filas, horas, resumenId, canvasId, ch
     }
   });
 
+  if (semanal) canvas.parentElement.hidden = !valores.length;
   if (!valores.length) {
-    if (resumenEl) resumenEl.innerHTML = '<div style="color:var(--text3);font-size:12px">Todavía no hay franjas para mostrar.</div>';
+    const texto = !semanal ? 'Todavía no hay franjas para mostrar.'
+      : hoyIso <= semanal.desde ? `Todavía no hay mediciones. La primera toca el lunes ${fmtFecha(semanal.desde)}.` : 'No hay semanas para mostrar en estas fechas.';
+    if (resumenEl) resumenEl.innerHTML = `<div style="color:var(--text3);font-size:12px">${esc(texto)}</div>`;
     return;
   }
 
@@ -164,10 +185,10 @@ function _renderCumplimientoReporteTecnico(filas, horas, resumenId, canvasId, ch
     const pct = posibles ? Math.round((sumaReportados / posibles) * 100) : 0;
     const color = pct >= 80 ? 'var(--estado-ok-tx)' : (pct >= 50 ? 'var(--estado-alerta-tx)' : 'var(--estado-peligro-tx)');
     const detalle = colEquipo
-      ? ` <span style="color:var(--text3);font-weight:400">(${sumaReportados} de ${posibles} reportes · ${totalEquipos} equipo${totalEquipos === 1 ? '' : 's'} × ${total} ${horas ? 'franja' : 'día'}${total === 1 ? '' : 's'})</span>`
+      ? ` <span style="color:var(--text3);font-weight:400">(${sumaReportados} de ${posibles} reportes · ${totalEquipos} equipo${totalEquipos === 1 ? '' : 's'} × ${total} ${semanal ? 'semana' : horas ? 'franja' : 'día'}${total === 1 ? '' : 's'})</span>`
       : ` <span style="color:var(--text3);font-weight:400">(${sumaReportados}/${total})</span>`;
     resumenEl.innerHTML = `<span style="font-size:12px;font-weight:600">Cumplimiento: <b style="color:${color}">${pct}%</b>${detalle}</span>`
-      + _htmlAvisoRangoRecortado(_avisoRangoRecortado(fechas, hasta, 45));
+      + _htmlAvisoRangoRecortado(semanal ? _avisoRangoRecortado(fechas, _lunesDe(hasta), tope, 'semanas') : _avisoRangoRecortado(fechas, hasta, tope));
   }
 }
 

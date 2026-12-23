@@ -60,6 +60,20 @@ const _VARIABLES_BOMBA_VACIO_PNEUMOFORE = [
   ['Filtro', 'DiferencialFiltroAdmision', 'Diferencial del filtro de admisión [bar]'],
   ['Aceite', 'TempAceite', 'Temperatura de aceite [°C]'],
 ];
+
+// Medición de vibraciones de las bombas de vacío de Falcon (Zipaquirá,
+// diciembre de 2026; ver vibraciones.js): el equipo y su modelo, en el orden
+// del documento. De cada una, si está en ON o en OFF y, en ON, lo que da el
+// UNI-T UT315A en sus cuatro puntos. Sin rango normal hasta que se conozca.
+const VIB_MODELOS = {
+  'BOMBA DE VACIO PNEUMOFORE 1': 'UV30 V55', 'BOMBA DE VACIO PNEUMOFORE 2': 'UV30 V55', 'BOMBA DE VACIO PNEUMOFORE 3': 'UV30 V55',
+  'BOMBA DE VACIO SULLAIR 1': 'SV 20', 'BOMBA DE VACIO SULLAIR 2': 'SV 20', 'BOMBA DE VACIO SULLAIR 3': 'SV 20',
+  'BOMBA DE VACIO PNEUMOFORE 4': 'UV30 V55', 'BOMBA DE VACIO KAESER 5': 'CSV 150',
+};
+const VIB_COL_ESTADO = 'VibEstado';
+const _VARIABLES_VIBRACIONES = [['Estado', 'Estado', 'Estado de la bomba (ON / OFF)', { opciones: ['ON', 'OFF'], requerido: true }]]
+  .concat([1, 2, 3, 4].flatMap(n => [['Aceleracion', 'Aceleración A [m/s²]'], ['Velocidad', 'Velocidad V [cm/s]'], ['Desplazamiento', 'Desplazamiento D [mm]']]
+    .map(([nombre, corto]) => ['Punto ' + n, 'P' + n + nombre, `Punto ${n} — ${corto}`, { corto, negativo: false, mostrarSi: { col: VIB_COL_ESTADO, valores: ['ON'] } }])));
 const _BOMBAS_VACIO_Z2 = marca => EQUIPOS_ZIPAQUIRA2['Bombas de Vacío'].filter(e => marca.test(e));
 const FORMATOS_EQUIPOS = {
   // ── Arrancadores (Altronics) de los Hanwha ──
@@ -295,6 +309,7 @@ const FORMATOS_EQUIPOS = {
     campos: _camposLectura('Bvac', _VARIABLES_BOMBA_VACIO) },
   z1BombasVacioPneumofore: { titulo: 'Bomba de vacío Pneumofore', equipos: _BOMBAS_VACIO_Z2(/PNEUMOFORE/i),
     campos: _camposLectura('Bvac', _VARIABLES_BOMBA_VACIO_PNEUMOFORE) },
+  z1Vibraciones: { titulo: 'Vibraciones de bomba de vacío', equipos: Object.keys(VIB_MODELOS), campos: _camposLectura('Vib', _VARIABLES_VIBRACIONES) },
 };
 
 // Las pestañas de Reportes con lecturas por formato, por sede. codigo: el
@@ -316,6 +331,13 @@ const PESTANAS_FORMATOS_POR_SEDE = {
   zipaquira: [
     { key: 'z1vac', label: 'Bombas de Vacío', titulo: 'Lectura de Bomba de Vacío', hoja: 'LecturasBombasVacio', codigo: 'LBV',
       formatos: ['z1BombasVacioSullair', 'z1BombasVacioPneumofore'], sinHorasDelPlan: true },
+    // Las ocho bombas en un solo reporte (todosALaVez, ver vibraciones.js).
+    // Se mide una vez por semana, los lunes: su cumplimiento va por semana
+    // (semanal), desde el primer lunes después de que se publicó.
+    { key: 'z1vib', label: 'Vibraciones', titulo: 'Medición de Vibraciones de Vacío Falcon', hoja: 'LecturasVibraciones', codigo: 'VIB',
+      formatos: ['z1Vibraciones'], sinHorasDelPlan: true, todosALaVez: true, semanal: { desde: '2026-12-28' },
+      instrucciones: 'Con el Vibration Tester UNI-T UT315A, toma la aceleración, la velocidad y el desplazamiento en los cuatro puntos de cada bomba. '
+        + 'Solo se mide la bomba que está en funcionamiento (ON); la que esté apagada se deja en OFF.' },
   ],
   // gruposEquipos: cómo se eligen los equipos (si no, por formato). Los
   // secadores de la sala, por Alta y Baja Presión, como en sus equipos.
@@ -535,6 +557,7 @@ function _colsHojaLecturas(p) {
 
 /** Lo que necesitan la tabla, "Ver" y el PDF comunes de los reportes técnicos. */
 function _defLecturasFormato(p) {
+  if (p.todosALaVez) return _defVibraciones(p);
   return {
     prefijo: p.key, titulo: p.titulo, hoja: () => p.hoja,
     lista: () => _lecturasFormato[p.key] || [], poner: f => { _lecturasFormato[p.key] = f; },
@@ -564,8 +587,9 @@ function _formatosPrepararPestanas() {
       tarjeta.className = 'card mb-16';
       tarjeta.dataset.cumplimientoFormato = p.key;
       tarjeta.innerHTML = String(html`
-        <div class="card-head fila-centrada">${html.crudo(_ICONO_LECTURA)} Cumplimiento — ${p.label}</div>
+        <div class="card-head fila-centrada">${html.crudo(_ICONO_LECTURA)} Cumplimiento${p.semanal ? ' semanal' : ''} — ${p.label}</div>
         <div class="card-body relleno-14">
+          ${p.semanal ? html`<p class="nota-tenue" style="margin:0 0 8px;text-align:center">Se mide los lunes; cuenta el reporte hecho cualquier día de esa semana.</p>` : ''}
           <div id="${p.key}_cumpResumen" style="margin-bottom:8px;text-align:center"></div>
           <div style="position:relative;height:200px"><canvas id="chartCumplimiento_${p.key}"></canvas></div>
         </div>`);
@@ -603,7 +627,7 @@ function _formatosPrepararPestanas() {
 function _renderCumplimientoLecturasFormato(desde, hasta) {
   _pestanasFormatosDe(operacionActual).filter(p => !_pestanaSinFormulario(p)).forEach(p => {
     _cargarYRenderCumplimientoReporte(p.hoja, _colsHojaLecturas(p), null, p.key + '_cumpResumen',
-      'chartCumplimiento_' + p.key, '_chartCumplimiento_' + p.key, desde, hasta, 'Equipo');
+      'chartCumplimiento_' + p.key, '_chartCumplimiento_' + p.key, desde, hasta, 'Equipo', p.semanal);
   });
 }
 
@@ -664,6 +688,7 @@ function _htmlPanelSinFormulario(p) {
 
 function _htmlPanelLecturasFormato(p) {
   if (_pestanaSinFormulario(p)) return _htmlPanelSinFormulario(p);
+  if (p.todosALaVez) return _htmlPanelVibraciones(p);
   const k = p.key;
   // Con grupos (los secadores de Zipaquirá 2), cuántos hay de cada uno; si
   // no, los equipos de cada formato.
@@ -713,9 +738,12 @@ async function inicializarLecturaFormato(key) {
   fecha.value = _isoLocal(new Date());
   fecha.max = _isoLocal(new Date());
   delete fecha.dataset.manual;
-  document.getElementById(k + '_equipo').innerHTML = '<option value="">Seleccionar...</option>'
-    + _gruposEquiposPestana(p).map(g => `<optgroup label="${esc(g.grupo)}">${g.equipos.map(e => `<option value="${esc(e)}">${esc(e)}</option>`).join('')}</optgroup>`).join('');
-  _lecturaFormatoCambioEquipo(k);
+  if (p.todosALaVez) _vibArmarBombas(p);
+  else {
+    document.getElementById(k + '_equipo').innerHTML = '<option value="">Seleccionar...</option>'
+      + _gruposEquiposPestana(p).map(g => `<optgroup label="${esc(g.grupo)}">${g.equipos.map(e => `<option value="${esc(e)}">${esc(e)}</option>`).join('')}</optgroup>`).join('');
+    _lecturaFormatoCambioEquipo(k);
+  }
   document.getElementById(k + '_msg').textContent = '';
   const wrap = document.getElementById(k + '_tablaWrap');
   wrap.innerHTML = '<div class="vacio-tabla">Cargando lecturas...</div>';
@@ -741,19 +769,27 @@ function _lecturaFormatoCambioEquipo(key) {
   _avanceFormulario(document.getElementById(key + '_campos'));
 }
 
-async function guardarLecturaFormato(key) {
-  const p = _pestanaFormato(key);
-  if (!p) return;
-  const k = p.key;
-  const msg = document.getElementById(k + '_msg');
-  msg.style.color = 'var(--danger)';
+/** El técnico y la fecha del formulario de una lectura, o { error }. */
+function _quienYCuandoLectura(k) {
   const tecnico = document.getElementById(k + '_tecnico').value;
   const tecnicoOtro = _normalizarNombreOperario(document.getElementById(k + '_tecnicoOtro').value);
   const fecha = document.getElementById(k + '_fecha').value;
+  if (!tecnico || (tecnico === 'Otras' && !tecnicoOtro)) return { error: 'Elige el técnico que realiza la lectura.' };
+  if (!fecha) return { error: 'Escoge la fecha de la lectura.' };
+  if (fecha > _isoLocal(new Date())) return { error: 'La fecha de la lectura no puede ser posterior a hoy.' };
+  return { tecnico, tecnicoOtro: tecnico === 'Otras' ? tecnicoOtro : '', fecha };
+}
+
+async function guardarLecturaFormato(key) {
+  const p = _pestanaFormato(key);
+  if (!p) return;
+  if (p.todosALaVez) return _guardarVibraciones(p);
+  const k = p.key;
+  const msg = document.getElementById(k + '_msg');
+  msg.style.color = 'var(--danger)';
+  const { tecnico, tecnicoOtro, fecha, error } = _quienYCuandoLectura(k);
+  if (error) { msg.textContent = error; return; }
   const equipo = document.getElementById(k + '_equipo').value;
-  if (!tecnico || (tecnico === 'Otras' && !tecnicoOtro)) { msg.textContent = 'Elige el técnico que realiza la lectura.'; return; }
-  if (!fecha) { msg.textContent = 'Escoge la fecha de la lectura.'; return; }
-  if (fecha > _isoLocal(new Date())) { msg.textContent = 'La fecha de la lectura no puede ser posterior a hoy.'; return; }
   if (!equipo) { msg.textContent = 'Elige el equipo.'; return; }
   const f = _formatoDeLectura(p, equipo);
   if (!f) { msg.textContent = 'Ese equipo ya no está en ningún formato de esta pestaña: vuelve a elegirlo.'; return; }
@@ -794,7 +830,7 @@ async function guardarLecturaFormato(key) {
     const colsHoja = await asegurarHoja(p.hoja, _colsHojaLecturas(p));
     const codigo = _codigoConsecutivoUnico(p.codigo, _lecturasFormato[k] || [], 4);
     Object.assign(porColumna, {
-      Codigo: codigo, Fecha: fecha, Hora: '', Tecnico: tecnico, TecnicoOtro: tecnico === 'Otras' ? tecnicoOtro : '',
+      Codigo: codigo, Fecha: fecha, Hora: '', Tecnico: tecnico, TecnicoOtro: tecnicoOtro,
       Equipo: equipo, Formato: f.titulo,
       RegistradoPor: currentUser?.name || currentUser?.email || 'Sistema', FechaRegistro: new Date().toISOString(), Estado: 'Activo',
     });
@@ -861,12 +897,14 @@ async function eliminarLecturaFormato(key, codigo) {
   if (!esAdmin()) { alert('Solo un administrador puede eliminar lecturas.'); return; }
   const p = _pestanaFormato(key);
   if (!p) return;
-  if (!(await confirmarAccion({ titulo: `¿Eliminar la lectura ${codigo}?`, texto: 'Esta acción no se puede deshacer.', aceptar: 'Eliminar lectura', peligro: true }))) return;
-  const fila = (_lecturasFormato[p.key] || []).find(r => r.Codigo === codigo);
-  if (!fila) return;
+  const que = p.todosALaVez ? 'reporte' : 'lectura';
+  if (!(await confirmarAccion({ titulo: `¿Eliminar ${que === 'reporte' ? 'el' : 'la'} ${que} ${codigo}?`, texto: 'Esta acción no se puede deshacer.', aceptar: 'Eliminar ' + que, peligro: true }))) return;
+  // Un reporte de varios equipos a la vez tiene una fila por equipo.
+  const filas = (_lecturasFormato[p.key] || []).filter(r => r.Codigo === codigo).slice(0, p.todosALaVez ? undefined : 1);
+  if (!filas.length) return;
   try {
     const colsHoja = await asegurarHoja(p.hoja, _colsHojaLecturas(p));
-    await _marcarFilaEliminada(p.hoja, colsHoja, fila);
+    for (const fila of filas) await _marcarFilaEliminada(p.hoja, colsHoja, fila);
     _invalidarCacheHoja(p.hoja);
     await inicializarLecturaFormato(p.key);
   } catch (e) {
