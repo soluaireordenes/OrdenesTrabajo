@@ -68,7 +68,8 @@ const _VARIABLES_BOMBA_VACIO_PNEUMOFORE = [
 const VIB_MODELOS = {
   'BOMBA DE VACIO PNEUMOFORE 1': 'UV30 V55', 'BOMBA DE VACIO PNEUMOFORE 2': 'UV30 V55', 'BOMBA DE VACIO PNEUMOFORE 3': 'UV30 V55',
   'BOMBA DE VACIO SULLAIR 1': 'SV 20', 'BOMBA DE VACIO SULLAIR 2': 'SV 20', 'BOMBA DE VACIO SULLAIR 3': 'SV 20',
-  'BOMBA DE VACIO PNEUMOFORE 4': 'UV30 V55', 'BOMBA DE VACIO KAESER 5': 'CSV 150',
+  // El documento la llama Pneumofore 4; en la app es la 10, la misma bomba.
+  'BOMBA DE VACIO PNEUMOFORE 10': 'UV30 V55', 'BOMBA DE VACIO KAESER 5': 'CSV 150',
 };
 const VIB_COL_ESTADO = 'VibEstado';
 const _VARIABLES_VIBRACIONES = [['Estado', 'Estado', 'Estado de la bomba (ON / OFF)', { opciones: ['ON', 'OFF'], requerido: true }]]
