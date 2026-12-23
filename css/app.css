@@ -2303,6 +2303,25 @@ body:not(.puede-configurar) .solo-configurar { display: none !important; }
 /* Los equipos de una sección de lecturas que todavía no tiene formulario */
 .lista-sin-formulario { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; list-style: none; margin: 0; padding: 0; }
 .lista-sin-formulario li { font-size: var(--fs-sm); padding: 7px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface2); color: var(--text2); }
+/* Medición de vibraciones: las bombas en un solo formulario (vibraciones.js) */
+.vib-bomba { min-width: 0; margin: 0 0 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.vib-bomba[data-estado="ON"] { border-color: var(--estado-ok-borde); }
+.vib-bomba[data-estado="OFF"] { background: var(--surface2); }
+.vib-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.vib-nombre { font-size: var(--fs-sm); font-weight: 700; color: var(--brand); line-height: 1.35; }
+.vib-nombre small { display: block; font-size: var(--fs-xs); font-weight: 500; color: var(--text3); }
+.vib-estado { flex: none; width: 118px; }
+.vib-estado select { width: 100%; font-weight: 700; }
+.vib-punto { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 10px; }
+.vib-medidas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end; }
+.vib-medida { margin: 0; min-width: 0; }
+.vib-medida label small { display: block; font-size: var(--fs-xs); font-weight: 500; color: var(--text3); }
+@media (max-width: 640px) {
+  .vib-bomba { padding: 12px 10px; }
+  /* "Desplazamiento" es el nombre más largo: su columna es la más ancha */
+  .vib-medidas { grid-template-columns: minmax(0, .95fr) minmax(0, .85fr) minmax(0, 1.2fr); }
+  .vib-medida label { font-size: var(--fs-xs); overflow-wrap: anywhere; }
+}
 .cfg-arrastre { cursor: grab; user-select: none; font-size: 18px; color: var(--text3); padding: 0 2px 10px 0; line-height: 1; touch-action: none; }
 .cfg-arrastre:active { cursor: grabbing; }
 .cfg-campo.cfg-arrastrando { opacity: .5; }
