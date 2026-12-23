@@ -2434,11 +2434,12 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       const doc = document.querySelector('.ventana-fondo');
       out.documento = doc.textContent.replace(/\s+/g, ' '); out.tablasDoc = doc.querySelectorAll('table').length; doc.remove();
       const ap = _apartadosVariablesDe('zipaquira').find(a => a.key === 'z1vib');
-      out.variables = ap ? { equipos: ap.lista().length, campos: ap.fuentes[0].campos('BOMBA DE VACIO KAESER 5').map(c => c.label) } : null;
+      out.variables = ap ? { equipos: ap.lista().length, campos: ap.fuentes[0].campos('BOMBA DE VACIO KAESER 7').map(c => c.label) } : null;
       out.otrasSedes = ['zipaquira2', 'peru'].every(s => !_pestanasFormatosDe(s).some(x => x.key === 'z1vib'));
-      // Las bombas que ya tienen lecturas llevan el mismo nombre que en "Bombas de Vacío" (la 4 del documento es la Pneumofore 10).
+      // Las bombas que ya tienen lecturas llevan el mismo nombre que en "Bombas de Vacío" (la 4 del documento es la Pneumofore 10). La Kaeser 7 no está en esa pestaña, pero sí en el inventario.
       const deVacio = _apartadosVariablesDe('zipaquira').find(a => a.key === 'z1vac').lista();
       out.sinPareja = _vibEquipos(_pestanaFormato('z1vib')).filter(e => !deVacio.includes(e)).join();
+      out.enInventario = _vibEquipos(_pestanaFormato('z1vib')).every(e => EQUIPOS_ZIPAQUIRA2['Bombas de Vacío'].includes(e));
       return out;
     });
     // En un celular angosto (360 px) y en el computador nada se sale: ni las mediciones ni la tabla del documento.
@@ -2496,27 +2497,27 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     });
     const de = e => antes.find(f => f.Equipo === 'BOMBA DE VACIO ' + e) || {};
     check('Vibraciones en Zipaquirá: pestaña con las ocho bombas del documento en su orden; al poner ON salen los 4 puntos con aceleración, velocidad y desplazamiento, y en OFF no se pide nada',
-      r.pestana === 'Vibraciones Bombas de Vacío' && r.bombas.join() === ['PNEUMOFORE 1|UV30 V55', 'PNEUMOFORE 2|UV30 V55', 'PNEUMOFORE 3|UV30 V55', 'SULLAIR 1|SV 20', 'SULLAIR 2|SV 20', 'SULLAIR 3|SV 20', 'PNEUMOFORE 10|UV30 V55', 'KAESER 5|CSV 150'].map(x => 'BOMBA DE VACIO ' + x).join()
+      r.pestana === 'Vibraciones Bombas de Vacío' && r.bombas.join() === ['PNEUMOFORE 1|UV30 V55', 'PNEUMOFORE 2|UV30 V55', 'PNEUMOFORE 3|UV30 V55', 'SULLAIR 1|SV 20', 'SULLAIR 2|SV 20', 'SULLAIR 3|SV 20', 'PNEUMOFORE 10|UV30 V55', 'KAESER 7|CSV 150'].map(x => 'BOMBA DE VACIO ' + x).join()
       && r.sinElegir === 0 && r.on === 12 && r.off === 0 && r.puntos === 'Punto 1,Punto 2,Punto 3,Punto 4'
       && r.medidas === 'Aceleración A · m/s²,Velocidad V · cm/s,Desplazamiento D · mm' && r.sinSigno && r.tecnicosIguales,
       { pestana: r.pestana, bombas: r.bombas, sinElegir: r.sinElegir, on: r.on, off: r.off, puntos: r.puntos, medidas: r.medidas, tecnicosIguales: r.tecnicosIguales });
     check('Vibraciones: avisa lo que falta y vuelve a ese campo (técnico, ON/OFF, un número mal escrito); con mediciones sin llenar pregunta antes de guardar',
-      /^Elige el técnico/.test(r.sinTecnico) && /^Di si están en ON o en OFF: PNEUMOFORE 3, SULLAIR 1, .*KAESER 5\.$/.test(r.sinEstado) && r.enfoca === 'z1vib_2_VibEstado'
+      /^Elige el técnico/.test(r.sinTecnico) && /^Di si están en ON o en OFF: PNEUMOFORE 3, SULLAIR 1, .*KAESER 7\.$/.test(r.sinEstado) && r.enfoca === 'z1vib_2_VibEstado'
       && /^SULLAIR 1: El campo "Punto 2 — Velocidad V \[cm\/s\]" debe tener un número/.test(r.malEscrito) && r.enfoca2 === 'z1vib_3_VibP2Velocidad'
-      && r.avance === '74 de 80 variables' && r.preguntas.length === 2 && /Faltan datos en: KAESER 5 \(Punto 3 y Punto 4\)\./.test(r.preguntas[0]) && r.sigueLleno === '1.1',
+      && r.avance === '74 de 80 variables' && r.preguntas.length === 2 && /Faltan datos en: KAESER 7 \(Punto 3 y Punto 4\)\./.test(r.preguntas[0]) && r.sigueLleno === '1.1',
       { sinTecnico: r.sinTecnico, sinEstado: r.sinEstado, enfoca: r.enfoca, malEscrito: r.malEscrito, enfoca2: r.enfoca2, avance: r.avance, preguntas: r.preguntas, sigueLleno: r.sigueLleno });
     check('Vibraciones: se guarda una fila por bomba con el mismo código, y la tabla y el documento lo muestran como un solo reporte',
-      /^Reporte VIB-0001(-\w+)? guardado: 6 bombas en ON y 2 en OFF\. Quedó sin llenar: KAESER 5/.test(r.guardado) && r.limpio
+      /^Reporte VIB-0001(-\w+)? guardado: 6 bombas en ON y 2 en OFF\. Quedó sin llenar: KAESER 7/.test(r.guardado) && r.limpio
       && antes.length === 8 && new Set(antes.map(f => f.Codigo)).size === 1 && antes.every(f => f.Estado === 'Activo' && f.Tecnico && f.Fecha)
       && de('PNEUMOFORE 1').VibEstado === 'ON' && de('PNEUMOFORE 1').VibP4Desplazamiento === '0.040' && de('SULLAIR 1').VibP2Velocidad === '0.23'
-      && de('PNEUMOFORE 2').VibEstado === 'OFF' && de('PNEUMOFORE 2').VibP1Aceleracion === '' && de('KAESER 5').VibP2Aceleracion === '8.2' && de('KAESER 5').VibP3Aceleracion === ''
+      && de('PNEUMOFORE 2').VibEstado === 'OFF' && de('PNEUMOFORE 2').VibP1Aceleracion === '' && de('KAESER 7').VibP2Aceleracion === '8.2' && de('KAESER 7').VibP3Aceleracion === ''
       && r.tabla.length === 1 && /6 bombas en ON y 2 en OFF/.test(r.tabla[0]) && r.tablasDoc === 6
       && /BOMBA DE VACIO PNEUMOFORE 2 · UV30 V55 — OFF En OFF: sin medición\./.test(r.documento) && /Punto 1 ?1\.1 ?0\.10 ?0\.010/.test(r.documento),
       { guardado: r.guardado, limpio: r.limpio, filas: antes.length, primera: antes[0], tabla: r.tabla, tablasDoc: r.tablasDoc, documento: r.documento.slice(0, 700) });
     check('Vibraciones: cada bomba se grafica en Variables (12 mediciones); no sale en las otras sedes; Eliminar quita las ocho filas del reporte',
       r.variables && r.variables.equipos === 8 && r.variables.campos.length === 12 && r.variables.campos[0] === 'Punto 1 — Aceleración A [m/s²]'
-      && r.sinPareja === 'BOMBA DE VACIO KAESER 5' && r.otrasSedes && despues.length === 8 && despues.every(f => f.Estado === 'Eliminada'),
-      { variables: r.variables, sinPareja: r.sinPareja, otrasSedes: r.otrasSedes, estados: despues.map(f => f.Estado).join() });
+      && r.sinPareja === 'BOMBA DE VACIO KAESER 7' && r.enInventario && r.otrasSedes && despues.length === 8 && despues.every(f => f.Estado === 'Eliminada'),
+      { variables: r.variables, sinPareja: r.sinPareja, enInventario: r.enInventario, otrasSedes: r.otrasSedes, estados: despues.map(f => f.Estado).join() });
     check('Vibraciones: su cumplimiento va en el Dashboard por semana (los lunes): cuenta el reporte de cualquier día de la semana, marca la semana sin medir, y no cobra el lunes de hoy ni lo anterior al reporte',
       /^Cumplimiento semanal — Vibraciones Bombas de Vacío/.test(cump.titulo) && /Se mide los lunes/.test(cump.titulo)
       && cump.semanas.puntos === '28/12=100,04/01=0,11/01=100' && /^Cumplimiento: 67% \(16 de 24 reportes · 8 equipos × 3 semanas\)$/.test(cump.semanas.texto) && /Lo hizo: Ana Prueba \(29\/12\)/.test(cump.semanas.quien)
@@ -2840,7 +2841,8 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     r.auto = { abre: await tema() };
     await po.evaluate(() => alternarTema()); r.auto.contrario = await tema();
     await po.evaluate(() => alternarTema()); r.auto.vuelve = await tema();
-    await po.emulateMedia({ colorScheme: 'light' }); await po.waitForTimeout(200); r.auto.telefonoClaro = await tema();
+    await po.emulateMedia({ colorScheme: 'light' });
+    await po.waitForFunction(() => document.documentElement.getAttribute('data-theme') === 'light', null, { timeout: 5000 }).catch(() => {}); r.auto.telefonoClaro = await tema();
     await po.evaluate(() => alternarTema()); r.auto.elegido = await tema();
     await po.emulateMedia({ colorScheme: 'dark' }); await po.waitForTimeout(200); r.auto.respeta = await tema();
     await po.reload({ waitUntil: 'load' }); await po.waitForTimeout(300); r.auto.recarga = await tema();
