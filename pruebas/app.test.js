@@ -3877,6 +3877,70 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     await ctx.close();
   }
   {
+    // Equipos y técnicos con mala señal: lo que un admin agrega se cruza con
+    // la lista que todavía viene de la hoja (que salió antes y no lo trae).
+    const fake = sheetsEnMemoria();
+    const { ctx, p, errs } = await nuevaPagina(b, { '**/sheets/v4/**': fake.route });
+    const id = await p.evaluate(() => OPERACIONES.zipaquira2.spreadsheetId);
+    const r = await p.evaluate(async () => {
+      const espera = ms => new Promise(x => setTimeout(x, ms)), $ = x => document.getElementById(x);
+      window.confirmarAccion = async () => true;
+      googleAccessToken = 'SESS.x'; usuarioRol = 'admin'; currentUser = { name: 'Ana Admin', email: 'ana@x', initials: 'AA' };
+      operacionActual = 'zipaquira2'; operacionAutenticada = true; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.zipaquira2.spreadsheetId;
+      $('loginOverlay')?.remove(); _aplicarRolUI();
+      // Las lecturas y los guardados terminan cuando la prueba lo dice.
+      const leer = _leerHojaSiExiste, agregarFila = appendHoja, pausas = {}, lecturas = {};
+      const pausar = n => { let seguir; pausas[n] = new Promise(x => { seguir = x; }); return () => { delete pausas[n]; seguir(); }; };
+      window._leerHojaSiExiste = async n => { lecturas[n] = (lecturas[n] || 0) + 1; const f = await leer(n); await pausas['leer ' + n]; return f; };
+      window.appendHoja = async (n, f) => { await pausas['guardar ' + n]; return agregarFila(n, f); };
+      showPanel('historico'); $('histSelectorVista').value = 'agregar'; histCambiarVista();
+      await cargarEquiposAgregados(); await cargarTecnicosOperacion(); await espera(300);
+      // Otro equipo agregó uno: solo está en la hoja.
+      const filaEq = c => EQUIPOS_AGREGADOS_COLS.map(k => ({ Grupo: 'Alta Presión', Codigo: c, AgregadoPor: 'Otro Admin', Fecha: '2026-12-01', Estado: 'Activo', Tipo: 'alta' })[k] ?? '');
+      await agregarFila(SH.equiposAgregados, [filaEq('JOY 20')]);
+      const equipos = () => (_equiposAgregadosFilas.zipaquira2 || []).map(f => f.Codigo).join();
+      const agregar = c => { $('eqAgrTipo').value = 'alta'; _eqAgrTipoCambio(); $('eqAgrCodigo').value = c; return agregarEquipoOperacion(); };
+      const out = {};
+      // 1. La lista vieja llega después de guardar.
+      let llegar = pausar('leer ' + SH.equiposAgregados), carga = cargarEquiposAgregados(); await espera(150);
+      await agregar('JOY 30'); out.alGuardar = equipos();
+      llegar(); await carga; out.trasLaLista = equipos();
+      await agregar('JOY 30'); out.repetido = $('eqAgrMsg').textContent;
+      // 2. La lista llega a mitad del guardado: nada se repinta y el botón sigue en espera.
+      const guardarYa = pausar('guardar ' + SH.equiposAgregados), llegarTec = pausar('leer ' + SH.tecnicosOperacion);
+      carga = Promise.all([cargarEquiposAgregados(), cargarTecnicosOperacion()]); await espera(150);
+      const boton = $('eqAgrBoton'), guardado = agregar('JOY 40'); llegarTec(); await espera(200);
+      out.enEspera = boton.isConnected && boton.disabled && $('eqAgrMsg').textContent === 'Guardando…';
+      guardarYa(); await guardado; await carga; out.trasGuardar = equipos();
+      // 3. Lo mismo con un técnico.
+      llegar = pausar('leer ' + SH.tecnicosOperacion); carga = cargarTecnicosOperacion(); await espera(150);
+      $('tecOpNombre').value = 'luis ramírez'; await agregarTecnicoOperacion(); await quitarTecnicoOperacion('Arlins Vela');
+      llegar(); await carga;
+      const t = tecnicosDeOperacion('zipaquira2'); out.tecnicos = t.includes('Luis Ramírez') && !t.includes('Arlins Vela');
+      // 4. Llega un equipo nuevo mientras se escribe otro: entra a la lista y no se borra lo escrito.
+      await agregarFila(SH.equiposAgregados, [filaEq('JOY 50')]);
+      $('eqAgrTipo').value = 'baja'; _eqAgrTipoCambio(); $('eqAgrCodigo').value = 'JOY 6'; $('eqAgrCodigo').focus(); $('tecOpNombre').value = 'Mar';
+      await cargarEquiposAgregados();
+      out.escrito = [equipos(), $('eqAgrTipo').value, $('eqAgrCodigo').value, $('tecOpNombre').value, $('eqAgrDestino').textContent, document.activeElement.id].join('|');
+      // 5. Si la lista no cambió, no se repinta (el teclado del celular no se cierra).
+      const campo = $('eqAgrCodigo'); await cargarEquiposAgregados(); await cargarTecnicosOperacion(); out.mismoCampo = campo.isConnected;
+      // 6. Un guardado que falla no deja la lista esperando.
+      window.appendHoja = async () => { throw new Error('sin señal'); };
+      await agregar('JOY 70'); out.fallo = $('eqAgrMsg').textContent;
+      const antes = lecturas[SH.equiposAgregados]; await Promise.race([cargarEquiposAgregados(), espera(3000)]);
+      out.sigueLeyendo = lecturas[SH.equiposAgregados] === antes + 1; out.final = equipos();
+      return out;
+    });
+    const enHoja = (fake.hoja(id, 'EquiposAgregados') || []).slice(1).map(f => f[1]).join();
+    check('Equipos y técnicos con mala señal: lo recién agregado o quitado no lo tapa una lista que venía en camino, no queda repetido en la hoja, y entra también lo que agregó otro',
+      r.alGuardar === 'JOY 30' && r.trasLaLista === 'JOY 20,JOY 30' && /^JOY 30 ya está en la lista/.test(r.repetido)
+      && r.trasGuardar === 'JOY 20,JOY 30,JOY 40' && r.tecnicos && enHoja === 'JOY 20,JOY 30,JOY 40,JOY 50', { r, enHoja });
+    check('Equipos y técnicos con mala señal: si la lista llega mientras se guarda, el botón sigue en espera; si llega mientras se escribe, no borra nada; un guardado que falla no la bloquea',
+      r.enEspera && r.escrito === 'JOY 20,JOY 30,JOY 40,JOY 50|baja|JOY 6|Mar|Va al grupo «Baja Presión».|eqAgrCodigo' && r.mismoCampo
+      && /No se pudo agregar: sin señal/.test(r.fallo) && r.sigueLeyendo && r.final === 'JOY 20,JOY 30,JOY 40,JOY 50' && errs.length === 0, { r, errs: errs.slice(0, 2) });
+    await ctx.close();
+  }
+  {
     // Equipos y técnicos de la operación: el tipo de equipo decide su grupo
     // (y con él el reporte de compresores, sus mediciones y la Entrega de
     // Turno); los técnicos que agrega o quita un admin son la lista de los

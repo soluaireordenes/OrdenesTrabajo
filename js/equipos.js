@@ -629,6 +629,49 @@ Object.keys(OPERACIONES).forEach(sede => {
   } catch (_) { /* navegador sin almacenamiento: se espera a la hoja */ }
 });
 
+/* Con mala señal, lo que un admin agrega se cruza con la lista que todavía
+   viene de la hoja: esa lista salió antes y no lo trae. Por eso los guardados
+   de equipos y técnicos se anotan aquí, y una lectura que se cruzó con uno se
+   descarta y se repite. */
+const _guardadosListasSede = {};
+function _guardadosListas(sede) { return _guardadosListasSede[sede] = _guardadosListasSede[sede] || { veces: 0, enCurso: null }; }
+
+/** Guarda un cambio de los equipos o los técnicos de la sede. */
+function _guardarEnListaSede(sede, guardar) {
+  const g = _guardadosListas(sede);
+  g.veces++;
+  const trabajo = guardar();
+  g.enCurso = Promise.allSettled([g.enCurso, trabajo]);
+  return trabajo;
+}
+
+/** Las filas de una de esas dos hojas, con todo lo que se haya guardado
+ *  mientras llegaban; null si ya se cambió de sede. No devuelve nada a mitad
+ *  de un guardado: así la pantalla no se repinta con el botón en espera. */
+async function _leerListaSede(sede, hoja) {
+  const g = _guardadosListas(sede);
+  let veces, filas;
+  do {
+    await g.enCurso;
+    if (sede !== operacionActual) return null;
+    veces = g.veces;
+    filas = await _leerHojaSiExiste(hoja);
+  } while (veces !== g.veces);
+  return sede === operacionActual ? filas : null;
+}
+
+/** Repinta "Equipos y técnicos de la operación" al llegar una lista, sin
+ *  borrar lo que se esté escribiendo en sus formularios. */
+function _repintarSinBorrarLoEscrito(repintar) {
+  const cont = document.getElementById('eqAgrContenido');
+  const escrito = cont ? [...cont.querySelectorAll('input[id], select[id]')].map(x => [x.id, x.value]).filter(([, v]) => v) : [];
+  const enfocado = cont?.contains(document.activeElement) ? document.activeElement.id : '';
+  repintar();
+  escrito.forEach(([id, v]) => { const el = document.getElementById(id); if (el) el.value = v; });
+  if (document.getElementById('eqAgrTipo')?.value) _eqAgrTipoCambio();
+  if (enfocado) document.getElementById(enfocado)?.focus({ preventScroll: true });
+}
+
 /** Trae los equipos agregados de la sede activa y los pone en las listas. */
 async function cargarEquiposAgregados() {
   const sede = operacionActual;
@@ -637,11 +680,12 @@ async function cargarEquiposAgregados() {
     // Solo un admin la crea o le completa columnas: a los demás el proxy no
     // los deja escribirla (es configuración de la sede); la leen tal cual.
     if (esAdmin()) await asegurarHoja(SH.equiposAgregados, EQUIPOS_AGREGADOS_COLS);
-    const filas = (await _leerHojaSiExiste(SH.equiposAgregados))
-      .map(f => Object.fromEntries(EQUIPOS_AGREGADOS_COLS.map(c => [c, String(f[c] ?? '')])));
-    if (sede !== operacionActual) return; // se cambió de sede mientras llegaba
+    const leidas = await _leerListaSede(sede, SH.equiposAgregados);
+    if (!leidas) return; // se cambió de sede mientras llegaba
+    const filas = leidas.map(f => Object.fromEntries(EQUIPOS_AGREGADOS_COLS.map(c => [c, String(f[c] ?? '')])));
+    if (JSON.stringify(filas) === JSON.stringify(_equiposAgregadosFilas[sede])) return; // ya está puesta
     _guardarEquiposAgregadosLocal(sede, filas);
-    _repintarConEquiposEmpresas();
+    _repintarSinBorrarLoEscrito(_repintarConEquiposEmpresas);
   } catch (e) {
     _reportarError('equipos agregados a la operación', e);
   }
@@ -750,14 +794,16 @@ async function agregarEquipoOperacion() {
   boton.disabled = true; msg.style.color = 'var(--text3)'; msg.textContent = 'Guardando…';
   const fila = { Grupo: grupo, Codigo: codigo, Modelo: formato === 'par' ? modelo : '', AgregadoPor: currentUser?.name || currentUser?.email || '', Fecha: _isoLocal(new Date()), Estado: 'Activo', Tipo: tipo };
   try {
-    const cols = await asegurarHoja(SH.equiposAgregados, EQUIPOS_AGREGADOS_COLS);
-    const antes = (_equiposAgregadosFilas[sede] || []).find(f => f.Codigo.toUpperCase() === codigo.toUpperCase() && (formato !== 'empresa' || f.Grupo === grupo));
-    // Si se había quitado, vuelve la misma fila (no queda repetido en la hoja).
-    if (antes) await _actualizarFilaPorClave(SH.equiposAgregados, EQUIPOS_AGREGADOS_COLS, 'Codigo', antes.Codigo, { ...fila, Codigo: antes.Codigo });
-    else await appendHoja(SH.equiposAgregados, [cols.map(c => fila[c] ?? '')]);
-    _invalidarCacheHoja(SH.equiposAgregados);
-    const filas = (_equiposAgregadosFilas[sede] || []).filter(f => f !== antes).concat([{ ...fila, Codigo: antes ? antes.Codigo : codigo }]);
-    _guardarEquiposAgregadosLocal(sede, filas);
+    await _guardarEnListaSede(sede, async () => {
+      const cols = await asegurarHoja(SH.equiposAgregados, EQUIPOS_AGREGADOS_COLS);
+      const antes = (_equiposAgregadosFilas[sede] || []).find(f => f.Codigo.toUpperCase() === codigo.toUpperCase() && (formato !== 'empresa' || f.Grupo === grupo));
+      // Si se había quitado, vuelve la misma fila (no queda repetido en la hoja).
+      if (antes) await _actualizarFilaPorClave(SH.equiposAgregados, EQUIPOS_AGREGADOS_COLS, 'Codigo', antes.Codigo, { ...fila, Codigo: antes.Codigo });
+      else await appendHoja(SH.equiposAgregados, [cols.map(c => fila[c] ?? '')]);
+      _invalidarCacheHoja(SH.equiposAgregados);
+      const filas = (_equiposAgregadosFilas[sede] || []).filter(f => f !== antes).concat([{ ...fila, Codigo: antes ? antes.Codigo : codigo }]);
+      _guardarEquiposAgregadosLocal(sede, filas);
+    });
     _repintarConEquiposEmpresas();
     aviso(`${codigo} quedó en todas las listas de equipos de la operación.`, 'exito');
   } catch (e) {
@@ -773,9 +819,11 @@ async function quitarEquipoAgregado(codigo) {
     texto: 'Deja de aparecer en las listas de equipos de la operación. Sus órdenes y su Hoja de Vida no se borran, y se puede volver a agregar.',
     aceptar: 'Quitar', peligro: true }))) return;
   try {
-    await _actualizarFilaPorClave(SH.equiposAgregados, EQUIPOS_AGREGADOS_COLS, 'Codigo', codigo, { Estado: 'Quitado' });
-    _invalidarCacheHoja(SH.equiposAgregados);
-    _guardarEquiposAgregadosLocal(sede, (_equiposAgregadosFilas[sede] || []).map(f => f.Codigo === codigo ? { ...f, Estado: 'Quitado' } : f));
+    await _guardarEnListaSede(sede, async () => {
+      await _actualizarFilaPorClave(SH.equiposAgregados, EQUIPOS_AGREGADOS_COLS, 'Codigo', codigo, { Estado: 'Quitado' });
+      _invalidarCacheHoja(SH.equiposAgregados);
+      _guardarEquiposAgregadosLocal(sede, (_equiposAgregadosFilas[sede] || []).map(f => f.Codigo === codigo ? { ...f, Estado: 'Quitado' } : f));
+    });
     _repintarConEquiposEmpresas();
     aviso(`${codigo} ya no aparece en las listas.`, 'exito');
   } catch (e) {
@@ -846,11 +894,12 @@ async function cargarTecnicosOperacion() {
   if (!googleAccessToken) return;
   try {
     if (esAdmin()) await asegurarHoja(SH.tecnicosOperacion, TECNICOS_OPERACION_COLS); // ver cargarEquiposAgregados
-    const filas = (await _leerHojaSiExiste(SH.tecnicosOperacion))
-      .map(f => Object.fromEntries(TECNICOS_OPERACION_COLS.map(c => [c, String(f[c] ?? '')])))
+    const leidas = await _leerListaSede(sede, SH.tecnicosOperacion);
+    if (!leidas) return; // se cambió de sede mientras llegaba
+    const filas = leidas.map(f => Object.fromEntries(TECNICOS_OPERACION_COLS.map(c => [c, String(f[c] ?? '')])))
       .filter(f => f.Nombre.trim());
-    if (sede !== operacionActual) return; // se cambió de sede mientras llegaba
-    _guardarTecnicosOperacionLocal(sede, filas);
+    if (JSON.stringify(filas) === JSON.stringify(_tecnicosOperacionFilas[sede])) return; // ya está puesta
+    _repintarSinBorrarLoEscrito(() => _guardarTecnicosOperacionLocal(sede, filas));
   } catch (e) {
     _reportarError('técnicos de la operación', e);
   }
@@ -900,7 +949,8 @@ function _htmlTecnicosOperacion(sede) {
 
 /** Guarda en la hoja el cambio de un técnico: si ya tiene fila (agregado o
  *  quitado antes), se actualiza esa; si no, se agrega una. */
-async function _guardarTecnicoOperacion(sede, fila) {
+function _guardarTecnicoOperacion(sede, fila) { return _guardarEnListaSede(sede, () => _escribirTecnicoOperacion(sede, fila)); }
+async function _escribirTecnicoOperacion(sede, fila) {
   const cols = await asegurarHoja(SH.tecnicosOperacion, TECNICOS_OPERACION_COLS);
   const k = _claveNombreOperario(fila.Nombre);
   const antes = (_tecnicosOperacionFilas[sede] || []).find(f => _claveNombreOperario(f.Nombre) === k);
