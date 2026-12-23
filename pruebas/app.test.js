@@ -2436,6 +2436,9 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       const ap = _apartadosVariablesDe('zipaquira').find(a => a.key === 'z1vib');
       out.variables = ap ? { equipos: ap.lista().length, campos: ap.fuentes[0].campos('BOMBA DE VACIO KAESER 5').map(c => c.label) } : null;
       out.otrasSedes = ['zipaquira2', 'peru'].every(s => !_pestanasFormatosDe(s).some(x => x.key === 'z1vib'));
+      // Las bombas que ya tienen lecturas llevan el mismo nombre que en "Bombas de Vacío" (la 4 del documento es la Pneumofore 10).
+      const deVacio = _apartadosVariablesDe('zipaquira').find(a => a.key === 'z1vac').lista();
+      out.sinPareja = _vibEquipos(_pestanaFormato('z1vib')).filter(e => !deVacio.includes(e)).join();
       return out;
     });
     // En un celular angosto (360 px) y en el computador nada se sale: ni las mediciones ni la tabla del documento.
@@ -2493,7 +2496,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     });
     const de = e => antes.find(f => f.Equipo === 'BOMBA DE VACIO ' + e) || {};
     check('Vibraciones en Zipaquirá: pestaña con las ocho bombas del documento en su orden; al poner ON salen los 4 puntos con aceleración, velocidad y desplazamiento, y en OFF no se pide nada',
-      r.pestana === 'Vibraciones' && r.bombas.join() === ['PNEUMOFORE 1|UV30 V55', 'PNEUMOFORE 2|UV30 V55', 'PNEUMOFORE 3|UV30 V55', 'SULLAIR 1|SV 20', 'SULLAIR 2|SV 20', 'SULLAIR 3|SV 20', 'PNEUMOFORE 4|UV30 V55', 'KAESER 5|CSV 150'].map(x => 'BOMBA DE VACIO ' + x).join()
+      r.pestana === 'Vibraciones' && r.bombas.join() === ['PNEUMOFORE 1|UV30 V55', 'PNEUMOFORE 2|UV30 V55', 'PNEUMOFORE 3|UV30 V55', 'SULLAIR 1|SV 20', 'SULLAIR 2|SV 20', 'SULLAIR 3|SV 20', 'PNEUMOFORE 10|UV30 V55', 'KAESER 5|CSV 150'].map(x => 'BOMBA DE VACIO ' + x).join()
       && r.sinElegir === 0 && r.on === 12 && r.off === 0 && r.puntos === 'Punto 1,Punto 2,Punto 3,Punto 4'
       && r.medidas === 'Aceleración A · m/s²,Velocidad V · cm/s,Desplazamiento D · mm' && r.sinSigno && r.tecnicosIguales,
       { pestana: r.pestana, bombas: r.bombas, sinElegir: r.sinElegir, on: r.on, off: r.off, puntos: r.puntos, medidas: r.medidas, tecnicosIguales: r.tecnicosIguales });
@@ -2512,8 +2515,8 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       { guardado: r.guardado, limpio: r.limpio, filas: antes.length, primera: antes[0], tabla: r.tabla, tablasDoc: r.tablasDoc, documento: r.documento.slice(0, 700) });
     check('Vibraciones: cada bomba se grafica en Variables (12 mediciones); no sale en las otras sedes; Eliminar quita las ocho filas del reporte',
       r.variables && r.variables.equipos === 8 && r.variables.campos.length === 12 && r.variables.campos[0] === 'Punto 1 — Aceleración A [m/s²]'
-      && r.otrasSedes && despues.length === 8 && despues.every(f => f.Estado === 'Eliminada'),
-      { variables: r.variables, otrasSedes: r.otrasSedes, estados: despues.map(f => f.Estado).join() });
+      && r.sinPareja === 'BOMBA DE VACIO KAESER 5' && r.otrasSedes && despues.length === 8 && despues.every(f => f.Estado === 'Eliminada'),
+      { variables: r.variables, sinPareja: r.sinPareja, otrasSedes: r.otrasSedes, estados: despues.map(f => f.Estado).join() });
     check('Vibraciones: su cumplimiento va en el Dashboard por semana (los lunes): cuenta el reporte de cualquier día de la semana, marca la semana sin medir, y no cobra el lunes de hoy ni lo anterior al reporte',
       /^Cumplimiento semanal — Vibraciones/.test(cump.titulo) && /Se mide los lunes/.test(cump.titulo)
       && cump.semanas.puntos === '28/12=100,04/01=0,11/01=100' && /^Cumplimiento: 67% \(16 de 24 reportes · 8 equipos × 3 semanas\)$/.test(cump.semanas.texto) && /Lo hizo: Ana Prueba \(29\/12\)/.test(cump.semanas.quien)
