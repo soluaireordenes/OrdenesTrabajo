@@ -2435,26 +2435,62 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       out.documento = doc.textContent.replace(/\s+/g, ' '); out.tablasDoc = doc.querySelectorAll('table').length; doc.remove();
       const ap = _apartadosVariablesDe('zipaquira').find(a => a.key === 'z1vib');
       out.variables = ap ? { equipos: ap.lista().length, campos: ap.fuentes[0].campos('BOMBA DE VACIO KAESER 5').map(c => c.label) } : null;
-      out.sinCumplimiento = !$('z1vib_cumpResumen') && !!$('z1vac_cumpResumen');
       out.otrasSedes = ['zipaquira2', 'peru'].every(s => !_pestanasFormatosDe(s).some(x => x.key === 'z1vib'));
       return out;
     });
     // En un celular angosto (360 px) y en el computador nada se sale: ni las mediciones ni la tabla del documento.
-    const seCorta = async width => { await p.setViewportSize({ width, height: 740 }); return p.evaluate(async () => {
+    const seCorta = async (width, ancha) => { await p.setViewportSize({ width, height: 740 }); return p.evaluate(async ancha => {
+      // Una letra más ancha que la de este equipo: cada celular trae la suya.
+      const letra = document.createElement('style');
+      if (ancha) letra.textContent = "* { font-family: 'DejaVu Sans', Verdana, sans-serif !important; letter-spacing: .04em !important }";
+      document.head.append(letra);
       const el = document.getElementById('z1vib_0_VibEstado'); el.value = 'ON'; el.dispatchEvent(new Event('change', { bubbles: true }));
       verLecturaFormato('z1vib', _lecturasFormato.z1vib[0].Codigo); await new Promise(x => setTimeout(x, 200));
       const seSale = x => x.scrollWidth > x.clientWidth + 1;
       const doc = document.querySelector('.ventana-fondo');
       const res = { etiquetas: [...document.querySelectorAll('#z1vib_0_bomba .vib-medida label')].filter(seSale).length,
         tablas: [...doc.querySelectorAll('table')].filter(t => seSale(t.parentElement)).length, pagina: seSale(document.documentElement) };
-      doc.remove(); el.value = ''; el.dispatchEvent(new Event('change', { bubbles: true }));
+      doc.remove(); letra.remove(); el.value = ''; el.dispatchEvent(new Event('change', { bubbles: true }));
       return res;
-    }); };
-    const cortes = { celular: await seCorta(360), computador: await seCorta(1366) };
+    }, ancha); };
+    const cortes = { celular: await seCorta(360), letraAncha: await seCorta(360, true), computador: await seCorta(1366) };
+    // El cumplimiento va por semana (se mide los lunes): cuenta el reporte de
+    // cualquier día de la semana y no cobra lo anterior al reporte ni el lunes de hoy.
+    const cumplimiento = async (hoy, desde, hasta, fechas) => {
+      await p.clock.setFixedTime(new Date(hoy + 'T09:00:00'));
+      return p.evaluate(async ([desde, hasta, fechas]) => {
+        const v = _pestanaFormato('z1vib');
+        const filas = fechas.flatMap(Fecha => _vibEquipos(v).map(Equipo => ({ Fecha, Equipo, Tecnico: 'Ana Prueba', Estado: 'Activo' })));
+        await _cargarGraficas();
+        _renderCumplimientoReporteTecnico(filas, null, 'z1vib_cumpResumen', 'chartCumplimiento_z1vib', '_chartCumplimiento_z1vib', desde, hasta, 'Equipo', v.semanal);
+        const g = window._chartCumplimiento_z1vib, texto = document.getElementById('z1vib_cumpResumen').textContent;
+        return { texto, visible: !document.getElementById('chartCumplimiento_z1vib').parentElement.hidden,
+          puntos: g ? g.data.labels.map((l, i) => l + '=' + g.data.datasets[0].data[i]).join() : '',
+          quien: g ? [].concat(g.options.plugins.tooltip.callbacks.label({ dataIndex: 0, raw: 100 })).join(' ') : '' };
+      }, [desde, hasta, fechas]);
+    };
+    const cump = {
+      titulo: await p.evaluate(() => document.querySelector('[data-cumplimiento-formato="z1vib"]')?.textContent.replace(/\s+/g, ' ').trim() || ''),
+      // Medido el martes 29 y el lunes 11; la semana del 4 nadie midió.
+      semanas: await cumplimiento('2027-01-13', '2026-12-30', '2027-01-13', ['2026-12-29', '2027-01-11']),
+      lunesATiempo: await cumplimiento('2027-01-11', '2027-01-05', '2027-01-11', ['2027-01-04']),
+      martesSinMedir: await cumplimiento('2027-01-12', '2027-01-06', '2027-01-12', ['2027-01-04']),
+      antesDeEmpezar: await cumplimiento('2026-12-23', '2026-12-17', '2026-12-23', []),
+    };
     const filas = () => { const [cab, ...f] = fake.hoja(id1, 'LecturasVibraciones') || [[]]; return f.map(x => Object.fromEntries(cab.map((c, i) => [c, x[i] ?? '']))); };
     const antes = filas();
     await p.evaluate(async () => { await eliminarLecturaFormato('z1vib', _lecturasFormato.z1vib[0].Codigo); });
     const despues = filas();
+    // De verdad, desde la hoja: el rango es un miércoles y el reporte, del martes de esa semana.
+    await p.clock.setFixedTime(new Date('2026-12-30T09:00:00'));
+    cump.leido = await p.evaluate(async () => {
+      const v = _pestanaFormato('z1vib'), cols = await asegurarHoja(v.hoja, _colsHojaLecturas(v));
+      await appendHoja(v.hoja, _vibEquipos(v).map(Equipo => cols.map(c => ({ Codigo: 'VIB-0099', Fecha: '2026-12-29', Equipo, Tecnico: 'Ana Prueba', Estado: 'Activo' })[c] ?? '')));
+      document.getElementById('cronDashDesde').value = document.getElementById('cronDashHasta').value = '2026-12-30';
+      _renderCumplimientoLecturasFormato('2026-12-30', '2026-12-30');
+      await new Promise(x => setTimeout(x, 700));
+      return document.getElementById('z1vib_cumpResumen').textContent;
+    });
     const de = e => antes.find(f => f.Equipo === 'BOMBA DE VACIO ' + e) || {};
     check('Vibraciones en Zipaquirá: pestaña con las ocho bombas del documento en su orden; al poner ON salen los 4 puntos con aceleración, velocidad y desplazamiento, y en OFF no se pide nada',
       r.pestana === 'Vibraciones' && r.bombas.join() === ['PNEUMOFORE 1|UV30 V55', 'PNEUMOFORE 2|UV30 V55', 'PNEUMOFORE 3|UV30 V55', 'SULLAIR 1|SV 20', 'SULLAIR 2|SV 20', 'SULLAIR 3|SV 20', 'PNEUMOFORE 4|UV30 V55', 'KAESER 5|CSV 150'].map(x => 'BOMBA DE VACIO ' + x).join()
@@ -2474,11 +2510,17 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       && r.tabla.length === 1 && /6 bombas en ON y 2 en OFF/.test(r.tabla[0]) && r.tablasDoc === 6
       && /BOMBA DE VACIO PNEUMOFORE 2 · UV30 V55 — OFF En OFF: sin medición\./.test(r.documento) && /Punto 1 ?1\.1 ?0\.10 ?0\.010/.test(r.documento),
       { guardado: r.guardado, limpio: r.limpio, filas: antes.length, primera: antes[0], tabla: r.tabla, tablasDoc: r.tablasDoc, documento: r.documento.slice(0, 700) });
-    check('Vibraciones: cada bomba se grafica en Variables (12 mediciones); no va en el cumplimiento diario ni en las otras sedes; Eliminar quita las ocho filas del reporte',
+    check('Vibraciones: cada bomba se grafica en Variables (12 mediciones); no sale en las otras sedes; Eliminar quita las ocho filas del reporte',
       r.variables && r.variables.equipos === 8 && r.variables.campos.length === 12 && r.variables.campos[0] === 'Punto 1 — Aceleración A [m/s²]'
-      && r.sinCumplimiento && r.otrasSedes && despues.length === 8 && despues.every(f => f.Estado === 'Eliminada'),
-      { variables: r.variables, sinCumplimiento: r.sinCumplimiento, otrasSedes: r.otrasSedes, estados: despues.map(f => f.Estado).join() });
-    check('Vibraciones: en un celular de 360 px y en el computador no se corta ninguna etiqueta del formulario ni la tabla del documento',
+      && r.otrasSedes && despues.length === 8 && despues.every(f => f.Estado === 'Eliminada'),
+      { variables: r.variables, otrasSedes: r.otrasSedes, estados: despues.map(f => f.Estado).join() });
+    check('Vibraciones: su cumplimiento va en el Dashboard por semana (los lunes): cuenta el reporte de cualquier día de la semana, marca la semana sin medir, y no cobra el lunes de hoy ni lo anterior al reporte',
+      /^Cumplimiento semanal — Vibraciones/.test(cump.titulo) && /Se mide los lunes/.test(cump.titulo)
+      && cump.semanas.puntos === '28/12=100,04/01=0,11/01=100' && /^Cumplimiento: 67% \(16 de 24 reportes · 8 equipos × 3 semanas\)$/.test(cump.semanas.texto) && /Lo hizo: Ana Prueba \(29\/12\)/.test(cump.semanas.quien)
+      && cump.lunesATiempo.puntos === '04/01=100' && cump.martesSinMedir.puntos === '04/01=100,11/01=0'
+      && !cump.antesDeEmpezar.visible && cump.antesDeEmpezar.texto === 'Todavía no hay mediciones. La primera toca el lunes 28/12/2026.' && cump.semanas.visible
+      && /^Cumplimiento: 100% \(8 de 8 reportes · 8 equipos × 1 semana\)$/.test(cump.leido), cump);
+    check('Vibraciones: en un celular de 360 px (también con una letra ancha) y en el computador no se corta ninguna etiqueta del formulario ni la tabla del documento',
       Object.values(cortes).every(c => c.etiquetas === 0 && c.tablas === 0 && !c.pagina), cortes);
     check('Vibraciones: sin errores de JS ni avisos', errs.length === 0 && r.avisos.length === 0, { errs: errs.slice(0, 2), avisos: r.avisos });
     await ctx.close();

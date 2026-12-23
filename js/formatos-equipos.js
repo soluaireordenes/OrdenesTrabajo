@@ -332,9 +332,10 @@ const PESTANAS_FORMATOS_POR_SEDE = {
     { key: 'z1vac', label: 'Bombas de Vacío', titulo: 'Lectura de Bomba de Vacío', hoja: 'LecturasBombasVacio', codigo: 'LBV',
       formatos: ['z1BombasVacioSullair', 'z1BombasVacioPneumofore'], sinHorasDelPlan: true },
     // Las ocho bombas en un solo reporte (todosALaVez, ver vibraciones.js).
-    // Se mide una vez por semana: no va en el cumplimiento, que es por día.
+    // Se mide una vez por semana, los lunes: su cumplimiento va por semana
+    // (semanal), desde el primer lunes después de que se publicó.
     { key: 'z1vib', label: 'Vibraciones', titulo: 'Medición de Vibraciones de Vacío Falcon', hoja: 'LecturasVibraciones', codigo: 'VIB',
-      formatos: ['z1Vibraciones'], sinHorasDelPlan: true, todosALaVez: true, sinCumplimiento: true,
+      formatos: ['z1Vibraciones'], sinHorasDelPlan: true, todosALaVez: true, semanal: { desde: '2026-12-28' },
       instrucciones: 'Con el Vibration Tester UNI-T UT315A, toma la aceleración, la velocidad y el desplazamiento en los cuatro puntos de cada bomba. '
         + 'Solo se mide la bomba que está en funcionamiento (ON); la que esté apagada se deja en OFF.' },
   ],
@@ -581,13 +582,14 @@ function _formatosPrepararPestanas() {
   });
   const dashboard = document.getElementById('cronDashReportesWrap');
   propias.forEach(p => {
-    if (dashboard && !p.sinCumplimiento && !_pestanaSinFormulario(p) && !document.getElementById(p.key + '_cumpResumen')) {
+    if (dashboard && !_pestanaSinFormulario(p) && !document.getElementById(p.key + '_cumpResumen')) {
       const tarjeta = document.createElement('div');
       tarjeta.className = 'card mb-16';
       tarjeta.dataset.cumplimientoFormato = p.key;
       tarjeta.innerHTML = String(html`
-        <div class="card-head fila-centrada">${html.crudo(_ICONO_LECTURA)} Cumplimiento — ${p.label}</div>
+        <div class="card-head fila-centrada">${html.crudo(_ICONO_LECTURA)} Cumplimiento${p.semanal ? ' semanal' : ''} — ${p.label}</div>
         <div class="card-body relleno-14">
+          ${p.semanal ? html`<p class="nota-tenue" style="margin:0 0 8px;text-align:center">Se mide los lunes; cuenta el reporte hecho cualquier día de esa semana.</p>` : ''}
           <div id="${p.key}_cumpResumen" style="margin-bottom:8px;text-align:center"></div>
           <div style="position:relative;height:200px"><canvas id="chartCumplimiento_${p.key}"></canvas></div>
         </div>`);
@@ -623,9 +625,9 @@ function _formatosPrepararPestanas() {
  *  qué parte de sus equipos se reportó (los que tienen alguna lectura en el
  *  rango), igual que los demás reportes técnicos de una sede sin franjas. */
 function _renderCumplimientoLecturasFormato(desde, hasta) {
-  _pestanasFormatosDe(operacionActual).filter(p => !p.sinCumplimiento && !_pestanaSinFormulario(p)).forEach(p => {
+  _pestanasFormatosDe(operacionActual).filter(p => !_pestanaSinFormulario(p)).forEach(p => {
     _cargarYRenderCumplimientoReporte(p.hoja, _colsHojaLecturas(p), null, p.key + '_cumpResumen',
-      'chartCumplimiento_' + p.key, '_chartCumplimiento_' + p.key, desde, hasta, 'Equipo');
+      'chartCumplimiento_' + p.key, '_chartCumplimiento_' + p.key, desde, hasta, 'Equipo', p.semanal);
   });
 }
 

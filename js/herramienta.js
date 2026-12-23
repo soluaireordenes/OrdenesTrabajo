@@ -711,14 +711,16 @@ function inicializarDashboardCronograma() {
  *  dentro del Dashboard — cada uno lee su propia hoja (no depende de que
  *  esa pestaña se haya visitado antes, a diferencia de cuando este mismo
  *  cálculo vivía dentro de cada formulario). */
-async function _cargarYRenderCumplimientoReporte(sheetName, cols, horas, resumenId, canvasId, chartVar, desde, hasta, colEquipo) {
+async function _cargarYRenderCumplimientoReporte(sheetName, cols, horas, resumenId, canvasId, chartVar, desde, hasta, colEquipo, semanal) {
   try {
     await asegurarHoja(sheetName, cols);
     // Solo el tramo de fechas que se está mirando (ver _leerReportesDelRango):
     // antes se bajaba la hoja entera y se filtraba después.
-    const filas = (await _leerReportesDelRango(sheetName, desde, hasta)).filter(f => f.Estado !== 'Eliminada');
+    // Un reporte semanal cuenta su semana completa, de lunes a domingo.
+    const [ini, fin] = semanal ? [_lunesDe(desde), _sumarDiasIso(_lunesDe(hasta), 6)] : [desde, hasta];
+    const filas = (await _leerReportesDelRango(sheetName, ini, fin)).filter(f => f.Estado !== 'Eliminada');
     await _cargarGraficas();
-    _renderCumplimientoReporteTecnico(filas, horas, resumenId, canvasId, chartVar, desde, hasta, colEquipo);
+    _renderCumplimientoReporteTecnico(filas, horas, resumenId, canvasId, chartVar, desde, hasta, colEquipo, semanal);
   } catch (e) {
     const resumenEl = document.getElementById(resumenId);
     if (resumenEl) resumenEl.innerHTML = `<div style="color:var(--danger);font-size:12px">Error: ${esc(e.message)}</div>`;
@@ -759,9 +761,9 @@ function _renderTodosCumplimientosReportesTecnicos() {
 
 /** Aviso para cuando un rango de fechas se cortó por el tope de días.
  *  Antes se recortaba en silencio y parecía que el resto no tenía datos. */
-function _avisoRangoRecortado(fechas, hasta, tope) {
+function _avisoRangoRecortado(fechas, hasta, tope, unidad = 'días') {
   if (!fechas.length || fechas[fechas.length - 1] >= hasta) return '';
-  return `Se muestran solo los primeros ${tope} días (hasta el ${fmtFecha(fechas[fechas.length - 1])}). Para ver el resto, elige un rango más corto.`;
+  return `Se muestran solo los primeros ${tope} ${unidad} (hasta el ${fmtFecha(fechas[fechas.length - 1])}). Para ver el resto, elige un rango más corto.`;
 }
 
 function _htmlAvisoRangoRecortado(aviso) {

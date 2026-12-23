@@ -239,8 +239,10 @@ function _htmlDocumentoVibraciones(p, r, conTitulo) {
   // Celdas angostas: en el celular, la tabla cabe completa (los dígitos no se cortan).
   const celda = 'padding:5px 4px;border-top:1px solid var(--border);font-size:12px';
   const cabecera = celda + ';color:var(--text3);font-size:10px;font-weight:600';
-  // "Desplazamiento" se puede partir si el celular es muy angosto.
-  const titulo = c => esc(c).replace(/ (\S+ \[)/, '<br>$1').replace('Desplazamiento', 'Desplaza<wbr>miento');
+  // Con una letra ancha o un celular angosto, los títulos se parten por sílabas
+  // y la tabla sigue cabiendo completa.
+  const titulo = c => esc(c).replace(/ (\S+ \[)/, '<br>$1')
+    .replace('Aceleración', 'Acele<wbr>ración').replace('Velocidad', 'Velo<wbr>cidad').replace('Desplazamiento', 'Despla<wbr>zamiento');
   const orilla = (i, total) => i === total - 1 ? ';padding-right:8px' : '';
   const cuerpo = r.filas.slice().sort((a, b) => lugar(a.Equipo) - lugar(b.Equipo)).map(fila => {
     const f = _formatoDeLectura(p, fila.Equipo, fila.Formato);
