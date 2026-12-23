@@ -278,30 +278,47 @@ body::before {
 @keyframes loginMarcaSube { from { background-position: 0 0; } to { background-position: 0 -540px; } }
 @media (prefers-reduced-motion: reduce) { .login-marca, .login-tarjeta { animation: none; } }
 
-/* Pantalla de carga: el logo mientras arranca la app. Se quita sola al
-   terminar el arranque (_ocultarPantallaCarga) y nunca bloquea toques. */
+/* Pantalla de carga: el logo mientras arranca la app, con un halo azul que
+   "respira" detrás y el saludo de Inicio. Se quita sola al terminar el
+   arranque (_ocultarPantallaCarga): el fondo se desvanece y el logo vuela a
+   su lugar en el encabezado. Nunca bloquea toques. */
 #pantallaCarga {
   position: fixed; inset: 0; z-index: 10000;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
-  background: var(--bg);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px;
+  background-color: var(--bg);
   pointer-events: none;
-  transition: opacity .35s var(--ease), visibility .35s;
+  transition: opacity .35s var(--ease), visibility .35s, background-color .45s var(--ease);
 }
 #pantallaCarga.oculta { opacity: 0; visibility: hidden; }
+#pantallaCarga .carga-marca { position: relative; isolation: isolate; display: flex; justify-content: center; }
 #pantallaCarga .carga-logo {
-  width: min(280px, 70vw);
-  animation: cargaAparece .5s var(--ease) both;
+  width: min(250px, 64vw);
+  animation: cargaAparece .6s var(--ease) both;
 }
-#pantallaCarga .carga-barra { width: 160px; height: 3px; border-radius: 6px; background: var(--brand-light); overflow: hidden; }
-#pantallaCarga .carga-barra::after {
-  content: ''; display: block; width: 40%; height: 100%; border-radius: 6px;
-  background: var(--accent); animation: cargaBarra 1.1s ease-in-out infinite;
+#pantallaCarga .carga-halo {
+  position: absolute; left: 50%; top: 50%; z-index: -1;
+  width: min(380px, 100vw); aspect-ratio: 1; transform: translate(-50%, -50%);
+  border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(1,138,190,.22) 0%, transparent 68%); /* iPhone con iOS anterior a 16.2 */
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 24%, transparent) 0%, transparent 68%);
+  animation: cargaHaloEntra .8s var(--ease) both, cargaRespira 2.6s ease-in-out .8s infinite;
 }
+#pantallaCarga .carga-saludo { display: grid; gap: 2px; text-align: center; animation: cargaAparece .6s var(--ease) .25s both; }
+#pantallaCarga .carga-saludo b { font-size: var(--fs-md); font-weight: 600; color: var(--text); }
+#pantallaCarga .carga-saludo small { font-size: var(--fs-xs); color: var(--text2); letter-spacing: .02em; }
+/* La salida: el fondo se desvanece y el logo queda solo, volando al
+   encabezado. El vuelo y la salida del halo y el saludo los pone el código
+   (sus animaciones de entrada no dejarían que una transición los apague). */
+#pantallaCarga.saliendo { background-color: transparent; }
 @keyframes cargaAparece { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
-@keyframes cargaBarra { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@keyframes cargaHaloEntra { from { opacity: 0; transform: translate(-50%, -50%) scale(.85); } to { opacity: 1; transform: translate(-50%, -50%) scale(.92); } }
+@keyframes cargaRespira {
+  0%, 100% { transform: translate(-50%, -50%) scale(.92); opacity: 1; }
+  50% { transform: translate(-50%, -50%) scale(1.1); opacity: .75; }
+}
 @media (prefers-reduced-motion: reduce) {
   #pantallaCarga { transition: none; }
-  #pantallaCarga .carga-logo, #pantallaCarga .carga-barra::after { animation: none; }
+  #pantallaCarga .carga-logo, #pantallaCarga .carga-halo, #pantallaCarga .carga-saludo { animation: none; }
 }
 
 /* Avisos de la app (aviso()): reemplazan la ventanita gris de alert().

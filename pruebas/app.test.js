@@ -5589,6 +5589,40 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     await ctx.close();
   }
   {
+    // Pantalla de carga (idea C): halo que respira, saludo como el de Inicio
+    // y, al entrar, el logo vuela a su lugar en el encabezado.
+    const { devices } = require('playwright');
+    const abrir = async (opc, conSesion) => {
+      const ctx = await b.newContext({ ...devices['iPhone 13'], ...opc });
+      await ctx.route('**/*.workers.dev/**', r => r.fulfill({ status: 404, contentType: 'application/json', body: '{"ok":false}' }));
+      await ctx.route('**/sheets/v4/**', sheetsEnMemoria().route);
+      await ctx.addInitScript(s => {
+        if (s) { sessionStorage.setItem('gUser', JSON.stringify({ name: 'ANA PÉREZ', email: '1234567', initials: 'AP' })); sessionStorage.setItem('gToken', 'SESS.x'); sessionStorage.setItem('gRol', 'operario'); }
+        const o = Element.prototype.animate;
+        Element.prototype.animate = function (...a) { if (this.classList && this.classList.contains('carga-logo')) window.__vuelo = a[0][1].transform; return o.apply(this, a); };
+      }, conSesion);
+      const p = await ctx.newPage();
+      const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error' && /Content Security|Refused/.test(m.text())) errs.push(m.text().slice(0, 160)); });
+      await p.goto(BASE, { waitUntil: 'commit' });
+      await p.waitForSelector('#cargaSaludo', { state: 'attached' });
+      const saludo = await p.evaluate(() => document.getElementById('cargaSaludo').textContent);
+      await p.waitForTimeout(2600);
+      const fin = await p.evaluate(() => ({ queda: (() => { const c = document.getElementById('pantallaCarga'); return c ? (c.classList.contains('oculta') ? 'oculta' : 'visible') : 'quitada'; })(),
+        vuelo: window.__vuelo || '', logoEncabezado: getComputedStyle(document.querySelector('.app-header .header-logo-img')).visibility, ingreso: !!document.getElementById('loginOverlay') }));
+      await ctx.close();
+      return { saludo, ...fin, errs };
+    };
+    const con = await abrir({}, true);
+    const sin = await abrir({}, false);
+    const quieto = await abrir({ reducedMotion: 'reduce' }, true);
+    check('Pantalla de carga: con la sesión abierta saluda con el primer nombre, el logo vuela al encabezado y la pantalla se quita',
+      /^Buen(os|as) (días|tardes|noches), Ana$/.test(con.saludo) && /^translate\(.+\) scale\(0?\.\d+\)$/.test(con.vuelo) && con.queda === 'quitada' && con.logoEncabezado === 'visible' && !con.ingreso, con);
+    check('Pantalla de carga: sin sesión saluda sin nombre y solo se desvanece detrás del ingreso (sin vuelo)',
+      /^Buen(os|as) (días|tardes|noches)$/.test(sin.saludo) && !sin.vuelo && sin.queda === 'quitada' && sin.ingreso, sin);
+    check('Pantalla de carga: con "reducir movimiento" no hay vuelo, solo se desvanece', !quieto.vuelo && quieto.queda === 'quitada' && quieto.logoEncabezado === 'visible', quieto);
+    check('Pantalla de carga: sin errores de JS ni bloqueos de la CSP', [con, sin, quieto].every(x => !x.errs.length), [con.errs, sin.errs, quieto.errs]);
+  }
+  {
     // Modo oscuro sin parches claros ni letra que no se lea: listas de
     // órdenes, el detalle con una observación interna, el Histórico y el
     // inventario de equipos, la herramienta incompleta, Movimientos del

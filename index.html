@@ -12,7 +12,7 @@
      traer scripts de afuera ni mandar datos a otros servidores: solo al
      proxy y a los scripts de fotos de Google. Si se agrega un servicio
      nuevo, va aquí en connect-src. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-+GwDLacQQL5DBbovKQu9so8vkBV7NGlQIT2kzh2ZQHU=' 'sha256-OGmm1Ky9U0dXvG2Zt+adh3WzOzVKWQTyw70+tvEF9vE=' 'sha256-waAFp+nEM92VFxxnkw1rbaBpbBJFADairET27BLw6Qc=' 'sha256-LImUYa76unVg/P/2ijGdFaYXL6E46StJkxMOVLplqXo=' 'sha256-XsEvYQeI61UwT9Mz4WdasBY8eAeHqQfnMuYdrCWz23s='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://solucionaire-proxy.soluaire-ordenes.workers.dev https://script.google.com https://script.googleusercontent.com; media-src 'self' data: blob:; frame-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-+GwDLacQQL5DBbovKQu9so8vkBV7NGlQIT2kzh2ZQHU=' 'sha256-OGmm1Ky9U0dXvG2Zt+adh3WzOzVKWQTyw70+tvEF9vE=' 'sha256-waAFp+nEM92VFxxnkw1rbaBpbBJFADairET27BLw6Qc=' 'sha256-x3YjsL+/I/f/xiChBPCEb528IwlkKmb9y5187A9IsVo=' 'sha256-XsEvYQeI61UwT9Mz4WdasBY8eAeHqQfnMuYdrCWz23s='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://solucionaire-proxy.soluaire-ordenes.workers.dev https://script.google.com https://script.googleusercontent.com; media-src 'self' data: blob:; frame-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Órdenes de Trabajo — SolucionAIRE</title>
 <!-- Aplica el tema guardado ANTES de pintar, para que no haya destello claro
      al abrir en modo oscuro. Por defecto queda en claro (el modo oscuro es
@@ -49,7 +49,7 @@
      bajan en paralelo sin frenar el pintado y corren EN ESTE ORDEN cuando la
      página terminó de leerse. Lo que un archivo usa al cargar tiene que
      venir de uno anterior. El ?v= lo pone scripts-despliegue/sellar-versiones.js. -->
-<link rel="stylesheet" href="css/app.css?v=b249c27248">
+<link rel="stylesheet" href="css/app.css?v=c9e9e3cd14">
 <script src="js/manejadores.js?v=4f4e8c980d" defer></script>
 <script src="js/mapa.js?v=c1b9c8f495" defer></script>
 <script src="js/arranque.js?v=b182e3cdba" defer></script>
@@ -60,7 +60,7 @@
 <script src="js/repuestos.js?v=aa5487b3bc" defer></script>
 <script src="js/descuentos.js?v=41bac8b15a" defer></script>
 <script src="js/menu-lateral.js?v=da8cf8c113" defer></script>
-<script src="js/inicio-y-navegacion.js?v=5aa91a8800" defer></script>
+<script src="js/inicio-y-navegacion.js?v=9b217e17e9" defer></script>
 <script src="js/ordenes-paneles.js?v=a6c8e769ec" defer></script>
 <script src="js/equipos.js?v=2f6f10c793" defer></script>
 <script src="js/cronograma-datos.js?v=b773b7f890" defer></script>
@@ -125,15 +125,30 @@
 </header>
 
 <!-- Pantalla de carga: se pinta enseguida y se va cuando la app terminó de
-     arrancar. Usa el mismo logo del encabezado (no se repite la imagen). -->
+     arrancar. Usa el mismo logo del encabezado (no se repite la imagen): un
+     halo azul "respira" detrás, saluda como Inicio y, al terminar, el logo
+     vuela a su lugar en el encabezado mientras aparece la app
+     (_ocultarPantallaCarga). -->
 <div id="pantallaCarga" role="status" aria-label="Cargando el sistema">
-  <div class="carga-logo logo-marca" role="img" aria-label="SolucionAIRE · atera"></div>
-  <div class="carga-barra"></div>
+  <div class="carga-marca">
+    <div class="carga-halo" aria-hidden="true"></div>
+    <div class="carga-logo logo-marca" role="img" aria-label="SolucionAIRE · atera"></div>
+  </div>
+  <div class="carga-saludo" aria-hidden="true"><b id="cargaSaludo"></b><small>Preparando tu jornada</small></div>
 </div>
 <script>
   (function () {
     var p = document.getElementById('pantallaCarga');
     window._pantallaCargaDesde = Date.now();
+    // El saludo, como el de Inicio; con el primer nombre si ya se había entrado.
+    var h = new Date().getHours();
+    var saludo = h >= 5 && h < 12 ? 'Buenos días' : h >= 12 && h < 19 ? 'Buenas tardes' : 'Buenas noches';
+    try {
+      var u = JSON.parse(sessionStorage.getItem('gUser') || 'null');
+      var n = u && sessionStorage.getItem('gToken') ? String(u.name || '').trim().split(/\s+/)[0] : '';
+      if (n && !/^\d/.test(n)) saludo += ', ' + n.charAt(0).toUpperCase() + n.slice(1).toLowerCase();
+    } catch (e) { /* navegador sin almacenamiento: saludo sin nombre */ }
+    document.getElementById('cargaSaludo').textContent = saludo;
     // Respaldo: si el arranque falla, que no se quede tapando la app.
     setTimeout(function () { p.classList.add('oculta'); }, 8000);
   })();

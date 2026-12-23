@@ -734,13 +734,52 @@ function renderSaludoInicio() {
   cont.style.display = '';
 }
 
-/** Quita la pantalla de carga. Se deja al menos medio segundo para que no
- *  sea un parpadeo. */
+/** Quita la pantalla de carga. Se deja al menos 0,8 segundos, para que no
+ *  sea un parpadeo y alcance a leerse el saludo.
+ *  Si se entra a la app, el logo no desaparece: el fondo se desvanece y el
+ *  mismo logo vuela, encogiéndose, hasta el del encabezado, que aparece justo
+ *  cuando llega (no hay corte entre la carga y la app). Si lo que sigue es la
+ *  pantalla de ingreso, si el encabezado no se ve o si el teléfono pide
+ *  reducir el movimiento, solo se desvanece. */
+const CARGA_MINIMO_MS = 800;
+const CARGA_VUELO_MS = 700;
 function _ocultarPantallaCarga() {
   const p = document.getElementById('pantallaCarga');
-  if (!p || p.classList.contains('oculta')) return;
-  const espera = Math.max(0, 500 - (Date.now() - (window._pantallaCargaDesde || 0)));
-  setTimeout(() => { p.classList.add('oculta'); setTimeout(() => p.remove(), 400); }, espera);
+  if (!p || p.classList.contains('oculta') || p.classList.contains('saliendo')) return;
+  const espera = Math.max(0, CARGA_MINIMO_MS - (Date.now() - (window._pantallaCargaDesde || 0)));
+  setTimeout(() => {
+    const desvanecer = () => { p.classList.add('oculta'); setTimeout(() => p.remove(), 400); };
+    const logo = p.querySelector('.carga-logo');
+    const destino = document.querySelector('.app-header .header-logo-img');
+    const r0 = logo && logo.getBoundingClientRect();
+    const r1 = destino && destino.getBoundingClientRect();
+    if (!r0 || !r1 || !r0.width || !r1.width || document.getElementById('loginOverlay')
+      || typeof logo.animate !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      desvanecer();
+      return;
+    }
+    const dx = (r1.left + r1.width / 2) - (r0.left + r0.width / 2);
+    const dy = (r1.top + r1.height / 2) - (r0.top + r0.height / 2);
+    const k = r1.width / r0.width;
+    let listo = false;
+    const terminar = () => {
+      if (listo) return;
+      listo = true;
+      destino.style.visibility = '';
+      p.remove();
+    };
+    destino.style.visibility = 'hidden'; // el del encabezado aparece cuando el otro llega
+    logo.style.animation = 'none';
+    p.classList.add('saliendo');
+    try {
+      p.querySelectorAll('.carga-halo, .carga-saludo').forEach(el => el.animate(
+        [{ opacity: getComputedStyle(el).opacity }, { opacity: 0 }], { duration: 250, easing: 'ease-out', fill: 'forwards' }));
+      logo.animate([{ transform: 'none' }, { transform: `translate(${dx}px, ${dy}px) scale(${k})` }],
+        { duration: CARGA_VUELO_MS, easing: 'cubic-bezier(.65, 0, .25, 1)', fill: 'forwards' })
+        .finished.then(terminar, terminar);
+    } catch (_) { terminar(); }
+    setTimeout(terminar, CARGA_VUELO_MS + 300); // por si la animación no avisa (pestaña en segundo plano)
+  }, espera);
 }
 
 function renderKpisInicio() {
