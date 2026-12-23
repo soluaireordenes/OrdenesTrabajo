@@ -82,10 +82,11 @@ const _variablesVibraciones = (estado, partes = ['']) => [['Estado', 'Estado', e
       .map(([nombre, corto]) => [punto, `${parte}P${n}${nombre}`, `${punto} — ${corto}`, { corto, negativo: false, mostrarSi: { col: VIB_COL_ESTADO, valores: ['ON'] } }]);
   })));
 // Los motores del documento "Medición de Vibraciones Falcon" (diciembre de
-// 2026), por sección y en su orden.
+// 2026), por sección y en su orden. El documento dice IR200: es el IR160 de
+// emergencia, y va con el nombre que ya tiene en la app.
 const VIB_MOTORES_FALCON = [
   { grupo: 'Drycoolers', equipos: [1, 2, 3, 4].flatMap(d => [1, 2].map(b => `DRYCOOLER ${d} BOMBA ${b}`)) },
-  { grupo: 'Compresores de tornillo', equipos: ['COMPRESOR NX220', 'COMPRESOR IR200', 'COMPRESOR NX55', 'COMPRESOR NX18'] },
+  { grupo: 'Compresores de tornillo', equipos: ['COMPRESOR NX220', 'COMPRESOR IR160', 'COMPRESOR NX55', 'COMPRESOR NX18'] },
   { grupo: 'Bombas de recirculación (segundo piso)', equipos: ['BOMBA DE RECIRCULACION 1', 'BOMBA DE RECIRCULACION 2'] },
 ];
 const _BOMBAS_VACIO_Z2 = marca => EQUIPOS_ZIPAQUIRA2['Bombas de Vacío'].filter(e => marca.test(e));

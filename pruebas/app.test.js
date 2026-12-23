@@ -2593,8 +2593,8 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     check('Vibraciones Drycoolers: pestaña aparte con los 14 equipos del documento por sección; un ON/OFF por bomba y uno por compresor, que en ON pide el motor y el ventilador',
       r.pestana === 'Vibraciones Drycoolers' && r.tecnicos && r.estados === 14
       && r.orden === 'Drycoolers|' + [1, 2, 3, 4].flatMap(d => [1, 2].map(x => `DRYCOOLER ${d} BOMBA ${x}`)).join('|')
-        + '|Compresores de tornillo|COMPRESOR NX220|COMPRESOR IR200|COMPRESOR NX55|COMPRESOR NX18|Bombas de recirculación (segundo piso)|BOMBA DE RECIRCULACION 1|BOMBA DE RECIRCULACION 2'
-      && /^Di si está en ON o en OFF: COMPRESOR IR200\.$/.test(r.sinEstado) && r.bomba === 'Punto 1,Punto 2,Punto 3,Punto 4' && r.apagado === ''
+        + '|Compresores de tornillo|COMPRESOR NX220|COMPRESOR IR160|COMPRESOR NX55|COMPRESOR NX18|Bombas de recirculación (segundo piso)|BOMBA DE RECIRCULACION 1|BOMBA DE RECIRCULACION 2'
+      && /^Di si está en ON o en OFF: COMPRESOR IR160\.$/.test(r.sinEstado) && r.bomba === 'Punto 1,Punto 2,Punto 3,Punto 4' && r.apagado === ''
       && r.compresor === ['Motor', 'Ventilador'].flatMap(x => [1, 2, 3, 4].map(n => `${x} — Punto ${n}`)).join(), r);
     check('Vibraciones Drycoolers: se guarda una fila por equipo en su propia hoja; la tabla, "Ver" (motor y ventilador por separado) y Variables lo muestran, y no se corta en el celular ni en el computador',
       /^Reporte VBD-0001(-\w+)? guardado: 3 equipos en ON y 11 en OFF\. Quedó sin llenar: COMPRESOR NX220 \(Ventilador — Punto 2, Ventilador — Punto 3 y Ventilador — Punto 4\)\.$/.test(r.guardado) && r.preguntas.length === 1
