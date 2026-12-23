@@ -124,7 +124,7 @@ después se corre el mismo comando.
 | `herramienta.js` | Inventario de herramienta por turno |
 | `entrega-turno.js` | Entrega de turno y observaciones por operario |
 | `formatos-equipos.js` | Lecturas por formato de equipo de Perú (sus listas de SharePoint) |
-| `vibraciones.js` | Medición de vibraciones de las bombas de vacío de Zipaquirá: las ocho en un solo reporte |
+| `vibraciones.js` | Mediciones de vibraciones de Zipaquirá: las bombas de vacío en un reporte; drycoolers, compresores de tornillo y recirculación en otro |
 | `reportes-tecnicos.js` | Reportes técnicos (motor común y cada reporte) |
 | `historico.js` | Histórico por equipo y lectura del final de una hoja |
 | `hoja-de-vida.js` | Hoja de vida de equipos (HVD) |

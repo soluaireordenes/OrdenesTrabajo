@@ -1913,7 +1913,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       && filaJoy4[col(rep, 'Z2PresionSistema')] === '95' && filaJoy4[col(rep, 'Z2HorasUso')] === '' && horasDe('JOY 4') === undefined,
       { malo: r.parcialMalo, parcial: r.parcial, filaJoy4: filaJoy4.slice(0, 10) });
     check('Reporte de compresores: Zipaquirá 1 sigue con sus 7 reportes técnicos (más Bombas de Vacío y Vibraciones), la franja horaria, sus 7 compresores, su lista de técnicos, la pregunta de hora/fecha, la PDT y las temperaturas de estator',
-      r.zipa1.tecnicas === 9 && r.zipa1.hora && r.zipa1.fechaFija && r.zipa1.compresores === 7 && r.zipa1.tecnicos > 10
+      r.zipa1.tecnicas === 10 && r.zipa1.hora && r.zipa1.fechaFija && r.zipa1.compresores === 7 && r.zipa1.tecnicos > 10
       && r.zipa1.horaFecha && r.zipa1.pdt, r.zipa1);
     check('Reporte de compresores Zipaquirá 2: sin errores de JS ni avisos', errs.length === 0 && r.avisos.length === 0, { errs: errs.slice(0, 2), avisos: r.avisos });
     await ctx.close();
@@ -2496,7 +2496,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     });
     const de = e => antes.find(f => f.Equipo === 'BOMBA DE VACIO ' + e) || {};
     check('Vibraciones en Zipaquirá: pestaña con las ocho bombas del documento en su orden; al poner ON salen los 4 puntos con aceleración, velocidad y desplazamiento, y en OFF no se pide nada',
-      r.pestana === 'Vibraciones' && r.bombas.join() === ['PNEUMOFORE 1|UV30 V55', 'PNEUMOFORE 2|UV30 V55', 'PNEUMOFORE 3|UV30 V55', 'SULLAIR 1|SV 20', 'SULLAIR 2|SV 20', 'SULLAIR 3|SV 20', 'PNEUMOFORE 10|UV30 V55', 'KAESER 5|CSV 150'].map(x => 'BOMBA DE VACIO ' + x).join()
+      r.pestana === 'Vibraciones Bombas de Vacío' && r.bombas.join() === ['PNEUMOFORE 1|UV30 V55', 'PNEUMOFORE 2|UV30 V55', 'PNEUMOFORE 3|UV30 V55', 'SULLAIR 1|SV 20', 'SULLAIR 2|SV 20', 'SULLAIR 3|SV 20', 'PNEUMOFORE 10|UV30 V55', 'KAESER 5|CSV 150'].map(x => 'BOMBA DE VACIO ' + x).join()
       && r.sinElegir === 0 && r.on === 12 && r.off === 0 && r.puntos === 'Punto 1,Punto 2,Punto 3,Punto 4'
       && r.medidas === 'Aceleración A · m/s²,Velocidad V · cm/s,Desplazamiento D · mm' && r.sinSigno && r.tecnicosIguales,
       { pestana: r.pestana, bombas: r.bombas, sinElegir: r.sinElegir, on: r.on, off: r.off, puntos: r.puntos, medidas: r.medidas, tecnicosIguales: r.tecnicosIguales });
@@ -2518,7 +2518,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       && r.sinPareja === 'BOMBA DE VACIO KAESER 5' && r.otrasSedes && despues.length === 8 && despues.every(f => f.Estado === 'Eliminada'),
       { variables: r.variables, sinPareja: r.sinPareja, otrasSedes: r.otrasSedes, estados: despues.map(f => f.Estado).join() });
     check('Vibraciones: su cumplimiento va en el Dashboard por semana (los lunes): cuenta el reporte de cualquier día de la semana, marca la semana sin medir, y no cobra el lunes de hoy ni lo anterior al reporte',
-      /^Cumplimiento semanal — Vibraciones/.test(cump.titulo) && /Se mide los lunes/.test(cump.titulo)
+      /^Cumplimiento semanal — Vibraciones Bombas de Vacío/.test(cump.titulo) && /Se mide los lunes/.test(cump.titulo)
       && cump.semanas.puntos === '28/12=100,04/01=0,11/01=100' && /^Cumplimiento: 67% \(16 de 24 reportes · 8 equipos × 3 semanas\)$/.test(cump.semanas.texto) && /Lo hizo: Ana Prueba \(29\/12\)/.test(cump.semanas.quien)
       && cump.lunesATiempo.puntos === '04/01=100' && cump.martesSinMedir.puntos === '04/01=100,11/01=0'
       && !cump.antesDeEmpezar.visible && cump.antesDeEmpezar.texto === 'Todavía no hay mediciones. La primera toca el lunes 28/12/2026.' && cump.semanas.visible
@@ -2526,6 +2526,87 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     check('Vibraciones: en un celular de 360 px (también con una letra ancha) y en el computador no se corta ninguna etiqueta del formulario ni la tabla del documento',
       Object.values(cortes).every(c => c.etiquetas === 0 && c.tablas === 0 && !c.pagina), cortes);
     check('Vibraciones: sin errores de JS ni avisos', errs.length === 0 && r.avisos.length === 0, { errs: errs.slice(0, 2), avisos: r.avisos });
+    await ctx.close();
+  }
+  {
+    // Zipaquirá: vibraciones de los demás motores de Falcon (drycoolers,
+    // compresores de tornillo y recirculación), también en un solo reporte.
+    const fake = sheetsEnMemoria();
+    const { ctx, p, errs } = await nuevaPagina(b, { '**/sheets/v4/**': fake.route });
+    const id1 = await p.evaluate(() => OPERACIONES.zipaquira.spreadsheetId);
+    const r = await p.evaluate(async () => {
+      const espera = ms => new Promise(x => setTimeout(x, ms));
+      const avisos = []; window.alert = m => avisos.push(String(m));
+      const preguntas = []; window.confirmarAccion = async o => { preguntas.push(o.titulo + ' ' + o.texto); return true; };
+      googleAccessToken = 'SESS.x'; usuarioRol = 'admin'; currentUser = { name: 'Ana Prueba', email: 'ana@x', initials: 'AP' };
+      operacionActual = 'zipaquira'; operacionAutenticada = true; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.zipaquira.spreadsheetId;
+      await showPanel('cronograma'); await espera(600);
+      const out = { avisos, preguntas, pestana: document.getElementById('cronTab-z1vdr')?.textContent.trim() || '' };
+      cronMostrarSubTab('z1vdr'); await espera(600);
+      const $ = id => document.getElementById(id), msg = () => $('z1vdr_msg').textContent;
+      const poner = (id, v) => { const el = $('z1vdr_' + id); el.value = v; el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); };
+      const puntos = i => [...document.querySelectorAll(`#z1vdr_${i}_bomba .titulo-grupo`)].filter(x => x.offsetParent).map(x => x.textContent).join();
+      // Las secciones y los equipos, en el orden del documento.
+      out.orden = [...document.querySelectorAll('#z1vdr_campos .vib-seccion, #z1vdr_campos .vib-nombre')].map(x => x.textContent).join('|');
+      out.tecnicos = JSON.stringify([...$('z1vdr_tecnico').options].map(o => o.value)) === JSON.stringify([...$('z1vib_tecnico').options].map(o => o.value).slice(0, 1).concat(_tecnicosConAjustes('zipaquira', TECNICOS_REPORTE_COMPRESORES), 'Otras'));
+      out.estados = document.querySelectorAll('#z1vdr_campos .vib-estado select').length;
+      $('z1vdr_tecnico').value = $('z1vdr_tecnico').options[1].value;
+      for (let i = 0; i < 14; i++) if (i !== 9) poner(i + '_VibEstado', [0, 8, 12].includes(i) ? 'ON' : 'OFF');
+      await guardarLecturaFormato('z1vdr'); out.sinEstado = msg();
+      poner('9_VibEstado', 'OFF');
+      out.bomba = puntos(0); out.compresor = puntos(8); out.apagado = puntos(9);
+      const medir = (id, base) => { for (let n = 1; n <= 4; n++) { poner(`${id}P${n}Aceleracion`, base + '.' + n); poner(`${id}P${n}Velocidad`, '0.' + n); poner(`${id}P${n}Desplazamiento`, '0.0' + n); } };
+      medir('0_Vib', 1); medir('8_VibMotor', 2); medir('12_Vib', 4);
+      poner('8_VibVentiladorP1Aceleracion', '3.1'); poner('8_VibVentiladorP1Velocidad', '0.5'); poner('8_VibVentiladorP1Desplazamiento', '0.05');
+      await guardarLecturaFormato('z1vdr'); out.guardado = msg();
+      const codigo = _lecturasFormato.z1vdr[0].Codigo;
+      $('z1vdr_filtroDesde').value = '2020-01-01'; renderTablaLecturasFormato('z1vdr'); await espera(500);
+      out.tabla = [...document.querySelectorAll('#z1vdr_tablaWrap tr')].map(t => t.textContent.replace(/\s+/g, ' ').trim());
+      verLecturaFormato('z1vdr', codigo);
+      const doc = document.querySelector('.ventana-fondo');
+      out.documento = doc.textContent.replace(/\s+/g, ' ');
+      // En el PDF, cada fila (dos equipos) es un bloque que no se parte entre dos hojas.
+      out.filasPdf = [...doc.querySelectorAll('[style*="page-break-inside"]')].map(x => x.children.length).join();
+      out.filasCompresor = [...doc.querySelectorAll('table')][1]?.innerText.split('\n').map(x => x.split('\t')[0]).filter(x => /^(Motor|Ventilador|Punto \d)/.test(x)).join();
+      doc.remove();
+      const ap = _apartadosVariablesDe('zipaquira').find(a => a.key === 'z1vdr');
+      out.variables = ap ? { equipos: ap.lista().length, bomba: ap.fuentes[0].campos('DRYCOOLER 1 BOMBA 1').length, compresor: ap.fuentes[0].campos('COMPRESOR NX220').map(c => c.label) } : null;
+      out.otrasSedes = ['zipaquira2', 'peru'].every(s => !_pestanasFormatosDe(s).some(x => x.key === 'z1vdr'));
+      out.cumplimiento = document.querySelector('[data-cumplimiento-formato="z1vdr"]')?.textContent.replace(/\s+/g, ' ').trim() || '';
+      return out;
+    });
+    const cortes = {};
+    for (const width of [360, 1366]) {
+      await p.setViewportSize({ width, height: 740 });
+      cortes[width] = await p.evaluate(async () => {
+        const el = document.getElementById('z1vdr_8_VibEstado'); el.value = 'ON'; el.dispatchEvent(new Event('change', { bubbles: true }));
+        verLecturaFormato('z1vdr', _lecturasFormato.z1vdr[0].Codigo); await new Promise(x => setTimeout(x, 200));
+        const seSale = x => x.scrollWidth > x.clientWidth + 1, doc = document.querySelector('.ventana-fondo');
+        const res = [...document.querySelectorAll('#z1vdr_8_bomba .vib-medida label')].filter(seSale).length
+          + [...doc.querySelectorAll('table')].filter(t => seSale(t.parentElement)).length + (seSale(document.documentElement) ? 1 : 0);
+        doc.remove(); return res;
+      });
+    }
+    const [cab, ...filas] = fake.hoja(id1, 'LecturasVibracionesDrycoolers') || [[]];
+    const datos = filas.map(f => Object.fromEntries(cab.map((c, i) => [c, f[i] ?? ''])));
+    const de = e => datos.find(f => f.Equipo === e) || {};
+    check('Vibraciones Drycoolers: pestaña aparte con los 14 equipos del documento por sección; un ON/OFF por bomba y uno por compresor, que en ON pide el motor y el ventilador',
+      r.pestana === 'Vibraciones Drycoolers' && r.tecnicos && r.estados === 14
+      && r.orden === 'Drycoolers|' + [1, 2, 3, 4].flatMap(d => [1, 2].map(x => `DRYCOOLER ${d} BOMBA ${x}`)).join('|')
+        + '|Compresores de tornillo|COMPRESOR NX220|COMPRESOR IR200|COMPRESOR NX55|COMPRESOR NX18|Bombas de recirculación (segundo piso)|BOMBA DE RECIRCULACION 1|BOMBA DE RECIRCULACION 2'
+      && /^Di si está en ON o en OFF: COMPRESOR IR200\.$/.test(r.sinEstado) && r.bomba === 'Punto 1,Punto 2,Punto 3,Punto 4' && r.apagado === ''
+      && r.compresor === ['Motor', 'Ventilador'].flatMap(x => [1, 2, 3, 4].map(n => `${x} — Punto ${n}`)).join(), r);
+    check('Vibraciones Drycoolers: se guarda una fila por equipo en su propia hoja; la tabla, "Ver" (motor y ventilador por separado) y Variables lo muestran, y no se corta en el celular ni en el computador',
+      /^Reporte VBD-0001(-\w+)? guardado: 3 equipos en ON y 11 en OFF\. Quedó sin llenar: COMPRESOR NX220 \(Ventilador — Punto 2, Ventilador — Punto 3 y Ventilador — Punto 4\)\.$/.test(r.guardado) && r.preguntas.length === 1
+      && datos.length === 14 && new Set(datos.map(f => f.Codigo)).size === 1 && (fake.hoja(id1, 'LecturasVibraciones') || []).length < 2
+      && de('COMPRESOR NX220').VibMotorP4Aceleracion === '2.4' && de('COMPRESOR NX220').VibVentiladorP1Velocidad === '0.5' && de('COMPRESOR NX220').VibP1Aceleracion === ''
+      && de('DRYCOOLER 1 BOMBA 1').VibP2Aceleracion === '1.2' && de('BOMBA DE RECIRCULACION 1').VibP3Desplazamiento === '0.03' && de('COMPRESOR NX18').VibEstado === 'OFF'
+      && r.tabla.length === 2 && /Equipos/.test(r.tabla[0]) && /3 equipos en ON y 11 en OFF/.test(r.tabla[1])
+      && r.filasCompresor === 'Motor,Punto 1,Punto 2,Punto 3,Punto 4,Ventilador,Punto 1,Punto 2,Punto 3,Punto 4'
+      && r.filasPdf === '2,2,2,2,2,2,2' && r.variables?.equipos === 14 && r.variables.bomba === 12 && r.variables.compresor.length === 24 && r.variables.compresor[12] === 'Ventilador — Punto 1 — Aceleración A [m/s²]'
+      && r.otrasSedes && /^Cumplimiento semanal — Vibraciones Drycoolers Se mide los lunes/.test(r.cumplimiento)
+      && !cortes[360] && !cortes[1366] && errs.length === 0 && r.avisos.length === 0,
+      { guardado: r.guardado, preguntas: r.preguntas, tabla: r.tabla, filasCompresor: r.filasCompresor, filasPdf: r.filasPdf, variables: r.variables, cumplimiento: r.cumplimiento, cortes, n: datos.length, nx220: de('COMPRESOR NX220'), errs: errs.slice(0, 2), avisos: r.avisos });
     await ctx.close();
   }
   {
@@ -4356,7 +4437,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       && r2.seccion.sub === '1,-,3' && r2.seccion.subResumen === 'última: SUB 3 · 1 cambio' && r2.seccion.subTitulo === preparar.baja[0]
       && r2.temperaturas === 'Temperatura de sala [°C] | Temperatura ambiente [°C]' && r2.vacio.graficas === 17 && r2.vacio.sinDatos, r2.seccion);
     check('Variables: Zipaquirá 1 sigue con sus 6 apartados (más Bombas de Vacío y Vibraciones) y sus 7 compresores, el catálogo del bot no cambia y las demás sedes siguen sin Variables; sin errores de JS ni avisos',
-      r2.zipa1.pestanas === 'compresores,secadores,emergencia,decorado,drycoolers,auxiliares,z1vac,z1vib' && r2.zipa1.abre === 'compresores'
+      r2.zipa1.pestanas === 'compresores,secadores,emergencia,decorado,drycoolers,auxiliares,z1vac,z1vib,z1vdr' && r2.zipa1.abre === 'compresores'
       && r2.zipa1.equipos === 7 && r2.zipa1.grupos === 0 && r2.zipa1.catalogo.sinEntrega && r2.zipa1.catalogo.conPdt && !r2.otraSede
       && errs.length === 0, { zipa1: r2.zipa1, otraSede: r2.otraSede, errs: errs.slice(0, 2) });
     await ctx.close();
@@ -5072,7 +5153,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     });
     check('Orden: Reportes en dos grupos (Turno y Reportes técnicos); los técnicos solo en Zipaquirá y sin repetir "Reporte"',
       r.turno === 'actividades,entregasala,temporal,dashboard,observaciones,condiciones,herramienta'
-      && r.tecnicos === 'compresores,formacion,secadores,drycoolers,decorado,emergencia,presiondrycooler,z1vac,z1vib'
+      && r.tecnicos === 'compresores,formacion,secadores,drycoolers,decorado,emergencia,presiondrycooler,z1vac,z1vib,z1vdr'
       && !/Reporte /.test(r.nombresTecnicos) && r.tecnicosZipa !== 'none' && r.tecnicosSoacha === 'none', r);
     check('Reportes de Perú: Observaciones y Condiciones Inseguras (además de Actividades Temporales y Dashboard) y sus reportes técnicos; Soacha sigue sin ellas',
       r.visiblesPeru === 'temporal,dashboard,observaciones,condiciones | compresores,formacion,larr,lsec,ldry,lrec,ldec,leme,lvac' && r.observacionesPeru && r.condicionesPeru
@@ -6737,7 +6818,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     check('Perú: Reportes técnicos con Compresores, Formación y las lecturas por formato (Arrancadores, Secadores, Drycoolers, Recirculación, Decorado, Emergencia y Bombas de Vacío); Zipaquirá no las tiene (solo sus pestañas de bombas de vacío y vibraciones)',
       r.tecnicos === 'compresores,formacion,larr,lsec,ldry,lrec,ldec,leme,lvac'
       && r.etiquetas === 'Arrancadores,Secadores,Drycoolers,Recirculación,Decorado,Emergencia,Bombas de Vacío'
-      && r.compresoresTecnicos === t9 && r.zipaquira === 'z1vac,z1vib', { pestanas: r.tecnicos, etiquetas: r.etiquetas, zipaquira: r.zipaquira });
+      && r.compresoresTecnicos === t9 && r.zipaquira === 'z1vac,z1vib,z1vdr', { pestanas: r.tecnicos, etiquetas: r.etiquetas, zipaquira: r.zipaquira });
     check('Perú: Secadores por formato (Fusheng, IR, Kaeser, Risheng), cada uno con sus variables; pide el estado y que las mediciones sean números',
       r.secadores.grupos === 'Secador Fusheng:4 | Secador Ingersoll Rand / Emergencia:4 | Secador Kaeser:4 | Secador Risheng:2' && r.secadores.tecnicos === t9 && r.secadores.fechaHoy
       && r.secadores.fusheng.campos === 13 && /Secador Fusheng \(13 variables\)/.test(r.secadores.fusheng.formato) && r.secadores.fusheng.estado === 'Operando,No operando,En espera'

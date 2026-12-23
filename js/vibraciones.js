@@ -1,17 +1,20 @@
 /* ══════════════════════════════════════════════
-   MEDICIÓN DE VIBRACIONES DE VACÍO (Zipaquirá, operación Falcon)
+   MEDICIÓN DE VIBRACIONES (Zipaquirá, operación Falcon)
 
-   Calcado del documento "Medición de Vibraciones Falcon Bombas de Vacío"
-   (diciembre de 2026): un solo reporte con la fecha, el técnico y las ocho
-   bombas. De cada una se dice si está en ON o en OFF y, si está en ON, la
-   aceleración, la velocidad y el desplazamiento de sus cuatro puntos.
+   Dos reportes calcados de los documentos de la operación (diciembre de
+   2026): el de las ocho bombas de vacío, y el de las bombas de los
+   drycoolers, los compresores de tornillo y las bombas de recirculación.
+   Cada uno es un solo reporte con la fecha, el técnico y todos sus equipos.
+   De cada equipo se dice si está en ON o en OFF y, si está en ON, la
+   aceleración, la velocidad y el desplazamiento de sus cuatro puntos (en un
+   compresor, los del motor y los del ventilador).
 
-   Es una pestaña de lecturas por formato (formatos-equipos.js) marcada con
+   Cada una es una pestaña de lecturas por formato (formatos-equipos.js) marcada con
    todosALaVez: en pantalla van todos los equipos juntos y se guardan de una
-   vez, pero en la hoja (LecturasVibraciones) queda una fila por bomba, con
-   el mismo código. Así cada bomba se grafica en Variables como las demás
-   lecturas, y la tabla, "Ver", el PDF y Eliminar tratan las ocho filas como
-   un solo reporte.
+   vez, pero en su hoja queda una fila por equipo, con el mismo código. Así
+   cada equipo se grafica en Variables como las demás lecturas, y la tabla,
+   "Ver", el PDF y Eliminar tratan todas las filas como un solo reporte. En
+   el código, "bomba" es cualquiera de esos equipos.
 ══════════════════════════════════════════════ */
 
 /** Las bombas del reporte, en el orden del documento. */
@@ -66,7 +69,7 @@ function _vibArmarBombas(p) {
           : html`<input id="${prefijo}_${c.id}"${c.texto ? '' : html.crudo(' inputmode="decimal"')} autocomplete="off">`}
     </div>`;
   };
-  cont.innerHTML = String(html`${equipos.map((equipo, i) => {
+  const armar = (equipo, i) => {
     const prefijo = `${p.key}_${i}`, campos = _camposFormulario(_formatoDeLectura(p, equipo));
     const estado = campos.find(c => c.col === VIB_COL_ESTADO);
     const modelo = VIB_MODELOS[equipo];
@@ -85,7 +88,11 @@ function _vibArmarBombas(p) {
           <div class="vib-medidas">${g.campos.map(c => medida(prefijo, c))}</div>
         </div>`)}
     </fieldset>`;
-  })}`);
+  };
+  // Con secciones (gruposEquipos), cada una con su título.
+  cont.innerHTML = String(html`${_gruposEquiposPestana(p).map(g => html`
+    ${p.gruposEquipos ? html`<h3 class="vib-seccion">${g.grupo}</h3>` : ''}
+    ${g.equipos.map(e => armar(e, equipos.indexOf(e)))}`)}`);
   equipos.forEach((equipo, i) => _formularioDinamico(document.getElementById(`${p.key}_${i}_bomba`),
     _camposFormulario(_formatoDeLectura(p, equipo)), `${p.key}_${i}`));
   _avanceFormulario(cont);
@@ -105,10 +112,11 @@ function _vibFaltantes({ equipo, visibles, porColumna }) {
   const grupos = _agruparCamposReporte(visibles.filter(c => c.texto !== true && !c.calculado))
     .filter(g => g.campos.some(c => porColumna[c.col] === undefined)).map(g => g.nombre);
   if (!grupos.length) return '';
+  if (grupos.length > 4) return `${_vibNombreCorto(equipo)} (${grupos.length} puntos)`;
   return `${_vibNombreCorto(equipo)} (${grupos.length > 1 ? grupos.slice(0, -1).join(', ') + ' y ' + grupos.at(-1) : grupos[0]})`;
 }
 
-/** Las ocho bombas del formulario, validadas: { lecturas } o { error, campo }
+/** Las bombas del formulario, validadas: { lecturas } o { error, campo }
  *  con el texto para mostrar y el campo al que hay que volver. */
 function _vibLeerFormulario(p, fecha) {
   const bombas = _vibEquipos(p).map((equipo, i) => {
@@ -117,7 +125,7 @@ function _vibLeerFormulario(p, fecha) {
   });
   if (bombas.some(b => b.campos.some(c => !document.getElementById(`${b.prefijo}_${c.id}`)))) {
     _vibArmarBombas(p);
-    return { error: 'El formato de estas bombas cambió: revisa las mediciones y vuelve a guardar.' };
+    return { error: 'El formato de este reporte cambió: revisa las mediciones y vuelve a guardar.' };
   }
   const sinEstado = bombas.filter(b => b.campos.some(c => c.col === VIB_COL_ESTADO && !document.getElementById(`${b.prefijo}_${c.id}`).value));
   if (sinEstado.length) {
@@ -146,7 +154,7 @@ function _vibLeerFormulario(p, fecha) {
 }
 
 /** Guarda el reporte: una fila por bomba, todas con el mismo código y en una
- *  sola escritura (o quedan las ocho o no queda ninguna). La llama
+ *  sola escritura (o quedan todas o no queda ninguna). La llama
  *  guardarLecturaFormato. */
 async function _guardarVibraciones(p) {
   const k = p.key;
@@ -163,7 +171,7 @@ async function _guardarVibraciones(p) {
   }
   // Un punto al que no se pudo llegar no bloquea el reporte, pero se pregunta.
   if (faltan.length && !(await confirmarAccion({ titulo: '¿Guardar con mediciones sin llenar?',
-    texto: `Faltan datos en: ${faltan.join('; ')}. Si la bomba está apagada, déjala en OFF.`, aceptar: 'Guardar así', cancelar: 'Seguir llenando' }))) return;
+    texto: `Faltan datos en: ${faltan.join('; ')}. Lo que esté apagado se deja en OFF.`, aceptar: 'Guardar así', cancelar: 'Seguir llenando' }))) return;
   if (confirmar.length && !(await confirmarAccion({ titulo: '¿Guardar con estos valores?',
     texto: confirmar.join(' · ') + '. Revisa que estén bien escritos; si lo están, se guardan.', aceptar: 'Guardar igual' }))) return;
   const reglas = lecturas.map(b => ({ equipo: b.equipo,
@@ -188,7 +196,7 @@ async function _guardarVibraciones(p) {
     const avisos = typeof _cfgAlertasQueDispara === 'function'
       ? [...new Set(lecturas.flatMap(b => _cfgAlertasQueDispara(operacionActual, p, b.equipo, b.porColumna)))] : [];
     msg.style.color = 'var(--estado-ok-tx)';
-    msg.textContent = `Reporte ${codigo} guardado: ${_vibResumen(lecturas.map(b => b.porColumna))}.`
+    msg.textContent = `Reporte ${codigo} guardado: ${_vibResumen(p, lecturas.map(b => b.porColumna))}.`
       + (faltan.length ? ` Quedó sin llenar: ${faltan.join('; ')}.` : '')
       + (avisos.length ? ` Se avisa por correo: ${avisos.join(', ')}.` : '');
     for (const { equipo, cumplidas } of reglas) {
@@ -202,10 +210,12 @@ async function _guardarVibraciones(p) {
   }
 }
 
+/** Cómo se cuentan sus equipos: "1 bomba", "8 bombas". */
+function _vibUnidad(p) { return p.unidad || ['bomba', 'bombas']; }
 /** "6 bombas en ON y 2 en OFF". */
-function _vibResumen(filas) {
+function _vibResumen(p, filas) {
   const on = filas.filter(r => r[VIB_COL_ESTADO] === 'ON').length, off = filas.length - on;
-  const bombas = n => `${n} ${n === 1 ? 'bomba' : 'bombas'}`;
+  const bombas = n => `${n} ${_vibUnidad(p)[n === 1 ? 0 : 1]}`;
   return !off ? `${bombas(on)} en ON` : !on ? `${bombas(off)} en OFF` : `${bombas(on)} en ON y ${off} en OFF`;
 }
 
@@ -216,7 +226,7 @@ function _vibReportes(p) {
     if (!porCodigo.has(r.Codigo)) porCodigo.set(r.Codigo, { ...r, filas: [] });
     porCodigo.get(r.Codigo).filas.push(r);
   });
-  return [...porCodigo.values()].map(r => ({ ...r, Resumen: _vibResumen(r.filas) }));
+  return [...porCodigo.values()].map(r => ({ ...r, Resumen: _vibResumen(p, r.filas) }));
 }
 
 /** Lo que necesitan la tabla, "Ver" y el PDF comunes de los reportes técnicos. */
@@ -226,7 +236,7 @@ function _defVibraciones(p) {
     lista: () => _vibReportes(p), poner: f => { _lecturasFormato[p.key] = f; },
     redibujar: () => renderTablaLecturasFormato(p.key), documento: (r, t) => _htmlDocumentoVibraciones(p, r, t),
     vacio: 'Todavía no hay reportes de vibraciones registrados.',
-    columnas: [{ titulo: 'Bombas', col: 'Resumen' }], extra: r => esc(r.Resumen),
+    columnas: [{ titulo: _vibUnidad(p)[1].replace(/^./, x => x.toUpperCase()), col: 'Resumen' }], extra: r => esc(r.Resumen),
     acciones: { ver: c => verLecturaFormato(p.key, c), pdf: c => exportarLecturaFormatoPDF(p.key, c), eliminar: c => eliminarLecturaFormato(p.key, c) },
   };
 }
@@ -243,6 +253,10 @@ function _htmlDocumentoVibraciones(p, r, conTitulo) {
   // y la tabla sigue cabiendo completa.
   const titulo = c => esc(c).replace(/ (\S+ \[)/, '<br>$1')
     .replace('Aceleración', 'Acele<wbr>ración').replace('Velocidad', 'Velo<wbr>cidad').replace('Desplazamiento', 'Despla<wbr>zamiento');
+  // "Motor — Punto 1": en un compresor, el motor y el ventilador van cada uno
+  // bajo su título, y la fila dice solo el punto.
+  const parteDe = g => g.nombre.includes(' — ') ? g.nombre.split(' — ')[0] : '';
+  const parteNueva = (grupos, n) => parteDe(grupos[n]) && (n === 0 || parteDe(grupos[n - 1]) !== parteDe(grupos[n]));
   const orilla = (i, total) => i === total - 1 ? ';padding-right:8px' : '';
   const cuerpo = r.filas.slice().sort((a, b) => lugar(a.Equipo) - lugar(b.Equipo)).map(fila => {
     const f = _formatoDeLectura(p, fila.Equipo, fila.Formato);
@@ -254,16 +268,20 @@ function _htmlDocumentoVibraciones(p, r, conTitulo) {
       : !columnas.length ? `<div style="padding:10px 10px 0">${_htmlGruposReporte(grupos, fila)}</div>`
         : `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse">
           <thead><tr><th style="${cabecera};padding-left:10px;text-align:left">Punto</th>${columnas.map((c, i) => `<th style="${cabecera};text-align:right${orilla(i, columnas.length)}">${titulo(c)}</th>`).join('')}</tr></thead>
-          <tbody>${grupos.map(g => `<tr><td style="${celda};padding-left:10px;white-space:nowrap">${esc(g.nombre)}</td>${columnas.map((col, i) => {
+          <tbody>${grupos.map((g, n) => `${parteNueva(grupos, n) ? `<tr><th colspan="${columnas.length + 1}" style="${celda};padding-left:10px;text-align:left;color:var(--brand)">${esc(parteDe(g))}</th></tr>` : ''}<tr><td style="${celda};padding-left:10px;white-space:nowrap">${esc(parteDe(g) ? g.nombre.slice(parteDe(g).length + 3) : g.nombre)}</td>${columnas.map((col, i) => {
             const c = g.campos.find(x => x.corto === col), v = c ? String(fila[c.col] ?? '').trim() : '';
             return `<td style="${celda};text-align:right;font-weight:700;font-variant-numeric:tabular-nums${orilla(i, columnas.length)}">${v ? esc(v) : '—'}</td>`;
           }).join('')}</tr>`).join('')}</tbody></table></div>`;
-    return `<div style="border:1px solid var(--border);border-radius:6px;overflow:hidden;page-break-inside:avoid;break-inside:avoid">
+    return `<div style="border:1px solid var(--border);border-radius:6px;overflow:hidden">
       <div style="background:var(--surface2);color:var(--brand);font-weight:700;font-size:12px;padding:6px 10px">${esc(fila.Equipo)}${VIB_MODELOS[fila.Equipo] ? ' · ' + esc(VIB_MODELOS[fila.Equipo]) : ''}${estado ? ' — ' + esc(estado) : ''}</div>
       ${contenido}
     </div>`;
-  }).join('');
-  // En la hoja, dos bombas por fila (caben las ocho en una página); en pantalla, una.
+  });
+  // En la hoja, dos bombas por fila (las ocho de vacío caben en una página); en
+  // pantalla, una. Cada fila es un bloque que no se parte entre dos páginas: el
+  // PDF que se arma en el iPhone empuja la fila entera a la hoja siguiente.
+  const filas = [];
+  for (let i = 0; i < cuerpo.length; i += 2) filas.push(cuerpo.slice(i, i + 2).join(''));
   return _htmlDocumentoReporte(_defVibraciones(p), r, conTitulo,
-    `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;align-items:start">${cuerpo}</div>`);
+    filas.map(f => `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;align-items:start;margin-bottom:12px;page-break-inside:avoid;break-inside:avoid">${f}</div>`).join(''));
 }
