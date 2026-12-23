@@ -734,27 +734,37 @@ function renderSaludoInicio() {
   cont.style.display = '';
 }
 
-/** Quita la pantalla de carga. Se deja al menos 0,8 segundos, para que no
- *  sea un parpadeo y alcance a leerse el saludo.
+/** Quita la pantalla de carga. El logo y el saludo se quedan a la vista un
+ *  segundo completo, contado desde que terminan de aparecer (antes el logo
+ *  salía volando cuando el saludo apenas acababa de asomarse).
  *  Si se entra a la app, el logo no desaparece: el fondo se desvanece y el
  *  mismo logo vuela, encogiéndose, hasta el del encabezado, que aparece justo
  *  cuando llega (no hay corte entre la carga y la app). Si lo que sigue es la
  *  pantalla de ingreso, si el encabezado no se ve o si el teléfono pide
  *  reducir el movimiento, solo se desvanece. */
-const CARGA_MINIMO_MS = 800;
+const CARGA_VISTA_MS = 1000;   // el tiempo que se queda completa
+const CARGA_ENTRADA_TOPE_MS = 3000; // si el saludo no termina de aparecer (pestaña en segundo plano), no se espera más
 const CARGA_VUELO_MS = 700;
 function _ocultarPantallaCarga() {
   const p = document.getElementById('pantallaCarga');
   if (!p || p.classList.contains('oculta') || p.classList.contains('saliendo')) return;
-  const espera = Math.max(0, CARGA_MINIMO_MS - (Date.now() - (window._pantallaCargaDesde || 0)));
-  setTimeout(() => {
+  const sinMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const falta = () => {
+    const completa = window._pantallaCargaCompleta, pintada = Date.now() - (window._pantallaCargaDesde || 0);
+    if (completa) return CARGA_VISTA_MS - (Date.now() - completa);
+    if (!sinMovimiento && pintada < CARGA_ENTRADA_TOPE_MS) return 50; // todavía está apareciendo
+    return CARGA_VISTA_MS - pintada;
+  };
+  const salir = () => {
+    const ms = falta();
+    if (ms > 0) { setTimeout(salir, ms); return; }
     const desvanecer = () => { p.classList.add('oculta'); setTimeout(() => p.remove(), 400); };
     const logo = p.querySelector('.carga-logo');
     const destino = document.querySelector('.app-header .header-logo-img');
     const r0 = logo && logo.getBoundingClientRect();
     const r1 = destino && destino.getBoundingClientRect();
     if (!r0 || !r1 || !r0.width || !r1.width || document.getElementById('loginOverlay')
-      || typeof logo.animate !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      || typeof logo.animate !== 'function' || sinMovimiento) {
       desvanecer();
       return;
     }
@@ -779,7 +789,8 @@ function _ocultarPantallaCarga() {
         .finished.then(terminar, terminar);
     } catch (_) { terminar(); }
     setTimeout(terminar, CARGA_VUELO_MS + 300); // por si la animación no avisa (pestaña en segundo plano)
-  }, espera);
+  };
+  salir();
 }
 
 function renderKpisInicio() {

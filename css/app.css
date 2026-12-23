@@ -293,7 +293,7 @@ body::before {
 #pantallaCarga .carga-marca { position: relative; isolation: isolate; display: flex; justify-content: center; }
 #pantallaCarga .carga-logo {
   width: min(250px, 64vw);
-  animation: cargaAparece .6s var(--ease) both;
+  animation: cargaAparece .45s var(--ease) both;
 }
 #pantallaCarga .carga-halo {
   position: absolute; left: 50%; top: 50%; z-index: -1;
@@ -303,7 +303,7 @@ body::before {
   background: radial-gradient(circle, color-mix(in srgb, var(--accent) 24%, transparent) 0%, transparent 68%);
   animation: cargaHaloEntra .8s var(--ease) both, cargaRespira 2.6s ease-in-out .8s infinite;
 }
-#pantallaCarga .carga-saludo { display: grid; gap: 2px; text-align: center; animation: cargaAparece .6s var(--ease) .25s both; }
+#pantallaCarga .carga-saludo { display: grid; gap: 2px; text-align: center; animation: cargaAparece .4s var(--ease) .15s both; }
 #pantallaCarga .carga-saludo b { font-size: var(--fs-md); font-weight: 600; color: var(--text); }
 #pantallaCarga .carga-saludo small { font-size: var(--fs-xs); color: var(--text2); letter-spacing: .02em; }
 /* La salida: el fondo se desvanece y el logo queda solo, volando al
