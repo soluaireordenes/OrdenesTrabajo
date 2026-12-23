@@ -72,9 +72,22 @@ const VIB_MODELOS = {
   'BOMBA DE VACIO PNEUMOFORE 10': 'UV30 V55', 'BOMBA DE VACIO KAESER 5': 'CSV 150',
 };
 const VIB_COL_ESTADO = 'VibEstado';
-const _VARIABLES_VIBRACIONES = [['Estado', 'Estado', 'Estado de la bomba (ON / OFF)', { opciones: ['ON', 'OFF'], requerido: true }]]
-  .concat([1, 2, 3, 4].flatMap(n => [['Aceleracion', 'Aceleración A [m/s²]'], ['Velocidad', 'Velocidad V [cm/s]'], ['Desplazamiento', 'Desplazamiento D [mm]']]
-    .map(([nombre, corto]) => ['Punto ' + n, 'P' + n + nombre, `Punto ${n} — ${corto}`, { corto, negativo: false, mostrarSi: { col: VIB_COL_ESTADO, valores: ['ON'] } }])));
+/** Las variables de un equipo: si está en ON o en OFF y las mediciones de sus
+ *  cuatro puntos. partes: lo que se mide por separado en el mismo equipo (el
+ *  motor y el ventilador de un compresor), con un solo ON/OFF. */
+const _variablesVibraciones = (estado, partes = ['']) => [['Estado', 'Estado', estado, { opciones: ['ON', 'OFF'], requerido: true }]]
+  .concat(partes.flatMap(parte => [1, 2, 3, 4].flatMap(n => {
+    const punto = (parte ? parte + ' — ' : '') + 'Punto ' + n;
+    return [['Aceleracion', 'Aceleración A [m/s²]'], ['Velocidad', 'Velocidad V [cm/s]'], ['Desplazamiento', 'Desplazamiento D [mm]']]
+      .map(([nombre, corto]) => [punto, `${parte}P${n}${nombre}`, `${punto} — ${corto}`, { corto, negativo: false, mostrarSi: { col: VIB_COL_ESTADO, valores: ['ON'] } }]);
+  })));
+// Los motores del documento "Medición de Vibraciones Falcon" (diciembre de
+// 2026), por sección y en su orden.
+const VIB_MOTORES_FALCON = [
+  { grupo: 'Drycoolers', equipos: [1, 2, 3, 4].flatMap(d => [1, 2].map(b => `DRYCOOLER ${d} BOMBA ${b}`)) },
+  { grupo: 'Compresores de tornillo', equipos: ['COMPRESOR NX220', 'COMPRESOR IR200', 'COMPRESOR NX55', 'COMPRESOR NX18'] },
+  { grupo: 'Bombas de recirculación (segundo piso)', equipos: ['BOMBA DE RECIRCULACION 1', 'BOMBA DE RECIRCULACION 2'] },
+];
 const _BOMBAS_VACIO_Z2 = marca => EQUIPOS_ZIPAQUIRA2['Bombas de Vacío'].filter(e => marca.test(e));
 const FORMATOS_EQUIPOS = {
   // ── Arrancadores (Altronics) de los Hanwha ──
@@ -310,7 +323,12 @@ const FORMATOS_EQUIPOS = {
     campos: _camposLectura('Bvac', _VARIABLES_BOMBA_VACIO) },
   z1BombasVacioPneumofore: { titulo: 'Bomba de vacío Pneumofore', equipos: _BOMBAS_VACIO_Z2(/PNEUMOFORE/i),
     campos: _camposLectura('Bvac', _VARIABLES_BOMBA_VACIO_PNEUMOFORE) },
-  z1Vibraciones: { titulo: 'Vibraciones de bomba de vacío', equipos: Object.keys(VIB_MODELOS), campos: _camposLectura('Vib', _VARIABLES_VIBRACIONES) },
+  z1Vibraciones: { titulo: 'Vibraciones de bomba de vacío', equipos: Object.keys(VIB_MODELOS),
+    campos: _camposLectura('Vib', _variablesVibraciones('Estado de la bomba (ON / OFF)')) },
+  z1VibracionesBombas: { titulo: 'Vibraciones de bomba', equipos: [...VIB_MOTORES_FALCON[0].equipos, ...VIB_MOTORES_FALCON[2].equipos],
+    campos: _camposLectura('Vib', _variablesVibraciones('Estado de la bomba (ON / OFF)')) },
+  z1VibracionesCompresor: { titulo: 'Vibraciones de compresor', equipos: VIB_MOTORES_FALCON[1].equipos,
+    campos: _camposLectura('Vib', _variablesVibraciones('Estado del compresor (ON / OFF)', ['Motor', 'Ventilador'])) },
 };
 
 // Las pestañas de Reportes con lecturas por formato, por sede. codigo: el
@@ -335,10 +353,18 @@ const PESTANAS_FORMATOS_POR_SEDE = {
     // Las ocho bombas en un solo reporte (todosALaVez, ver vibraciones.js).
     // Se mide una vez por semana, los lunes: su cumplimiento va por semana
     // (semanal), desde el primer lunes después de que se publicó.
-    { key: 'z1vib', label: 'Vibraciones', titulo: 'Medición de Vibraciones de Vacío Falcon', hoja: 'LecturasVibraciones', codigo: 'VIB',
+    { key: 'z1vib', label: 'Vibraciones Bombas de Vacío', titulo: 'Medición de Vibraciones de Vacío Falcon', hoja: 'LecturasVibraciones', codigo: 'VIB',
       formatos: ['z1Vibraciones'], sinHorasDelPlan: true, todosALaVez: true, semanal: { desde: '2026-12-28' },
       instrucciones: 'Con el Vibration Tester UNI-T UT315A, toma la aceleración, la velocidad y el desplazamiento en los cuatro puntos de cada bomba. '
         + 'Solo se mide la bomba que está en funcionamiento (ON); la que esté apagada se deja en OFF.' },
+    // Lo mismo con los demás motores: las bombas de los drycoolers, los
+    // compresores (motor y ventilador) y las bombas de recirculación.
+    { key: 'z1vdr', label: 'Vibraciones Drycoolers', titulo: 'Medición de Vibraciones Falcon', hoja: 'LecturasVibracionesDrycoolers', codigo: 'VBD',
+      formatos: ['z1VibracionesBombas', 'z1VibracionesCompresor'], gruposEquipos: VIB_MOTORES_FALCON, unidad: ['equipo', 'equipos'],
+      sinHorasDelPlan: true, todosALaVez: true, semanal: { desde: '2026-12-28' },
+      instrucciones: 'Con el Vibration Tester UNI-T UT315A, toma la aceleración, la velocidad y el desplazamiento en los cuatro puntos de cada motor: '
+        + 'las bombas de los drycoolers, el motor y el ventilador de los compresores de tornillo y las bombas de recirculación. '
+        + 'Solo se mide lo que está en funcionamiento (ON); lo que esté apagado se deja en OFF.' },
   ],
   // gruposEquipos: cómo se eligen los equipos (si no, por formato). Los
   // secadores de la sala, por Alta y Baja Presión, como en sus equipos.
