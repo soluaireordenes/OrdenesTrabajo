@@ -246,6 +246,45 @@ async function _leerColaDeHoja(nombre, cuantas) {
   return { filas, completa: false };
 }
 
+/** Las columnas pedidas de las últimas `cuantas` filas de varias hojas, en
+ *  una sola petición (más la de los encabezados, que se guardan). pedidos:
+ *  [{ hoja, columnas }]. Devuelve { hoja: [{ columna: valor }] }. Una hoja
+ *  que todavía no existe viene vacía; una en la que ese tramo salió en
+ *  blanco, null: sus datos están más arriba. */
+const _encabezadosLeidos = {}; // libro|hoja -> nombres de sus columnas
+async function _leerColumnasRecientes(pedidos, cuantas) {
+  const totales = await _filasPorHoja();
+  if (!Object.keys(totales).length) throw new Error('no se pudo medir el tamaño de las hojas');
+  const libro = GOOGLE_CONFIG.spreadsheetId;
+  const pedir = async rangos => {
+    const r = await fetch(SHEETS_API + '/v4/spreadsheets/' + libro + '/values:batchGet?' + rangos.map(x => 'ranges=' + encodeURIComponent(x)).join('&'),
+      { headers: { Authorization: 'Bearer ' + googleAccessToken } });
+    if (!r.ok) throw new Error('Error ' + r.status);
+    return ((await r.json()).valueRanges || []).map(v => v.values || []);
+  };
+  const salida = Object.fromEntries(pedidos.map(p => [p.hoja, []]));
+  const existen = pedidos.filter(p => totales[p.hoja] > 1);
+  const sinEncabezado = existen.filter(p => !_encabezadosLeidos[libro + '|' + p.hoja]);
+  if (sinEncabezado.length) {
+    (await pedir(sinEncabezado.map(p => p.hoja + '!A1:ZZ1'))).forEach((v, i) => { if (v[0]?.length) _encabezadosLeidos[libro + '|' + sinEncabezado[i].hoja] = v[0]; });
+  }
+  const rangos = [];
+  existen.forEach(p => {
+    const cols = _encabezadosLeidos[libro + '|' + p.hoja] || [];
+    const inicio = Math.max(2, totales[p.hoja] - cuantas - FILAS_VACIAS_AL_FINAL + 1);
+    if (inicio > 2) salida[p.hoja].parcial = true;
+    p.columnas.filter(c => cols.includes(c)).forEach(c => { const l = numToCol(cols.indexOf(c)); rangos.push({ hoja: p.hoja, columna: c, rango: `${p.hoja}!${l}${inicio}:${l}` }); });
+  });
+  if (!rangos.length) return salida;
+  (await pedir(rangos.map(x => x.rango))).forEach((valores, i) => {
+    const { hoja, columna } = rangos[i];
+    valores.forEach((v, fila) => { (salida[hoja][fila] = salida[hoja][fila] || {})[columna] = v[0] ?? ''; });
+  });
+  // Una columna puede venir más corta que otra: sin huecos.
+  Object.keys(salida).forEach(k => { salida[k] = salida[k].parcial && !salida[k].length ? null : Array.from(salida[k], f => f || {}); });
+  return salida;
+}
+
 /** Días entre dos fechas 'YYYY-MM-DD'. */
 function _diasEntre(desde, hasta) {
   return Math.round((_fechaLocalDesdeString(hasta) - _fechaLocalDesdeString(desde)) / 86400000);
@@ -305,6 +344,7 @@ function _aIsoFecha(v) {
 
 function _invalidarCacheHoja(nombre) {
   delete _cacheLecturasHojas[nombre];
+  _olvidarEstadoReportes(nombre);
 }
 
 /** El campo Serial solo aplica a equipos de seguridad (extintores,

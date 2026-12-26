@@ -19,7 +19,7 @@
 
 // Sube este número cada vez que publiques una actualización del sistema,
 // así los navegadores descartan el caché viejo y traen la versión nueva.
-const CACHE_VERSION = 'v261';
+const CACHE_VERSION = 'v262';
 const CACHE_NAME = 'solucionaire-shell-' + CACHE_VERSION;
 
 // Cuánto se espera a la red antes de resignarse a mostrar el caché.
@@ -55,7 +55,7 @@ const APP_SHELL = [
   // El estilo y el código de la app, con su huella. Esta parte la escribe
   // scripts-despliegue/sellar-versiones.js: no se edita a mano.
   // <archivos-de-la-app>
-  './css/app.css?v=c25c5132a9',
+  './css/app.css?v=0d20ea3c8a',
   './js/manejadores.js?v=4f4e8c980d',
   './js/mapa.js?v=c1b9c8f495',
   './js/arranque.js?v=b182e3cdba',
@@ -86,15 +86,16 @@ const APP_SHELL = [
   './js/formatos-equipos.js?v=eb5ad2db02',
   './js/vibraciones.js?v=e5e31e2075',
   './js/reportes-tecnicos.js?v=0873bdbdcc',
-  './js/portada.js?v=902ebd70c9',
-  './js/portada-reportes.js?v=4ef4280b78',
+  './js/portada.js?v=d2d4117f91',
+  './js/portada-reportes.js?v=1874cef2e1',
+  './js/estado-reportes.js?v=8d7cdbf8ef',
   './js/automatizacion.js?v=0936c8a972',
   './js/activos.js?v=2592aec723',
   './js/informes.js?v=d88ba18505',
   './js/gobierno.js?v=3cbc3c1631',
   './js/configuracion.js?v=7164442b7e',
   './js/mejoras.js?v=76f5491f8b',
-  './js/historico.js?v=3dc00ea012',
+  './js/historico.js?v=c7b235d16a',
   './js/hoja-de-vida.js?v=2374d99349',
   './js/lector-excel.js?v=c9e4dac663',
   './js/empalme.js?v=105f2b63b6',

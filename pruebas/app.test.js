@@ -9640,6 +9640,144 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     check('Portadas (computador): se entra al mosaico y adentro siguen las pestañas; un enlace directo abre lo suyo', todas.every(k => pc[k] === 'true,true,false,true,true,true,true') && pc.enlace === '#/variables/drycoolers false', pc);
     check('Portadas: sin errores de JS', [z1.errs, pc.errs, ...Object.values(otras).map(o => o.errs)].flat().length === 0, { z1: z1.errs, pc: pc.errs, otras: Object.values(otras).map(o => o.errs) });
   }
+  {
+    // Reportes que dicen qué falta (v262): cada reporte técnico, en la portada,
+    // con las reglas del cumplimiento del Dashboard.
+    const { devices } = require('playwright');
+    const entrar = async (opc, sede, hora, preparar) => {
+      const fake = sheetsEnMemoria();
+      const ctx = await b.newContext({ timezoneId: 'America/Bogota', serviceWorkers: 'block', ...opc });
+      await ctx.route('**/*.workers.dev/**', r => r.fulfill({ status: 404, contentType: 'application/json', body: '{"ok":false}' }));
+      const red = { falla: false };
+      await ctx.route('**/sheets/v4/**', r => (red.falla ? r.abort() : fake.route(r)));
+      const p = await ctx.newPage();
+      const errs = []; p.on('pageerror', e => errs.push(String(e).slice(0, 200)));
+      p.on('dialog', d => d.dismiss());
+      await p.clock.setFixedTime(new Date(hora));
+      await p.goto(BASE, { waitUntil: 'load' }); await p.waitForTimeout(400);
+      const id = await p.evaluate(s => {
+        document.getElementById('loginOverlay')?.remove();
+        googleAccessToken = 'SESS.x'; usuarioRol = 'operario'; currentUser = { name: 'Ana Prueba', email: 'ana@x', initials: 'AP' };
+        operacionActual = s; operacionAutenticada = true; GOOGLE_CONFIG.spreadsheetId = OPERACIONES[s].spreadsheetId;
+        document.body.classList.add('autenticado'); _aplicarRolUI(); renderSidebarOperaciones();
+        _cacheFilasPorHoja = null;
+        return GOOGLE_CONFIG.spreadsheetId;
+      }, sede);
+      preparar?.(fake, id);
+      return { ctx, p, errs, fake, id, red };
+    };
+    const marcas = p => p.evaluate(() => Object.fromEntries([...document.querySelectorAll('#panel-cronograma .portada-tabs > button[data-estado]')].map(t => [t.dataset.crontab, t.dataset.estado + '/' + t.dataset.estadoTipo])));
+    const llegaron = p => p.waitForFunction(() => document.querySelector('#panel-cronograma button[data-estado]:not([data-estado-tipo="cargando"])'), null, { timeout: 8000 });
+    // [fecha, hora, equipo, estado] → la hoja, con una columna de más y en otro orden.
+    const hoja = (equipo, filas) => [['Codigo', 'Tecnico', 'Hora', 'Fecha', 'Estado', ...(equipo ? [equipo] : [])], ...filas.map(([f, h, e, est], i) => ['X' + i, 'Ana Prueba', h, f, est || 'Activo', ...(equipo ? [e] : [])])];
+    const MARTES = '2026-12-29', LUNES = '2026-12-28';
+    const cel = { ...devices['iPhone 13'] };
+    const [z1, reglas, peru, z2] = await Promise.all([
+      (async () => {
+        const { ctx, p, errs, fake, id, red } = await entrar(cel, 'zipaquira', MARTES + 'T10:20:00-05:00', (fake, id) => {
+          const siete = Array.from({ length: 7 }, (_, i) => [LUNES, '10:00 a.m.', 'C' + i]);
+          fake.crear(id, 'ReporteCompresores', hoja('Compresor', [...siete, ...siete.slice(0, 3).map(f => [MARTES, f[1], f[2]]), [MARTES, '10:00 a.m.', 'C5', 'Eliminada']]));
+          fake.crear(id, 'ReporteSecadores', hoja('Secador', [[LUNES, '6:00 p.m.', 'S1'], [MARTES, '10:00 a.m.', 'S1']]));
+          fake.crear(id, 'LecturasBombasVacio', hoja('Equipo', [[LUNES, '', 'B1'], [LUNES, '', 'B2'], [MARTES, '', 'B1']]));
+          fake.crear(id, 'LecturasVibraciones', hoja('Equipo', [[LUNES, '', 'B1']]));
+          fake.crear(id, 'LecturasVibracionesDrycoolers', hoja('Equipo', [['2026-12-22', '', 'B1']]));
+          // Con miles de filas vacías debajo: no se sabe, y no se dice que falta.
+          fake.crear(id, 'ReporteDecorado', hoja('Compresor', [[MARTES, '10:00 a.m.', 'D1']]), 5000);
+        });
+        await p.evaluate(() => { showPanel('inicio'); });
+        const n = fake.peticiones.length;
+        await p.evaluate(() => showPanel('cronograma'));
+        const out = { cargando: Object.values(await marcas(p)).every(m => m === ' /cargando') };
+        await llegaron(p);
+        out.marcas = await marcas(p);
+        const suyas = fake.peticiones.slice(n).filter(x => /batchGet/.test(x.ruta) && /ReporteEmergencia|ReporteCompresores/.test(x.ruta));
+        out.lecturas = [suyas.length, suyas.every(x => !/!A\d*:ZZ/.test(x.ruta.replace(/!A1:ZZ1/g, '')))];
+        out.visto = await p.evaluate(() => { const t = document.querySelector('[data-crontab="compresores"]'); return getComputedStyle(t, '::after').content; });
+        out.sola = await p.evaluate(() => ['herramienta', 'actividades'].map(k => document.querySelector(`#panel-cronograma [data-crontab="${k}"]`).offsetTop).join(',').split(',').every((v, i, a) => v === a[0]));
+        out.seSalen = await p.evaluate(() => { const f = document.createElement('style'); f.textContent = '.portada-tabs button, .portada-tabs button::after { font-family: "DejaVu Sans", Verdana, sans-serif !important; }'; document.head.append(f);
+          const r = [...document.querySelectorAll('#panel-cronograma .portada-tabs > button')].filter(t => t.offsetParent && t.scrollWidth > t.clientWidth + 1).map(t => t.textContent.trim()); f.remove(); return r; });
+        // Al guardar uno, la marca cambia al volver a la portada (sin esperar los tres minutos).
+        const guardar = async (h, fila) => { fake.hoja(id, h).push(fila); await p.evaluate(h => { _invalidarCacheHoja(h); irAPortada('cronograma'); }, h); };
+        await p.tap('[data-crontab="secadores"]'); await p.waitForTimeout(300);
+        await guardar('LecturasBombasVacio', ['X9', 'Ana Prueba', '', MARTES, 'Activo', 'B2']);
+        out.guardado = await p.waitForFunction(() => document.querySelector('[data-crontab="z1vac"]').dataset.estado === 'Hecho hoy', null, { timeout: 5000 }).then(() => true, () => false);
+        const lee = () => fake.peticiones.filter(x => /batchGet/.test(x.ruta) && /LecturasVibraciones/.test(x.ruta)).length;
+        const leidas = lee();
+        await p.evaluate(() => { _invalidarCacheHoja('InventarioProductos'); _cronPintarPortada(); }); await p.waitForTimeout(300);
+        out.releyo = lee() - leidas;
+        // A medio llenar en este celular: "Sin terminar" en vez del estado.
+        await p.evaluate(() => { const o = window._borradorDe; window._borradorDe = n => n === 'compresores' ? {} : o(n); _cronPintarPortada(); window._borradorDe = o; });
+        out.sinTerminar = await p.evaluate(() => { const t = document.querySelector('[data-crontab="compresores"]'); return [t.dataset.aviso, t.dataset.estado || '', getComputedStyle(t, '::after').content].join('|'); });
+        // Sin señal: se queda con lo último, y cuando eso ya es viejo, sin marcas.
+        red.falla = true;
+        await p.clock.setFixedTime(new Date(MARTES + 'T10:25:00-05:00'));
+        await p.evaluate(() => _cronPintarPortada()); await p.waitForTimeout(500);
+        const antes = Object.keys(await marcas(p)).length;
+        await p.clock.setFixedTime(new Date(MARTES + 'T10:45:00-05:00'));
+        await p.evaluate(() => _cronPintarPortada()); await p.waitForTimeout(500);
+        out.sinSenal = [antes > 5, Object.keys(await marcas(p)).length];
+        // Vuelve la señal.
+        red.falla = false;
+        await p.clock.setFixedTime(new Date(MARTES + 'T10:47:00-05:00'));
+        await p.evaluate(() => _cronPintarPortada()); await llegaron(p);
+        out.volvio = (await marcas(p)).compresores;
+        await ctx.close();
+        return { ...out, errs };
+      })(),
+      (async () => {
+        const { ctx, p, errs } = await entrar(cel, 'zipaquira', MARTES + 'T10:20:00-05:00');
+        const out = await p.evaluate(() => {
+          const e = (r, filas, ahora) => { const x = _estadoDeReporte(r, filas.map(([Fecha, Hora, Equipo]) => ({ Fecha, Hora: Hora || '', Equipo: Equipo || '' })), new Date(ahora)); return x.texto + '/' + x.tipo; };
+          const franjas = { equipo: 'Compresor', horas: HORAS_REPORTE_COMPRESOR }, dia = { equipo: null, horas: null }, semana = { equipo: 'Equipo', horas: null, semanal: { desde: '2026-12-28' } };
+          const a = ['2026-12-28', '10:00 p.m.', 'A'], b = ['2026-12-28', '10:00 p.m.', 'B'];
+          return {
+            // A las 10:30 p. m. la ventana está abierta; a la 1 de la mañana ya es la de anoche.
+            noche: [e(franjas, [a, b], '2026-12-28T22:30:00-05:00'), e(franjas, [a, b, ['2026-12-28', '6:00 p.m.', 'C']], '2026-12-29T01:00:00-05:00'), e(franjas, [], '2026-12-29T01:00:00-05:00'), e(franjas, [], '2026-12-29T02:00:00-05:00')],
+            // Un equipo sin reportes hace más de una semana no cuenta como faltante.
+            fuera: e(franjas, [a, ['2026-12-10', '10:00 p.m.', 'Z']], '2026-12-28T22:59:00-05:00'),
+            dia: [e(dia, [], '2026-12-29T09:00:00-05:00'), e(dia, [['2026-12-29']], '2026-12-29T09:00:00-05:00')],
+            semana: [e(semana, [], '2026-12-26T09:00:00-05:00'), e(semana, [], '2026-12-28T09:00:00-05:00'), e(semana, [], '2026-12-30T09:00:00-05:00'), e(semana, [['2026-12-29', '', 'B1']], '2027-01-03T09:00:00-05:00'), e(semana, [['2026-12-29', '', 'B1']], '2027-01-04T09:00:00-05:00')],
+          };
+        });
+        await ctx.close();
+        return { ...out, errs };
+      })(),
+      (async () => {
+        const { ctx, p, errs } = await entrar({ viewport: { width: 1366, height: 800 } }, 'peru', MARTES + 'T10:20:00-05:00', (fake, id) => {
+          fake.crear(id, 'LecturasSecadores', hoja('Equipo', [[LUNES, '', 'A'], [LUNES, '', 'B'], [MARTES, '', 'A']]));
+        });
+        await p.evaluate(() => { showPanel('inicio'); showPanel('cronograma'); });
+        await llegaron(p);
+        const out = { marcas: await marcas(p), encima: await p.evaluate(() => [...document.querySelectorAll('#panel-cronograma .portada-tabs > button[data-estado]')].filter(t => t.offsetWidth < 160).length) };
+        await ctx.close();
+        return { ...out, errs };
+      })(),
+      (async () => {
+        const { ctx, p, errs, fake } = await entrar(cel, 'zipaquira2', MARTES + 'T10:20:00-05:00');
+        await p.evaluate(() => { showPanel('inicio'); showPanel('cronograma'); }); await p.waitForTimeout(900);
+        const out = { marcas: Object.keys(await marcas(p)).length, leyo: fake.peticiones.some(x => /batchGet/.test(x.ruta) && /!A1:ZZ1/.test(x.ruta)) };
+        await ctx.close();
+        return { ...out, errs };
+      })(),
+    ]);
+    check('Reportes (portada): cada reporte técnico dice cómo va en la ventana de ahora, por equipos y sin contar los eliminados', z1.marcas.compresores === 'Va 3 de 7/falta'
+      && z1.marcas.secadores === 'Hecho 10 a.m./hecho' && z1.marcas.drycoolers === 'Falta ahora/falta' && z1.visto === '"Va 3 de 7"', z1.marcas);
+    check('Reportes (portada): los de una vez al día dicen lo de hoy y los semanales, lo de esta semana', z1.marcas.presiondrycooler === 'Falta hoy/pendiente' && z1.marcas.z1vac === 'Hoy 1 de 2/pendiente'
+      && z1.marcas.z1vib === 'Hecho 28/12/hecho' && z1.marcas.z1vdr === 'Falta del lunes/pendiente', z1.marcas);
+    check('Reportes (portada): lo que no se mide o no se pudo saber va sin marca', !('formacion' in z1.marcas) && !('temporal' in z1.marcas) && !('decorado' in z1.marcas), z1.marcas);
+    check('Reportes (portada): las marcas llegan en una sola lectura de sus columnas (más la de los encabezados) y mientras tanto el mosaico ya se usa', z1.cargando && JSON.stringify(z1.lecturas) === '[2,true]', [z1.cargando, z1.lecturas]);
+    check('Reportes (portada): al guardar un reporte su marca cambia enseguida; lo que no es un reporte no vuelve a leer', z1.guardado && z1.releyo === 0, [z1.guardado, z1.releyo]);
+    check('Reportes (portada): uno a medio llenar dice "Sin terminar" en vez de su estado', z1.sinTerminar === 'Sin terminar||"Sin terminar"', z1.sinTerminar);
+    check('Reportes (portada): sin señal se queda con lo último, no inventa cuando ya es viejo y vuelve sola', JSON.stringify(z1.sinSenal) === '[true,0]' && z1.volvio === 'Va 3 de 7/falta', [z1.sinSenal, z1.volvio]);
+    check('Estado de un reporte por franjas: de noche mira la del día anterior, y una ventana que ya cerró no dice "falta ahora"',
+      JSON.stringify(reglas.noche) === JSON.stringify(['Hecho 10 p.m./hecho', '10 p.m. · 2 de 3/paso', 'Faltó 10 p.m./paso', 'Falta ahora/falta']) && reglas.fuera === 'Hecho 10 p.m./hecho', [reglas.noche, reglas.fuera]);
+    check('Estado de un reporte diario y de uno semanal: "Toca el lunes", "Toca hoy", "Falta del lunes" y vuelve a empezar cada semana', JSON.stringify(reglas.dia) === JSON.stringify(['Falta hoy/pendiente', 'Hecho hoy/hecho'])
+      && JSON.stringify(reglas.semana) === JSON.stringify(['Toca el lunes/luego', 'Toca hoy/pendiente', 'Falta del lunes/pendiente', 'Hecho 29/12/hecho', 'Toca hoy/pendiente']), [reglas.dia, reglas.semana]);
+    check('Reportes (portada) en Perú: por día y por equipo; en Zipaquirá 2, que no lleva cumplimiento, sin marcas ni lecturas de más', peru.marcas.lsec === 'Hoy 1 de 2/pendiente' && peru.marcas.compresores === 'Falta hoy/pendiente'
+      && peru.encima === 0 && z2.marcas === 0 && !z2.leyo, [peru, z2]);
+    check('Reportes (portada, celular): la marca cabe hasta con una letra más ancha y "Actividades" va en la fila de Inventario Herramienta', z1.seSalen.length === 0 && z1.sola, [z1.seSalen, z1.sola]);
+    check('Reportes que dicen qué falta: sin errores de JS', [z1, reglas, peru, z2].every(x => x.errs.length === 0), [z1.errs, reglas.errs, peru.errs, z2.errs]);
+  }
   await b.close();
   srv.close();
   let ok = 0;

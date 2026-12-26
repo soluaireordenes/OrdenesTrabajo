@@ -49,12 +49,13 @@ function _portadaColorear(clave) {
  *  tiene: con pocas pestañas a la vista no, y se queda con su fila. */
 function _ponerPortada(clave) {
   const panel = _portadaPanel(clave);
-  const tabs = [...panel.querySelectorAll('.portada-tabs > button')].filter(b => getComputedStyle(b).display !== 'none');
-  const tiene = clave === 'cronograma' || tabs.length >= PORTADA_MINIMO;
+  const visibles = () => [...panel.querySelectorAll('.portada-tabs > button')].filter(b => getComputedStyle(b).display !== 'none');
+  const tiene = clave === 'cronograma' || visibles().length >= PORTADA_MINIMO;
   panel.classList.toggle('con-portada', tiene);
   panel.classList.toggle('en-portada', tiene);
   if (!tiene) return false;
   PORTADAS[clave].pintar?.();
+  const tabs = visibles(); // ya con los atajos, que solo se ven en la portada
   // Entran una tras otra: el orden es el de las que se ven.
   tabs.forEach((b, i) => {
     b.style.setProperty('--orden', i);
