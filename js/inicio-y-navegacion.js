@@ -1154,7 +1154,7 @@ function _clicResultadoBusqueda(tipo, valor) {
   if (tipo === 'orden') { verDetalle(valor); return; }
   if (tipo === 'novedad') {
     showPanel('novedades');
-    setTimeout(() => { const el = document.getElementById('novBuscar'); if (el) { el.value = valor; filtrarNovedadesUI(); } }, 120);
+    setTimeout(() => { const el = document.getElementById('novBuscar'); if (el) { novVerVista('informes'); novQuitarFiltros(); el.value = valor; filtrarNovedadesUI(); } }, 120);
     return;
   }
   if (tipo === 'equipo') {
