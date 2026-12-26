@@ -380,7 +380,14 @@ function _prepararSubtabs() {
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _prepararSubtabs);
 else _prepararSubtabs();
 
-function cronMostrarSubTab(nombre) {
+/** Lo que se dejó cargado debajo de la portada: abrirlo enseguida no lo
+ *  vuelve a pedir. */
+let _cronPreparada = null;
+let _cronChecklist = Promise.resolve();
+
+/** Abre un reporte. Con enPortada solo lo deja listo debajo de la portada
+ *  (el del turno, al entrar): así abre al instante. */
+function cronMostrarSubTab(nombre, { enPortada = false } = {}) {
   // Los llamados de atención a operarios son solo para admin (la pestaña ya
   // está oculta para el operario; esto cubre cualquier otro camino).
   if (nombre === 'observaciones' && !esAdmin()) nombre = 'temporal';
@@ -389,19 +396,22 @@ function cronMostrarSubTab(nombre) {
   // Una pestaña de lecturas por formato (Perú): solo la de la sede activa.
   if (!document.getElementById('cronSub-' + nombre)) _formatosPrepararPestanas();
   if (!document.getElementById('cronSub-' + nombre)) nombre = 'temporal';
-  _rutaSubpestana('cronograma', nombre);
   const panel = document.getElementById('panel-cronograma');
   panel.querySelectorAll('.inv-subpanel').forEach(p => p.classList.remove('active'));
   panel.querySelectorAll('.inv-subtab').forEach(b => b.classList.remove('active'));
   document.getElementById('cronSub-' + nombre).classList.add('active');
   const tab = panel.querySelector(`.inv-subtab[data-crontab="${nombre}"]`);
   tab.classList.add('active');
+  const lista = _cronPreparada && _cronPreparada.nombre === nombre && Date.now() - _cronPreparada.t < 60000;
+  _cronPreparada = enPortada ? { nombre, t: Date.now() } : null;
+  if (!enPortada) _cronSalirDePortada(tab);
   _mostrarPestanaEnFila(tab);
+  if (lista && !enPortada) return;
   if (nombre === 'observaciones') inicializarObservacionesOperarios();
   if (nombre === 'condiciones') inicializarCondicionesInseguras();
   if (nombre === 'herramienta') inicializarInventarioHerramienta();
   if (nombre === 'dashboard') inicializarDashboardCronograma();
-  if (nombre === 'entregasala') inicializarEntregaTurnoSala();
+  if (nombre === 'entregasala') inicializarEntregaTurnoSala().then(_cronPintarPortada);
   if (nombre === 'compresores') inicializarReporteCompresores();
   if (nombre === 'formacion') inicializarReporteMaquinasFormacion();
   if (nombre === 'secadores') inicializarReporteSecadores();
@@ -560,7 +570,9 @@ function _onCambioHoraReporte(prefijo) {
   _iniciarCronometrosCheckpoints();
 }
 
-async function inicializarPanelCronograma() {
+/** Entrar a Reportes: arma lo de la sede y muestra la portada. Con seguirEn
+ *  (al actualizar deslizando) se queda en ese reporte. */
+async function inicializarPanelCronograma(seguirEn = '') {
   // La Entrega de Turno va arriba de las actividades, dentro de la misma
   // sección — por ahora solo aplica a Zipaquirá (los equipos del reporte
   // —CA, CB, NX220, IR160, etc.— son específicos de esa operación), igual
@@ -590,6 +602,8 @@ async function inicializarPanelCronograma() {
   if (tabObservaciones) tabObservaciones.style.display = conObservaciones ? '' : 'none';
   if (tabCondiciones) tabCondiciones.style.display = conObservaciones ? '' : 'none';
   if (tabHerramienta) tabHerramienta.style.display = mostrarEntrega ? '' : 'none';
+  const atajoEntrega = document.getElementById('cronAtajoEntrega');
+  if (atajoEntrega) atajoEntrega.style.display = mostrarEntrega ? '' : 'none';
   // Los reportes técnicos, los que tenga la sede (REPORTES_TECNICOS_POR_SEDE),
   // y sus lecturas por formato (Perú), que se crean aquí.
   _formatosPrepararPestanas();
@@ -619,17 +633,24 @@ async function inicializarPanelCronograma() {
     if (el) el.style.display = conCronograma ? '' : 'none';
   });
   if (mostrarEntrega) inicializarEntregaTurno();
-  // Arranca en "Actividades Temporales" (la pestaña "Actividades" está
+  // Se entra por la portada, con el reporte principal de la sede ya cargando
+  // debajo: "Actividades Temporales" (la pestaña "Actividades" está
   // deshabilitada mientras se corrigen en campo las condiciones de alturas).
   // Zipaquirá 2 no tiene cronograma (sus actividades del turno estarían
-  // vacías): arranca en su entrega de turno. Una sede sin cronograma ni
-  // entrega, pero con reportes técnicos, arranca en el primero de ellos.
-  cronMostrarSubTab(conEntregaSala ? 'entregasala' : (!conCronograma && tecnicos.length ? tecnicos[0] : 'temporal'));
+  // vacías): el suyo es la entrega de turno. Una sede sin cronograma ni
+  // entrega, pero con reportes técnicos, el primero de ellos.
+  if (seguirEn) cronMostrarSubTab(seguirEn);
+  else {
+    cronMostrarSubTab(conEntregaSala ? 'entregasala' : (!conCronograma && tecnicos.length ? tecnicos[0] : 'temporal'), { enPortada: true });
+    _cronPonerPortada();
+    _cronRutaPortada();
+  }
 
   // Checklist de trabajo (cronograma activo: el temporal si está habilitado).
   // La pestaña "Actividades" (cronograma normal) está deshabilitada con un
   // aviso mientras dura el modo temporal, así que no se renderiza nada ahí.
-  _renderChecklistCronograma('cronogramaContenido', CRONOGRAMA_POR_SEDE[operacionActual], true);
+  _cronChecklist = _renderChecklistCronograma('cronogramaContenido', CRONOGRAMA_POR_SEDE[operacionActual], true);
+  _cronChecklist.then(_cronPintarPortada);
 }
 
 /** Pinta el checklist del turno actual de un cronograma dado en el contenedor

@@ -700,12 +700,11 @@ async function eliminarFotoCronograma(driveFileId, actividadId, fecha, elEl) {
 function _htmlMiniaturaFotoCronograma(foto, actividadId, fecha, conBorrar) {
   const imgId = 'cronFotoImg_' + foto.driveFileId;
   const aId   = 'cronFotoA_' + foto.driveFileId;
-  return `<span class="cron-foto-mini" style="position:relative;display:inline-block;width:52px;height:52px">
+  return `<span class="cron-foto-mini">
     <a id="${esc(aId)}" href="#" target="_blank" rel="noopener" data-visor-foto="${esc(foto.driveFileId)}" data-titulo="Foto de la actividad" data-onclick="return _verFotoEnVisor(this)" aria-label="Ver la foto en grande">
-      <img id="${esc(imgId)}" style="width:52px;height:52px;object-fit:cover;border-radius:6px;border:1px solid var(--border);background:var(--surface2)" alt="Foto">
+      <img id="${esc(imgId)}" alt="Foto">
     </a>
-    ${conBorrar ? `<button type="button" data-onclick="eliminarFotoCronograma(${_jsArg(foto.driveFileId)},${_jsArg(actividadId)},${_jsArg(fecha)},this)"
-        style="position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;background:var(--danger);color:#fff;border:none;font-size:11px;line-height:1;cursor:pointer">✕</button>` : ''}
+    ${conBorrar ? `<button type="button" class="cron-foto-quitar" aria-label="Eliminar la foto" data-onclick="eliminarFotoCronograma(${_jsArg(foto.driveFileId)},${_jsArg(actividadId)},${_jsArg(fecha)},this)">✕</button>` : ''}
   </span>`;
 }
 

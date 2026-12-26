@@ -572,7 +572,14 @@ function _formatosRehacer() {
   // Una variable nueva es una columna nueva: los encabezados se vuelven a
   // revisar en la próxima lectura que se guarde.
   _pestanasFormatosDe(operacionActual).forEach(p => { delete _cacheEncabezadosHoja[p.hoja]; });
-  if (rehacerCron) cronMostrarSubTab(cronActiva);
+  if (cronActiva) {
+    // También con otro reporte abierto o en la portada: sus botones se
+    // acaban de quitar y hay que volver a ponerlos.
+    _formatosPrepararPestanas();
+    if (_pestanasFormatosDe(operacionActual).length) document.getElementById('cronGrupoTecnicos').style.display = '';
+    if (rehacerCron) cronMostrarSubTab(cronActiva, { enPortada: _cronEnPortada() });
+    if (_cronEnPortada()) _cronPonerPortada();
+  }
   if (rehacerVars) abrirVariables(varsActiva);
 }
 
@@ -634,7 +641,7 @@ function _formatosPrepararPestanas() {
       b.dataset.crontab = p.key;
       b.dataset.pestanaFormato = p.key;
       b.setAttribute('data-onclick', `cronMostrarSubTab('${p.key}')`);
-      b.innerHTML = _ICONO_LECTURA + ' ' + esc(p.label);
+      b.innerHTML = _iconoReporte(p.label) + ' ' + esc(p.label);
       fila.appendChild(b);
     }
     let panel = document.getElementById('cronSub-' + p.key);

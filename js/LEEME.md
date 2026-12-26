@@ -126,6 +126,7 @@ después se corre el mismo comando.
 | `formatos-equipos.js` | Lecturas por formato de equipo de Perú (sus listas de SharePoint) |
 | `vibraciones.js` | Mediciones de vibraciones de Zipaquirá: las bombas de vacío en un reporte; drycoolers, compresores de tornillo y recirculación en otro |
 | `reportes-tecnicos.js` | Reportes técnicos (motor común y cada reporte) |
+| `portada-reportes.js` | Portada de Reportes: el mosaico con todos los reportes que se ve al entrar |
 | `historico.js` | Histórico por equipo y lectura del final de una hoja |
 | `hoja-de-vida.js` | Hoja de vida de equipos (HVD) |
 | `lector-excel.js` | Lector de Excel y CSV |
