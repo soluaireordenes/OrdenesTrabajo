@@ -709,9 +709,8 @@ function _actualizarBottomNav(name) {
    con los datos ya cargados en memoria (allOrdenes / allNovedades) y cada
    tarjeta lleva a su sección. Se llama al mostrar Inicio y tras cargar datos.
 ══════════════════════════════════════════════ */
-/** "Buenos días, Ana" según la hora, con la fecha y una línea sobre las
- *  órdenes pendientes de la sede. Antes de entrar a una sede, invita a
- *  elegir una. */
+/** "Buenos días, Ana" según la hora, con la fecha y la sede. Antes de entrar
+ *  a una sede, invita a elegir una. */
 function renderSaludoInicio() {
   const cont = document.getElementById('saludoInicio');
   if (!cont) return;
@@ -723,21 +722,9 @@ function renderSaludoInicio() {
   const saludo = h >= 5 && h < 12 ? 'Buenos días' : h >= 12 && h < 19 ? 'Buenas tardes' : 'Buenas noches';
   const fecha = ahora.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' });
 
-  let linea;
-  if (!operacionAutenticada) {
-    linea = 'Elige una operación en el menú para empezar.';
-  } else {
-    const sede = OPERACIONES[operacionActual]?.nombre || '';
-    const ordenes = Array.isArray(allOrdenes) ? allOrdenes : [];
-    const pendientes = ordenes.filter(o => ['Pendiente', 'Aprobada', 'En ejecución', 'Borrador'].includes(o.Estado));
-    const urgentes = pendientes.filter(o => o.Prioridad === 'Urgente').length;
-    linea = !pendientes.length
-      ? `Todo al día: no hay órdenes pendientes en ${sede}.`
-      : `Hay ${pendientes.length} ${pendientes.length === 1 ? 'orden pendiente' : 'órdenes pendientes'} en ${sede}`
-        + (urgentes ? `, ${urgentes} ${urgentes === 1 ? 'urgente' : 'urgentes'}.` : '.');
-  }
-  cont.innerHTML = `<div><h1>${esc(saludo)}, ${esc(primerNombre)}</h1><p>${esc(linea)}</p></div>
-    <div class="saludo-fecha">${esc(fecha)}</div>`;
+  const sede = operacionAutenticada && OPERACIONES[operacionActual]?.nombre;
+  cont.innerHTML = String(html`<div><h1>${saludo}, ${primerNombre}</h1>${sede ? '' : html`<p>Elige una operación en el menú para empezar.</p>`}</div>
+    <div class="saludo-fecha">${fecha}${sede ? ' · ' + sede : ''}</div>`);
   cont.style.display = '';
 }
 
@@ -805,13 +792,12 @@ function renderKpisInicio() {
   const cont = document.getElementById('kpisInicio');
   if (!cont) return;
   // Sin operación autenticada no hay datos que resumir: se oculta.
-  if (!operacionAutenticada) { cont.style.display = 'none'; return; }
+  if (!operacionAutenticada) { cont.style.display = 'none'; renderAccesosInicio(0); return; }
 
   const ordenes   = Array.isArray(allOrdenes)   ? allOrdenes   : [];
   const novedades = Array.isArray(allNovedades) ? allNovedades : [];
 
-  const estadosPend = ['Pendiente', 'Aprobada', 'En ejecución', 'Borrador'];
-  const pendientes  = ordenes.filter(o => estadosPend.includes(o.Estado));
+  const pendientes  = _ordenesPorHacer();
   const urgentes    = pendientes.filter(o => o.Prioridad === 'Urgente');
 
   const ahora = new Date();
@@ -842,39 +828,20 @@ function renderKpisInicio() {
   renderAccesosInicio(pendientes.length);
 }
 
-/** Accesos directos de Inicio: "Reporte de esta hora" dice qué ventana de
- *  reporte del turno está corriendo (o la próxima) y "Mis pendientes",
- *  cuántas órdenes hay. El texto de la ventana se refresca cada minuto
- *  mientras se está en Inicio. */
-let _accesosInicioReloj = null;
+/** El tablero del turno (inicio-turno.js) y los accesos directos: "Mis
+ *  pendientes" dice cuántas órdenes hay. */
 function renderAccesosInicio(pendientes) {
+  renderTableroInicio();
   const cont = document.getElementById('accesosInicio');
   if (!cont) return;
   if (!operacionAutenticada) { cont.style.display = 'none'; return; }
-  const elP = document.getElementById('accesoPendientes');
-  if (elP) elP.textContent = !pendientes ? 'Todo al día' : pendientes === 1 ? '1 orden por ejecutar' : pendientes + ' órdenes por ejecutar';
-  const pintarVentana = () => {
-    if (_empalmeDisponible(operacionActual)) return; // ese acceso lleva al empalme (_ajustarAccesosDeLaSede)
-    const elR = document.getElementById('accesoReporte');
-    if (elR) elR.textContent = _textoVentanaReporteAhora();
-  };
-  pintarVentana();
-  cont.style.display = '';
-  if (!_accesosInicioReloj) {
-    _accesosInicioReloj = setInterval(() => {
-      if (!document.hidden && document.getElementById('panel-inicio')?.classList.contains('active')) pintarVentana();
-    }, 60000);
-  }
+  document.getElementById('accesoPendientes').textContent = !pendientes ? 'Todo al día' : pendientes === 1 ? '1 orden por ejecutar' : pendientes + ' órdenes por ejecutar';
+  // Donde la tarjeta de arriba ya es la de las órdenes, no se repite.
+  document.getElementById('accesoPendientes').closest('button').style.display = _inicioTipoTurno() === 'ordenes' ? 'none' : '';
+  cont.style.display = [...cont.children].some(x => getComputedStyle(x).display !== 'none') ? '' : 'none';
 }
 
-/** "Turno 2 · ventana 14:00 – 15:00" si hay una ventana de reporte abierta,
- *  o la próxima del turno; sin cronograma, un texto general. */
-function _textoVentanaReporteAhora() {
-  let ctx = null;
-  try { ctx = _contextoCronogramaAhora(operacionActual, CRONOGRAMA_POR_SEDE[operacionActual]); } catch (e) { _reportarError('ventana del cronograma', e); }
-  if (!ctx) return 'Actividades del turno y reportes de equipos';
-  return `${ctx.turno.nombre} · ${_textoVentanaTurno(ctx)}`;
-}
+/** La ventana de reporte del turno: la que está abierta o la próxima. */
 function _textoVentanaTurno(ctx) {
   const horas = (ctx.turno.checkpoints || []).map(c => c.hora).filter(Boolean);
   const abierta = horas.find(h => _estadoVentanaReporte(h) === 'abierta');
@@ -886,8 +853,8 @@ function _textoVentanaTurno(ctx) {
 
 /** Una sede que se está recibiendo (Zipaquirá 2) no tiene cronograma: en
  *  Reportes no hay nada que hacer y su trabajo del día es el empalme. Ahí
- *  el acceso principal de Inicio y el botón "Reportes" de la barra de abajo
- *  del celular llevan al empalme. Se llama una vez al entrar a la sede. */
+ *  el botón "Reportes" de la barra de abajo del celular lleva al empalme
+ *  (como la tarjeta de Inicio, ver _inicioTipoTurno). Se llama una vez al entrar a la sede. */
 function _ajustarAccesosDeLaSede() {
   if (!_empalmeDisponible(operacionActual)) return;
   const icono = SIDEBAR_SECCIONES_OPERACION.find(s => s.key === 'empalme').icon;
@@ -898,13 +865,6 @@ function _ajustarAccesosDeLaSede() {
     boton.title = 'Empalme de entrega';
     boton.querySelector('svg').innerHTML = icono;
     boton.querySelector('span').textContent = 'Empalme';
-  }
-  const acceso = document.getElementById('accesoReporteBtn');
-  if (acceso) {
-    acceso.setAttribute('data-onclick', "showPanel('empalme')");
-    acceso.querySelector('.acceso-icono svg').innerHTML = icono;
-    acceso.querySelector('.acceso-titulo').textContent = 'Empalme de entrega';
-    document.getElementById('accesoReporte').textContent = 'Recepción de equipos, hallazgos y repuestos';
   }
 }
 

@@ -848,6 +848,7 @@ async function actualizarBadgeNotificaciones() {
   const leidas = new Set(_idsNotificacionesLeidas());
   const noLeidas = notifs.filter(n => !leidas.has(n.ID)).length;
   _notifBadgeEstado = { visible: noLeidas > 0, texto: noLeidas > 99 ? '99+' : String(noLeidas) };
+  if (document.getElementById('panel-inicio').classList.contains('active')) _inicioPintarTablero(); // "Por hacer" las cuenta
   const badge = document.getElementById('notifBadge');
   if (!badge) return;
   badge.textContent = _notifBadgeEstado.texto;

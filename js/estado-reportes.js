@@ -8,13 +8,16 @@
 // si es semanal. Se mide con las mismas reglas del cumplimiento del
 // Dashboard (_renderCumplimientoReporteTecnico) y solo en las sedes que lo
 // llevan. De cada hoja se leen cuatro columnas de las últimas filas, todas en
-// una petición; mientras llegan, la portada ya se puede usar.
+// una petición; mientras llegan, la portada ya se puede usar. Inicio usa la
+// misma lectura (inicio-turno.js), que trae también las actividades del turno.
 
 const ESTADO_REPORTES_FILAS = 300;             // siete días de los compresores, a 42 reportes por día
 const ESTADO_REPORTES_RELEER_MS = 3 * 60000;   // con la portada a la vista
 const ESTADO_REPORTES_VENCE_MS = 10 * 60000;   // sin poder releer, más viejo que esto ya no se muestra
 
-/** Lo último que se leyó: { sede, t, releer, filas: { hoja: [{ Fecha, Hora, Equipo }] } }. */
+/** Lo último que se leyó: { sede, t, releer, filas: { hoja: [{ Fecha, Hora,
+ *  Equipo }] }, registros, adicionales }. Los dos últimos, solo en las sedes
+ *  con cronograma: las actividades con respuesta y las que se agregaron. */
 let _estadoReportes = null;
 let _estadoReportesEnVuelo = null;
 let _estadoReportesFallo = 0;
@@ -69,18 +72,33 @@ function _estadoDeReporte(r, filas, ahora = new Date()) {
   return { tipo: 'pendiente', texto: n ? `Hoy ${n} de ${total}` : 'Falta hoy' };
 }
 
-/** Cómo va cada reporte de la sede, por pestaña, o null si todavía no se
- *  sabe (o lo que se sabía ya es viejo). */
-function _estadosDeReportes(ahora = new Date()) {
+/** Lo que se leyó de esta sede, o null si no hay nada o ya es viejo. */
+function _datosReportesVigentes(ahora = new Date()) {
   const d = _estadoReportes;
-  if (!d || d.sede !== operacionActual || ahora - d.t > ESTADO_REPORTES_VENCE_MS) return null;
+  return d && d.sede === operacionActual && ahora - d.t <= ESTADO_REPORTES_VENCE_MS ? d : null;
+}
+
+/** Cómo va cada reporte de la sede, por pestaña, o null si todavía no se
+ *  sabe. */
+function _estadosDeReportes(ahora = new Date()) {
+  const d = _datosReportesVigentes(ahora);
+  if (!d) return null;
   return Object.fromEntries(_reportesMedidos().filter(r => d.filas[r.hoja]).map(r => [r.clave, _estadoDeReporte(r, d.filas[r.hoja], ahora)]));
 }
 
-/** Se guardó, corrigió o borró un reporte: la próxima vez se vuelve a leer
- *  (también si justo se estaba leyendo). */
+/** Las hojas que se leen, con sus columnas. */
+function _pedidosEstadoReportes(sede) {
+  const pedidos = _reportesMedidos(sede).map(r => ({ hoja: r.hoja, columnas: ['Fecha', 'Hora', 'Estado', ...(r.equipo ? [r.equipo] : [])] }));
+  if (CRONOGRAMA_POR_SEDE[sede]) {
+    pedidos.push({ hoja: SH.cronogramaRegistros, columnas: ['Fecha', 'ActividadId'] }, { hoja: SH.cronogramaAdicionales, columnas: ['Fecha', 'TurnoId', 'ActividadId'] });
+  }
+  return pedidos;
+}
+
+/** Se guardó, corrigió o borró un reporte o una actividad del turno: la
+ *  próxima vez se vuelve a leer (también si justo se estaba leyendo). */
 function _olvidarEstadoReportes(hoja) {
-  if (!_reportesMedidos().some(r => r.hoja === hoja)) return;
+  if (!_pedidosEstadoReportes(operacionActual).some(p => p.hoja === hoja)) return;
   _estadoReportesCambios++;
   if (_estadoReportes) _estadoReportes.releer = true;
 }
@@ -90,23 +108,25 @@ function _olvidarEstadoReportes(hoja) {
  *  sin las marcas. */
 async function _leerEstadoReportes() {
   const sede = operacionActual, d = _estadoReportes;
-  const medidos = _reportesMedidos(sede);
-  if (!medidos.length || !googleAccessToken) return false;
+  const pedidos = _pedidosEstadoReportes(sede);
+  if (!pedidos.length || !googleAccessToken) return false;
   if (d && d.sede === sede && !d.releer && Date.now() - d.t < ESTADO_REPORTES_RELEER_MS) return false;
   if (_estadoReportesEnVuelo?.sede === sede) return _estadoReportesEnVuelo.promesa;
   if (Date.now() - _estadoReportesFallo < 60000) return false;
   const promesa = (async () => {
     try {
       const t = Date.now(), cambios = _estadoReportesCambios;
-      const crudo = await _leerColumnasRecientes(medidos.map(r => ({ hoja: r.hoja, columnas: ['Fecha', 'Hora', 'Estado', ...(r.equipo ? [r.equipo] : [])] })), ESTADO_REPORTES_FILAS);
+      const crudo = await _leerColumnasRecientes(pedidos, ESTADO_REPORTES_FILAS);
       if (sede !== operacionActual) return false;
       const filas = {};
-      medidos.forEach(r => {
+      _reportesMedidos(sede).forEach(r => {
         // null: la hoja tiene datos más arriba de lo leído. Mejor sin marca que decir que falta.
         filas[r.hoja] = crudo[r.hoja] && crudo[r.hoja].filter(f => f.Fecha && f.Estado !== 'Eliminada')
           .map(f => ({ Fecha: _aIsoFecha(f.Fecha), Hora: f.Hora || '', Equipo: String(f[r.equipo] || '').trim() }));
       });
-      _estadoReportes = { sede, t, releer: cambios !== _estadoReportesCambios, filas };
+      const delTurno = hoja => crudo[hoja] && crudo[hoja].filter(f => f.ActividadId).map(f => ({ ...f, Fecha: _aIsoFecha(f.Fecha) }));
+      _estadoReportes = { sede, t, releer: cambios !== _estadoReportesCambios, filas,
+        registros: delTurno(SH.cronogramaRegistros) || null, adicionales: delTurno(SH.cronogramaAdicionales) || [] };
       return true;
     } catch (e) {
       _estadoReportesFallo = Date.now();

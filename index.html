@@ -49,10 +49,10 @@
      bajan en paralelo sin frenar el pintado y corren EN ESTE ORDEN cuando la
      página terminó de leerse. Lo que un archivo usa al cargar tiene que
      venir de uno anterior. El ?v= lo pone scripts-despliegue/sellar-versiones.js. -->
-<link rel="stylesheet" href="css/app.css?v=0d20ea3c8a">
+<link rel="stylesheet" href="css/app.css?v=c40f4343a9">
 <script src="js/manejadores.js?v=4f4e8c980d" defer></script>
 <script src="js/mapa.js?v=c1b9c8f495" defer></script>
-<script src="js/arranque.js?v=b182e3cdba" defer></script>
+<script src="js/arranque.js?v=49d0a55fb0" defer></script>
 <script src="js/sedes.js?v=4da0972111" defer></script>
 <script src="js/inventario-sheets.js?v=059a29f716" defer></script>
 <script src="js/servicios.js?v=31ed227c99" defer></script>
@@ -60,7 +60,7 @@
 <script src="js/repuestos.js?v=aa5487b3bc" defer></script>
 <script src="js/descuentos.js?v=41bac8b15a" defer></script>
 <script src="js/menu-lateral.js?v=ed2aa5c95f" defer></script>
-<script src="js/inicio-y-navegacion.js?v=f0a50536da" defer></script>
+<script src="js/inicio-y-navegacion.js?v=c4a91ae77e" defer></script>
 <script src="js/ordenes-paneles.js?v=a6c8e769ec" defer></script>
 <script src="js/equipos.js?v=1f6e3bc00f" defer></script>
 <script src="js/cronograma-datos.js?v=b773b7f890" defer></script>
@@ -82,7 +82,8 @@
 <script src="js/reportes-tecnicos.js?v=0873bdbdcc" defer></script>
 <script src="js/portada.js?v=d2d4117f91" defer></script>
 <script src="js/portada-reportes.js?v=1874cef2e1" defer></script>
-<script src="js/estado-reportes.js?v=8d7cdbf8ef" defer></script>
+<script src="js/estado-reportes.js?v=4c3bde6fe4" defer></script>
+<script src="js/inicio-turno.js?v=db42e2e794" defer></script>
 <script src="js/automatizacion.js?v=0936c8a972" defer></script>
 <script src="js/activos.js?v=2592aec723" defer></script>
 <script src="js/informes.js?v=d88ba18505" defer></script>
@@ -93,7 +94,7 @@
 <script src="js/hoja-de-vida.js?v=2374d99349" defer></script>
 <script src="js/lector-excel.js?v=c9e4dac663" defer></script>
 <script src="js/empalme.js?v=105f2b63b6" defer></script>
-<script src="js/plan-mantenimiento.js?v=babc4c7dc4" defer></script>
+<script src="js/plan-mantenimiento.js?v=e4f205defe" defer></script>
 <script src="js/extintores.js?v=05220ccdcd" defer></script>
 <script src="js/proyectos.js?v=2c3b753db3" defer></script>
 </head>
@@ -194,22 +195,31 @@
   <!-- ════════════ PANEL: PORTADA / SISTEMA OPTIMIZADO ════════════ -->
   <div id="panel-inicio" class="panel active">
 
-    <!-- Banner: bajo y en una fila, para que lo del día quede a la vista. -->
+    <!-- Banner: solo antes de entrar a una sede. Adentro ese lugar es del turno. -->
     <div class="inicio-banner">
       <div class="inicio-banner-marca"><span class="inicio-banner-eyebrow">Sistema optimizado</span><span class="inicio-banner-titulo">SolucionAIRE</span></div>
       <p class="inicio-banner-texto">Mantenimiento, inventario y novedades de la operación en una sola herramienta.</p>
     </div>
 
     <!-- Saludo: buenos días/tardes/noches con el nombre de quien entró y
-         una línea sobre las órdenes pendientes (ver renderSaludoInicio). -->
+         la fecha y la sede (ver renderSaludoInicio). -->
     <div id="saludoInicio" class="saludo-inicio" style="display:none"></div>
 
-    <!-- Accesos directos: lo que se hace todos los días, primero. Solo con
-         una operación autenticada (los llena renderAccesosInicio). -->
-    <div id="accesosInicio" class="accesos-inicio" style="display:none">
-      <button type="button" class="acceso-inicio" id="accesoReporteBtn" data-onclick="abrirReporteDeEstaHora()"><span class="acceso-icono"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line><path d="M9 16l2 2 4-4"></path></svg></span><span class="acceso-texto"><span class="acceso-titulo">Reporte de esta hora</span><span class="acceso-detalle" id="accesoReporte">Actividades del turno y reportes de equipos</span></span></button>
-      <button type="button" class="acceso-inicio" data-onclick="showPanel('pendientes')"><span class="acceso-icono"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg></span><span class="acceso-texto"><span class="acceso-titulo">Mis pendientes</span><span class="acceso-detalle" id="accesoPendientes">Órdenes por ejecutar</span></span></button>
-      <button type="button" class="acceso-inicio solo-admin" data-onclick="showPanel('nueva')"><span class="acceso-icono"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg></span><span class="acceso-texto"><span class="acceso-titulo">Nueva orden</span><span class="acceso-detalle">Crear una orden de trabajo</span></span></button>
+    <!-- El tablero del turno: la tarjeta del turno (o del trabajo de la sede)
+         y debajo lo que hay por hacer (ver js/inicio-turno.js). -->
+    <div id="inicioTablero" class="inicio-tablero">
+      <button type="button" class="inicio-turno" id="accesoReporteBtn" data-onclick="inicioAbrirTurno()"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line><path d="M9 16l2 2 4-4"></path></svg><span class="inicio-turno-datos"></span></button>
+      <section class="por-hacer-wrap" aria-labelledby="porHacerTitulo">
+        <h2 id="porHacerTitulo">Por hacer</h2>
+        <div id="porHacerLista"></div>
+      </section>
+
+      <!-- Accesos directos: lo que se hace todos los días. Solo con una
+           operación autenticada (los llena renderAccesosInicio). -->
+      <div id="accesosInicio" class="accesos-inicio" style="display:none">
+        <button type="button" class="acceso-inicio" data-onclick="showPanel('pendientes')"><span class="acceso-icono"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg></span><span class="acceso-texto"><span class="acceso-titulo">Mis pendientes</span><span class="acceso-detalle" id="accesoPendientes">Órdenes por ejecutar</span></span></button>
+        <button type="button" class="acceso-inicio solo-admin" data-onclick="showPanel('nueva')"><span class="acceso-icono"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg></span><span class="acceso-texto"><span class="acceso-titulo">Nueva orden</span><span class="acceso-detalle">Crear una orden de trabajo</span></span></button>
+      </div>
     </div>
 
     <!-- KPIs: resumen operativo de un vistazo. Solo se ven cuando hay una

@@ -1246,7 +1246,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     check('Avisos: letra grande y 2 s más en pantalla (6 s un aviso corto, 9 s un error)', r.avisoTamano === '16px' && r.avisoEsperas === '6000,9000,6255', { tamano: r.avisoTamano, esperas: r.avisoEsperas });
     check('Rol junto al nombre en el encabezado', r.rol === 'Admin' && r.rolOperario === 'Operario', r);
     check('Listas vacías: mensaje claro y "Quitar filtros" que sí los quita', r.vacioPend === 'No hay órdenes pendientes' && r.vacioLista === 'No hay órdenes con esos filtros →  → 1', r);
-    check('Inicio: saludo con el nombre y las órdenes pendientes', /^Buen[oa]s (días|tardes|noches), Ana\b/.test(r.saludo) && /Hay 2 órdenes pendientes en .+, 1 urgente\./.test(r.saludo)
+    check('Inicio: saludo con el nombre, la fecha y la sede', /^Buen[oa]s (días|tardes|noches), Ana\b/.test(r.saludo) && /, \d+ de [a-z]+ · \S/i.test(r.saludo) && !/Elige/.test(r.saludo)
       && /Elige una operación/.test(r.saludoSinSede), { saludo: r.saludo, sinSede: r.saludoSinSede });
     check('Bajos: sin errores de JS', errs.length === 0, errs.slice(0, 2));
     await ctx.close();
@@ -3566,8 +3566,8 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       // Un lugar real: si el cronograma falla, el texto de la ventana sale general y el error se reporta.
       const original = window._contextoCronogramaAhora;
       window._contextoCronogramaAhora = () => { throw new Error('cronograma dañado'); };
-      out.texto = _textoVentanaReporteAhora();
-      out.texto2 = _textoVentanaReporteAhora(); // el mismo error otra vez: no se repite
+      out.texto = _inicioDatosTurno().linea;
+      out.texto2 = _inicioDatosTurno().linea; // el mismo error otra vez: no se repite
       window._contextoCronogramaAhora = original;
       // Una promesa que nadie atrapa.
       Promise.reject(new Error('promesa olvidada'));
@@ -5435,7 +5435,9 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       document.getElementById('loginOverlay')?.remove();
       const accesos = document.getElementById('accesosInicio');
       operacionAutenticada = false; renderKpisInicio();
-      out.sinOperacion = getComputedStyle(accesos).display;
+      const banner = document.querySelector('#panel-inicio .inicio-banner');
+      out.sinOperacion = getComputedStyle(accesos).display + ' ' + getComputedStyle(document.getElementById('inicioTablero')).display;
+      out.altoBanner = Math.round(banner.getBoundingClientRect().height);
       googleAccessToken = 'SESS.x'; usuarioRol = 'admin'; operacionAutenticada = true; operacionActual = 'zipaquira';
       currentUser = { name: 'Ana Prueba', initials: 'AP', email: 'a@x' }; _aplicarRolUI();
       allOrdenes = [{ id: 'P1', NumeroOrden: 'OT-P1', Estado: 'Pendiente', Title: 'x' }, { id: 'C1', NumeroOrden: 'OT-C1', Estado: 'Cerrada', Title: 'y' }];
@@ -5449,7 +5451,8 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       out.orden = ['saludoInicio', 'accesosInicio', 'kpisInicio'].map(id => pos(document.getElementById(id))).every((v, i, a) => i === 0 || v > a[i - 1])
         && tarjetas.map(titulo).join(' > ') === 'Tratamiento de datos > Dónde operamos';
       out.botonesViejos = /Ir a Órdenes Pendientes|Ver Dashboard/.test(panel.innerText);
-      out.altoBanner = Math.round(panel.querySelector('.inicio-banner').getBoundingClientRect().height);
+      out.bannerAdentro = banner.getBoundingClientRect().height;
+      out.turno = document.getElementById('accesoReporteBtn').innerText.replace(/\s+/g, ' ').trim();
       usuarioRol = 'operario'; _aplicarRolUI();
       out.nuevaOperario = vis(accesos.querySelector('[data-onclick="showPanel(\'nueva\')"]'));
       usuarioRol = 'admin'; _aplicarRolUI();
@@ -5463,10 +5466,10 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       return out;
     });
     check('Inicio: accesos directos (reporte de la hora con su ventana, pendientes y nueva orden) solo con una operación abierta',
-      r.sinOperacion === 'none' && JSON.stringify(r.accesos) === JSON.stringify(['Reporte de esta hora Turno 2 · ventana 14:00 – 15:00', 'Mis pendientes 1 orden por ejecutar', 'Nueva orden Crear una orden de trabajo'])
-      && r.nuevaOperario === false, { sinOperacion: r.sinOperacion, accesos: r.accesos, nuevaOperario: r.nuevaOperario });
-    check('Inicio: banner bajo, accesos antes de los indicadores y el mapa al final', r.orden && !r.botonesViejos && r.altoBanner <= 90,
-      { orden: r.orden, botonesViejos: r.botonesViejos, altoBanner: r.altoBanner });
+      r.sinOperacion === 'none none' && /^Reporte de esta hora Turno 2 · Viernes 16\/10 Ventana 14:00 – 15:00/.test(r.turno) && JSON.stringify(r.accesos) === JSON.stringify(['Mis pendientes 1 orden por ejecutar', 'Nueva orden Crear una orden de trabajo'])
+      && r.nuevaOperario === false, { sinOperacion: r.sinOperacion, turno: r.turno, accesos: r.accesos, nuevaOperario: r.nuevaOperario });
+    check('Inicio: el banner, solo antes de entrar a una sede y bajo; accesos antes de los indicadores y el mapa al final', r.orden && !r.botonesViejos && r.altoBanner > 0 && r.altoBanner <= 90 && r.bannerAdentro === 0,
+      { orden: r.orden, bannerAdentro: r.bannerAdentro, botonesViejos: r.botonesViejos, altoBanner: r.altoBanner });
     check('Encabezados de tarjeta claros (fondo suave, texto azul, línea de color), también las secciones del detalle',
       r.encabezado === 'rgb(242, 245, 249) | rgb(2, 69, 122) | solid rgb(1, 138, 190)' && r.seccionDetalle === 'rgba(0, 0, 0, 0) | rgb(2, 69, 122)',
       { encabezado: r.encabezado, seccion: r.seccionDetalle });
@@ -9777,6 +9780,147 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       && peru.encima === 0 && z2.marcas === 0 && !z2.leyo, [peru, z2]);
     check('Reportes (portada, celular): la marca cabe hasta con una letra más ancha y "Actividades" va en la fila de Inventario Herramienta', z1.seSalen.length === 0 && z1.sola, [z1.seSalen, z1.sola]);
     check('Reportes que dicen qué falta: sin errores de JS', [z1, reglas, peru, z2].every(x => x.errs.length === 0), [z1.errs, reglas.errs, peru.errs, z2.errs]);
+  }
+  {
+    // Inicio, el tablero del turno (v263): la tarjeta del turno con su avance
+    // y "Por hacer", de lo más urgente a lo menos, cada cosa a un toque.
+    const { devices } = require('playwright');
+    const DIA = '2026-12-29', AYER = '2026-12-28';
+    const hoja = (equipo, filas) => [['Codigo', 'Fecha', 'Hora', 'Estado', ...(equipo ? [equipo] : [])], ...filas.map(([f, h, e], i) => ['X' + i, f, h, 'Activo', ...(equipo ? [e] : [])])];
+    const entrar = async (opc, sede, rol, hora, preparar) => {
+      const fake = sheetsEnMemoria(), red = { falla: false };
+      const ctx = await b.newContext({ timezoneId: 'America/Bogota', serviceWorkers: 'block', ...opc });
+      await ctx.route('**/*.workers.dev/**', r => r.fulfill({ status: 404, contentType: 'application/json', body: '{"ok":false}' }));
+      await ctx.route('**/sheets/v4/**', r => (red.falla ? r.abort() : fake.route(r)));
+      const p = await ctx.newPage();
+      const errs = []; p.on('pageerror', e => errs.push(String(e).slice(0, 200)));
+      p.on('dialog', d => d.dismiss());
+      await p.clock.setFixedTime(new Date(hora));
+      await p.goto(BASE, { waitUntil: 'load' }); await p.waitForTimeout(400);
+      const id = await p.evaluate(([s, rol]) => {
+        document.getElementById('loginOverlay')?.remove();
+        googleAccessToken = 'SESS.x'; usuarioRol = rol; currentUser = { name: 'Ana Prueba', email: 'ana@x', initials: 'AP' };
+        operacionActual = s; operacionAutenticada = true; GOOGLE_CONFIG.spreadsheetId = OPERACIONES[s].spreadsheetId;
+        document.body.classList.add('autenticado'); _aplicarRolUI(); renderSidebarOperaciones(); _ajustarAccesosDeLaSede();
+        _cacheFilasPorHoja = null;
+        return GOOGLE_CONFIG.spreadsheetId;
+      }, [sede, rol]);
+      await preparar?.(fake, id, p);
+      return { ctx, p, errs, fake, id, red };
+    };
+    const tablero = p => p.evaluate(() => ({ turno: document.getElementById('accesoReporteBtn').innerText.replace(/\s+/g, ' ').trim(),
+      hacer: [...document.querySelectorAll('.por-hacer')].map(x => x.innerText.replace(/\s+/g, ' ').trim()), tonos: [...document.querySelectorAll('.por-hacer')].map(x => x.dataset.tono || '').join(',') }));
+    const listo = p => p.waitForFunction(() => document.querySelector('.por-hacer') && !document.querySelector('.por-hacer.cargando'), null, { timeout: 8000 });
+    const cel = { ...devices['iPhone 13'], viewport: { width: 360, height: 740 } };
+    const [z1, calma, otras] = await Promise.all([
+      (async () => {
+        const { ctx, p, errs, fake, id } = await entrar(cel, 'zipaquira', 'admin', DIA + 'T10:20:00-05:00', async (fake, id, p) => {
+          const siete = Array.from({ length: 7 }, (_, i) => [AYER, '10:00 a.m.', 'C' + i]);
+          fake.crear(id, 'ReporteCompresores', hoja('Compresor', [...siete, ...siete.slice(0, 3).map(f => [DIA, f[1], f[2]])]));
+          ['ReporteSecadores:Secador', 'ReporteDecorado:Compresor', 'ReporteEmergencia:Compresor'].forEach(x => fake.crear(id, x.split(':')[0], hoja(x.split(':')[1], [[DIA, '10:00 a.m.', 'A']])));
+          fake.crear(id, 'ReporteDrycoolers', hoja('Drycooler', [[AYER, '10:00 a.m.', 'A']]));
+          fake.crear(id, 'ReportePresionDrycooler', hoja('', [[DIA, '']]));
+          ['LecturasVibraciones', 'LecturasVibracionesDrycoolers'].forEach(x => fake.crear(id, x, hoja('Equipo', [[AYER, '', 'A']])));
+          fake.crear(id, 'LecturasBombasVacio', hoja('Equipo', [[AYER, '', 'A'], [AYER, '', 'B'], [DIA, '', 'A']]));
+          const ids = await p.evaluate(() => { const c = _contextoCronogramaAhora('zipaquira'); return c.turno.checkpoints.flatMap(cp => cp.bloques.filter(x => (x.actividad[c.diaSemana] || '').trim()).map(x => x.id)); });
+          // Marcada, no realizada, de otro día y una actividad agregada en el turno.
+          fake.crear(id, 'CronogramaRegistros', [['Fecha', 'TurnoId', 'ActividadId', 'Realizado'], [DIA, 'T', ids[0], 'SI'], [DIA, 'T', ids[1], 'NO'], [AYER, 'T', ids[2], 'SI']]);
+          const turno = await p.evaluate(() => _contextoCronogramaAhora('zipaquira').turno.id);
+          fake.crear(id, 'CronogramaActividadesAdicionales', [['Fecha', 'TurnoId', 'ActividadId', 'Descripcion'], [DIA, turno, 'ad1', 'Lavar el filtro'], [AYER, turno, 'ad0', 'Otra']]);
+        });
+        await p.evaluate(() => {
+          allOrdenes = [{ id: 'O"1\'', NumeroOrden: 'OT-14', Estado: 'Pendiente', Prioridad: 'Urgente', Title: '<img src=x onerror="window._mal=1">Fuga', Equipo: 'CA1' }, { id: 'O2', NumeroOrden: 'OT-15', Estado: 'En ejecución' }];
+          _notifBadgeEstado = { visible: true, texto: '3' };
+          showPanel('novedades');
+        });
+        const n = fake.peticiones.length;
+        await p.evaluate(() => showPanel('inicio'));
+        const out = { cargando: await p.evaluate(() => document.querySelector('.por-hacer.cargando')?.textContent || '') };
+        await listo(p);
+        out.tablero = await tablero(p);
+        out.escapado = await p.evaluate(() => [window._mal || 0, document.querySelectorAll('#porHacerLista img').length]);
+        // Cabe en el celular, hasta con una letra más ancha.
+        out.medidas = await p.evaluate(() => { const f = document.createElement('style'); f.textContent = '#panel-inicio * { font-family: "DejaVu Sans", Verdana, sans-serif !important; }'; document.head.append(f);
+          const k = [...document.querySelectorAll('#kpisInicio .kpi-card')];
+          const r = [document.documentElement.scrollWidth - innerWidth, new Set(k.map(x => x.offsetTop)).size, [...document.querySelectorAll('#inicioTablero button, #kpisInicio button')].filter(x => x.offsetParent && x.scrollWidth > x.clientWidth + 1).length, [...document.querySelectorAll('button.por-hacer')].filter(x => x.offsetHeight < 44).length]; f.remove(); return r; });
+        // Cada cosa lleva a lo suyo.
+        const ir = async i => { await p.evaluate(() => showPanel('inicio')); await listo(p); await p.locator('.por-hacer').nth(i).tap(); await p.waitForTimeout(400); return p.evaluate(() => decodeURIComponent(location.hash) + (location.hash.startsWith('#/cronograma') ? ' ' + _enPortada('cronograma') : '')); };
+        out.ventana = await ir(0);
+        const leer = () => fake.peticiones.slice(n).filter(x => /batchGet/.test(x.ruta) && /ReporteCompresores/.test(x.ruta) && !/A1:ZZ1/.test(x.ruta)).length;
+        await p.waitForFunction(() => document.querySelector('.portada-hero-avance') && document.querySelector('#panel-cronograma .portada-hero-avance'), null, { timeout: 8000 });
+        out.enReportes = await p.evaluate(() => document.querySelector('#panel-cronograma .portada-hero-avance').textContent.trim());
+        out.lecturas = leer();
+        out.orden = await ir(1);
+        out.unReporte = await ir(2);
+        out.avisos = await ir(3).then(() => p.evaluate(() => { const v = document.getElementById('dropdownNotificaciones').style.display; toggleDropdownNotificaciones(); return v; }));
+        await p.evaluate(() => showPanel('inicio')); await p.tap('#accesoReporteBtn'); await p.waitForTimeout(300);
+        out.turno = await p.evaluate(() => location.hash);
+        // Una entrega de turno a medias va de primera y su toque lleva a ella.
+        await p.evaluate(() => { showPanel('inicio'); inicioAbrirReporte('entregaTurno'); }); await p.waitForTimeout(600);
+        await p.fill('#et_novedadesTurno', 'Fuga en la línea verde', { timeout: 5000 }); await p.waitForTimeout(500);
+        // Y al marcar una actividad, el avance sube al volver.
+        await p.evaluate(() => _invalidarCacheHoja('CronogramaRegistros'));
+        fake.hoja(id, 'CronogramaRegistros').push([DIA, 'T', 'ad1', 'SI']);
+        await p.evaluate(() => showPanel('inicio'));
+        await p.waitForFunction(() => /3 de/.test(document.querySelector('#accesoReporteBtn .portada-hero-avance')?.textContent || ''), null, { timeout: 5000 }).catch(() => {});
+        out.despues = await tablero(p);
+        out.entrega = await ir(0);
+        out.aEntrega = await p.evaluate(() => { const r = document.getElementById('cronEntregaTurnoWrap').getBoundingClientRect(); return r.top < innerHeight / 2; });
+        await ctx.close();
+        return { ...out, errs };
+      })(),
+      (async () => {
+        // Todo hecho, y después sin señal: no se dice que todo está al día.
+        const { ctx, p, errs, red } = await entrar(cel, 'zipaquira', 'operario', DIA + 'T10:20:00-05:00', async (fake, id, p) => {
+          const medidos = await p.evaluate(() => _reportesMedidos().map(r => [r.hoja, r.equipo]));
+          medidos.forEach(([h, eq]) => fake.crear(id, h, hoja(eq || '', [[DIA, '10:00 a.m.', 'A']])));
+        });
+        await p.evaluate(() => { allOrdenes = []; showPanel('inicio'); }); await listo(p);
+        const out = { calma: await tablero(p) };
+        red.falla = true;
+        await p.clock.setFixedTime(new Date(DIA + 'T10:45:00-05:00'));
+        await p.evaluate(() => renderTableroInicio()); await listo(p);
+        out.sinSenal = await tablero(p);
+        // Antes de entrar a una sede: el banner y la invitación, sin tablero.
+        out.sinSede = await p.evaluate(() => { operacionAutenticada = false; renderKpisInicio(); const r = [!!document.querySelector('.inicio-banner').offsetHeight, !!document.getElementById('inicioTablero').offsetHeight, document.getElementById('saludoInicio').innerText.includes('Elige una operación')]; operacionAutenticada = true; return r; });
+        await ctx.close();
+        return { ...out, errs };
+      })(),
+      (async () => {
+        const out = { errs: [] };
+        await Promise.all(['peru', 'zipaquira2', 'soacha'].map(async sede => {
+          const { ctx, p, errs, fake } = await entrar({ viewport: { width: 1366, height: 800 } }, sede, 'operario', DIA + 'T10:20:00-05:00', (fake, id) => {
+            if (sede === 'peru') fake.crear(id, 'LecturasSecadores', hoja('Equipo', [[DIA, '', 'A']]));
+          });
+          await p.evaluate(() => { allOrdenes = [{ id: 'O2', NumeroOrden: 'OT-15', Estado: 'Pendiente' }]; showPanel('inicio'); }); await listo(p);
+          out[sede] = await tablero(p);
+          out[sede].accesos = await p.evaluate(() => [...document.querySelectorAll('#accesosInicio button')].filter(x => x.offsetParent).map(x => x.querySelector('.acceso-titulo').textContent).join(','));
+          await p.click('#accesoReporteBtn'); await p.waitForTimeout(300);
+          out[sede].abre = await p.evaluate(() => location.hash);
+          out.errs.push(...errs);
+          await ctx.close();
+        }));
+        return out;
+      })(),
+    ]);
+    check('Inicio: la tarjeta del turno dice la ventana y cuántas actividades llevan respuesta, igual que Reportes', /^Reporte de esta hora Turno 1 · Martes 29\/12 Ventana 10:00 – 11:00 2 de \d+ actividades$/.test(z1.tablero.turno)
+      && z1.tablero.turno.endsWith(z1.enReportes), [z1.tablero.turno, z1.enReportes]);
+    check('Inicio: "Por hacer" va de lo más urgente a lo menos: la ventana de ahora, la orden urgente, lo de hoy y los avisos', JSON.stringify(z1.tablero.hacer) === JSON.stringify([
+      'Faltan 2 reportes en esta ventana Compresores (3 de 7) y Drycoolers. Hasta las 11:00 a. m.', '1 orden urgente sin cerrar OT-14 · <img src=x onerror="window._mal=1">Fuga', '1 reporte por hacer hoy Bombas de Vacío (1 de 2)', '3 notificaciones sin leer'])
+      && z1.tablero.tonos === 'peligro,peligro,alerta,info' && z1.escapado.join() === '0,0', [z1.tablero, z1.escapado]);
+    check('Inicio: cada cosa lleva a lo suyo (varios reportes a la portada, uno solo a su formulario, la orden a su detalle)',
+      JSON.stringify([z1.ventana, z1.orden, z1.unReporte, z1.avisos, z1.turno]) === JSON.stringify(['#/cronograma true', '#/orden/OT-14', '#/cronograma/z1vac false', 'flex', '#/cronograma/temporal']), [z1.ventana, z1.orden, z1.unReporte, z1.avisos, z1.turno]);
+    check('Inicio: mientras lee cómo van los reportes lo dice, y Reportes usa esa misma lectura', z1.cargando === 'Mirando qué reportes faltan…' && z1.lecturas === 1, [z1.cargando, z1.lecturas]);
+    check('Inicio: la entrega de turno a medias va de primera y lleva a ella; al marcar una actividad el avance sube', /^Entrega de turno sin terminar Falta guardarlo\. Quedó aquí a las 10:20/.test(z1.despues.hacer[0])
+      && /3 de \d+ actividades$/.test(z1.despues.turno) && z1.entrega === '#/cronograma/temporal false' && z1.aEntrega, [z1.despues, z1.entrega, z1.aEntrega]);
+    check('Inicio (celular): cabe a 360 px con una letra más ancha, los indicadores van en una fila y todo se atina con el dedo', z1.medidas.join() === '0,1,0,0', z1.medidas);
+    check('Inicio: con todo hecho lo dice; sin señal no dice que está al día', calma.calma.hacer.join() === 'Nada urgente por hacer Los reportes de esta hora y las órdenes urgentes están al día.' && calma.calma.tonos === 'ok'
+      && /^Sin órdenes urgentes ni avisos No se pudo revisar/.test(calma.sinSenal.hacer.join()) && calma.sinSenal.tonos === '' && !/ de \d+ actividades/.test(calma.sinSenal.turno), [calma.calma, calma.sinSenal]);
+    check('Inicio: antes de entrar a una sede, el banner y la invitación a elegirla', calma.sinSede.join() === 'true,false,true', calma.sinSede);
+    check('Inicio en las demás sedes: reportes de hoy en Perú, el empalme en Zipaquirá 2 y las órdenes donde no hay reportes',
+      /^Reportes de hoy Martes 29\/12 Equipos de la sala 1 de 8 reportes$/.test(otras.peru.turno) && otras.peru.abre === '#/cronograma' && /^Empalme de entrega .+Recepción de equipos/.test(otras.zipaquira2.turno) && otras.zipaquira2.abre === '#/empalme/recepcion'
+      && otras.soacha.turno === 'Órdenes de trabajo Martes 29/12 1 orden por ejecutar' && otras.soacha.abre === '#/pendientes' && otras.soacha.accesos === '' && otras.peru.accesos === 'Mis pendientes', otras);
+    check('Inicio, tablero del turno: sin errores de JS', [z1.errs, calma.errs, otras.errs].flat().length === 0, [z1.errs, calma.errs, otras.errs]);
   }
   await b.close();
   srv.close();
