@@ -2522,7 +2522,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       { variables: r.variables, sinPareja: r.sinPareja, enInventario: r.enInventario, otrasSedes: r.otrasSedes, estados: despues.map(f => f.Estado).join() });
     check('Vibraciones: su cumplimiento va en el Dashboard por semana (los lunes): cuenta el reporte de cualquier día de la semana, marca la semana sin medir, y no cobra el lunes de hoy ni lo anterior al reporte',
       /^Cumplimiento semanal — Vibraciones Bombas de Vacío/.test(cump.titulo) && /Se mide los lunes/.test(cump.titulo)
-      && cump.semanas.puntos === '28/12=100,04/01=0,11/01=100' && /^Cumplimiento: 67% \(16 de 24 reportes · 8 equipos × 3 semanas\)$/.test(cump.semanas.texto) && /Lo hizo: Ana Prueba \(29\/12\)/.test(cump.semanas.quien)
+      && cump.semanas.puntos === '28/12=100,04/01=0,11/01=100' && /^Cumplimiento: 67% \(16 de 24 reportes · 8 equipos × 3 semanas\)$/.test(cump.semanas.texto) && /Lo hizo:\s+• Ana Prueba \(29\/12\)/.test(cump.semanas.quien)
       && cump.lunesATiempo.puntos === '04/01=100' && cump.martesSinMedir.puntos === '04/01=100,11/01=0'
       && !cump.antesDeEmpezar.visible && cump.antesDeEmpezar.texto === 'Todavía no hay mediciones. La primera toca el lunes 28/12/2026.' && cump.semanas.visible
       && /^Cumplimiento: 100% \(8 de 8 reportes · 8 equipos × 1 semana\)$/.test(cump.leido), cump);
@@ -9791,7 +9791,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       && reglas.empieza === 'Ahora 1 de 3/falta' && JSON.stringify(reglas.sinLista) === JSON.stringify([null, 'Ahora 1 de 2/falta']), reglas);
     check('Estado de un reporte diario y de uno semanal: "Toca el lunes", "Toca hoy", "Falta del lunes" y vuelve a empezar cada semana', JSON.stringify(reglas.dia) === JSON.stringify(['Falta hoy/pendiente', 'Hecho hoy/hecho'])
       && JSON.stringify(reglas.semana) === JSON.stringify(['Toca el lunes/luego', 'Toca hoy/pendiente', 'Falta del lunes/pendiente', 'Hecho 29/12/hecho', 'Toca hoy/pendiente']), [reglas.dia, reglas.semana]);
-    check('Reportes (portada) en Perú: por día y por equipo; en Zipaquirá 2, que no lleva cumplimiento, cuántos van hoy, y su Inicio no los lee', peru.marcas.lsec === 'Hoy 1 de 2/pendiente' && peru.marcas.compresores === 'Hoy 0 de 7/pendiente' && !('formacion' in peru.marcas)
+    check('Reportes (portada) en Perú: por día y por equipo; en Zipaquirá 2, cuántos van hoy sin darlos por atrasados, y su Inicio no los lee', peru.marcas.lsec === 'Hoy 1 de 2/pendiente' && peru.marcas.compresores === 'Hoy 0 de 7/pendiente' && !('formacion' in peru.marcas)
       && peru.encima === 0 && JSON.stringify(z2.marcas) === JSON.stringify({ compresores: 'Hoy 0 de 22/luego', formacion: 'Hoy 0 de 7/luego', z2sec: 'Hoy 0 de 9/luego', z2vac: 'Hoy 0 de 14/luego' }) && !z2.enInicio, [peru, z2]);
     check('Reportes (portada, celular): la marca cabe hasta con una letra más ancha y "Actividades" va en la fila de Inventario Herramienta', z1.seSalen.length === 0 && z1.sola, [z1.seSalen, z1.sola]);
     check('Reportes que dicen qué falta: sin errores de JS', [z1, reglas, peru, z2].every(x => x.errs.length === 0), [z1.errs, reglas.errs, peru.errs, z2.errs]);
@@ -10300,6 +10300,93 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     check('Avance: la lista de un reporte pedida en otra sede no cambia la cuenta, y un fallo de la barra no daña la carga del reporte', z2.otraSede === '3 de 22 compresores|', z2.otraSede);
     check('Avance en Perú: por día y por equipo; sin lista de máquinas ni reportes no sale barra', peru.ldry.cuenta === '1 de 4 equipos' && peru.elegido.endsWith('|true') && peru.elegido[0] !== '|' && peru.formacion === null, peru);
     check('Avance de los reportes: sin errores de JS', [z1, cerrada, dias, z2, peru].every(x => x.errs.length === 0), [z1, cerrada, dias, z2, peru].map(x => x.errs));
+  }
+
+  // Dashboard de Reportes en Zipaquirá 2 (v267): el cumplimiento de cada
+  // reporte y quién lo hizo, como en Zipaquirá 1; el turno, con su Entrega.
+  {
+    const { devices } = require('playwright');
+    const HOY = '2026-12-29', AYER = '2026-12-28';
+    const cel = { ...devices['iPhone 13'], viewport: { width: 360, height: 740 } };
+    const fake = sheetsEnMemoria();
+    const ctx = await b.newContext({ timezoneId: 'America/Bogota', serviceWorkers: 'block', ...cel });
+    await ctx.route('**/*.workers.dev/**', r => r.fulfill({ status: 404, contentType: 'application/json', body: '{"ok":false}' }));
+    let demora = null;
+    await ctx.route('**/sheets/v4/**', async r => { if (demora && /ReporteCompresores/.test(decodeURIComponent(r.request().url()))) await demora; return fake.route(r); });
+    const p = await ctx.newPage();
+    const errs = []; p.on('pageerror', e => errs.push(String(e).slice(0, 200))); p.on('dialog', d => d.dismiss());
+    await p.clock.setFixedTime(new Date(HOY + 'T14:44:00-05:00'));
+    await p.goto(BASE, { waitUntil: 'load' }); await p.waitForTimeout(400);
+    const entrar = (s, pag = p) => pag.evaluate(async s => {
+      document.getElementById('loginOverlay')?.remove(); document.getElementById('pantallaCarga')?.remove();
+      googleAccessToken = 'SESS.x'; usuarioRol = 'operario'; currentUser = { name: 'Ana Prueba', email: 'ana@x', initials: 'AP' };
+      operacionActual = s; operacionAutenticada = true; GOOGLE_CONFIG.spreadsheetId = OPERACIONES[s].spreadsheetId;
+      document.body.classList.add('autenticado'); _aplicarRolUI(); renderSidebarOperaciones(); _cacheFilasPorHoja = null;
+      await _cargarGraficas(); Chart.defaults.animation = false;
+      return GOOGLE_CONFIG.spreadsheetId;
+    }, s);
+    const id = await entrar('zipaquira2');
+    const hoja = (eq, filas) => [['Codigo', 'Fecha', 'Hora', 'Tecnico', 'TecnicoOtro', eq, 'RegistradoPor', 'Estado'], ...filas.map(([f, t, e, otro, est], i) => ['X' + i, f, '', t, otro || '', e, 'Quien guardó', est || 'Activo'])];
+    const largo = n => `${n} Fernando Prueba Ejemplo`;
+    const [c1, c2] = await p.evaluate(() => _reportesConAvance()[0].equipos());
+    fake.crear(id, 'ReporteCompresores', hoja('Compresor', [[AYER, 'Ana Prueba', c1], [AYER, 'Otras', c2, 'Pedro Escrito'], [HOY, 'Luis Prueba', c1], [HOY, 'Marta Borrada', c2, '', 'Eliminada'],
+      // Un día con más gente de la que cabe.
+      ...['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'].map(n => ['2026-12-27', largo(n), n < 'E' ? c1 : c2])]));
+    fake.crear(id, 'ReporteMaquinasFormacion', hoja('Maquina', [[HOY, 'Rosa Prueba', 'B1']]));
+    fake.crear(id, 'LecturasSecadores', hoja('Equipo', [[HOY, '', 'S1']]));
+    fake.crear(id, 'LecturasBombasVacio', hoja('Equipo', [[AYER, 'Julia Prueba', 'V1']]));
+    fake.crear(id, 'EntregaTurnoSala', [['Codigo', 'Fecha', 'TurnoId', 'TurnoNombre', 'EntregadoPor', 'RecibidoPor', 'Estado'],
+      ['T1', AYER, 'manana', 'Mañana', 'Ana Prueba', 'Luis Prueba', 'Activo'], ['T2', AYER, 'tarde', 'Tarde', 'Luis Prueba', '', 'Eliminada'], ['T3', AYER, 'noche', 'Noche', 'Rosa Prueba', '', 'Activo']]);
+    const abrir = async (pag = p) => { await pag.evaluate(() => showPanel('cronograma')); await pag.waitForTimeout(300); await pag.evaluate(() => cronMostrarSubTab('dashboard')); await pag.waitForTimeout(900); };
+    const ver = (pag = p) => pag.evaluate(() => ({
+      tarjetas: [...document.querySelectorAll('#cronSub-dashboard .card-head')].filter(x => x.offsetParent).map(x => x.innerText.replace(/\s+/g, ' ').trim()),
+      turnos: document.getElementById('cronDashResumen').innerText.replace(/\s+/g, ' ').trim(), compresores: document.getElementById('rc_cumpResumen').innerText.replace(/\s+/g, ' ').trim(),
+      ancho: document.documentElement.scrollWidth - innerWidth }));
+    const dice = (nombre, etiqueta) => p.evaluate(([n, e]) => { const g = window[n], i = g ? g.data.labels.indexOf(e) : -1;
+      return i < 0 ? null : [].concat(g.options.plugins.tooltip.callbacks.label({ dataIndex: i, raw: g.data.datasets[0].data[i] })).map(x => x.trim()).join('|'); }, [nombre, etiqueta]);
+    await abrir();
+    const z2 = await ver();
+    const quien = { ayer: await dice('_chartCumplimientoRc', '28/12'), hoy: await dice('_chartCumplimientoRc', '29/12'), muchos: await dice('_chartCumplimientoRc', '27/12'),
+      formacion: await dice('_chartCumplimientoRmf', '29/12'), secadores: await dice('_chartCumplimiento_z2sec', '29/12'), bombas: await dice('_chartCumplimiento_z2vac', '28/12'), sin: await dice('_chartCumplimiento_z2vac', '29/12') };
+    const turno = { manana: await dice('_chartCumplimientoTurnos', 'Mañana · 28/12'), tarde: await dice('_chartCumplimientoTurnos', 'Tarde · 28/12'), noche: await dice('_chartCumplimientoTurnos', 'Noche · 28/12'),
+      aTiempo: await dice('_chartCumplimientoTurnos', 'Mañana · 29/12') };
+    // Con el dedo, a la altura del punto y no encima: sale, y cabe entero.
+    const lienzo = p.locator('#chartCumplimientoRc'); await lienzo.scrollIntoViewIfNeeded();
+    const caja = await lienzo.boundingBox();
+    const x = await p.evaluate(() => { const g = window._chartCumplimientoRc; return g.scales.x.getPixelForValue(g.data.labels.indexOf('27/12')); });
+    await lienzo.tap({ position: { x: x + 8, y: caja.height * 0.6 } }); await p.waitForTimeout(200);
+    const toque = await p.evaluate(() => { const g = window._chartCumplimientoRc, t = g.tooltip; return [t.opacity, t.title[0], t.x >= 0 && t.x + t.width <= g.width, t.y >= 0 && t.y + t.height <= g.height].join(); });
+    // A las 4 y cinco se cerró el turno de la mañana sin entrega.
+    await p.clock.setFixedTime(new Date(HOY + 'T16:05:00-05:00')); await p.evaluate(() => renderDashboardCronograma()); await p.waitForTimeout(400);
+    turno.cerrado = await dice('_chartCumplimientoTurnos', 'Mañana · 29/12');
+    await p.evaluate(d => { document.getElementById('cronDashDesde').value = d; document.getElementById('cronDashDesde').dispatchEvent(new Event('change', { bubbles: true })); }, AYER); await p.waitForTimeout(600);
+    const rango = await ver();
+    // Se cambia de sede con la lectura en camino: no se pinta en la otra.
+    let soltar; demora = new Promise(r => { soltar = r; });
+    await p.evaluate(() => { _cacheFilasPorHoja = null; _renderTodosCumplimientosReportesTecnicos(); }); await p.waitForTimeout(150);
+    await entrar('peru');
+    await p.evaluate(() => { document.getElementById('rc_cumpResumen').textContent = 'de otra sede'; });
+    demora = null; soltar(); await p.waitForTimeout(500);
+    const tarde = await p.evaluate(() => document.getElementById('rc_cumpResumen').textContent);
+    const p1 = await ctx.newPage(); p1.on('pageerror', e => errs.push('Zipa 1: ' + String(e).slice(0, 200)));
+    await p1.clock.setFixedTime(new Date(HOY + 'T14:44:00-05:00'));
+    await p1.goto(BASE, { waitUntil: 'load' }); await p1.waitForTimeout(400);
+    await entrar('zipaquira', p1); await abrir(p1);
+    const z1 = await ver(p1);
+    await ctx.close();
+    check('Dashboard de Zipaquirá 2: una tarjeta por reporte, como en Zipaquirá 1, más Máquinas de Formación y la Entrega de Turno',
+      JSON.stringify(z2.tarjetas) === JSON.stringify(['Cumplimiento — Entrega de turno', 'Cumplimiento — Reporte compresores', 'Cumplimiento — Máquinas de Formación', 'Cumplimiento — Secadores', 'Cumplimiento — Bombas de Vacío'])
+      && /^Cumplimiento: \d+% \(5 de 14 reportes · 2 equipos × 7 días\)$/.test(z2.compresores) && z2.ancho === 0, z2);
+    check('Dashboard de Zipaquirá 2: cada punto dice quién hizo los reportes (el nombre escrito si fue "Otras", quien lo guardó si no hay técnico) y no cuenta los eliminados',
+      quien.ayer === '✓ 2 de 2 equipos (100%)|Lo hicieron:|• Ana Prueba|• Pedro Escrito' && quien.hoy === '1 de 2 equipos (50%)|Lo hizo:|• Luis Prueba' && quien.formacion.endsWith('Lo hizo:|• Rosa Prueba')
+      && quien.secadores.endsWith('• Quien guardó') && quien.bombas.endsWith('• Julia Prueba') && quien.sin === '✗ Ningún equipo reportado', quien);
+    check('Dashboard (celular): tocar a la altura del punto muestra los nombres, uno por renglón, sin cortarse aunque sean muchos y largos', toque === '1,27/12,true,true' && quien.muchos.split('|').length === 9 && quien.muchos.endsWith('|y 3 más'), [toque, quien.muchos]);
+    check('Dashboard de Zipaquirá 2: el turno se cumple con su entrega y dice quién entregó y quién recibió; el que está a tiempo no cuenta todavía',
+      turno.manana === '✓ Turno entregado|Entregó: Ana Prueba|Recibió: Luis Prueba' && turno.tarde === '✗ Sin entrega de turno' && turno.noche === '✓ Turno entregado|Entregó: Rosa Prueba' && turno.aTiempo === null && turno.cerrado === '✗ Sin entrega de turno', turno);
+    check('Dashboard de Zipaquirá 2: al cambiar las fechas cambian el turno y los reportes', rango.turnos === 'Mañana: 50% con entrega (1/2) Tarde: 0% con entrega (0/1) Noche: 100% con entrega (1/1)' && /\(3 de 4 reportes · 2 equipos × 2 días\)/.test(rango.compresores), rango);
+    check('Dashboard: lo que llega tarde de otra sede no se pinta en la que está abierta', tarde === 'de otra sede', tarde);
+    check('Dashboard de Zipaquirá 1: sigue con sus tarjetas y su cumplimiento de actividades, sin la de Máquinas de Formación', z1.tarjetas[0] === 'Cumplimiento de actividades por turno' && z1.tarjetas.length === 10 && /^Cumplimiento: 0%/.test(z1.compresores) && !z1.tarjetas.some(t => /Formación|Entrega/.test(t)) && /^Turno 1: /.test(z1.turnos), z1);
+    check('Dashboard de Zipaquirá 2: sin errores de JS', errs.length === 0, errs);
   }
 
   await b.close();

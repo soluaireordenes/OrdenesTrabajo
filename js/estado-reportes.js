@@ -7,8 +7,8 @@
 // cuando se cerró (ya no se puede guardar); "Hoy 2 de 8" si es por día y
 // "Toca el lunes" si es semanal. Los que se miden en el cumplimiento del
 // Dashboard (_renderCumplimientoReporteTecnico) se marcan como faltantes; los
-// demás (Máquinas de Formación, los de Zipaquirá 2) solo dicen cuántos van
-// hoy. De cada hoja se leen cuatro columnas de las últimas filas, todas en
+// demás (Máquinas de Formación, y los de una sede con sinAtraso: Zipaquirá 2)
+// solo dicen cuántos van hoy. De cada hoja se leen cuatro columnas de las últimas filas, todas en
 // una petición; mientras llegan, la portada ya se puede usar. Usan la misma
 // lectura Inicio (inicio-turno.js), que trae también las actividades del
 // turno, y la barra de adentro de cada reporte (avance-reportes.js).
@@ -48,12 +48,12 @@ function _unidadDePestana(p) {
   return ['equipo', 'equipos'];
 }
 
-/** Los reportes de la sede que llevan barra de avance. libre: no se le mide
- *  el cumplimiento, así que nunca se da por atrasado. */
+/** Los reportes de la sede que llevan barra de avance. libre: solo dice
+ *  cuántos van, nunca se da por atrasado. */
 function _reportesConAvance(sede = operacionActual) {
-  const cfg = _reportesTecnicosDe(sede), medida = !!cfg.cumplimiento;
+  const cfg = _reportesTecnicosDe(sede), medida = !!cfg.cumplimiento && !cfg.sinAtraso;
   const fijos = cfg.pestanas.filter(clave => AVANCE_REPORTES[clave]).map(clave => {
-    const c = CUMPLIMIENTO_REPORTES_TECNICOS[clave] || { hoja: () => SH.reporteMaquinasFormacion, equipo: 'Maquina', horas: () => null, libre: true };
+    const c = CUMPLIMIENTO_REPORTES_TECNICOS[clave];
     return { clave, ...AVANCE_REPORTES[clave], hoja: c.hoja(), equipo: c.equipo, horas: cfg.conHora ? c.horas() : null, libre: !medida || !!c.libre };
   });
   return fijos.concat(_pestanasFormatosDe(sede).filter(p => !_pestanaSinFormulario(p, sede)).map(p => ({
@@ -61,7 +61,7 @@ function _reportesConAvance(sede = operacionActual) {
     equipos: () => _gruposEquiposPestana(p, sede).flatMap(g => g.equipos), hoja: p.hoja, equipo: 'Equipo', horas: null, semanal: p.semanal, libre: !medida,
   })));
 }
-/** Los reportes de la sede a los que se les mide el cumplimiento. */
+/** Los reportes de la sede que se dan por atrasados si faltan. */
 function _reportesMedidos(sede = operacionActual) { return _reportesConAvance(sede).filter(r => !r.libre); }
 
 /** La franja más reciente que ya empezó: "10:00 a.m." a las 11, y a la 1 de

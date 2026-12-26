@@ -49,7 +49,7 @@
      bajan en paralelo sin frenar el pintado y corren EN ESTE ORDEN cuando la
      página terminó de leerse. Lo que un archivo usa al cargar tiene que
      venir de uno anterior. El ?v= lo pone scripts-despliegue/sellar-versiones.js. -->
-<link rel="stylesheet" href="css/app.css?v=9aeea8f226">
+<link rel="stylesheet" href="css/app.css?v=dc84b49f41">
 <script src="js/manejadores.js?v=4f4e8c980d" defer></script>
 <script src="js/mapa.js?v=c1b9c8f495" defer></script>
 <script src="js/arranque.js?v=49d0a55fb0" defer></script>
@@ -64,7 +64,7 @@
 <script src="js/ordenes-paneles.js?v=a6c8e769ec" defer></script>
 <script src="js/equipos.js?v=1f6e3bc00f" defer></script>
 <script src="js/cronograma-datos.js?v=b773b7f890" defer></script>
-<script src="js/sheets-ordenes.js?v=39b59ec30e" defer></script>
+<script src="js/sheets-ordenes.js?v=f04b8265a9" defer></script>
 <script src="js/capacidad-y-archivo.js?v=7c14d3ff4a" defer></script>
 <script src="js/registro-fotografico.js?v=b721b29ada" defer></script>
 <script src="js/ordenes.js?v=27b558e94a" defer></script>
@@ -75,14 +75,14 @@
 <script src="js/lotes.js?v=5ae8184ed1" defer></script>
 <script src="js/novedades.js?v=912809c8fd" defer></script>
 <script src="js/cronograma.js?v=105cb3c521" defer></script>
-<script src="js/herramienta.js?v=2660caa048" defer></script>
+<script src="js/herramienta.js?v=b5e0cf15c3" defer></script>
 <script src="js/entrega-turno.js?v=9eba4c0e8f" defer></script>
 <script src="js/formatos-equipos.js?v=eb5ad2db02" defer></script>
 <script src="js/vibraciones.js?v=e5e31e2075" defer></script>
-<script src="js/reportes-tecnicos.js?v=0873bdbdcc" defer></script>
+<script src="js/reportes-tecnicos.js?v=6d3d77644e" defer></script>
 <script src="js/portada.js?v=23480c7469" defer></script>
 <script src="js/portada-reportes.js?v=1874cef2e1" defer></script>
-<script src="js/estado-reportes.js?v=1d2860c6d3" defer></script>
+<script src="js/estado-reportes.js?v=ed2b588b9a" defer></script>
 <script src="js/avance-reportes.js?v=ebc3d10b7b" defer></script>
 <script src="js/inicio-turno.js?v=4b9989f965" defer></script>
 <script src="js/automatizacion.js?v=0936c8a972" defer></script>
@@ -1423,7 +1423,7 @@
       </div>
 
       <div class="card mb-16">
-        <div class="card-head fila-centrada"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg> Cumplimiento de actividades por turno</div>
+        <div class="card-head fila-centrada"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg> <span id="cronDashTurnosTitulo">Cumplimiento de actividades por turno</span></div>
         <div class="card-body relleno-14">
           <div id="cronDashResumen" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:12px"></div>
           <div class="lienzo"><canvas id="chartCumplimientoTurnos"></canvas></div>
@@ -1439,6 +1439,14 @@
           <div class="card-body relleno-14">
             <div id="rc_cumpResumen" class="resumen-cumplimiento"></div>
             <div class="lienzo alto-200"><canvas id="chartCumplimientoRc"></canvas></div>
+          </div>
+        </div>
+
+        <div class="card mb-16">
+          <div class="card-head fila-centrada"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20h20"></path><path d="M4 20V9l5 3V9l5 3V5h6v15"></path></svg> Cumplimiento — Máquinas de Formación</div>
+          <div class="card-body relleno-14">
+            <div id="rmf_cumpResumen" class="resumen-cumplimiento"></div>
+            <div class="lienzo alto-200"><canvas id="chartCumplimientoRmf"></canvas></div>
           </div>
         </div>
 

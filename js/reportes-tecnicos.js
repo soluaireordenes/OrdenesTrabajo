@@ -27,6 +27,10 @@ function _sumarDiasIso(iso, dias) {
 /** El lunes de la semana de esa fecha ("2026-12-23" → "2026-12-21"). */
 function _lunesDe(iso) { return _sumarDiasIso(iso, -((new Date(iso + 'T12:00:00').getDay() + 6) % 7)); }
 
+/** Para ver quién hizo un reporte basta tocar a la altura de su punto: con el
+ *  dedo no se atina a un círculo de tres píxeles. */
+const _TOQUE_CUMPLIMIENTO = { mode: 'index', intersect: false };
+
 /** Gráfica compacta de cumplimiento para un formulario de reporte técnico
  *  — recibe las filas YA cargadas (allReportesXxx, filtradas sin
  *  "Eliminada") para no repetir la lectura de la hoja. Si `horas` es un
@@ -151,7 +155,7 @@ function _renderCumplimientoReporteTecnico(filas, horas, resumenId, canvasId, ch
       pointBackgroundColor: colores, pointBorderColor: '#fff', pointBorderWidth: 1,
     }] },
     options: {
-      responsive: true, maintainAspectRatio: false,
+      responsive: true, maintainAspectRatio: false, interaction: _TOQUE_CUMPLIMIENTO,
       plugins: {
         legend: { display: false },
         tooltip: { callbacks: { label: ctx => {
@@ -160,17 +164,14 @@ function _renderCumplimientoReporteTecnico(filas, horas, resumenId, canvasId, ch
             ? ' ' + (n ? '✓ Reporte guardado' : '✗ Sin reporte')
             : (n === 0 ? ' ✗ Ningún equipo reportado'
                        : ` ${n >= totalEquipos ? '✓ ' : ''}${n} de ${totalEquipos} equipos (${ctx.raw}%)`);
-          // Debajo del resumen, quién hizo esos reportes. Se muestran hasta
-          // 4 nombres para que el globo no se vuelva una pared de texto.
+          // Debajo del resumen, quién hizo esos reportes: uno por renglón,
+          // que seguidos no caben en el celular y el globo los corta. Hasta
+          // siete, los que alcanzan en el alto de la gráfica.
           const quienes = responsables[ctx.dataIndex] || [];
           if (!quienes.length) return resumen;
-          const visibles = quienes.slice(0, 4);
+          const visibles = quienes.length > 7 ? quienes.slice(0, 6) : quienes;
           const resto = quienes.length - visibles.length;
-          return [
-            resumen,
-            ' ' + (quienes.length === 1 ? 'Lo hizo: ' : 'Lo hicieron: ')
-                + visibles.join(', ') + (resto > 0 ? ` y ${resto} más` : ''),
-          ];
+          return [resumen, quienes.length === 1 ? ' Lo hizo:' : ' Lo hicieron:', ...visibles.map(q => ' • ' + q), ...(resto ? [` y ${resto} más`] : [])];
         } } },
       },
       scales: {

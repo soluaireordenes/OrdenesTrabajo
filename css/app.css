@@ -2427,6 +2427,10 @@ body.rol-operario .btn-principal-operario {
 .cron-timer.en-formulario { margin-top:6px; font-size:var(--fs-sm); padding:7px 12px; align-self:flex-start; max-width:100%; }
 .cron-timer.en-actividad { font-size:var(--fs-md); padding:8px 14px; white-space:nowrap; }
 .resumen-cumplimiento { margin-bottom:8px; text-align:center; }
+.cumplimiento-turno { padding:5px 14px; border-radius:12px; background:var(--surface2); font-size:var(--fs-xs); font-weight:600; }
+.cumplimiento-turno .bien { color:var(--estado-ok-tx); }
+.cumplimiento-turno .regular { color:var(--estado-alerta-tx); }
+.cumplimiento-turno .mal { color:var(--estado-peligro-tx); }
 .subtabs.subtabs-separadas { margin-bottom:16px; padding-bottom:4px; }
 .cabecera-ventana { background:var(--brand-fondo); color:white; padding:14px 20px; font-weight:700; border-radius:12px 12px 0 0; display:flex; justify-content:space-between; align-items:center; gap:10px; }
 /* Quinta tanda (auditoría A8 y E2): las ventanas que se arman cada una a

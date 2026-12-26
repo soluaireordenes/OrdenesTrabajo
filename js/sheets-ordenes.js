@@ -1282,13 +1282,16 @@ const COMPRESORES_LISTA_REPORTE = [
 // camposOmitidos: ids de REPORTE_COMPRESORES_CAMPOS(_BAJA) que la sede no lleva.
 const REPORTES_TECNICOS_POR_SEDE = {
   // cumplimiento: el Dashboard de Reportes muestra el cumplimiento de sus
-  // reportes técnicos (por franja si la sede usa franjas; si no, por día).
+  // reportes técnicos (por franja si la sede usa franjas; si no, por día) y
+  // quién los hizo. cumplimientoFormacion: también el de Máquinas de Formación.
+  // sinAtraso: el Dashboard los mide, pero la portada e Inicio no los dan por
+  // atrasados (ver _reportesConAvance).
   zipaquira:  { pestanas: ['compresores', 'formacion', 'secadores', 'drycoolers', 'decorado', 'emergencia', 'presiondrycooler'], conHora: true, cumplimiento: true },
   // medicionesOpcionales: el reporte se guarda aunque falten mediciones (lo
   // que sí se escriba tiene que ser un número).
   // Máquinas de Formación: con las máquinas de su sala (B1–B3, D0–D3).
   zipaquira2: { pestanas: ['compresores', 'formacion'], conHora: false, sinHoraFechaCompresor: true, medicionesOpcionales: true,
-    campos: 'zipaquira2' },
+    campos: 'zipaquira2', cumplimiento: true, cumplimientoFormacion: true, sinAtraso: true },
   // Perú: el de sus 7 compresores, cada uno con las variables de su panel
   // (Hanwha o Centac), con sus propias
   // variables (REPORTE_COMPRESORES_CAMPOS_PERU), como Zipaquirá 2: a
