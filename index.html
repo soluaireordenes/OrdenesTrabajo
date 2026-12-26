@@ -49,17 +49,17 @@
      bajan en paralelo sin frenar el pintado y corren EN ESTE ORDEN cuando la
      página terminó de leerse. Lo que un archivo usa al cargar tiene que
      venir de uno anterior. El ?v= lo pone scripts-despliegue/sellar-versiones.js. -->
-<link rel="stylesheet" href="css/app.css?v=c40f4343a9">
+<link rel="stylesheet" href="css/app.css?v=10fe9a0f85">
 <script src="js/manejadores.js?v=4f4e8c980d" defer></script>
 <script src="js/mapa.js?v=c1b9c8f495" defer></script>
 <script src="js/arranque.js?v=49d0a55fb0" defer></script>
-<script src="js/sedes.js?v=4da0972111" defer></script>
+<script src="js/sedes.js?v=125d502d48" defer></script>
 <script src="js/inventario-sheets.js?v=059a29f716" defer></script>
 <script src="js/servicios.js?v=31ed227c99" defer></script>
 <script src="js/fotos.js?v=ecc4ec86c9" defer></script>
 <script src="js/repuestos.js?v=aa5487b3bc" defer></script>
 <script src="js/descuentos.js?v=41bac8b15a" defer></script>
-<script src="js/menu-lateral.js?v=ed2aa5c95f" defer></script>
+<script src="js/menu-lateral.js?v=d9038c9ad7" defer></script>
 <script src="js/inicio-y-navegacion.js?v=c4a91ae77e" defer></script>
 <script src="js/ordenes-paneles.js?v=a6c8e769ec" defer></script>
 <script src="js/equipos.js?v=1f6e3bc00f" defer></script>
@@ -114,7 +114,7 @@
   <div class="header-logo-area">
     <button id="btnMenuMovil" data-onclick="toggleSidebarMovil()"
       style="display:inline-flex;align-items:center;justify-content:center;background:var(--brand-light);border:none;color:var(--brand);width:36px;height:36px;border-radius:8px;font-size:18px;cursor:pointer;margin-right:4px;flex-shrink:0"
-      title="Ocultar/mostrar sedes e inventario"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg></button>
+      title="Ocultar o mostrar el menú"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg></button>
     <span class="header-logo-img logo-marca" role="img" aria-label="SolucionAIRE · atera"></span>
   </div>
   <div class="header-right">
@@ -185,9 +185,7 @@
 </nav>
 
 <!-- ════════════ SIDEBAR FIJO DE OPERACIONES ════════════ -->
-<div id="sidebarOperaciones" style="position:fixed;left:0;top:68px;width:200px;max-height:calc(100vh - 68px);overflow-y:auto;background:var(--surface);border-right:1px solid var(--border);box-shadow:var(--shadow-sm);z-index:80;padding:6px 0">
-  <div style="padding:10px 16px 6px;font-size:11px;font-weight:700;letter-spacing:1px;color:var(--text3);text-transform:uppercase;display:flex;align-items:center;gap:6px"><svg class="nav-icon icono-13-recto" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg> Operaciones</div>
-</div>
+<nav id="sidebarOperaciones" aria-label="Menú"></nav>
 <div id="fondoSidebarMovil" data-onclick="toggleSidebarMovil(false)"></div>
 
 <main class="container" id="contenido" tabindex="-1">
@@ -2829,7 +2827,7 @@
   <div id="panel-configuracion" class="panel">
     <div class="contenido-centrado">
       <div class="seccion-encabezado mb-6">
-        <h1 class="seccion-titulo"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg> Configuración de la operación</h1>
+        <h1 class="seccion-titulo"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg> Configuración de la operación</h1>
         <button type="button" class="portada-buscar" data-onclick="abrirBuscadorGlobal()" aria-label="Buscar" title="Buscar (órdenes, equipos, novedades, productos, reportes)"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></button>
       </div>
       <!-- Dentro de una pestaña, en el celular: volver a la portada y en cuál se está. -->
