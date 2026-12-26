@@ -9,10 +9,10 @@
 // dibujo. Un toque abre el reporte y "‹ Reportes" (o el gesto de volver del
 // celular) regresa a la portada.
 //
-// Los botones del mosaico son las mismas pestañas de siempre (.inv-subtab):
-// lo que cada sede y cada rol puede ver se decide en un solo sitio
-// (inicializarPanelCronograma). La clase "en-portada" del panel es la que
-// las pinta como mosaico y esconde el reporte que está debajo.
+// Cómo se entra, se sale y se vuelve es común a todas las portadas de la app
+// (portada.js); aquí va lo propio de Reportes: el turno y lo que quedó sin
+// terminar. Lo que cada sede y cada rol puede ver se decide en un solo sitio
+// (inicializarPanelCronograma).
 
 /** El dibujo de cada reporte y su color, por su nombre: sirve igual para
  *  los fijos, los de cada sede y los que se crean en Configuración. Gana el
@@ -37,13 +37,6 @@ function _iconoReporte(nombre) {
 }
 
 function _cronPanel() { return document.getElementById('panel-cronograma'); }
-function _cronEnPortada() { return !!_cronPanel()?.classList.contains('en-portada'); }
-
-/** El nombre del reporte: el texto propio del botón, sin el resumen del
- *  turno que lleva adentro el de la portada. */
-function _cronNombreTab(tab) {
-  return [...tab.childNodes].filter(n => n.nodeType === Node.TEXT_NODE).map(n => n.textContent.trim()).filter(Boolean).join(' ');
-}
 
 /** El reporte del turno de la sede: va de primero y en grande. Sin
  *  cronograma ni entrega de turno no hay cuál destacar. */
@@ -86,19 +79,18 @@ function _cronBorradorDeTab(nombre) {
 function _cronPintarPortada() {
   const panel = _cronPanel();
   if (!panel) return;
+  _portadaColorear('cronograma');
   const destacado = _cronDestacado();
   panel.querySelectorAll('.cron-grupo-tabs .inv-subtab').forEach(tab => {
     const nombre = tab.dataset.crontab;
-    if (!tab.dataset.familia) tab.dataset.familia = _familiaReporte(_cronNombreTab(tab))[0];
     tab.classList.toggle('destacado', nombre === destacado);
-    tab.classList.toggle('una-palabra', !/\s/.test(_cronNombreTab(tab)));
-    const datos = tab.querySelector('.cron-hero-datos');
+    const datos = tab.querySelector('.portada-hero-datos');
     if (datos && nombre === destacado) {
       const d = _cronDatosDestacado(nombre);
-      datos.innerHTML = String(html`<span class="cron-hero-titulo">${d.titulo}</span>
-        ${d.linea ? html`<span class="cron-hero-linea">${d.linea}</span>` : ''}
-        ${d.total ? html`<span class="cron-hero-avance"><span class="cron-hero-barra"><span></span></span><span>${d.hechas} de ${d.total} actividades</span></span>` : ''}`);
-      const barra = datos.querySelector('.cron-hero-barra > span');
+      datos.innerHTML = String(html`<span class="portada-hero-titulo">${d.titulo}</span>
+        ${d.linea ? html`<span class="portada-hero-linea">${d.linea}</span>` : ''}
+        ${d.total ? html`<span class="portada-hero-avance"><span class="portada-hero-barra"><span></span></span><span>${d.hechas} de ${d.total} actividades</span></span>` : ''}`);
+      const barra = datos.querySelector('.portada-hero-barra > span');
       if (barra) barra.style.width = Math.round(d.hechas / d.total * 100) + '%';
     }
   });
@@ -108,52 +100,6 @@ function _cronPintarPortada() {
   panel.querySelectorAll('.cron-grupo-tabs .inv-subtab').forEach(tab => marcarBorrador(tab, _cronBorradorDeTab(tab.dataset.crontab)));
   const atajo = document.getElementById('cronAtajoEntrega');
   if (atajo) marcarBorrador(atajo, 'entregaTurno');
-}
-
-/** Muestra la portada (sin tocar la dirección). */
-function _cronPonerPortada() {
-  const panel = _cronPanel();
-  _cronPintarPortada();
-  // Entran uno tras otro: el orden es el de los que se ven.
-  [...panel.querySelectorAll('.cron-grupo-tabs > button')].filter(b => b.style.display !== 'none').forEach((b, i) => b.style.setProperty('--orden', i));
-  panel.classList.add('en-portada');
-}
-
-/** La dirección al volver a la portada. Si se llegó al reporte desde ella,
- *  se devuelve ese paso del historial: si no, el gesto de volver del celular
- *  pasaría dos veces por la portada. */
-function _cronRutaPortada() {
-  if (_rutaActual.split('/')[0] !== 'cronograma') return;
-  if (_rutaActual !== 'cronograma' && !_rutaPorHistorial && history.state?.desdePortada) {
-    _rutaActual = 'cronograma';
-    history.back();
-  } else _rutaNavegar('cronograma', { reemplazar: true });
-}
-
-/** "‹ Reportes": de un reporte a la portada, al instante. El reporte queda
- *  debajo como estaba. */
-function cronIrAPortada() {
-  const tab = _cronPanel().querySelector('.inv-subtab.active');
-  _cronPonerPortada();
-  _cronRutaPortada();
-  window.scrollTo(0, 0);
-  if (tab) tab.focus({ preventScroll: true });
-}
-
-/** Sale de la portada hacia un reporte. */
-function _cronSalirDePortada(tab) {
-  const panel = _cronPanel();
-  const desdePortada = _cronEnPortada();
-  const nombre = document.getElementById('cronBarraNombre');
-  nombre.textContent = _cronNombreTab(tab);
-  if (!desdePortada) { _rutaSubpestana('cronograma', tab.dataset.crontab); return; }
-  const conFoco = panel.querySelector('.cron-grupos').contains(document.activeElement);
-  panel.classList.remove('en-portada');
-  // Abrir un reporte desde la portada suma un paso: "atrás" vuelve a ella.
-  if (_rutaActual.split('/')[0] === 'cronograma') _rutaNavegar('cronograma/' + tab.dataset.crontab, { desdePortada: true });
-  if (!panel.classList.contains('active')) return;
-  window.scrollTo(0, 0);
-  if (conFoco && nombre.offsetParent) nombre.focus({ preventScroll: true });
 }
 
 /** La entrega de turno de Zipaquirá va al final de las actividades: el
@@ -179,5 +125,5 @@ function abrirReporteDeEstaHora() {
 
 // La ventana que sigue cambia con la hora: al día mientras se ve la portada.
 setInterval(() => {
-  if (!document.hidden && _cronEnPortada() && _cronPanel().classList.contains('active')) _cronPintarPortada();
+  if (!document.hidden && _enPortada('cronograma') && _cronPanel().classList.contains('active')) _cronPintarPortada();
 }, 60000);

@@ -19,7 +19,7 @@
 
 // Sube este número cada vez que publiques una actualización del sistema,
 // así los navegadores descartan el caché viejo y traen la versión nueva.
-const CACHE_VERSION = 'v260';
+const CACHE_VERSION = 'v261';
 const CACHE_NAME = 'solucionaire-shell-' + CACHE_VERSION;
 
 // Cuánto se espera a la red antes de resignarse a mostrar el caché.
@@ -55,7 +55,7 @@ const APP_SHELL = [
   // El estilo y el código de la app, con su huella. Esta parte la escribe
   // scripts-despliegue/sellar-versiones.js: no se edita a mano.
   // <archivos-de-la-app>
-  './css/app.css?v=f634893fad',
+  './css/app.css?v=c25c5132a9',
   './js/manejadores.js?v=4f4e8c980d',
   './js/mapa.js?v=c1b9c8f495',
   './js/arranque.js?v=b182e3cdba',
@@ -65,8 +65,8 @@ const APP_SHELL = [
   './js/fotos.js?v=ecc4ec86c9',
   './js/repuestos.js?v=aa5487b3bc',
   './js/descuentos.js?v=41bac8b15a',
-  './js/menu-lateral.js?v=da8cf8c113',
-  './js/inicio-y-navegacion.js?v=e787b78555',
+  './js/menu-lateral.js?v=ed2aa5c95f',
+  './js/inicio-y-navegacion.js?v=f0a50536da',
   './js/ordenes-paneles.js?v=a6c8e769ec',
   './js/equipos.js?v=1f6e3bc00f',
   './js/cronograma-datos.js?v=b773b7f890',
@@ -76,22 +76,23 @@ const APP_SHELL = [
   './js/ordenes.js?v=27b558e94a',
   './js/dashboard.js?v=b5c409c747',
   './js/utilidades.js?v=d2ce6cfd0c',
-  './js/inventario.js?v=3e2e83c60a',
-  './js/informes-por-horas.js?v=987f2d8eee',
+  './js/inventario.js?v=a180278b33',
+  './js/informes-por-horas.js?v=5798f3bb6b',
   './js/lotes.js?v=5ae8184ed1',
   './js/novedades.js?v=60b24ea417',
   './js/cronograma.js?v=105cb3c521',
-  './js/herramienta.js?v=827b5ba919',
+  './js/herramienta.js?v=02896cee8c',
   './js/entrega-turno.js?v=9eba4c0e8f',
-  './js/formatos-equipos.js?v=552a5834c7',
+  './js/formatos-equipos.js?v=eb5ad2db02',
   './js/vibraciones.js?v=e5e31e2075',
   './js/reportes-tecnicos.js?v=0873bdbdcc',
-  './js/portada-reportes.js?v=6742dbc49a',
+  './js/portada.js?v=902ebd70c9',
+  './js/portada-reportes.js?v=4ef4280b78',
   './js/automatizacion.js?v=0936c8a972',
   './js/activos.js?v=2592aec723',
   './js/informes.js?v=d88ba18505',
   './js/gobierno.js?v=3cbc3c1631',
-  './js/configuracion.js?v=1559c8107e',
+  './js/configuracion.js?v=7164442b7e',
   './js/mejoras.js?v=76f5491f8b',
   './js/historico.js?v=3dc00ea012',
   './js/hoja-de-vida.js?v=2374d99349',

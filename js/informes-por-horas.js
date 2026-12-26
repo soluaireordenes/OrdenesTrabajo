@@ -319,9 +319,8 @@ async function pmGuardarActividades() {
   }
 }
 
-function pmMostrarSubTab(nombre) {
+function pmMostrarSubTab(nombre, { enPortada = false } = {}) {
   const panel = document.getElementById('panel-planmantenimiento');
-  _rutaSubpestana('planmantenimiento', nombre);
   // Una pestaña del programa de Zipaquirá en una sede sin él: a Registro
   // (menos la del Programa anual, si la sede tiene el suyo).
   const programaPropio = nombre === 'programa2026' && panel.classList.contains('con-programa-anual');
@@ -329,7 +328,11 @@ function pmMostrarSubTab(nombre) {
   panel.querySelectorAll('.inv-subpanel').forEach(p => p.classList.remove('active'));
   panel.querySelectorAll('.inv-subtab').forEach(b => b.classList.remove('active'));
   document.getElementById('pmSub-' + nombre).classList.add('active');
-  panel.querySelector(`.inv-subtab[data-pmtab="${nombre}"]`).classList.add('active');
+  const tab = panel.querySelector(`.inv-subtab[data-pmtab="${nombre}"]`);
+  tab.classList.add('active');
+  const lista = _portadaYaCargada('planmantenimiento', nombre, enPortada);
+  if (!enPortada) _salirDePortada('planmantenimiento', tab);
+  if (lista) return;
   if (nombre === 'registro') pmRenderRegistroHoras();
   if (nombre === 'horas') pmRenderHorasMantenimiento();
   if (nombre === 'programa2026') pmRenderPrograma2026();
@@ -676,8 +679,8 @@ async function _pmRenderInformePeriodico(contId, informeId, { nombreCorto, frecu
 
   cont.innerHTML = `
     <div style="margin-bottom:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-      <label style="font-size:12px;color:var(--text3);font-weight:600">Tipo de equipo:</label>
-      <select data-onchange="pmCambiarTipoInforme(${_jsArg(informeId)}, this.value)" style="padding:5px 10px;border-radius:6px;border:1px solid var(--border);font-size:13px">
+      <label for="pmTipo-${esc(informeId)}" style="font-size:12px;color:var(--text3);font-weight:600">Tipo de equipo:</label>
+      <select id="pmTipo-${esc(informeId)}" data-onchange="pmCambiarTipoInforme(${_jsArg(informeId)}, this.value)" style="min-width:0;max-width:100%;padding:5px 10px;border-radius:6px;border:1px solid var(--border);font-size:13px">
         ${opcionesTipo}
       </select>
       ${tipoSel !== 'compresores' ? '<span class="nota-tenue">Checklist provisional (copia del de Compresores) — horas en 0 hasta tener una fuente de datos real.</span>' : ''}
@@ -730,7 +733,7 @@ function pmRenderInformeAnual() {
 }
 
 // ── Sub-navegación del inventario (Dashboard / Nuevo Producto / Movimientos / Stock / Reportes) ──
-function invMostrarSubTab(nombre) {
+function invMostrarSubTab(nombre, { enPortada = false } = {}) {
   // Antes esto buscaba en TODA la página, no solo en Inventario. Como las
   // sub-pestañas de Plan de Mantenimiento, Cronograma, Variables y
   // Encargados usan las mismas clases, abrir una pestaña del inventario
@@ -739,7 +742,6 @@ function invMostrarSubTab(nombre) {
   // del suyo; este se había quedado sin acotar.
   const panel = document.getElementById('panel-inventario');
   if (!panel) return;
-  _rutaSubpestana('inventario', nombre);
   panel.querySelectorAll('.inv-subpanel').forEach(p => p.classList.remove('active'));
   panel.querySelectorAll('.inv-subtab').forEach(b => b.classList.remove('active'));
   const sub = document.getElementById('invSub-' + nombre);
@@ -747,6 +749,9 @@ function invMostrarSubTab(nombre) {
   if (!sub || !tab) return;
   sub.classList.add('active');
   tab.classList.add('active');
+  const lista = _portadaYaCargada('inventario', nombre, enPortada);
+  if (!enPortada) _salirDePortada('inventario', tab);
+  if (lista) return;
   if (nombre === 'dashboard') invCargarDashboard();
   if (nombre === 'stock')     invCargarStock();
   if (nombre === 'proveedores') invCargarProveedores();
@@ -869,13 +874,43 @@ function invRenderComprometidos(comprometidos, stock) {
     </tr></thead><tbody>${filas}</tbody></table>`;
 }
 
+/** Cuántos productos se acabaron y cuántos están por debajo del mínimo. */
+function _invResumenStock(stock) {
+  return {
+    sinStock: stock.filter(p => p.cantidad <= 0).length,
+    bajo: stock.filter(p => p.cantidad > 0 && p.cantidad <= p.stockMin && p.stockMin > 0).length,
+  };
+}
+
+/** Lo que dice el recuadro grande de la portada de Inventario. El stock se
+ *  comparte con el resumen que carga debajo: es la misma lectura. */
+async function _invPintarPortada() {
+  const sede = inventarioOperacionActual;
+  const datos = document.querySelector('#panel-inventario .portada-hero-datos');
+  if (!datos || !sede) return;
+  const poner = (titulo, linea) => {
+    datos.innerHTML = String(html`<span class="portada-hero-titulo">${titulo}</span><span class="portada-hero-linea">${linea}</span>`);
+  };
+  if (datos.dataset.sede !== sede) { datos.dataset.sede = sede; poner('Resumen del inventario', 'Revisando las existencias…'); }
+  try {
+    const stock = await _stockInventarioParaPantalla(sede);
+    if (sede !== inventarioOperacionActual) return;
+    const { sinStock, bajo } = _invResumenStock(stock);
+    const productos = n => n.toLocaleString('es-CO') + (n === 1 ? ' producto' : ' productos');
+    poner(productos(stock.length), !stock.length ? 'Todavía no hay productos registrados'
+      : sinStock || bajo ? [sinStock && `${sinStock} sin stock`, bajo && `${bajo} con stock bajo`].filter(Boolean).join(' · ') : 'Todos con existencias');
+  } catch (_) {
+    // El motivo ya lo muestra el resumen de abajo: aquí basta con no dejar "Revisando…".
+    if (sede === inventarioOperacionActual) { delete datos.dataset.sede; poner('Resumen del inventario', 'No se pudieron leer las existencias'); }
+  }
+}
+
 async function invCargarDashboard() {
   const msg = document.getElementById('invMsg');
   try {
     const stock = await _stockInventarioParaPantalla(inventarioOperacionActual);
 
-    const sinStock = stock.filter(p => p.cantidad <= 0).length;
-    const bajo = stock.filter(p => p.cantidad > 0 && p.cantidad <= p.stockMin && p.stockMin > 0).length;
+    const { sinStock, bajo } = _invResumenStock(stock);
     document.getElementById('invKpiTotal').textContent    = stock.length;
     document.getElementById('invKpiSinStock').textContent = sinStock;
     document.getElementById('invKpiBajo').textContent     = bajo;

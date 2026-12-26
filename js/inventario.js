@@ -21,7 +21,7 @@ function abrirInventario(opKey) {
   document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
   _actualizarBottomNav(null); // ninguno de los botones de la barra inferior (celular) lleva aquí
   document.getElementById('panel-inventario').classList.add('active');
-  document.getElementById('invTituloVista').innerHTML = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg> INV ' + esc(OPERACIONES[opKey].nombre);
+  document.getElementById('invTituloVista').innerHTML = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg> <span>Inventario <span class="titulo-sede">' + esc(OPERACIONES[opKey].nombre) + '</span></span>';
 
   document.body.classList.add('inv-activo');
 
@@ -29,7 +29,9 @@ function abrirInventario(opKey) {
   document.getElementById('invs_fecha').value = _isoLocal(new Date());
   invHandleTipoChange();
   invPoblarEquipos();
-  invMostrarSubTab('dashboard');
+  const portada = _ponerPortada('inventario');
+  invMostrarSubTab('dashboard', { enPortada: portada });
+  if (portada) _rutaPortada('inventario');
 
   renderSidebarOperaciones();
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -64,18 +66,18 @@ function _variablesRenderApartado(key) {
         ? grupos.map(g => `<optgroup label="${esc(g.grupo)}">${g.equipos.map(opcion).join('')}</optgroup>`).join('')
         : equipos.map(opcion).join('');
       cont.innerHTML = `
-        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:8px">
-          <div style="flex:2;min-width:220px">
+        <div class="var-filtros">
+          <div class="var-filtro-equipo">
             <label for="varEquipo-${key}" class="etiqueta-chica">${esc(ap.etiquetaLista || 'Equipo')}</label>
             <select id="varEquipo-${key}" class="form-control">
               ${opciones}
             </select>
           </div>
-          <div style="flex:1;min-width:140px">
+          <div>
             <label for="varDesde-${key}" class="etiqueta-chica">Desde</label>
             <input type="date" id="varDesde-${key}" class="form-control">
           </div>
-          <div style="flex:1;min-width:140px">
+          <div>
             <label for="varHasta-${key}" class="etiqueta-chica">Hasta</label>
             <input type="date" id="varHasta-${key}" class="form-control">
           </div>
@@ -1003,7 +1005,6 @@ async function variablesGraficar(key) {
 function variablesMostrarSubTab(nombre) {
   const panel = document.getElementById('panel-variables');
   if (!panel) return;
-  _rutaSubpestana('variables', nombre);
   // Una pestaña de las lecturas por formato (Perú) que todavía no se creó.
   if (!document.getElementById('varSub-' + nombre)) _formatosPrepararVariables();
   panel.querySelectorAll('.inv-subpanel').forEach(p => p.classList.remove('active'));
@@ -1013,6 +1014,7 @@ function variablesMostrarSubTab(nombre) {
   if (!sub || !tab) return;
   sub.classList.add('active');
   tab.classList.add('active');
+  _salirDePortada('variables', tab);
   variablesApartadoActual = nombre;
   _variablesRenderApartado(nombre);
   renderSidebarOperaciones();
@@ -1052,7 +1054,12 @@ function abrirVariables(apartado) {
   panel.querySelectorAll('.inv-subtab[data-vartab]').forEach(b => {
     b.style.display = propios.includes(b.dataset.vartab) ? '' : 'none';
   });
-  variablesMostrarSubTab(propios.includes(apartado) ? apartado : propios[0]);
+  // Sin decir cuál, a la portada con todos.
+  if (_ponerPortada('variables') && !apartado) {
+    _rutaPortada('variables');
+    variablesApartadoActual = null;
+    renderSidebarOperaciones();
+  } else variablesMostrarSubTab(propios.includes(apartado) ? apartado : propios[0]);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -1089,12 +1096,14 @@ function abrirPlanMantenimiento(opKey) {
   document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
   _actualizarBottomNav(null);
   document.getElementById('panel-planmantenimiento').classList.add('active');
-  document.getElementById('planMantTitulo').innerHTML = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg> Plan de Mantenimiento — ' + esc(OPERACIONES[opKey].nombre);
+  document.getElementById('planMantTitulo').innerHTML = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg> <span>Plan de Mantenimiento <span class="titulo-sede">' + esc(OPERACIONES[opKey].nombre) + '</span></span>';
   _pmAjustarASede(opKey);
 
   document.body.classList.add('inv-activo');
 
-  pmMostrarSubTab('registro');
+  const portada = _ponerPortada('planmantenimiento');
+  pmMostrarSubTab('registro', { enPortada: portada });
+  if (portada) _rutaPortada('planmantenimiento');
 
   renderSidebarOperaciones();
   window.scrollTo({ top: 0, behavior: 'smooth' });

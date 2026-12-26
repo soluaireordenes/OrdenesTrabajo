@@ -804,8 +804,11 @@ let _cfgSubActual = 'formatos';
 // Lo que se está editando: { tipo, id, datos, versionBase, nuevo }
 let _cfgEdicion = null;
 
-function inicializarPanelConfiguracion() {
+/** Abre Configuración por su portada; con seguirEn (al actualizar
+ *  deslizando), se queda en la pestaña que se estaba viendo. */
+function inicializarPanelConfiguracion(seguirEn) {
   _cfgEdicion = null;
+  if (!seguirEn) { _ponerPortada('configuracion'); _rutaPortada('configuracion'); }
   renderConfiguracion();
   cargarConfiguracion({ forzar: true });
 }
@@ -813,10 +816,10 @@ function inicializarPanelConfiguracion() {
 function cfgMostrarSubTab(nombre) {
   if (!['formatos', 'biblioteca', 'listas', 'plantillas', 'alertas', 'automatizacion', 'activos', 'informes', 'gobierno', 'aprobar', 'historial'].includes(nombre)) nombre = 'formatos';
   _cfgSubActual = nombre;
-  _rutaSubpestana('configuracion', nombre);
   const panel = document.getElementById('panel-configuracion');
   panel.querySelectorAll('.inv-subpanel').forEach(p => p.classList.toggle('active', p.id === 'cfgSub-' + nombre));
   panel.querySelectorAll('.inv-subtab').forEach(b => b.classList.toggle('active', b.dataset.cfgtab === nombre));
+  _salirDePortada('configuracion', panel.querySelector(`.inv-subtab[data-cfgtab="${nombre}"]`));
   if (nombre === 'historial') renderCfgHistorial();
   else renderConfiguracion();
 }
@@ -832,6 +835,13 @@ function _cfgMarcarSinPermiso() {
   cont.querySelectorAll('label.cfg-subir').forEach(l => { l.style.display = 'none'; });
   const aviso_ = cont.querySelector(':scope > .solo-lectura-aviso');
   if (aviso_) aviso_.textContent = 'Solo lectura: en esta sede no tienes permiso para proponer cambios aquí (Gobierno).';
+}
+
+/** En la portada, qué quedó a medio editar (al volver sin guardar). */
+function _cfgPintarPortada() {
+  document.querySelectorAll('#panel-configuracion .portada-tabs .inv-subtab').forEach(tab => {
+    if (_cfgEdicion && _cfgEdicion.sub === tab.dataset.cfgtab) tab.dataset.aviso = 'Sin terminar'; else delete tab.dataset.aviso;
+  });
 }
 
 function renderConfiguracion() {

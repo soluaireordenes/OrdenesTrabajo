@@ -49,7 +49,7 @@
      bajan en paralelo sin frenar el pintado y corren EN ESTE ORDEN cuando la
      página terminó de leerse. Lo que un archivo usa al cargar tiene que
      venir de uno anterior. El ?v= lo pone scripts-despliegue/sellar-versiones.js. -->
-<link rel="stylesheet" href="css/app.css?v=f634893fad">
+<link rel="stylesheet" href="css/app.css?v=c25c5132a9">
 <script src="js/manejadores.js?v=4f4e8c980d" defer></script>
 <script src="js/mapa.js?v=c1b9c8f495" defer></script>
 <script src="js/arranque.js?v=b182e3cdba" defer></script>
@@ -59,8 +59,8 @@
 <script src="js/fotos.js?v=ecc4ec86c9" defer></script>
 <script src="js/repuestos.js?v=aa5487b3bc" defer></script>
 <script src="js/descuentos.js?v=41bac8b15a" defer></script>
-<script src="js/menu-lateral.js?v=da8cf8c113" defer></script>
-<script src="js/inicio-y-navegacion.js?v=e787b78555" defer></script>
+<script src="js/menu-lateral.js?v=ed2aa5c95f" defer></script>
+<script src="js/inicio-y-navegacion.js?v=f0a50536da" defer></script>
 <script src="js/ordenes-paneles.js?v=a6c8e769ec" defer></script>
 <script src="js/equipos.js?v=1f6e3bc00f" defer></script>
 <script src="js/cronograma-datos.js?v=b773b7f890" defer></script>
@@ -70,22 +70,23 @@
 <script src="js/ordenes.js?v=27b558e94a" defer></script>
 <script src="js/dashboard.js?v=b5c409c747" defer></script>
 <script src="js/utilidades.js?v=d2ce6cfd0c" defer></script>
-<script src="js/inventario.js?v=3e2e83c60a" defer></script>
-<script src="js/informes-por-horas.js?v=987f2d8eee" defer></script>
+<script src="js/inventario.js?v=a180278b33" defer></script>
+<script src="js/informes-por-horas.js?v=5798f3bb6b" defer></script>
 <script src="js/lotes.js?v=5ae8184ed1" defer></script>
 <script src="js/novedades.js?v=60b24ea417" defer></script>
 <script src="js/cronograma.js?v=105cb3c521" defer></script>
-<script src="js/herramienta.js?v=827b5ba919" defer></script>
+<script src="js/herramienta.js?v=02896cee8c" defer></script>
 <script src="js/entrega-turno.js?v=9eba4c0e8f" defer></script>
-<script src="js/formatos-equipos.js?v=552a5834c7" defer></script>
+<script src="js/formatos-equipos.js?v=eb5ad2db02" defer></script>
 <script src="js/vibraciones.js?v=e5e31e2075" defer></script>
 <script src="js/reportes-tecnicos.js?v=0873bdbdcc" defer></script>
-<script src="js/portada-reportes.js?v=6742dbc49a" defer></script>
+<script src="js/portada.js?v=902ebd70c9" defer></script>
+<script src="js/portada-reportes.js?v=4ef4280b78" defer></script>
 <script src="js/automatizacion.js?v=0936c8a972" defer></script>
 <script src="js/activos.js?v=2592aec723" defer></script>
 <script src="js/informes.js?v=d88ba18505" defer></script>
 <script src="js/gobierno.js?v=3cbc3c1631" defer></script>
-<script src="js/configuracion.js?v=1559c8107e" defer></script>
+<script src="js/configuracion.js?v=7164442b7e" defer></script>
 <script src="js/mejoras.js?v=76f5491f8b" defer></script>
 <script src="js/historico.js?v=3dc00ea012" defer></script>
 <script src="js/hoja-de-vida.js?v=2374d99349" defer></script>
@@ -1261,31 +1262,31 @@
   </div>
 
   <!-- ════════════ PANEL: CRONOGRAMA DE ACTIVIDADES DIARIAS ════════════ -->
-  <div id="panel-cronograma" class="panel">
+  <div id="panel-cronograma" class="panel con-portada">
     <div class="seccion-encabezado">
       <h1 class="seccion-titulo"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line><path d="M9 16l2 2 4-4"></path></svg> Reportes</h1>
-      <button type="button" class="cron-buscar" data-onclick="abrirBuscadorGlobal()" aria-label="Buscar" title="Buscar (órdenes, equipos, novedades, productos, reportes)"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></button>
+      <button type="button" class="portada-buscar" data-onclick="abrirBuscadorGlobal()" aria-label="Buscar" title="Buscar (órdenes, equipos, novedades, productos, reportes)"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></button>
     </div>
     <!-- Notas de versión: lo que cambió (o va a cambiar) en los formularios de la sede. -->
     <div id="cfgNotasVersion" class="cfg-notas" role="region" aria-label="Cambios en los formularios" hidden></div>
 
     <!-- Dentro de un reporte, en el celular: volver a la portada y en cuál se está. -->
-    <div class="cron-barra">
-      <button type="button" class="cron-volver" data-onclick="cronIrAPortada()"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg> Reportes</button>
-      <span id="cronBarraNombre" class="cron-barra-nombre" tabindex="-1"></span>
+    <div class="portada-barra">
+      <button type="button" class="portada-volver" data-onclick="irAPortada('cronograma')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg> Reportes</button>
+      <span id="cronBarraNombre" class="portada-nombre" tabindex="-1"></span>
     </div>
 
     <!-- Los reportes en dos grupos: lo del turno y los reportes técnicos de los
          equipos (los de cada sede, ver REPORTES_TECNICOS_POR_SEDE). Al entrar
-         son la portada: un mosaico con todos a la vista (portada-reportes.js).
+         son la portada: un mosaico con todos a la vista (portada.js).
          Dentro de un reporte, en computador, son las pestañas de siempre. -->
     <div class="cron-grupos">
       <div class="cron-grupo" id="cronGrupoTurno">
         <div class="cron-grupo-titulo">Turno</div>
-        <div class="cron-grupo-tabs subtabs">
-          <button class="inv-subtab" id="cronTabEntregaSala" data-crontab="entregasala" data-familia="turno" data-onclick="cronMostrarSubTab('entregasala')" style="display:none"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><path d="M20 8v6M23 11h-6"></path></svg> Entrega de Turno <span class="cron-hero-datos"></span></button>
-          <button class="inv-subtab active" data-crontab="temporal" data-familia="turno" data-onclick="cronMostrarSubTab('temporal')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path><rect x="9" y="3" width="6" height="4" rx="1" ry="1"></rect><path d="M9 14l2 2 4-4"></path></svg> Actividades Temporales <span class="cron-hero-datos"></span></button>
-          <button type="button" class="cron-atajo" id="cronAtajoEntrega" data-familia="turno" data-onclick="cronIrAEntregaTurno()" style="display:none"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><path d="M20 8v6M23 11h-6"></path></svg> Entrega de turno</button>
+        <div class="cron-grupo-tabs portada-tabs subtabs">
+          <button class="inv-subtab" id="cronTabEntregaSala" data-crontab="entregasala" data-familia="turno" data-onclick="cronMostrarSubTab('entregasala')" style="display:none"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><path d="M20 8v6M23 11h-6"></path></svg> Entrega de Turno <span class="portada-hero-datos"></span></button>
+          <button class="inv-subtab active" data-crontab="temporal" data-familia="turno" data-onclick="cronMostrarSubTab('temporal')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path><rect x="9" y="3" width="6" height="4" rx="1" ry="1"></rect><path d="M9 14l2 2 4-4"></path></svg> Actividades Temporales <span class="portada-hero-datos"></span></button>
+          <button type="button" class="portada-atajo" id="cronAtajoEntrega" data-familia="turno" data-onclick="cronIrAEntregaTurno()" style="display:none"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><path d="M20 8v6M23 11h-6"></path></svg> Entrega de turno</button>
           <button class="inv-subtab" data-crontab="dashboard" data-familia="datos" data-onclick="cronMostrarSubTab('dashboard')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg> Dashboard</button>
           <button class="inv-subtab solo-admin" id="cronTabObservaciones" data-crontab="observaciones" data-familia="personas" data-onclick="cronMostrarSubTab('observaciones')" style="display:none"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path><path d="M12 7v4M12 14h.01"></path></svg> Observaciones</button>
           <button class="inv-subtab" id="cronTabCondiciones" data-crontab="condiciones" data-familia="alerta" data-onclick="cronMostrarSubTab('condiciones')" style="display:none"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> Condiciones Inseguras</button>
@@ -1295,7 +1296,7 @@
       </div>
       <div class="cron-grupo" id="cronGrupoTecnicos" style="display:none">
         <div class="cron-grupo-titulo">Reportes técnicos</div>
-        <div class="cron-grupo-tabs subtabs">
+        <div class="cron-grupo-tabs portada-tabs subtabs">
           <button class="inv-subtab" id="cronTabCompresores" data-crontab="compresores" data-familia="aire" data-onclick="cronMostrarSubTab('compresores')" style="display:none"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.6 4.6A2 2 0 1 1 11 8H2M12.6 19.4A2 2 0 1 0 14 16H2M17.7 7.7A2.5 2.5 0 1 1 19.5 12H2"></path></svg> Compresores</button>
           <button class="inv-subtab" id="cronTabFormacion" data-crontab="formacion" data-familia="formacion" data-onclick="cronMostrarSubTab('formacion')" style="display:none"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20h20"></path><path d="M4 20V9l5 3V9l5 3V5h6v15"></path></svg> Máquinas de Formación</button>
           <button class="inv-subtab" id="cronTabSecadores" data-crontab="secadores" data-familia="secado" data-onclick="cronMostrarSubTab('secadores')" style="display:none"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.7l5.7 5.7a8 8 0 1 1-11.4 0z"></path></svg> Secadores</button>
@@ -2232,21 +2233,27 @@
       <div class="seccion-encabezado">
         <h1 class="seccion-titulo" id="varTituloVista"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg> Variables</h1>
         <div class="seccion-acciones"><button class="btn btn-ghost" data-onclick="volverDeVariables()"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg> Volver</button></div>
+        <button type="button" class="portada-buscar" data-onclick="abrirBuscadorGlobal()" aria-label="Buscar" title="Buscar (órdenes, equipos, novedades, productos, reportes)"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></button>
       </div>
 
-      <div class="subtabs subtabs-separadas">
-        <button class="inv-subtab active" data-vartab="compresores" data-onclick="variablesMostrarSubTab('compresores')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v6H6z"></path><path d="M4 8h16v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"></path><circle cx="12" cy="14" r="3"></circle></svg> Compresores</button>
-        <button class="inv-subtab" data-vartab="secadores" data-onclick="variablesMostrarSubTab('secadores')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"></path><path d="M7 22v-4"></path><path d="M17 22v-4"></path><line x1="8" y1="9" x2="16" y2="9"></line></svg> Secadores</button>
-        <button class="inv-subtab" data-vartab="emergencia" data-onclick="variablesMostrarSubTab('emergencia')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 14h7l-1 8 9-12h-7z"></path></svg> Compresores Emergencia</button>
-        <button class="inv-subtab" data-vartab="decorado" data-onclick="variablesMostrarSubTab('decorado')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"></path></svg> Compresores Decorado</button>
-        <button class="inv-subtab" data-vartab="drycoolers" data-onclick="variablesMostrarSubTab('drycoolers')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"></path><path d="M3 12h18"></path><path d="M5.6 5.6l12.8 12.8"></path><path d="M18.4 5.6L5.6 18.4"></path><circle cx="12" cy="12" r="3"></circle></svg> Drycoolers</button>
-        <button class="inv-subtab" data-vartab="auxiliares" data-onclick="variablesMostrarSubTab('auxiliares')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.7S6.5 9 6.5 13a5.5 5.5 0 0 0 11 0c0-4-5.5-10.3-5.5-10.3z"></path><path d="M9.5 14a2.5 2.5 0 0 0 2.5 2.5"></path></svg> Variables Auxiliares</button>
-        <button class="inv-subtab" data-vartab="entregasala" data-onclick="variablesMostrarSubTab('entregasala')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z"></path><path d="M16 5h2a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h2"></path><polyline points="8 16 11 12 13 14 16 10"></polyline></svg> Entrega de Turno</button>
+      <!-- Dentro de una pestaña, en el celular: volver a la portada y en cuál se está. -->
+      <div class="portada-barra">
+        <button type="button" class="portada-volver" data-onclick="irAPortada('variables')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg> Variables</button>
+        <span class="portada-nombre" tabindex="-1"></span>
+      </div>
+      <div class="subtabs subtabs-separadas portada-tabs">
+        <button class="inv-subtab active" data-vartab="compresores" data-familia="aire" data-onclick="variablesMostrarSubTab('compresores')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.6 4.6A2 2 0 1 1 11 8H2M12.6 19.4A2 2 0 1 0 14 16H2M17.7 7.7A2.5 2.5 0 1 1 19.5 12H2"></path></svg> Compresores</button>
+        <button class="inv-subtab" data-vartab="secadores" data-familia="secado" data-onclick="variablesMostrarSubTab('secadores')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.7l5.7 5.7a8 8 0 1 1-11.4 0z"></path></svg> Secadores</button>
+        <button class="inv-subtab" data-vartab="emergencia" data-familia="emergencia" data-onclick="variablesMostrarSubTab('emergencia')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9z"></path></svg> Compresores Emergencia</button>
+        <button class="inv-subtab" data-vartab="decorado" data-familia="decorado" data-onclick="variablesMostrarSubTab('decorado')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.4 2.6a2.1 2.1 0 0 1 3 3L14 13l-4 1 1-4z"></path><path d="M9 14.5A3.5 3.5 0 0 0 5.5 18c0 1.3-1.2 2-2.5 2 2 1.5 6 1 8-1a3.3 3.3 0 0 0 .5-4"></path></svg> Compresores Decorado</button>
+        <button class="inv-subtab" data-vartab="drycoolers" data-familia="agua" data-onclick="variablesMostrarSubTab('drycoolers')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17"></path><path d="M9 4l3 2.5L15 4M9 20l3-2.5L15 20"></path></svg> Drycoolers</button>
+        <button class="inv-subtab" data-vartab="auxiliares" data-familia="datos" data-onclick="variablesMostrarSubTab('auxiliares')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.7S6.5 9 6.5 13a5.5 5.5 0 0 0 11 0c0-4-5.5-10.3-5.5-10.3z"></path><path d="M9.5 14a2.5 2.5 0 0 0 2.5 2.5"></path></svg> Variables Auxiliares</button>
+        <button class="inv-subtab" data-vartab="entregasala" data-familia="turno" data-onclick="variablesMostrarSubTab('entregasala')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><path d="M20 8v6M23 11h-6"></path></svg> Entrega de Turno</button>
       </div>
 
       <div id="varSub-compresores" class="inv-subpanel active">
         <div class="card">
-          <div class="card-head fila-centrada"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v6H6z"></path><path d="M4 8h16v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"></path><circle cx="12" cy="14" r="3"></circle></svg> Variables — Compresores</div>
+          <div class="card-head fila-centrada"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.6 4.6A2 2 0 1 1 11 8H2M12.6 19.4A2 2 0 1 0 14 16H2M17.7 7.7A2.5 2.5 0 1 1 19.5 12H2"></path></svg> Variables — Compresores</div>
           <div class="card-body relleno-18">
             <div id="varContenido-compresores" class="vacio-centrado">
               Todavía no se han definido las variables de Compresores.
@@ -2256,7 +2263,7 @@
       </div>
       <div id="varSub-secadores" class="inv-subpanel">
         <div class="card">
-          <div class="card-head fila-centrada"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"></path><path d="M7 22v-4"></path><path d="M17 22v-4"></path><line x1="8" y1="9" x2="16" y2="9"></line></svg> Variables — Secadores</div>
+          <div class="card-head fila-centrada"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.7l5.7 5.7a8 8 0 1 1-11.4 0z"></path></svg> Variables — Secadores</div>
           <div class="card-body relleno-18">
             <div id="varContenido-secadores" class="vacio-centrado">
               Todavía no se han definido las variables de Secadores.
@@ -2266,7 +2273,7 @@
       </div>
       <div id="varSub-emergencia" class="inv-subpanel">
         <div class="card">
-          <div class="card-head fila-centrada"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 14h7l-1 8 9-12h-7z"></path></svg> Variables — Compresores emergencia</div>
+          <div class="card-head fila-centrada"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9z"></path></svg> Variables — Compresores emergencia</div>
           <div class="card-body relleno-18">
             <div id="varContenido-emergencia" class="vacio-centrado">
               Todavía no se han definido las variables de Compresores Emergencia.
@@ -2276,7 +2283,7 @@
       </div>
       <div id="varSub-decorado" class="inv-subpanel">
         <div class="card">
-          <div class="card-head fila-centrada"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"></path></svg> Variables — Compresores decorado</div>
+          <div class="card-head fila-centrada"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.4 2.6a2.1 2.1 0 0 1 3 3L14 13l-4 1 1-4z"></path><path d="M9 14.5A3.5 3.5 0 0 0 5.5 18c0 1.3-1.2 2-2.5 2 2 1.5 6 1 8-1a3.3 3.3 0 0 0 .5-4"></path></svg> Variables — Compresores decorado</div>
           <div class="card-body relleno-18">
             <div id="varContenido-decorado" class="vacio-centrado">
               Todavía no se han definido las variables de Compresores Decorado.
@@ -2286,7 +2293,7 @@
       </div>
       <div id="varSub-drycoolers" class="inv-subpanel">
         <div class="card">
-          <div class="card-head fila-centrada"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"></path><path d="M3 12h18"></path><path d="M5.6 5.6l12.8 12.8"></path><path d="M18.4 5.6L5.6 18.4"></path><circle cx="12" cy="12" r="3"></circle></svg> Variables — Drycoolers</div>
+          <div class="card-head fila-centrada"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17"></path><path d="M9 4l3 2.5L15 4M9 20l3-2.5L15 20"></path></svg> Variables — Drycoolers</div>
           <div class="card-body relleno-18">
             <div id="varContenido-drycoolers" class="vacio-centrado">
               Todavía no se han definido las variables de Drycoolers.
@@ -2306,7 +2313,7 @@
       </div>
       <div id="varSub-entregasala" class="inv-subpanel">
         <div class="card">
-          <div class="card-head fila-centrada"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z"></path><path d="M16 5h2a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h2"></path><polyline points="8 16 11 12 13 14 16 10"></polyline></svg> Variables — Entrega de turno</div>
+          <div class="card-head fila-centrada"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><path d="M20 8v6M23 11h-6"></path></svg> Variables — Entrega de turno</div>
           <div class="card-body relleno-18">
             <div id="varContenido-entregasala" class="vacio-centrado">
               Todavía no hay entregas de turno para graficar.
@@ -2323,19 +2330,25 @@
       <div class="seccion-encabezado">
         <h1 class="seccion-titulo" id="invTituloVista"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg> Inventario</h1>
         <div class="seccion-acciones"><button class="btn btn-ghost" data-onclick="volverDeInventario()"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg> Volver</button></div>
+        <button type="button" class="portada-buscar" data-onclick="abrirBuscadorGlobal()" aria-label="Buscar" title="Buscar (órdenes, equipos, novedades, productos, reportes)"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></button>
       </div>
-      <div id="invMsg" style="font-size:13px;margin-bottom:8px"></div>
+      <div id="invMsg"></div>
 
+      <!-- Dentro de una pestaña, en el celular: volver a la portada y en cuál se está. -->
+      <div class="portada-barra">
+        <button type="button" class="portada-volver" data-onclick="irAPortada('inventario')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg> Inventario</button>
+        <span class="portada-nombre" tabindex="-1"></span>
+      </div>
       <!-- Sub-navegación del inventario -->
-      <div class="subtabs subtabs-separadas">
-        <button class="inv-subtab active" data-invtab="dashboard" data-onclick="invMostrarSubTab('dashboard')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg> Dashboard</button>
-        <button class="inv-subtab solo-admin" data-invtab="producto" data-onclick="invMostrarSubTab('producto')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg> Nuevo Producto</button>
-        <button class="inv-subtab" data-invtab="movimiento" data-onclick="invMostrarSubTab('movimiento')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg> Movimientos</button>
-        <button class="inv-subtab" data-invtab="servicios" data-onclick="invMostrarSubTab('servicios')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg> Servicios</button>
-        <button class="inv-subtab" data-invtab="stock" data-onclick="invMostrarSubTab('stock')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg> Stock</button>
-        <button class="inv-subtab" data-invtab="lotes" data-onclick="invMostrarSubTab('lotes')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41L13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg> Lotes</button>
-        <button class="inv-subtab" data-invtab="reportes" data-onclick="invMostrarSubTab('reportes')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg> Reportes</button>
-        <button class="inv-subtab" data-invtab="proveedores" data-onclick="invMostrarSubTab('proveedores')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg> Proveedores</button>
+      <div class="subtabs subtabs-separadas portada-tabs">
+        <button class="inv-subtab active destacado" data-invtab="dashboard" data-tono="marino" data-onclick="invMostrarSubTab('dashboard')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg> Dashboard <span class="portada-hero-datos"></span></button>
+        <button class="inv-subtab solo-admin" data-invtab="producto" data-tono="verde" data-onclick="invMostrarSubTab('producto')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg> Nuevo Producto</button>
+        <button class="inv-subtab" data-invtab="movimiento" data-tono="azul" data-onclick="invMostrarSubTab('movimiento')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg> Movimientos</button>
+        <button class="inv-subtab" data-invtab="servicios" data-tono="gris" data-onclick="invMostrarSubTab('servicios')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg> Servicios</button>
+        <button class="inv-subtab" data-invtab="stock" data-tono="violeta" data-onclick="invMostrarSubTab('stock')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg> Stock</button>
+        <button class="inv-subtab" data-invtab="lotes" data-tono="ambar" data-onclick="invMostrarSubTab('lotes')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41L13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg> Lotes</button>
+        <button class="inv-subtab" data-invtab="reportes" data-tono="indigo" data-onclick="invMostrarSubTab('reportes')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg> Reportes</button>
+        <button class="inv-subtab" data-invtab="proveedores" data-tono="turquesa" data-onclick="invMostrarSubTab('proveedores')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg> Proveedores</button>
       </div>
 
       <!-- ── Sub-panel: Dashboard ── -->
@@ -2806,20 +2819,29 @@
     <div class="contenido-centrado">
       <div class="seccion-encabezado mb-6">
         <h1 class="seccion-titulo"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg> Configuración de la operación</h1>
+        <button type="button" class="portada-buscar" data-onclick="abrirBuscadorGlobal()" aria-label="Buscar" title="Buscar (órdenes, equipos, novedades, productos, reportes)"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></button>
       </div>
-      <p class="cap-sub" id="cfgIntro" style="max-width:75ch;margin:0 0 14px"></p>
-      <div class="subtabs subtabs-separadas">
-        <button type="button" class="inv-subtab active" data-cfgtab="formatos" data-onclick="cfgMostrarSubTab('formatos')">Formatos de lectura</button>
-        <button type="button" class="inv-subtab" data-cfgtab="biblioteca" data-onclick="cfgMostrarSubTab('biblioteca')">Biblioteca de variables</button>
-        <button type="button" class="inv-subtab" data-cfgtab="listas" data-onclick="cfgMostrarSubTab('listas')">Listas</button>
-        <button type="button" class="inv-subtab" data-cfgtab="plantillas" data-onclick="cfgMostrarSubTab('plantillas')">Plantillas de orden</button>
-        <button type="button" class="inv-subtab" data-cfgtab="alertas" data-onclick="cfgMostrarSubTab('alertas')">Alertas</button>
-        <button type="button" class="inv-subtab" data-cfgtab="automatizacion" data-onclick="cfgMostrarSubTab('automatizacion')">Automatización</button>
-        <button type="button" class="inv-subtab" data-cfgtab="activos" data-onclick="cfgMostrarSubTab('activos')">Activos y fallas</button>
-        <button type="button" class="inv-subtab" data-cfgtab="informes" data-onclick="cfgMostrarSubTab('informes')">Informes y tableros</button>
-        <button type="button" class="inv-subtab" data-cfgtab="gobierno" data-onclick="cfgMostrarSubTab('gobierno')">Gobierno</button>
-        <button type="button" class="inv-subtab" data-cfgtab="aprobar" data-onclick="cfgMostrarSubTab('aprobar')"><span class="cfg-tab-texto">Por aprobar</span> <span id="cfgContadorAprobar" class="cfg-contador" hidden></span></button>
-        <button type="button" class="inv-subtab" data-cfgtab="historial" data-onclick="cfgMostrarSubTab('historial')">Historial</button>
+      <!-- Dentro de una pestaña, en el celular: volver a la portada y en cuál se está. -->
+      <div class="portada-barra">
+        <button type="button" class="portada-volver" data-onclick="irAPortada('configuracion')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg> Configuración</button>
+        <span class="portada-nombre" tabindex="-1"></span>
+      </div>
+      <p class="cap-sub portada-intro" id="cfgIntro" style="max-width:75ch;margin:0 0 14px"></p>
+      <div class="subtabs subtabs-separadas portada-tabs">
+        <span class="portada-grupo">Formularios</span>
+        <button type="button" class="inv-subtab active" data-cfgtab="formatos" data-tono="azul" data-onclick="cfgMostrarSubTab('formatos')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path><rect x="9" y="3" width="6" height="4" rx="1"></rect><path d="M9 12h6M9 16h4"></path></svg> Formatos de lectura</button>
+        <button type="button" class="inv-subtab" data-cfgtab="biblioteca" data-tono="turquesa" data-onclick="cfgMostrarSubTab('biblioteca')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5z"></path><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"></path></svg> Biblioteca de variables</button>
+        <button type="button" class="inv-subtab" data-cfgtab="listas" data-tono="verde" data-onclick="cfgMostrarSubTab('listas')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path></svg> Listas</button>
+        <span class="portada-grupo">Operación</span>
+        <button type="button" class="inv-subtab" data-cfgtab="plantillas" data-tono="violeta" data-onclick="cfgMostrarSubTab('plantillas')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M9 15l2 2 4-4"></path></svg> Plantillas de orden</button>
+        <button type="button" class="inv-subtab" data-cfgtab="alertas" data-tono="rojo" data-onclick="cfgMostrarSubTab('alertas')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.7 21a2 2 0 0 1-3.4 0"></path></svg> Alertas</button>
+        <button type="button" class="inv-subtab" data-cfgtab="automatizacion" data-tono="ambar" data-onclick="cfgMostrarSubTab('automatizacion')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9z"></path></svg> Automatización</button>
+        <button type="button" class="inv-subtab" data-cfgtab="activos" data-tono="naranja" data-onclick="cfgMostrarSubTab('activos')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"></path></svg> Activos y fallas</button>
+        <button type="button" class="inv-subtab" data-cfgtab="informes" data-tono="indigo" data-onclick="cfgMostrarSubTab('informes')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10M12 20V4M6 20v-6"></path></svg> Informes y tableros</button>
+        <span class="portada-grupo">Control de cambios</span>
+        <button type="button" class="inv-subtab" data-cfgtab="gobierno" data-tono="marino" data-onclick="cfgMostrarSubTab('gobierno')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg> Gobierno</button>
+        <button type="button" class="inv-subtab" data-cfgtab="aprobar" data-tono="magenta" data-onclick="cfgMostrarSubTab('aprobar')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M8 12l3 3 5-6"></path></svg> <span class="cfg-tab-texto">Por aprobar</span> <span id="cfgContadorAprobar" class="cfg-contador" hidden></span></button>
+        <button type="button" class="inv-subtab" data-cfgtab="historial" data-tono="gris" data-onclick="cfgMostrarSubTab('historial')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 4v6h6"></path><path d="M3.5 15a9 9 0 1 0 2.1-9.4L1 10"></path><path d="M12 7v5l3 2"></path></svg> Historial</button>
       </div>
       <div id="cfgSub-formatos" class="inv-subpanel active"><div id="cfgFormatos"></div></div>
       <div id="cfgSub-biblioteca" class="inv-subpanel"><div id="cfgBiblioteca"></div></div>
@@ -2840,17 +2862,23 @@
       <div class="seccion-encabezado">
         <h1 class="seccion-titulo" id="planMantTitulo"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg> Plan de Mantenimiento</h1>
         <div class="seccion-acciones"><button class="btn btn-ghost" data-onclick="volverDePlanMantenimiento()"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg> Volver</button></div>
+        <button type="button" class="portada-buscar" data-onclick="abrirBuscadorGlobal()" aria-label="Buscar" title="Buscar (órdenes, equipos, novedades, productos, reportes)"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></button>
       </div>
 
+      <!-- Dentro de una pestaña, en el celular: volver a la portada y en cuál se está. -->
+      <div class="portada-barra">
+        <button type="button" class="portada-volver" data-onclick="irAPortada('planmantenimiento')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg> Plan</button>
+        <span class="portada-nombre" tabindex="-1"></span>
+      </div>
       <!-- Sub-navegación del Plan de Mantenimiento -->
-      <div class="subtabs subtabs-separadas">
-        <button class="inv-subtab active" data-pmtab="registro" data-onclick="pmMostrarSubTab('registro')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path><rect x="9" y="3" width="6" height="4" rx="1" ry="1"></rect><line x1="9" y1="12" x2="15" y2="12"></line><line x1="9" y1="16" x2="15" y2="16"></line></svg> Registro</button>
-        <button class="inv-subtab pm-programa" data-pmtab="horas" data-onclick="pmMostrarSubTab('horas')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> Horas de Mantenimiento</button>
-        <button class="inv-subtab pm-programa" data-pmtab="programa2026" data-onclick="pmMostrarSubTab('programa2026')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg> <span>Programa <span class="pm-programa-anio">2026</span></span></button>
-        <button class="inv-subtab pm-programa" data-pmtab="informetrimestral" data-onclick="pmMostrarSubTab('informetrimestral')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path><rect x="9" y="3" width="6" height="4" rx="1" ry="1"></rect><line x1="9" y1="12" x2="15" y2="12"></line><line x1="13" y1="16" x2="15" y2="16"></line><line x1="9" y1="16" x2="11" y2="16"></line></svg> Informe Trimestral</button>
-        <button class="inv-subtab pm-programa" data-pmtab="informesemestral" data-onclick="pmMostrarSubTab('informesemestral')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path><rect x="9" y="3" width="6" height="4" rx="1" ry="1"></rect><line x1="9" y1="12" x2="15" y2="12"></line><line x1="9" y1="16" x2="15" y2="16"></line></svg> Informe Semestral</button>
-                <button class="inv-subtab pm-programa" data-pmtab="informeanual" data-onclick="pmMostrarSubTab('informeanual')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path><rect x="9" y="3" width="6" height="4" rx="1" ry="1"></rect><line x1="9" y1="12" x2="15" y2="12"></line><line x1="9" y1="16" x2="13" y2="16"></line></svg> Informe Anual</button>
-<button class="inv-subtab solo-admin ver-editor" data-pmtab="configinformes" data-onclick="pmMostrarSubTab('configinformes')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg> Configuración</button>
+      <div class="subtabs subtabs-separadas portada-tabs">
+        <button class="inv-subtab active" data-pmtab="registro" data-tono="azul" data-onclick="pmMostrarSubTab('registro')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path><rect x="9" y="3" width="6" height="4" rx="1" ry="1"></rect><line x1="9" y1="12" x2="15" y2="12"></line><line x1="9" y1="16" x2="15" y2="16"></line></svg> Registro</button>
+        <button class="inv-subtab pm-programa" data-pmtab="horas" data-tono="turquesa" data-onclick="pmMostrarSubTab('horas')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> Horas de Mantenimiento</button>
+        <button class="inv-subtab pm-programa" data-pmtab="programa2026" data-tono="verde" data-onclick="pmMostrarSubTab('programa2026')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg> <span>Programa <span class="pm-programa-anio">2026</span></span></button>
+        <button class="inv-subtab pm-programa" data-pmtab="informetrimestral" data-tono="ambar" data-onclick="pmMostrarSubTab('informetrimestral')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path><rect x="9" y="3" width="6" height="4" rx="1" ry="1"></rect><line x1="9" y1="12" x2="15" y2="12"></line><line x1="13" y1="16" x2="15" y2="16"></line><line x1="9" y1="16" x2="11" y2="16"></line></svg> Informe Trimestral</button>
+        <button class="inv-subtab pm-programa" data-pmtab="informesemestral" data-tono="naranja" data-onclick="pmMostrarSubTab('informesemestral')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path><rect x="9" y="3" width="6" height="4" rx="1" ry="1"></rect><line x1="9" y1="12" x2="15" y2="12"></line><line x1="9" y1="16" x2="15" y2="16"></line></svg> Informe Semestral</button>
+                <button class="inv-subtab pm-programa" data-pmtab="informeanual" data-tono="rojo" data-onclick="pmMostrarSubTab('informeanual')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path><rect x="9" y="3" width="6" height="4" rx="1" ry="1"></rect><line x1="9" y1="12" x2="15" y2="12"></line><line x1="9" y1="16" x2="13" y2="16"></line></svg> Informe Anual</button>
+<button class="inv-subtab solo-admin ver-editor" data-pmtab="configinformes" data-tono="gris" data-onclick="pmMostrarSubTab('configinformes')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg> Configuración</button>
       </div>
 
       <div id="pmSub-registro" class="inv-subpanel active">
