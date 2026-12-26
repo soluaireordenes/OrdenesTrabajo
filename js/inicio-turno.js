@@ -18,6 +18,10 @@ function _inicioTipoTurno() {
   return _reportesMedidos().length || _reportesTecnicosDe(operacionActual).pestanas.length ? 'reportes' : 'ordenes';
 }
 
+/** ¿El tablero muestra reportes o actividades del turno? Donde no se miden
+ *  (Zipaquirá 2) no se leen. */
+function _inicioUsaReportes() { return _reportesMedidos().length > 0 || !!CRONOGRAMA_POR_SEDE[operacionActual]; }
+
 /** Las órdenes de la sede que están por hacer. */
 function _ordenesPorHacer() {
   return (Array.isArray(allOrdenes) ? allOrdenes : []).filter(o => ['Pendiente', 'Aprobada', 'En ejecución', 'Borrador'].includes(o.Estado));
@@ -138,7 +142,7 @@ function _inicioPintarTablero() {
   const barra = document.querySelector('#accesoReporteBtn .portada-hero-barra > span');
   if (barra) barra.style.width = Math.round(d.avance.hechas / d.avance.total * 100) + '%';
   const lista = _inicioPorHacer();
-  const llegando = !!_estadoReportesEnVuelo && !_estadosDeReportes();
+  const llegando = !!_estadoReportesEnVuelo && _inicioUsaReportes() && !_estadosDeReportes();
   // Si no se pudo leer cómo van los reportes, no se dice que todo está al día.
   const sinDatos = _reportesMedidos().length > 0 && !_estadosDeReportes();
   const filas = lista.map(x => html`<button type="button" class="por-hacer" data-tono="${x.tono}" data-onclick="${x.accion}">
@@ -160,7 +164,7 @@ function renderTableroInicio() {
   if (!tablero) return;
   document.getElementById('panel-inicio').classList.toggle('con-sede', !!operacionAutenticada);
   if (!operacionAutenticada) return;
-  _leerEstadoReportes().then(trajo => { if (trajo || !_estadosDeReportes()) _inicioPintarTablero(); });
+  if (_inicioUsaReportes()) _leerEstadoReportes().then(trajo => { if (trajo || !_estadosDeReportes()) _inicioPintarTablero(); });
   _inicioPintarTablero();
   if (!_inicioReloj) {
     _inicioReloj = setInterval(() => {

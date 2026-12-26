@@ -403,6 +403,7 @@ function cronMostrarSubTab(nombre, { enPortada = false } = {}) {
   const lista = _portadaYaCargada('cronograma', nombre, enPortada);
   if (!enPortada) _salirDePortada('cronograma', tab);
   _mostrarPestanaEnFila(tab);
+  _avanceAbrir(nombre);
   if (lista) return;
   if (nombre === 'observaciones') inicializarObservacionesOperarios();
   if (nombre === 'condiciones') inicializarCondicionesInseguras();

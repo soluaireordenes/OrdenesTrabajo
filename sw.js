@@ -19,7 +19,7 @@
 
 // Sube este número cada vez que publiques una actualización del sistema,
 // así los navegadores descartan el caché viejo y traen la versión nueva.
-const CACHE_VERSION = 'v265';
+const CACHE_VERSION = 'v266';
 const CACHE_NAME = 'solucionaire-shell-' + CACHE_VERSION;
 
 // Cuánto se espera a la red antes de resignarse a mostrar el caché.
@@ -55,7 +55,7 @@ const APP_SHELL = [
   // El estilo y el código de la app, con su huella. Esta parte la escribe
   // scripts-despliegue/sellar-versiones.js: no se edita a mano.
   // <archivos-de-la-app>
-  './css/app.css?v=0f6a562b70',
+  './css/app.css?v=9aeea8f226',
   './js/manejadores.js?v=4f4e8c980d',
   './js/mapa.js?v=c1b9c8f495',
   './js/arranque.js?v=49d0a55fb0',
@@ -75,28 +75,29 @@ const APP_SHELL = [
   './js/registro-fotografico.js?v=b721b29ada',
   './js/ordenes.js?v=27b558e94a',
   './js/dashboard.js?v=b5c409c747',
-  './js/utilidades.js?v=d2ce6cfd0c',
+  './js/utilidades.js?v=23c88c8b61',
   './js/inventario.js?v=a180278b33',
   './js/informes-por-horas.js?v=5798f3bb6b',
   './js/lotes.js?v=5ae8184ed1',
-  './js/novedades.js?v=9656507ad9',
+  './js/novedades.js?v=912809c8fd',
   './js/cronograma.js?v=105cb3c521',
-  './js/herramienta.js?v=02896cee8c',
+  './js/herramienta.js?v=2660caa048',
   './js/entrega-turno.js?v=9eba4c0e8f',
   './js/formatos-equipos.js?v=eb5ad2db02',
   './js/vibraciones.js?v=e5e31e2075',
   './js/reportes-tecnicos.js?v=0873bdbdcc',
-  './js/portada.js?v=d2d4117f91',
+  './js/portada.js?v=23480c7469',
   './js/portada-reportes.js?v=1874cef2e1',
-  './js/estado-reportes.js?v=4c3bde6fe4',
-  './js/inicio-turno.js?v=db42e2e794',
+  './js/estado-reportes.js?v=1d2860c6d3',
+  './js/avance-reportes.js?v=ebc3d10b7b',
+  './js/inicio-turno.js?v=4b9989f965',
   './js/automatizacion.js?v=0936c8a972',
   './js/activos.js?v=2592aec723',
   './js/informes.js?v=d88ba18505',
   './js/gobierno.js?v=3cbc3c1631',
   './js/configuracion.js?v=7164442b7e',
   './js/mejoras.js?v=76f5491f8b',
-  './js/historico.js?v=c7b235d16a',
+  './js/historico.js?v=6ddc545c17',
   './js/hoja-de-vida.js?v=2374d99349',
   './js/lector-excel.js?v=c9e4dac663',
   './js/empalme.js?v=105f2b63b6',
