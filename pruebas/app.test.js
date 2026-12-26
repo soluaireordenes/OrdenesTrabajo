@@ -9427,6 +9427,11 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
             if (!await p.evaluate(k => location.hash === '#/cronograma/' + k && !!document.getElementById('cronSub-' + k).offsetParent, k)) out[sede].noAbren.push(k);
             await p.evaluate(() => cronIrAPortada()); await p.waitForTimeout(80);
           }
+          // El admin ve "Observaciones", el nombre de una palabra más largo: a
+          // 360 px y con una letra muy ancha tampoco se sale.
+          await p.setViewportSize({ width: 360, height: 660 });
+          await p.addStyleTag({ content: '* { font-family: "DejaVu Sans", Verdana, sans-serif !important; }' }); await p.waitForTimeout(150);
+          out[sede].letraAncha = (await mosaico(p)).seSalen;
           out[sede].errs = errs; await ctx.close();
         }
         return out;
@@ -9471,7 +9476,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     check('Portada de Reportes en las demás sedes: cada una con los suyos (Zipaquirá 2 destaca su entrega de turno) y todos abren',
       otras.zipaquira2.destacado === 'entregasala' && /^Turno .+ · \d\d\/\d\d\/\d{4}$/.test(otras.zipaquira2.titulo) && otras.peru.destacado === '' && otras.soacha.botones === 'temporal,dashboard'
       && otras.peru.botones === 'temporal,dashboard,observaciones,condiciones,compresores,formacion,larr,lsec,ldry,lrec,ldec,leme,lvac'
-      && Object.values(otras).every(o => o.portada && o.noAbren.length === 0 && o.seSalen.length === 0 && o.ancho <= 0), otras);
+      && Object.values(otras).every(o => o.portada && o.noAbren.length === 0 && o.seSalen.length === 0 && o.letraAncha.length === 0 && o.ancho <= 0), otras);
     check('Portada de Reportes (computador): se entra al mosaico y dentro de un reporte siguen las pestañas, para cambiar con un clic; sin animación si el equipo pide menos movimiento',
       pc.entrada.portada && pc.entrada.columnas >= 5 && /^drycoolers rgb\(2, 69, 122\) true false$/.test(pc.dentro) && /^decorado rgb\(2, 69, 122\) true false$/.test(pc.otra) && pc.sinMovimiento === 'none', pc);
     check('Portada de Reportes: sin errores de JS', [z1.errs, pc.errs, ...Object.values(otras).map(o => o.errs)].flat().length === 0, { z1: z1.errs, pc: pc.errs });

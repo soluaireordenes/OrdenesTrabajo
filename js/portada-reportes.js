@@ -91,6 +91,7 @@ function _cronPintarPortada() {
     const nombre = tab.dataset.crontab;
     if (!tab.dataset.familia) tab.dataset.familia = _familiaReporte(_cronNombreTab(tab))[0];
     tab.classList.toggle('destacado', nombre === destacado);
+    tab.classList.toggle('una-palabra', !/\s/.test(_cronNombreTab(tab)));
     const datos = tab.querySelector('.cron-hero-datos');
     if (datos && nombre === destacado) {
       const d = _cronDatosDestacado(nombre);

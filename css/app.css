@@ -1144,7 +1144,11 @@ body.autenticado #btnBuscarGlobal {
 @media (max-width: 640px) {
   /* Tres por fila: los diecisiete de Zipaquirá caben casi en una pantalla. */
   .en-portada .cron-grupo-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
-  .en-portada .cron-grupo-tabs > button { align-items: center; gap: 7px; min-height: 90px; padding: 10px 4px 8px; border-radius: 14px; font-size: 13px; text-align: center; overflow-wrap: break-word; }
+  .en-portada .cron-grupo-tabs > button { align-items: center; gap: 7px; min-height: 90px; padding: 10px 3px 8px; border-radius: 14px; font-size: 13px; text-align: center; overflow-wrap: anywhere; }
+  /* Con una letra muy ancha, "Observaciones" no cabe: se parte con guion
+     antes que quedar cortada. Solo los nombres de una palabra: en los demás
+     el guion partiría palabras que caben en el renglón de abajo. */
+  .en-portada .cron-grupo-tabs > button.una-palabra { -webkit-hyphens: auto; hyphens: auto; }
   .en-portada .cron-grupo-tabs > button > .nav-icon:first-child { width: 38px; height: 38px; padding: 9px; border-radius: 12px; }
   .en-portada .cron-grupo:has(.destacado) .cron-grupo-titulo { display: none; }   /* el título de la pantalla ya está encima */
   .en-portada .cron-grupo-tabs > button[data-aviso]::after { top: auto; bottom: 0; left: 0; right: 0; border-width: 1px 0 0; border-radius: 0; padding: 2px 4px; }
