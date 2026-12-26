@@ -1188,11 +1188,13 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       operacionAutenticada = true; sidebarGrupoExpandido.operaciones = false; renderSidebarOperaciones();
       const menu = () => document.getElementById('sidebarOperaciones').innerText;
       out.cambiarSedeVisible = /Cambiar de sede/.test(menu()) && _sidebarClavesVisibles('operaciones').length === 1;
-      const renglonSede = [...document.querySelectorAll('#sidebarOperaciones div')].find(d => /^Cambiar de sede/.test(d.innerText.trim()));
+      const renglonSede = document.querySelector('#sidebarOperaciones [data-grupo="operaciones"]');
+      const otrasSedes = () => document.querySelectorAll('#sidebarOperaciones [data-onclick^="seleccionarOperacion"]').length;
+      out.cambiarSedeVisible = out.cambiarSedeVisible && otrasSedes() === 0;
       paso('24b: antes del clic en ' + (renglonSede ? renglonSede.outerHTML.slice(0, 80) : 'nada'));
       renglonSede.click();
       paso('24c: después del clic');
-      out.cambiarSedeDespliega = !/Cambiar de sede/.test(menu()) && _sidebarClavesVisibles('operaciones').length === Object.keys(OPERACIONES).length;
+      out.cambiarSedeDespliega = otrasSedes() === Object.keys(OPERACIONES).length - 1 && document.querySelector('#sidebarOperaciones [data-grupo="operaciones"]').getAttribute('aria-expanded') === 'true';
       paso('25: devolviendo el resultado');
       return out;
     };
@@ -2795,11 +2797,11 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
         actual: document.querySelector('#sidebarOperaciones [aria-current="page"]')?.textContent.trim(),
         sede: document.querySelector('#sidebarOperaciones [aria-current="true"]')?.textContent.trim() };
     });
-    await p.evaluate(() => [...document.querySelectorAll('#sidebarOperaciones [role="button"]')].find(el => el.textContent.trim() === 'Pendientes').focus());
+    await p.evaluate(() => [...document.querySelectorAll('#sidebarOperaciones button')].find(el => el.textContent.trim() === 'Pendientes').focus());
     await p.keyboard.press('Enter');
     r.enter = await p.evaluate(() => ({ panel: document.querySelector('.panel.active')?.id, actual: document.querySelector('#sidebarOperaciones [aria-current="page"]')?.textContent.trim() }));
-    await p.evaluate(() => document.querySelector('#sidebarOperaciones [data-grupo="proyectos"][aria-expanded]').focus());
-    const expandido = () => p.evaluate(() => document.querySelector('#sidebarOperaciones [data-grupo="proyectos"][aria-expanded]').getAttribute('aria-expanded'));
+    await p.evaluate(() => document.querySelector('#sidebarOperaciones [data-grupo="herramientas"][aria-expanded]').focus());
+    const expandido = () => p.evaluate(() => document.querySelector('#sidebarOperaciones [data-grupo="herramientas"][aria-expanded]').getAttribute('aria-expanded'));
     r.grupoAntes = await expandido();
     await p.keyboard.press(' ');
     r.grupo = { despues: await expandido(), foco: await p.evaluate(() => document.activeElement.getAttribute('data-grupo')) };
@@ -2852,9 +2854,9 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       && r.primerTab === 'Saltar al contenido' && r.salto.foco === 'H1:Nueva orden de trabajo' && r.salto.enMain
       && r.ingreso.h1 === 'Sistema Integral de Gestión' && r.ingreso.region === 'region', { estructura: r.estructura, primerTab: r.primerTab, salto: r.salto, ingreso: r.ingreso });
     check('Accesibilidad A1: cada fila del menú se alcanza con Tab y es un botón; Enter abre la sección, Espacio despliega un grupo y el foco se queda en él; la abierta se marca; plegado no se puede recorrer',
-      r.menu.filas > 15 && r.menu.sinBoton === 0 && r.menu.actual === 'Nueva Orden' && r.menu.sede === 'O-I ZIPAQUIRA'
+      r.menu.filas > 15 && r.menu.sinBoton === 0 && r.menu.actual === 'Nueva Orden' && r.menu.sede === 'O-I ZIPAQUIRA Cambiar de sede'
       && r.enter.panel === 'panel-pendientes' && r.enter.actual === 'Pendientes'
-      && r.grupoAntes !== r.grupo.despues && r.grupo.foco === 'proyectos' && r.plegado === 'hidden', { menu: r.menu, enter: r.enter, grupoAntes: r.grupoAntes, grupo: r.grupo, plegado: r.plegado });
+      && r.grupoAntes !== r.grupo.despues && r.grupo.foco === 'herramientas' && r.plegado === 'hidden', { menu: r.menu, enter: r.enter, grupoAntes: r.grupoAntes, grupo: r.grupo, plegado: r.plegado });
     const ok45 = v => v >= 4.5;
     check('Accesibilidad A2 y A3: en claro y en oscuro, títulos, pestaña activa, botón de borrar, indicadores del Dashboard y botón principal con contraste de 4,5:1 o más; los PDF con el gris legible',
       ['light', 'dark'].every(t => ok45(r.contraste[t].titulo) && ok45(r.contraste[t].tituloSobreActivo) && ok45(r.contraste[t].pestanaActiva) && ok45(r.contraste[t].peligro) && r.contraste[t].costos.every(ok45) && ok45(r.contraste[t].principal))
@@ -4380,7 +4382,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       // Una librería de gráficas de mentira que guarda lo que se le pide
       // dibujar (la real viene de internet y aquí puede no estar).
       window.Chart = function (_c, cfg) { this.data = cfg.data; this.options = cfg.options; this.destroy = () => {}; this.resize = () => {}; };
-      sidebarGrupoExpandido.variables = true; renderSidebarOperaciones();
+      renderSidebarOperaciones();
       const out = {
         menu: [...document.querySelectorAll('#sidebarOperaciones [data-onclick^="abrirVariables"]')].map(d => d.textContent.trim()).join(', '),
       };
@@ -4483,8 +4485,8 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       out.otraSede = _sedeConReportesTecnicos('montevideo') || _sedeConReportesTecnicos('valledupar');
       return out;
     });
-    check('Variables Zipaquirá 2: en el menú y el panel solo Compresores, Entrega de Turno, Secadores y Bombas de Vacío; un apartado que no tiene abre el primero; los compresores de su reporte por grupo, los IR incluidos',
-      r.menu === 'Todas las variables, Compresores, Entrega de Turno, Secadores, Bombas de Vacío' && r.pestanas === 'compresores,entregasala,z2sec,z2vac' && r.abre === 'compresores'
+    check('Variables Zipaquirá 2: un renglón en el menú y en el panel solo Compresores, Entrega de Turno, Secadores y Bombas de Vacío; un apartado que no tiene abre el primero; los compresores de su reporte por grupo, los IR incluidos',
+      r.menu === 'Variables' && r.pestanas === 'compresores,entregasala,z2sec,z2vac' && r.abre === 'compresores'
       && r.gruposEquipo === 'Baja Presión:10 | Alta Presión:12' && r.conIR, r);
     check('Variables Zipaquirá 2: un compresor grafica las variables de su formato y, con reportes de antes, las del formato anterior que tienen datos (rotuladas); lecturas ordenadas por la hora en que se guardaron, sin las eliminadas',
       r.rc.graficas === 4 && r.rc.grupos === 'Presiones | Motor | Arrancador (Baja Presión) (formato anterior) | Sistema (Baja Presión) (formato anterior)'
@@ -6325,7 +6327,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
         const r = {
           acceso: document.querySelector('#accesoReporteBtn .acceso-titulo').textContent + ' | ' + document.getElementById('accesoReporte').textContent,
           abajo: [...document.querySelectorAll('#bottomNav button')].map(x => x.dataset.panel + ':' + x.textContent.trim()).join(', '),
-          variables: !!document.querySelector('#sidebarOperaciones [data-grupo="variables"]'),
+          variables: !!document.querySelector('#sidebarOperaciones [data-onclick="abrirVariables()"]'),
         };
         abrirVariables('compresores');
         r.variablesAbre = document.getElementById('panel-variables').classList.contains('active');
@@ -6377,7 +6379,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
         const r = {
           acceso: document.querySelector('#accesoReporteBtn .acceso-titulo').textContent,
           abajo: document.querySelector('#bottomNav button:nth-child(3)').dataset.panel,
-          variables: !!document.querySelector('#sidebarOperaciones [data-grupo="variables"]'),
+          variables: !!document.querySelector('#sidebarOperaciones [data-onclick="abrirVariables()"]'),
         };
         abrirVariables('compresores');
         r.variablesAbre = document.getElementById('panel-variables').classList.contains('active');
@@ -9559,8 +9561,8 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
           refrescarPanelActual(); await espera(150);
           return [_enPortada('configuracion'), aviso, sigue, location.hash];
         });
-        // El menú abre la portada de Variables; desplegado, también cada una.
-        out.menu = await p.evaluate(() => { showPanel('inicio'); sidebarGrupoExpandido.variables = false; renderSidebarOperaciones(); const f = document.querySelector('#sidebarOperaciones [data-onclick="abrirVariables()"]'); f.click();
+        // El menú abre la portada de Variables.
+        out.menu = await p.evaluate(() => { showPanel('inicio'); renderSidebarOperaciones(); const f = document.querySelector('#sidebarOperaciones [data-onclick="abrirVariables()"]'); f.click();
           return [f.textContent.trim(), _enPortada('variables'), document.querySelector('#sidebarOperaciones [aria-current="page"][data-onclick^="abrirVariables"]')?.textContent.trim()].join('|'); });
         // "Desde" y "Hasta" no se montan, y el filtro del informe cabe en su tarjeta.
         out.campos = [];
@@ -9631,7 +9633,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       JSON.stringify(z1.stock) === JSON.stringify(['10 productos 2 sin stock · 3 con stock bajo', 1, '2', 1, '10 productos 4 sin stock · 1 con stock bajo', 'Resumen del inventario No se pudieron leer las existencias']), z1.stock);
     check('Portada de Configuración: volver con algo a medio editar no lo pierde (lo marca "Sin terminar"), y actualizar se queda en la pestaña',
       JSON.stringify(z1.edicion) === JSON.stringify([false, 'Plantillas de orden: Sin terminar', true, '#/configuracion/plantillas']), z1.edicion);
-    check('Menú lateral: "Todas las variables" abre la portada de Variables y queda marcada', z1.menu === 'Todas las variables|true|Todas las variables', z1.menu);
+    check('Menú lateral: "Variables" abre su portada y queda marcada', z1.menu === 'Variables|true|Variables', z1.menu);
     check('Variables y Plan (celular): "Desde" y "Hasta" no se montan y el filtro del informe cabe en su tarjeta, hasta en 320 px', z1.campos.every(c => c === 'true,true,true'), z1.campos);
     check('Portadas: a 360 px y con una letra más ancha ningún nombre se sale de su recuadro', todas.every(k => z1.angosta[k].portada && z1.angosta[k].seSalen.length === 0 && z1.angosta[k].ancho <= 0), todas.map(k => [k, z1.angosta[k].seSalen, z1.angosta[k].ancho]));
     check('Portadas en las demás sedes y roles: solo donde hay cuatro pestañas o más (el Plan de Zipaquirá 2 sigue con sus dos), y todas abren lo suyo',
@@ -9921,6 +9923,103 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       /^Reportes de hoy Martes 29\/12 Equipos de la sala 1 de 8 reportes$/.test(otras.peru.turno) && otras.peru.abre === '#/cronograma' && /^Empalme de entrega .+Recepción de equipos/.test(otras.zipaquira2.turno) && otras.zipaquira2.abre === '#/empalme/recepcion'
       && otras.soacha.turno === 'Órdenes de trabajo Martes 29/12 1 orden por ejecutar' && otras.soacha.abre === '#/pendientes' && otras.soacha.accesos === '' && otras.peru.accesos === 'Mis pendientes', otras);
     check('Inicio, tablero del turno: sin errores de JS', [z1.errs, calma.errs, otras.errs].flat().length === 0, [z1.errs, calma.errs, otras.errs]);
+  }
+  // El menú lateral cabe casi en una pantalla: las opciones por grupo, con el
+  // color y el dibujo de las portadas, y las otras sedes plegadas (v264).
+  {
+    const { devices } = require('playwright');
+    const abrir = async (opc, sede, rol, entro = true) => {
+      const ctx = await b.newContext({ serviceWorkers: 'block', timezoneId: 'America/Bogota', ...opc });
+      const fake = sheetsEnMemoria();
+      await ctx.route('**/*.workers.dev/**', r => r.fulfill({ status: 404, contentType: 'application/json', body: '{"ok":false}' }));
+      await ctx.route('**/sheets/v4/**', fake.route);
+      const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e).slice(0, 200))); p.on('dialog', d => d.dismiss());
+      await p.goto(BASE, { waitUntil: 'load' }); await p.waitForTimeout(700);
+      await p.evaluate(([s, rol, entro]) => {
+        document.getElementById('loginOverlay')?.remove();
+        googleAccessToken = 'SESS.x'; usuarioRol = rol; currentUser = { name: 'Ana Prueba', email: 'a@x', initials: 'AP' };
+        operacionActual = s; operacionAutenticada = entro; sidebarGrupoExpandido.operaciones = !entro; GOOGLE_CONFIG.spreadsheetId = OPERACIONES[s].spreadsheetId;
+        _aplicarRolUI(); document.body.classList.add('autenticado'); showPanel('inicio'); renderSidebarOperaciones(); toggleSidebarMovil(true);
+        window._menuTxt = () => [...document.querySelectorAll('#sidebarOperaciones .menu-opcion')].filter(x => x.offsetParent).map(x => x.querySelector('.menu-nombre').textContent).join(', ');
+      }, [sede, rol, entro]);
+      await p.waitForTimeout(450);
+      return { ctx, p, errs };
+    };
+    const cel = { ...devices['iPhone 13'], viewport: { width: 390, height: 790 } };
+    const [celAdmin, celOper, pcAdmin, fuera] = await Promise.all([
+      (async () => {
+        const { ctx, p, errs } = await abrir(cel, 'zipaquira', 'admin');
+        const r = await p.evaluate(async () => {
+          const espera = ms => new Promise(x => setTimeout(x, ms));
+          const m = document.getElementById('sidebarOperaciones'), q = s => [...m.querySelectorAll(s)];
+          const r = { pantallas: m.scrollHeight / m.clientHeight, sobra: m.scrollWidth - m.clientWidth, opciones: _menuTxt() };
+          r.titulos = q('.menu-titulo').map(x => x.textContent.trim()).join(', ');
+          r.porFila = q('.menu-mosaico')[0].querySelectorAll('.menu-opcion').length && new Set([...q('.menu-mosaico')[0].children].map(x => Math.round(x.getBoundingClientRect().left))).size;
+          r.colores = new Set(q('.menu-icono').map(x => getComputedStyle(x).backgroundColor)).size;
+          r.bajos = q('.menu-fila, .menu-opcion, .menu-sede').filter(x => x.getBoundingClientRect().height < 44).map(x => x.textContent.trim());
+          r.cortados = q('.menu-nombre').filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent.trim());
+          // Las otras sedes: plegadas, y al tocar la activa salen sin cerrar el menú.
+          const sedes = () => q('[data-onclick^="seleccionarOperacion"]').map(x => x.textContent.trim());
+          r.antes = sedes().length;
+          q('[data-grupo="operaciones"]')[0].click(); await espera(60);
+          r.sedes = sedes().join(', '); r.sigue = m.classList.contains('abierto');
+          q('[data-onclick^="seleccionarOperacion"]')[0].click(); await espera(60);
+          r.clave = document.querySelector('#claveSedeInput')?.closest('form').textContent.replace(/\s+/g, ' ').trim().slice(0, 24);
+          document.querySelector('.ventana-fondo [data-accion="cancelar"]')?.click();
+          sidebarToggleGrupo('operaciones'); r.plegadas = sedes().length;
+          // Cada opción lleva a lo suyo y queda marcada.
+          r.lleva = [];
+          for (const nombre of _menuTxt().split(', ')) {
+            toggleSidebarMovil(true);
+            const op = q('.menu-opcion').find(x => x.querySelector('.menu-nombre').textContent === nombre);
+            op.click(); await espera(60);
+            const marcada = q('.menu-opcion[aria-current="page"] .menu-nombre').map(x => x.textContent).join('+');
+            r.lleva.push(nombre + '>' + document.querySelector('.panel.active')?.id.replace('panel-', '') + (marcada === nombre ? '' : ' (marca ' + marcada + ')'));
+          }
+          return r;
+        });
+        await ctx.close(); return { ...r, errs };
+      })(),
+      (async () => {
+        const { ctx, p, errs } = await abrir(cel, 'zipaquira2', 'operario');
+        const r = await p.evaluate(() => {
+          const m = document.getElementById('sidebarOperaciones');
+          const r = { pantallas: m.scrollHeight / m.clientHeight, opciones: _menuTxt() };
+          usuarioRol = 'editor'; _aplicarRolUI(); r.editor = _menuTxt();
+          usuarioRol = 'operario'; operacionActual = 'antioquia'; _aplicarRolUI(); r.antioquia = _menuTxt();
+          return r;
+        });
+        await ctx.close(); return { ...r, errs };
+      })(),
+      (async () => {
+        const { ctx, p, errs } = await abrir({ viewport: { width: 1366, height: 820 } }, 'zipaquira', 'admin');
+        const r = await p.evaluate(() => {
+          const m = document.getElementById('sidebarOperaciones'), ops = [...m.querySelectorAll('.menu-opcion')].map(x => x.getBoundingClientRect());
+          return { columnas: new Set(ops.map(x => Math.round(x.left))).size, pantallas: m.scrollHeight / m.clientHeight, sobra: m.scrollWidth - m.clientWidth, minimo: Math.min(...ops.map(x => x.height)), rol: m.tagName + ' ' + m.getAttribute('aria-label') };
+        });
+        await ctx.close(); return { ...r, errs };
+      })(),
+      (async () => {
+        const { ctx, p, errs } = await abrir(cel, 'zipaquira', 'operario', false);
+        const r = await p.evaluate(() => ({ opciones: _menuTxt(), sedes: document.querySelectorAll('#sidebarOperaciones [data-onclick^="seleccionarOperacion"]').length, total: Object.keys(OPERACIONES).length, titulo: document.querySelector('#sidebarOperaciones .menu-titulo').textContent }));
+        await ctx.close(); return { ...r, errs };
+      })(),
+    ]);
+    const errsMenu = [celAdmin, celOper, pcAdmin, fuera].flatMap(x => x.errs);
+    check('Menú lateral (celular): todas las opciones del admin en poco más de una pantalla, por grupos, de a tres y con su color',
+      celAdmin.pantallas < 1.15 && celAdmin.sobra <= 0 && celAdmin.porFila === 3 && celAdmin.colores >= 7 && celAdmin.titulos === 'Órdenes, Operación, Más, Herramientas'
+      && celAdmin.opciones === 'Nueva Orden, Pendientes, Realizadas, Todas las Órdenes, Histórico por Equipo, Dashboard, Reportes, Novedades, Variables, Inventario, Plan de Mantenimiento, Configuración, Ideas y mejoras, Proyectos' && !errsMenu.length, { ...celAdmin, errsMenu });
+    check('Menú lateral (celular): nada mide menos de 44 px de alto ni se corta', !celAdmin.bajos.length && !celAdmin.cortados.length, { bajos: celAdmin.bajos, cortados: celAdmin.cortados });
+    check('Menú lateral: las otras sedes van plegadas; tocar la activa las muestra sin cerrar el menú, y cada una pide su clave',
+      celAdmin.antes === 0 && celAdmin.sedes.split(', ').length === 5 && !/^O-I ZIPAQUIRA(,|$)/.test(celAdmin.sedes) && celAdmin.sigue && /^Entrar a /.test(celAdmin.clave) && celAdmin.plegadas === 0,
+      { antes: celAdmin.antes, sedes: celAdmin.sedes, sigue: celAdmin.sigue, clave: celAdmin.clave, plegadas: celAdmin.plegadas });
+    check('Menú lateral: cada opción abre su pantalla y queda marcada',
+      celAdmin.lleva.join() === 'Nueva Orden>nueva,Pendientes>pendientes,Realizadas>realizadas,Todas las Órdenes>lista,Histórico por Equipo>historico,Dashboard>dashboard,Reportes>cronograma,Novedades>novedades,Variables>variables,Inventario>inventario,Plan de Mantenimiento>planmantenimiento,Configuración>configuracion,Ideas y mejoras>mejoras,Proyectos>proyectos', celAdmin.lleva);
+    check('Menú lateral: cada rol ve lo suyo; Proyectos, solo el admin, y Variables solo donde hay reportes técnicos',
+      celOper.opciones === 'Pendientes, Realizadas, Todas las Órdenes, Histórico por Equipo, Reportes, Empalme de entrega, Novedades, Variables, Inventario, Plan de Mantenimiento, Ideas y mejoras'
+      && /Dashboard/.test(celOper.editor) && !/Proyectos|Nueva Orden/.test(celOper.editor) && !/Variables|Empalme|Proyectos/.test(celOper.antioquia) && celOper.pantallas <= 1.05, celOper);
+    check('Menú lateral (computador): una lista de renglones, sin barra de lado', pcAdmin.columnas === 1 && pcAdmin.sobra <= 0 && pcAdmin.minimo >= 34 && pcAdmin.pantallas < 1.2 && pcAdmin.rol === 'NAV Menú', pcAdmin);
+    check('Menú lateral: antes de entrar a una sede, solo la lista para elegirla', fuera.opciones === '' && fuera.sedes === fuera.total && fuera.titulo === 'Elige una operación', fuera);
   }
   await b.close();
   srv.close();

@@ -767,12 +767,63 @@ body.inv-activo .container { max-width: 1800px; }
 #btnMenuMovil:hover { background: rgba(2,69,122,.14) !important; }
 #btnMenuMovil:active { transform: scale(.92); }
 #btnMenuMovil.girado { transform: rotate(90deg); }
-#sidebarOperaciones > div {
-  animation: sidebarItemIn .3s cubic-bezier(.2,.8,.2,1) both;
-  /* Los ítems cambian su fondo al pasar el mouse vía JS inline
-     (onmouseover/onmouseout) — esto hace que ese cambio se vea
-     suave en vez de un cambio brusco de color. */
-  transition: background .15s var(--ease);
+#sidebarOperaciones {
+  position: fixed; left: 0; top: 68px; z-index: 80; width: 200px; max-height: calc(100vh - 68px); overflow-y: auto; padding: 6px 0 14px;
+  background: var(--surface); border-right: 1px solid var(--border); box-shadow: var(--shadow-sm);
+}
+#sidebarOperaciones > * { animation: sidebarItemIn .3s cubic-bezier(.2,.8,.2,1) both; }
+/* El menú (menu-lateral.js): renglones, la sede y las opciones por grupo. En
+   el computador las opciones son una lista; en el celular, un mosaico. */
+#sidebarOperaciones button { font-family: inherit; text-align: left; cursor: pointer; }
+.menu-nombre { flex: 1; min-width: 0; line-height: 1.25; }
+.menu-fila, .menu-opcion {
+  position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 38px; padding: 5px 14px;
+  border: 0; background: none; color: var(--text2); font-size: var(--fs-sm); font-weight: 500; transition: background .15s var(--ease);
+}
+.menu-fila > .nav-icon { flex: none; width: 17px; height: 17px; }
+.menu-fila > .menu-nombre + .nav-icon { width: 13px; height: 13px; opacity: .8; }
+:is(.menu-fila, .menu-opcion):hover { background: var(--surface2); color: var(--text); }
+:is(.menu-fila, .menu-opcion)[aria-current="page"] { background: var(--brand-light); color: var(--brand); font-weight: 700; box-shadow: inset 3px 0 0 var(--accent); }
+.menu-avisos { align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--danger); color: #fff; font-size: var(--fs-xs); font-weight: 800; }
+.menu-titulo { display: flex; align-items: center; justify-content: space-between; padding: 14px 14px 5px; font-size: var(--fs-xs); font-weight: 800; color: var(--text2); }
+.menu-plegable { width: 100%; min-height: 40px; margin-top: 8px; padding: 6px 14px; border: 0; border-top: 1px solid var(--border); background: none; }
+.menu-plegable .nav-icon, .menu-sede > .nav-icon { flex: none; width: 15px; height: 15px; transition: transform .15s; }
+:is(.menu-plegable, .menu-sede)[aria-expanded="true"] > .nav-icon { transform: rotate(90deg); }
+.menu-privacidad { color: var(--text3); font-size: var(--fs-xs); }
+.menu-sede {
+  display: flex; align-items: center; gap: 10px; width: calc(100% - 20px); min-height: 48px; margin: 6px 10px 0; padding: 7px 10px;
+  border: 1px solid var(--brand-mid); border-radius: 12px; background: var(--brand-light); color: var(--brand); font-size: var(--fs-sm);
+}
+.menu-sede small { display: block; font-size: var(--fs-xs); font-weight: 500; color: var(--text2); }
+.menu-sedes { margin: 4px 10px 0; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.menu-sedes .menu-fila { padding: 5px 10px; }
+.menu-sedes .menu-fila + .menu-fila { border-top: 1px solid var(--border); }
+.menu-icono { flex: none; display: flex; align-items: center; justify-content: center; width: 27px; height: 27px; border-radius: 8px; background: var(--fam, var(--brand)); color: #fff; }
+.menu-icono .nav-icon { width: 15px; height: 15px; stroke: currentColor; }
+@media (min-width: 901px) { .menu-fila, .menu-opcion { min-height: 34px; padding-block: 3px; } }
+@media (max-width: 900px) {
+  .menu-rapido { display: grid; grid-template-columns: 1fr 1.25fr; gap: 8px; padding: 0 12px; }
+  .menu-rapido .menu-fila { min-height: 44px; padding: 5px 11px; border: 1px solid var(--border); border-radius: 12px; }
+  .menu-rapido .menu-fila[aria-current="page"] { box-shadow: inset 0 -3px 0 var(--accent); }
+  .menu-sede { width: calc(100% - 24px); margin: 8px 12px 0; }
+  .menu-sedes { margin: 6px 12px 0; }
+  .menu-fila { min-height: 44px; }
+  .menu-mosaico { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 0 12px; }
+  .menu-opcion {
+    flex-direction: column; justify-content: flex-start; gap: 5px; min-height: 76px; padding: 9px 2px 6px; border: 1px solid var(--border); border-radius: 13px;
+    background: var(--surface); color: var(--text); font-size: var(--fs-xs); font-weight: 700; text-align: center; box-shadow: var(--shadow-sm);
+  }
+  #sidebarOperaciones .menu-opcion { text-align: center; }
+  .menu-opcion[aria-current="page"] { border-color: var(--brand-mid); box-shadow: inset 0 -3px 0 var(--accent); }
+  .menu-opcion .menu-nombre { flex: none; max-width: 100%; line-height: 1.2; overflow-wrap: anywhere; }
+  .menu-opcion .cfg-contador { position: absolute; top: 6px; right: 6px; }
+  .menu-icono { width: 34px; height: 34px; border-radius: 11px; }
+  .menu-icono .nav-icon { width: 18px; height: 18px; }
+  /* Con pocas opciones (el operario ve menos), acostadas: de a dos, o una sola. */
+  .menu-mosaico.pocas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #sidebarOperaciones .pocas .menu-opcion { flex-direction: row; gap: 9px; min-height: 52px; padding: 6px 9px; text-align: left; }
+  .pocas .menu-opcion .menu-nombre { flex: 1; min-width: 0; }
+  .pocas .menu-opcion:only-child { grid-column: 1 / -1; }
 }
 @keyframes sidebarItemIn {
   from { opacity: 0; transform: translateX(-8px); }
@@ -799,8 +850,7 @@ body.inv-activo .container { max-width: 1800px; }
     top: 0 !important;
     height: 100vh !important;
     max-height: 100vh !important;
-    width: 82vw !important;
-    max-width: 300px;
+    width: min(88vw, 340px) !important;
     transform: translateX(-100%);
     /* Cerrado queda además invisible (al terminar de salir), para que el
        teclado no entre en un menú que no se ve. */
@@ -827,7 +877,7 @@ body.inv-activo .container { max-width: 1800px; }
   .sc-usuario .user-avatar { width: 38px; height: 38px; font-size: var(--fs-sm); flex: none; }
   .sc-datos { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
   .sc-nombre { font-size: var(--fs-sm); font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
-  .sc-acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .sc-acciones { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; margin-top: 12px; }
   .sc-acciones button {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     padding: 8px 10px; border-radius: 8px; border: 1px solid var(--brand-mid);
@@ -1100,20 +1150,20 @@ body.autenticado #btnBuscarGlobal {
    en computador vuelven a ser pestañas; en celular se esconden y queda la
    barra "‹ Reportes". Los colores solo pintan el dibujo y un velo muy
    suave: el nombre va siempre en el color de texto. */
-.con-portada :is([data-familia], [data-tono]) { --fam: #0b67ad; }   /* aire comprimido · azul */
-.con-portada :is([data-familia="turno"], [data-tono="marino"]) { --fam: #02457A; }
-.con-portada :is([data-familia="datos"], [data-tono="indigo"]) { --fam: #4b5fc4; }
-.con-portada :is([data-familia="alerta"], [data-tono="ambar"]) { --fam: #996207; }
-.con-portada :is([data-familia="personas"], [data-tono="morado"]) { --fam: #8b3f9e; }
-.con-portada :is([data-familia="herramienta"], [data-tono="gris"]) { --fam: #56616f; }
-.con-portada :is([data-familia="formacion"], [data-tono="verde"]) { --fam: #267d43; }
-.con-portada :is([data-familia="secado"], [data-tono="naranja"]) { --fam: #c2500c; }
-.con-portada :is([data-familia="agua"], [data-tono="turquesa"]) { --fam: #0b7d8a; }
-.con-portada :is([data-familia="decorado"], [data-tono="magenta"]) { --fam: #a63c8c; }
-.con-portada :is([data-familia="emergencia"], [data-tono="rojo"]) { --fam: #c62828; }
-.con-portada :is([data-familia="vacio"], [data-tono="violeta"]) { --fam: #6b48c2; }
-.con-portada :is([data-familia="vibracion"], [data-tono="rosado"]) { --fam: #c02a63; }
-:root[data-theme="dark"] .con-portada :is([data-familia="turno"], [data-tono="marino"]) { --fam: #2b6f9e; }
+:is(.con-portada, .menu-mosaico) :is([data-familia], [data-tono]) { --fam: #0b67ad; }   /* aire comprimido · azul */
+:is(.con-portada, .menu-mosaico) :is([data-familia="turno"], [data-tono="marino"]) { --fam: #02457A; }
+:is(.con-portada, .menu-mosaico) :is([data-familia="datos"], [data-tono="indigo"]) { --fam: #4b5fc4; }
+:is(.con-portada, .menu-mosaico) :is([data-familia="alerta"], [data-tono="ambar"]) { --fam: #996207; }
+:is(.con-portada, .menu-mosaico) :is([data-familia="personas"], [data-tono="morado"]) { --fam: #8b3f9e; }
+:is(.con-portada, .menu-mosaico) :is([data-familia="herramienta"], [data-tono="gris"]) { --fam: #56616f; }
+:is(.con-portada, .menu-mosaico) :is([data-familia="formacion"], [data-tono="verde"]) { --fam: #267d43; }
+:is(.con-portada, .menu-mosaico) :is([data-familia="secado"], [data-tono="naranja"]) { --fam: #c2500c; }
+:is(.con-portada, .menu-mosaico) :is([data-familia="agua"], [data-tono="turquesa"]) { --fam: #0b7d8a; }
+:is(.con-portada, .menu-mosaico) :is([data-familia="decorado"], [data-tono="magenta"]) { --fam: #a63c8c; }
+:is(.con-portada, .menu-mosaico) :is([data-familia="emergencia"], [data-tono="rojo"]) { --fam: #c62828; }
+:is(.con-portada, .menu-mosaico) :is([data-familia="vacio"], [data-tono="violeta"]) { --fam: #6b48c2; }
+:is(.con-portada, .menu-mosaico) :is([data-familia="vibracion"], [data-tono="rosado"]) { --fam: #c02a63; }
+:root[data-theme="dark"] :is(.con-portada, .menu-mosaico) :is([data-familia="turno"], [data-tono="marino"]) { --fam: #2b6f9e; }
 
 .portada-barra, .portada-atajo, .portada-hero-datos, .portada-buscar, .portada-grupo { display: none; }
 .en-portada .portada-grupo { display: block; grid-column: 1 / -1; font-size: var(--fs-md); font-weight: 800; color: var(--text); }
@@ -2277,7 +2327,6 @@ body.rol-operario .btn-principal-operario {
 .barra-filtros-amplia { padding:14px 18px; display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; }
 .linea-divisoria { border-top:1px solid var(--border); margin:8px 0; }
 .contenido-centrado { max-width:1100px; margin:0 auto; width:100%; }
-.etiqueta-menu { flex:1; line-height:1.25; }
 .flex-llena { flex:1; min-width:0; }
 .ancho-completo { grid-column:1/-1; }
 .texto-pre { white-space:pre-wrap; }
@@ -2611,7 +2660,7 @@ body:not(.puede-configurar) .solo-configurar { display: none !important; }
 /* La región principal recibe el foco al saltar: sin contorno (el título lo lleva). */
 #contenido:focus { outline: none; }
 /* Las filas del menú lateral, con el teclado: el contorno por dentro (el menú recorta lo de afuera). */
-#sidebarOperaciones [role="button"]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 4px; }
+#sidebarOperaciones button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 /* Texto solo para el lector de pantalla: no se ve, pero se lee. Lo llevan
    por ejemplo los encabezados de las columnas de quitar fila, que en

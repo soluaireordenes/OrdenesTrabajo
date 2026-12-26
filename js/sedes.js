@@ -387,20 +387,12 @@ const ENTREGA_TURNO_CAMPOS_GRAFICA = {
   'Indicador de Baja':            [{ grupo: 'Compresores de Baja', id: 'indicadorBajaGraf', label: 'Indicador de Baja', col: 'IndicadorBaja' }],
 };
 
-/** Variable de estado del panel: que apartado se esta viendo. Sirve para
- *  que el menu lateral pueda resaltar el que esta abierto. */
+/** Qué apartado de Variables se está viendo (null en su portada). */
 let variablesApartadoActual = null;
 
-let sidebarGrupoExpandido = {
-  proyectos: false,
-  // Reparar hoja, capacidad de las hojas y limpiar caché: se usan poco, van
-  // plegadas al final del menú.
-  herramientas: false,
-  operaciones: !operacionAutenticada,
-  variables: !operacionAutenticada,
-  inventario: !operacionAutenticada,
-  planmantenimiento: !operacionAutenticada,
-};
+// Lo que se pliega del menú: la lista de sedes (abierta mientras se elige
+// una) y las herramientas, que se usan poco.
+let sidebarGrupoExpandido = { operaciones: !operacionAutenticada, herramientas: false };
 
 function sidebarToggleGrupo(grupo) {
   sidebarGrupoExpandido[grupo] = !sidebarGrupoExpandido[grupo];
