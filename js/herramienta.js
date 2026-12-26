@@ -616,12 +616,11 @@ async function inicializarPanelCronograma(seguirEn = '') {
   const tabEntregaSala = document.getElementById('cronTabEntregaSala');
   if (tabEntregaSala) tabEntregaSala.style.display = conEntregaSala ? '' : 'none';
   const dashReportesWrap = document.getElementById('cronDashReportesWrap');
-  const conCumplimiento = !!_reportesTecnicosDe(operacionActual).cumplimiento;
-  if (dashReportesWrap) dashReportesWrap.style.display = conCumplimiento ? '' : 'none';
+  if (dashReportesWrap) dashReportesWrap.style.display = _conCumplimientoReportes() ? '' : 'none';
   // Solo las tarjetas de los reportes que tiene la sede.
   Object.entries(CUMPLIMIENTO_REPORTES_TECNICOS).forEach(([pestana, c]) => {
     const tarjeta = document.getElementById(c.resumen)?.closest('.card');
-    if (tarjeta) tarjeta.style.display = tecnicos.includes(pestana) ? '' : 'none';
+    if (tarjeta) tarjeta.style.display = _reportesConGrafica().includes(pestana) ? '' : 'none';
   });
   // Sin cronograma no hay día que consultar ni informe que armar: esas dos
   // tarjetas solo dejaban formularios que no llevaban a nada.
@@ -731,6 +730,7 @@ function inicializarDashboardCronograma() {
  *  esa pestaña se haya visitado antes, a diferencia de cuando este mismo
  *  cálculo vivía dentro de cada formulario). */
 async function _cargarYRenderCumplimientoReporte(sheetName, cols, horas, resumenId, canvasId, chartVar, desde, hasta, colEquipo, semanal) {
+  const sede = operacionActual; // las tarjetas son las mismas en todas: lo que llegue tarde de otra no se pinta
   try {
     await asegurarHoja(sheetName, cols);
     // Solo el tramo de fechas que se está mirando (ver _leerReportesDelRango):
@@ -739,15 +739,18 @@ async function _cargarYRenderCumplimientoReporte(sheetName, cols, horas, resumen
     const [ini, fin] = semanal ? [_lunesDe(desde), _sumarDiasIso(_lunesDe(hasta), 6)] : [desde, hasta];
     const filas = (await _leerReportesDelRango(sheetName, ini, fin)).filter(f => f.Estado !== 'Eliminada');
     await _cargarGraficas();
+    if (sede !== operacionActual) return;
     _renderCumplimientoReporteTecnico(filas, horas, resumenId, canvasId, chartVar, desde, hasta, colEquipo, semanal);
   } catch (e) {
+    if (sede !== operacionActual) return;
     const resumenEl = document.getElementById(resumenId);
     if (resumenEl) resumenEl.innerHTML = `<div style="color:var(--danger);font-size:12px">Error: ${esc(e.message)}</div>`;
   }
 }
 
 /** Las gráficas de cumplimiento del Dashboard, una por reporte técnico
- *  (Máquinas de Formación no lleva). Se leen al usarlas: las constantes de
+ *  (Máquinas de Formación, solo en las sedes con cumplimientoFormacion; y en
+ *  la portada nunca se da por atrasada: libre). Se leen al usarlas: las constantes de
  *  cada reporte van más abajo en el archivo. */
 const CUMPLIMIENTO_REPORTES_TECNICOS = {
   compresores:      { resumen: 'rc_cumpResumen',   canvas: 'chartCumplimientoRc',   chart: '_chartCumplimientoRc',   hoja: () => SH.reporteCompresores,      cols: () => _colsReporteCompresores(),      horas: () => HORAS_REPORTE_COMPRESOR,   equipo: 'Compresor' },
@@ -756,10 +759,16 @@ const CUMPLIMIENTO_REPORTES_TECNICOS = {
   decorado:         { resumen: 'rdec_cumpResumen', canvas: 'chartCumplimientoRdec', chart: '_chartCumplimientoRdec', hoja: () => SH.reporteDecorado,         cols: () => REPORTE_DECORADO_COLS,          horas: () => HORAS_REPORTE_DECORADO,    equipo: 'Compresor' },
   emergencia:       { resumen: 're_cumpResumen',   canvas: 'chartCumplimientoRe',   chart: '_chartCumplimientoRe',   hoja: () => SH.reporteEmergencia,       cols: () => REPORTE_EMERGENCIA_COLS,        horas: () => HORAS_REPORTE_EMERGENCIA,  equipo: 'Compresor' },
   presiondrycooler: { resumen: 'rpd_cumpResumen',  canvas: 'chartCumplimientoRpd',  chart: '_chartCumplimientoRpd',  hoja: () => SH.reportePresionDrycooler, cols: () => REPORTE_PRESION_DRYCOOLER_COLS, horas: () => null,                      equipo: null },
+  formacion:        { resumen: 'rmf_cumpResumen',  canvas: 'chartCumplimientoRmf',  chart: '_chartCumplimientoRmf',  hoja: () => SH.reporteMaquinasFormacion, cols: () => REPORTE_MAQUINAS_FORMACION_COLS, horas: () => null,                    equipo: 'Maquina', libre: true },
 };
 
 /** ¿La sede muestra el cumplimiento de sus reportes técnicos en el Dashboard? */
 function _conCumplimientoReportes() { return !!_reportesTecnicosDe(operacionActual).cumplimiento; }
+/** Los reportes técnicos de la sede que llevan gráfica en el Dashboard. */
+function _reportesConGrafica() {
+  const cfg = _reportesTecnicosDe(operacionActual);
+  return cfg.cumplimiento ? cfg.pestanas.filter(p => CUMPLIMIENTO_REPORTES_TECNICOS[p] && (p !== 'formacion' || cfg.cumplimientoFormacion)) : [];
+}
 
 /** Usa el mismo rango "Desde/Hasta" del filtro de arriba del Dashboard para
  *  las gráficas de cumplimiento de los reportes técnicos de la sede. Con
@@ -770,8 +779,8 @@ function _renderTodosCumplimientosReportesTecnicos() {
   const hasta = document.getElementById('cronDashHasta')?.value;
   if (!desde || !hasta || desde > hasta) return;
   const cfg = _reportesTecnicosDe(operacionActual);
-  Object.entries(CUMPLIMIENTO_REPORTES_TECNICOS).forEach(([pestana, c]) => {
-    if (!cfg.pestanas.includes(pestana)) return;
+  _reportesConGrafica().forEach(pestana => {
+    const c = CUMPLIMIENTO_REPORTES_TECNICOS[pestana];
     _cargarYRenderCumplimientoReporte(c.hoja(), c.cols(), cfg.conHora ? c.horas() : null, c.resumen, c.canvas, c.chart, desde, hasta, c.equipo);
   });
   // Y las lecturas por formato de la sede (Perú).
@@ -818,6 +827,76 @@ function _avisoSinGrafica(canvas) {
   return false;
 }
 
+/** La gráfica de turnos: cumplido o no. etiqueta: lo que dice cada punto. */
+function _dibujarCumplimientoTurnos(canvas, labels, valores, colores, etiqueta) {
+  window._chartCumplimientoTurnos = new Chart(canvas.getContext('2d'), {
+    type: 'line',
+    data: { labels, datasets: [{
+      label: 'Cumplimiento del turno', data: valores,
+      borderColor: '#15803d', backgroundColor: 'rgba(21,128,61,.15)',
+      fill: true, tension: 0, stepped: false, borderWidth: 2.5,
+      pointRadius: 4, pointHoverRadius: 6,
+      pointBackgroundColor: colores, pointBorderColor: '#fff', pointBorderWidth: 1.5,
+    }] },
+    options: {
+      responsive: true, maintainAspectRatio: false, interaction: _TOQUE_CUMPLIMIENTO,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: etiqueta } } },
+      scales: {
+        y: { min: -0.1, max: 1.1, ticks: { stepSize: 1, callback: v => (v === 1 ? 'Cumplido' : v === 0 ? 'No cumplido' : '') } },
+        // autoSkip:false — con autoSkip encendido, Chart.js decide cuáles
+        // etiquetas mostrar y omite algunas index de forma pareja (ej. 1
+        // de cada 2), lo que rompe visualmente la agrupación T1/T2/T3 de
+        // cada día (se ven mezcladas entre días distintos). Mostrando
+        // todas, cada día siempre aparece con sus 3 turnos seguidos.
+        x: { ticks: { maxRotation: 90, minRotation: 90, autoSkip: false, font: { size: 10 } } },
+      },
+    },
+  });
+}
+
+/** Zipaquirá 2 no tiene cronograma: su turno se cumple con la Entrega de
+ *  Turno, y cada punto dice quién entregó y quién recibió. Un turno sin
+ *  entrega cuenta cuando se cierra, dos horas después de terminar (ver
+ *  _turnoEntregaSalaPropuesto); antes todavía está a tiempo. */
+async function _renderCumplimientoEntregasSala(canvas, resumenEl) {
+  const desde = document.getElementById('cronDashDesde')?.value, hasta = document.getElementById('cronDashHasta')?.value, sede = operacionActual;
+  const conGrafica = _avisoSinGrafica(canvas);
+  const decir = texto => { if (resumenEl) resumenEl.innerHTML = String(html`<div class="nota-tenue">${texto}</div>`); };
+  if (!desde || !hasta || desde > hasta) return;
+  decir('Cargando…');
+  try {
+    await asegurarHoja(SH.entregaTurnoSala, _columnasEntregaSala(sede));
+    const entregas = (await _leerReportesDelRango(SH.entregaTurnoSala, desde, hasta)).filter(f => f.Estado !== 'Eliminada');
+    if (sede !== operacionActual) return;
+    if (window._chartCumplimientoTurnos) { window._chartCumplimientoTurnos.destroy(); window._chartCumplimientoTurnos = null; }
+    const ahora = new Date(), fechas = [], puntos = [];
+    for (let f = desde; f <= hasta && f <= _isoLocal(ahora) && fechas.length < 45; f = _sumarDiasIso(f, 1)) fechas.push(f);
+    const cuenta = TURNOS_ENTREGA_SALA.map(t => ({ ...t, hechas: 0, total: 0 }));
+    fechas.forEach(fecha => cuenta.forEach(t => {
+      const suyas = entregas.filter(e => e.Fecha === fecha && e.TurnoId === t.id);
+      const cierra = new Date(`${fecha}T${t.horaInicio.padStart(5, '0')}:00`);
+      cierra.setMinutes(cierra.getMinutes() + 8 * 60 + ENTREGA_SALA_MINUTOS_PARA_ENTREGAR);
+      if (!suyas.length && ahora < cierra) return;
+      t.total++; if (suyas.length) t.hechas++;
+      puntos.push({ etiqueta: `${t.nombre} · ${fmtFecha(fecha).slice(0, 5)}`, suyas });
+    }));
+    if (!puntos.length) { decir('Todavía no hay turnos para mostrar.'); return; }
+    if (conGrafica) _dibujarCumplimientoTurnos(canvas, puntos.map(p => p.etiqueta), puntos.map(p => (p.suyas.length ? 1 : 0)), puntos.map(p => (p.suyas.length ? '#15803d' : '#b91c1c')), ctx => {
+      const { suyas } = puntos[ctx.dataIndex], nombres = col => [...new Set(suyas.map(e => (e[col] || '').trim()).filter(Boolean))].join(', ');
+      if (!suyas.length) return ' ✗ Sin entrega de turno';
+      return [' ✓ Turno entregado', ...[['Entregó: ', nombres('EntregadoPor')], ['Recibió: ', nombres('RecibidoPor')]].filter(x => x[1]).map(x => ' ' + x.join(''))];
+    });
+    if (resumenEl) {
+      resumenEl.innerHTML = String(html`${cuenta.filter(t => t.total).map(t => {
+        const pct = Math.round((t.hechas / t.total) * 100);
+        return html`<span class="cumplimiento-turno">${t.nombre}: <b class="${pct >= 80 ? 'bien' : pct >= 50 ? 'regular' : 'mal'}">${pct}%</b> con entrega (${t.hechas}/${t.total})</span>`;
+      })}`) + _htmlAvisoRangoRecortado(_avisoRangoRecortado(fechas, hasta < _isoLocal(ahora) ? hasta : _isoLocal(ahora), 45));
+    }
+  } catch (e) {
+    if (sede === operacionActual && resumenEl) resumenEl.innerHTML = String(html`<div style="color:var(--danger);font-size:13px">Error cargando el dashboard: ${e.message}</div>`);
+  }
+}
+
 async function renderDashboardCronograma() {
   const canvas = document.getElementById('chartCumplimientoTurnos');
   const resumenEl = document.getElementById('cronDashResumen');
@@ -825,6 +904,9 @@ async function renderDashboardCronograma() {
   await _cargarGraficas(); // Chart.js bajo demanda: _avisoSinGrafica ya sabe si hay con qué dibujar
   const cfg = CRONOGRAMA_POR_SEDE[operacionActual];
   if (window._chartCumplimientoTurnos) { window._chartCumplimientoTurnos.destroy(); window._chartCumplimientoTurnos = null; }
+  const titulo = document.getElementById('cronDashTurnosTitulo'), conEntregas = _entregaSalaDisponible(operacionActual);
+  if (titulo) titulo.textContent = conEntregas ? 'Cumplimiento — Entrega de turno' : 'Cumplimiento de actividades por turno';
+  if (conEntregas) return _renderCumplimientoEntregasSala(canvas, resumenEl);
   if (!cfg) {
     if (resumenEl) resumenEl.innerHTML = '<div style="color:var(--text3);font-size:13px">Esta sede todavía no tiene un cronograma de actividades configurado.</div>';
     return;
@@ -886,35 +968,10 @@ async function renderDashboardCronograma() {
       return;
     }
 
-    if (conGrafica) window._chartCumplimientoTurnos = new Chart(canvas.getContext('2d'), {
-      type: 'line',
-      data: { labels, datasets: [{
-        label: 'Cumplimiento del turno', data: valores,
-        borderColor: '#15803d', backgroundColor: 'rgba(21,128,61,.15)',
-        fill: true, tension: 0, stepped: false, borderWidth: 2.5,
-        pointRadius: 4, pointHoverRadius: 6,
-        pointBackgroundColor: colores, pointBorderColor: '#fff', pointBorderWidth: 1.5,
-      }] },
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        plugins: {
-          legend: { display: false },
-          tooltip: { callbacks: { label: ctx => {
-            const d = detalle[ctx.dataIndex];
-            const actividades = d && d.planeadas ? ` (${d.hechas} de ${d.planeadas} actividades, ${Math.round(d.hechas / d.planeadas * 100)}%)` : '';
-            return ' ' + (ctx.raw ? '✓ Cumplido — se marcó al menos una actividad' : '✗ No cumplido — ninguna actividad marcada') + actividades;
-          } } },
-        },
-        scales: {
-          y: { min: -0.1, max: 1.1, ticks: { stepSize: 1, callback: v => (v === 1 ? 'Cumplido' : v === 0 ? 'No cumplido' : '') } },
-          // autoSkip:false — con autoSkip encendido, Chart.js decide cuáles
-          // etiquetas mostrar y omite algunas index de forma pareja (ej. 1
-          // de cada 2), lo que rompe visualmente la agrupación T1/T2/T3 de
-          // cada día (se ven mezcladas entre días distintos). Mostrando
-          // todas, cada día siempre aparece con sus 3 turnos seguidos.
-          x: { ticks: { maxRotation: 90, minRotation: 90, autoSkip: false, font: { size: 10 } } },
-        },
-      },
+    if (conGrafica) _dibujarCumplimientoTurnos(canvas, labels, valores, colores, ctx => {
+      const d = detalle[ctx.dataIndex];
+      const actividades = d && d.planeadas ? ` (${d.hechas} de ${d.planeadas} actividades, ${Math.round(d.hechas / d.planeadas * 100)}%)` : '';
+      return ' ' + (ctx.raw ? '✓ Cumplido — se marcó al menos una actividad' : '✗ No cumplido — ninguna actividad marcada') + actividades;
     });
 
     if (resumenEl) {
