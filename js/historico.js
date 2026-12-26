@@ -249,9 +249,12 @@ async function _leerColaDeHoja(nombre, cuantas) {
 /** Las columnas pedidas de las últimas `cuantas` filas de varias hojas, en
  *  una sola petición (más la de los encabezados, que se guardan). pedidos:
  *  [{ hoja, columnas }]. Devuelve { hoja: [{ columna: valor }] }. Una hoja
- *  que todavía no existe viene vacía; una en la que ese tramo salió en
- *  blanco, null: sus datos están más arriba. */
+ *  que todavía no existe viene vacía. Una en la que ese tramo salió en blanco
+ *  tiene más filas vacías al final que las previstas: se mide dónde terminan
+ *  sus datos (una vez, con su primera columna) y se lee desde ahí. null: no
+ *  se pudo saber (no tiene esas columnas). */
 const _encabezadosLeidos = {}; // libro|hoja -> nombres de sus columnas
+const _vaciasAlFinal = {};     // libro|hoja -> filas vacías al final, si pasan de las previstas
 async function _leerColumnasRecientes(pedidos, cuantas) {
   const totales = await _filasPorHoja();
   if (!Object.keys(totales).length) throw new Error('no se pudo medir el tamaño de las hojas');
@@ -268,18 +271,27 @@ async function _leerColumnasRecientes(pedidos, cuantas) {
   if (sinEncabezado.length) {
     (await pedir(sinEncabezado.map(p => p.hoja + '!A1:ZZ1'))).forEach((v, i) => { if (v[0]?.length) _encabezadosLeidos[libro + '|' + sinEncabezado[i].hoja] = v[0]; });
   }
-  const rangos = [];
-  existen.forEach(p => {
-    const cols = _encabezadosLeidos[libro + '|' + p.hoja] || [];
-    const inicio = Math.max(2, totales[p.hoja] - cuantas - FILAS_VACIAS_AL_FINAL + 1);
-    if (inicio > 2) salida[p.hoja].parcial = true;
-    p.columnas.filter(c => cols.includes(c)).forEach(c => { const l = numToCol(cols.indexOf(c)); rangos.push({ hoja: p.hoja, columna: c, rango: `${p.hoja}!${l}${inicio}:${l}` }); });
-  });
-  if (!rangos.length) return salida;
-  (await pedir(rangos.map(x => x.rango))).forEach((valores, i) => {
-    const { hoja, columna } = rangos[i];
-    valores.forEach((v, fila) => { (salida[hoja][fila] = salida[hoja][fila] || {})[columna] = v[0] ?? ''; });
-  });
+  const letra = (p, c) => { const i = (_encabezadosLeidos[libro + '|' + p.hoja] || []).indexOf(c); return i < 0 ? '' : numToCol(i); };
+  const leer = async lista => {
+    const rangos = lista.flatMap(p => {
+      const inicio = Math.max(2, totales[p.hoja] - cuantas - (_vaciasAlFinal[libro + '|' + p.hoja] || FILAS_VACIAS_AL_FINAL) + 1);
+      if (inicio > 2) salida[p.hoja].parcial = true;
+      return p.columnas.filter(c => letra(p, c)).map(c => ({ hoja: p.hoja, columna: c, rango: `${p.hoja}!${letra(p, c)}${inicio}:${letra(p, c)}` }));
+    });
+    if (!rangos.length) return;
+    (await pedir(rangos.map(x => x.rango))).forEach((valores, i) => {
+      const { hoja, columna } = rangos[i];
+      valores.forEach((v, fila) => { (salida[hoja][fila] = salida[hoja][fila] || {})[columna] = v[0] ?? ''; });
+    });
+  };
+  await leer(existen);
+  const enBlanco = existen.filter(p => salida[p.hoja].parcial && !salida[p.hoja].length && letra(p, p.columnas[0]));
+  if (enBlanco.length) {
+    const columnas = await pedir(enBlanco.map(p => `${p.hoja}!${letra(p, p.columnas[0])}2:${letra(p, p.columnas[0])}`));
+    enBlanco.forEach((p, i) => { _vaciasAlFinal[libro + '|' + p.hoja] = Math.max(FILAS_VACIAS_AL_FINAL, totales[p.hoja] - 1 - columnas[i].length); });
+    await leer(enBlanco.filter((p, i) => columnas[i].length));
+    enBlanco.forEach((p, i) => { if (!columnas[i].length) salida[p.hoja].parcial = false; }); // no tiene ningún reporte
+  }
   // Una columna puede venir más corta que otra: sin huecos.
   Object.keys(salida).forEach(k => { salida[k] = salida[k].parcial && !salida[k].length ? null : Array.from(salida[k], f => f || {}); });
   return salida;

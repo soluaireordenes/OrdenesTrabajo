@@ -132,10 +132,12 @@ async function _leerReportesTecnicos(nombre, desde) {
     .sort((a, b) => (b.Fecha || '').localeCompare(a.Fecha || '') || (b.FechaRegistro || '').localeCompare(a.FechaRegistro || ''));
 }
 
-/** Para el inicializar de cada pestaña: lo reciente más lo que ya pida el filtro. */
+/** Para el inicializar de cada pestaña: lo reciente más lo que ya pida el
+ *  filtro. Con eso mismo se pone al día su barra de avance. */
 async function _cargarReportesTecnicos(prefix, nombre) {
-  const desde = _desdeNecesarioReportes(prefix);
-  const filas = await _leerReportesTecnicos(nombre, desde);
+  const desde = _desdeNecesarioReportes(prefix), sede = operacionActual;
+  let filas = null;
+  try { filas = await _leerReportesTecnicos(nombre, desde); } finally { _avanceConLaLista(sede, nombre, filas); }
   _reportesCubiertosDesde[nombre] = desde;
   return filas;
 }

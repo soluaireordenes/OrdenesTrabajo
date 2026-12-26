@@ -33,7 +33,7 @@ function _enPortada(clave) { return !!_portadaPanel(clave)?.classList.contains('
 
 /** El nombre de la pestaña, sin el dibujo ni los datos que lleva adentro. */
 function _portadaNombreTab(tab) {
-  return [...tab.childNodes].filter(n => n.nodeType === Node.TEXT_NODE || (n.nodeType === Node.ELEMENT_NODE && !n.matches('svg, .portada-hero-datos, .cfg-contador')))
+  return [...tab.childNodes].filter(n => n.nodeType === Node.TEXT_NODE || (n.nodeType === Node.ELEMENT_NODE && !n.matches('svg, .portada-hero-datos, .cfg-contador, .tile-avance')))
     .map(n => n.textContent.trim()).filter(Boolean).join(' ');
 }
 

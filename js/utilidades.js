@@ -511,9 +511,14 @@ function _borradorBorrar(nombre) {
   if (avisoBorrador) avisoBorrador.remove();
 }
 
-/** Lo llaman las funciones de guardar apenas Google recibe el reporte.
+/** Lo llaman las funciones de guardar apenas Google recibe el reporte, con
+ *  el formulario todavía lleno: la barra de avance sube en el momento.
  *  Devuelve true, para marcar que ya quedó guardado. */
-function _borradorReporteGuardado(nombre) { _borradorBorrar(nombre); return true; }
+function _borradorReporteGuardado(nombre) {
+  try { _avanceReporteGuardado(nombre); } catch (e) { _reportarError('avance del reporte', e); } // ya está guardado: nada lo puede tumbar
+  _borradorBorrar(nombre);
+  return true;
+}
 
 /** "Descartar" lo recuperado: el formulario vuelve a quedar como nuevo. */
 async function _borradorDescartar(boton) {
