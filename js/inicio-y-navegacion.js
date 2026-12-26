@@ -432,14 +432,18 @@ function _hashDeRuta(ruta) { return '#/' + String(ruta).split('/').map(encodeURI
 
 /** Pone la dirección de la pantalla que se abre: un paso nuevo en el
  *  historial, o el mismo paso si se llegó con "atrás" o se pide reemplazar.
- *  Volver a abrir el panel en el que ya se está no suma pasos. */
-function _rutaNavegar(ruta, { reemplazar = false } = {}) {
+ *  Volver a abrir el panel en el que ya se está no suma pasos. El paso que
+ *  se da desde la portada de Reportes queda marcado (desdePortada), y la
+ *  marca sigue al cambiar de un reporte a otro (ver _cronRutaPortada). */
+function _rutaNavegar(ruta, { reemplazar = false, desdePortada = false } = {}) {
   if (!ruta || ruta === _rutaActual) return;
   if (!ruta.includes('/') && _rutaActual.split('/')[0] === ruta && !reemplazar) return;
   _rutaActual = ruta;
   try {
-    if (reemplazar || _rutaPorHistorial || !location.hash) history.replaceState({ ruta }, '', _hashDeRuta(ruta));
-    else history.pushState({ ruta }, '', _hashDeRuta(ruta));
+    if (reemplazar || _rutaPorHistorial || !location.hash) {
+      const marcado = !!history.state?.desdePortada && ruta.startsWith('cronograma/');
+      history.replaceState({ ruta, desdePortada: marcado }, '', _hashDeRuta(ruta));
+    } else history.pushState({ ruta, desdePortada }, '', _hashDeRuta(ruta));
   } catch (_) { /* el navegador no deja cambiar la dirección (archivo local): se sigue sin ruta */ }
 }
 /** La subpestaña va en la dirección del panel en el que se está. */
@@ -866,12 +870,15 @@ function _textoVentanaReporteAhora() {
   let ctx = null;
   try { ctx = _contextoCronogramaAhora(operacionActual, CRONOGRAMA_POR_SEDE[operacionActual]); } catch (e) { _reportarError('ventana del cronograma', e); }
   if (!ctx) return 'Actividades del turno y reportes de equipos';
+  return `${ctx.turno.nombre} · ${_textoVentanaTurno(ctx)}`;
+}
+function _textoVentanaTurno(ctx) {
   const horas = (ctx.turno.checkpoints || []).map(c => c.hora).filter(Boolean);
   const abierta = horas.find(h => _estadoVentanaReporte(h) === 'abierta');
-  if (abierta) return `${ctx.turno.nombre} · ventana ${abierta} – ${_horaMasUna(abierta)}`;
+  if (abierta) return `ventana ${abierta} – ${_horaMasUna(abierta)}`;
   const proxima = horas.find(h => _estadoVentanaReporte(h) === 'antes');
-  if (proxima) return `${ctx.turno.nombre} · próxima ventana ${proxima}`;
-  return `${ctx.turno.nombre} · actividades del turno`;
+  if (proxima) return `próxima ventana ${proxima}`;
+  return 'actividades del turno';
 }
 
 /** Una sede que se está recibiendo (Zipaquirá 2) no tiene cronograma: en
@@ -1334,6 +1341,8 @@ function refrescarPanelActual() {
   const name = activo.id.replace('panel-', '');
   _ultimaCargaOrdenesMs = 0; // forzar relectura de Sheets aunque esté "fresco"
   if (name === 'inicio') { if (operacionAutenticada) cargarOrdenes().then(renderPendientes); return; }
+  // Dentro de un reporte se actualiza ese reporte, sin volver a la portada.
+  if (name === 'cronograma' && !_cronEnPortada()) { inicializarPanelCronograma(activo.querySelector('.inv-subtab.active')?.dataset.crontab); return; }
   showPanel(name);
 }
 

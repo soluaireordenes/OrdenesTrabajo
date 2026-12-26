@@ -700,12 +700,11 @@ async function eliminarFotoCronograma(driveFileId, actividadId, fecha, elEl) {
 function _htmlMiniaturaFotoCronograma(foto, actividadId, fecha, conBorrar) {
   const imgId = 'cronFotoImg_' + foto.driveFileId;
   const aId   = 'cronFotoA_' + foto.driveFileId;
-  return `<span class="cron-foto-mini" style="position:relative;display:inline-block;width:52px;height:52px">
+  return `<span class="cron-foto-mini">
     <a id="${esc(aId)}" href="#" target="_blank" rel="noopener" data-visor-foto="${esc(foto.driveFileId)}" data-titulo="Foto de la actividad" data-onclick="return _verFotoEnVisor(this)" aria-label="Ver la foto en grande">
-      <img id="${esc(imgId)}" style="width:52px;height:52px;object-fit:cover;border-radius:6px;border:1px solid var(--border);background:var(--surface2)" alt="Foto">
+      <img id="${esc(imgId)}" alt="Foto">
     </a>
-    ${conBorrar ? `<button type="button" data-onclick="eliminarFotoCronograma(${_jsArg(foto.driveFileId)},${_jsArg(actividadId)},${_jsArg(fecha)},this)"
-        style="position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;background:var(--danger);color:#fff;border:none;font-size:11px;line-height:1;cursor:pointer">✕</button>` : ''}
+    ${conBorrar ? `<button type="button" class="cron-foto-quitar" aria-label="Eliminar la foto" data-onclick="eliminarFotoCronograma(${_jsArg(foto.driveFileId)},${_jsArg(actividadId)},${_jsArg(fecha)},this)">✕</button>` : ''}
   </span>`;
 }
 
@@ -714,15 +713,14 @@ function _htmlMiniaturaFotoCronograma(foto, actividadId, fecha, conBorrar) {
  *  Se cargan en lotes pequeños (no todas a la vez): cuando una vista del día
  *  tiene decenas de fotos, pedirlas todas al tiempo satura el Apps Script
  *  (que limita las ejecuciones simultáneas) y entonces fallaban casi todas.
- *  Primero se precargan los datos en lotes y luego se pintan desde el caché. */
+ *  Cada una se pinta apenas llega: antes se esperaba a tenerlas todas, y con
+ *  mala señal ninguna aparecía hasta el final. */
 async function _cargarMiniaturasFotosCronograma(fotos) {
   const ids = [...new Set(fotos.map(f => f.driveFileId).filter(Boolean))];
-  await _precargarFotosEnLotes(ids, null, 5);
-  fotos.forEach(f => {
-    const imgEl = document.getElementById('cronFotoImg_' + f.driveFileId);
-    const aEl   = document.getElementById('cronFotoA_' + f.driveFileId);
-    if (imgEl) _cargarFotoEnImg(f.driveFileId, imgEl, aEl);
-  });
+  for (let i = 0; i < ids.length; i += 5) {
+    await Promise.all(ids.slice(i, i + 5).map(id =>
+      _cargarFotoEnImg(id, document.getElementById('cronFotoImg_' + id), document.getElementById('cronFotoA_' + id))));
+  }
 }
 
 /** Arma el HTML de un checkpoint (encabezado "Reporte de datos..." + sus
@@ -741,7 +739,7 @@ function _htmlFilaActividadCronograma(actividadId, texto, turnoId, fecha, reg, f
     marcaTxt = `<span class="texto-peligro">✗ No realizada — ${quien}</span>${reg.observacion ? `<div class="motivo">${_icono('nota')} Motivo: ${esc(reg.observacion)}</div>` : ''}`;
   }
   const fotosHtml = (fotosActividad || []).map(f => _htmlMiniaturaFotoCronograma(f, actividadId, fecha, editable)).join('');
-  const botonCamara = editable ? `<label style="cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;border:1px dashed var(--border);border-radius:6px;color:var(--text3)" title="Adjuntar foto">
+  const botonCamara = editable ? `<label class="cron-foto-agregar" title="Adjuntar foto">
       <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
       <input type="file" accept="image/*" style="display:none" data-onchange="manejarSubidaFotoCronograma(this,${_jsArg(actividadId)},${_jsArg(turnoId)},${_jsArg(fecha)})">
     </label>` : '';
