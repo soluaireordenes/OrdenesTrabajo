@@ -1137,6 +1137,17 @@ body.autenticado #btnBuscarGlobal {
   background: var(--estado-alerta-bg); color: var(--estado-alerta-tx); border: 1px solid var(--estado-alerta-borde);
   font-size: var(--fs-xs); font-weight: 700; line-height: 1.2;
 }
+/* Cómo va cada reporte técnico (estado-reportes.js). */
+.en-portada .portada-tabs > button[data-estado]::after {
+  content: attr(data-estado); position: absolute; top: 12px; right: 10px; max-width: calc(100% - 74px); padding: 3px 8px;
+  border: 1px solid var(--border); border-radius: 999px; background: var(--surface2); color: var(--text2);
+  font-size: var(--fs-xs); font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; font-variant-numeric: tabular-nums;
+}
+.en-portada .portada-tabs > button[data-estado-tipo="falta"]::after { background: var(--estado-peligro-bg); color: var(--estado-peligro-tx); border-color: var(--estado-peligro-borde); }
+.en-portada .portada-tabs > button[data-estado-tipo="pendiente"]::after { background: var(--estado-alerta-bg); color: var(--estado-alerta-tx); border-color: var(--estado-alerta-borde); }
+.en-portada .portada-tabs > button[data-estado-tipo="hecho"]::after { background: var(--estado-ok-bg); color: var(--estado-ok-tx); border-color: var(--estado-ok-borde); }
+.en-portada .portada-tabs > button[data-estado-tipo="cargando"]::after { min-width: 56px; min-height: 22px; animation: estadoLlega 1.1s ease-in-out infinite alternate; }
+@keyframes estadoLlega { from { opacity: .45; } to { opacity: 1; } }
 /* El reporte del turno: a todo lo ancho, con el turno y su avance. */
 .en-portada .portada-tabs > button.destacado {
   grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 14px; row-gap: 2px;
@@ -1166,13 +1177,16 @@ body.autenticado #btnBuscarGlobal {
   .en-portada .portada-tabs > button > .nav-icon:first-child { width: 38px; height: 38px; padding: 9px; border-radius: 12px; }
   .en-portada .cron-grupo:has(.destacado) .cron-grupo-titulo { display: none; }   /* el título de la pantalla ya está encima */
   .en-portada .portada-tabs > button[data-aviso]::after { top: auto; bottom: 0; left: 0; right: 0; border-width: 1px 0 0; border-radius: 0; padding: 2px 4px; }
-  .en-portada .portada-tabs > button[data-aviso] { padding-bottom: 26px; }
+  /* En el celular, una franja al pie del recuadro. */
+  .en-portada .portada-tabs > button[data-estado]::after { top: auto; bottom: 0; left: 0; right: 0; max-width: none; min-height: 20px; border-width: 1px 0 0; border-radius: 0; padding: 2px 3px; }
+  .en-portada .portada-tabs > button:is([data-aviso], [data-estado]) { padding-bottom: 26px; }
   .en-portada .portada-tabs > button.destacado { text-align: left; padding: 16px 14px; border-radius: 18px; }
   .en-portada .portada-tabs > button.sola { grid-column: 1 / -1; flex-direction: row; gap: 12px; min-height: 62px; padding: 10px 14px; text-align: left; }
+  .en-portada .portada-tabs > button.sola:is([data-aviso], [data-estado])::after { position: static; flex: none; margin-left: auto; min-height: 0; border-width: 1px; border-radius: 999px; padding: 3px 10px; }
   .en-portada .cron-grupos { gap: 16px; }
 }
 @media (max-width: 380px) { .en-portada .portada-tabs > button { font-size: var(--fs-xs); } }
-@media (prefers-reduced-motion: reduce) { .en-portada .portada-tabs > button { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .en-portada .portada-tabs > button, .en-portada .portada-tabs > button::after { animation: none !important; transition: none; } }
 /* Al bajar a la entrega de turno desde la portada, queda debajo del encabezado fijo. */
 #cronEntregaTurnoWrap { scroll-margin-top: 72px; }
 

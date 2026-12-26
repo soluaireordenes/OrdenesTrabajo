@@ -128,6 +128,7 @@ después se corre el mismo comando.
 | `reportes-tecnicos.js` | Reportes técnicos (motor común y cada reporte) |
 | `portada.js` | La portada de una pantalla con muchas pestañas: el mosaico que se ve al entrar (Reportes, Variables, Configuración, Plan de Mantenimiento e Inventario) |
 | `portada-reportes.js` | Lo propio de la portada de Reportes: el turno con su avance y lo que quedó sin terminar |
+| `estado-reportes.js` | Cuáles reportes técnicos ya están hechos y cuáles faltan: las marcas de la portada de Reportes |
 | `historico.js` | Histórico por equipo y lectura del final de una hoja |
 | `hoja-de-vida.js` | Hoja de vida de equipos (HVD) |
 | `lector-excel.js` | Lector de Excel y CSV |

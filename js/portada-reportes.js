@@ -100,6 +100,7 @@ function _cronPintarPortada() {
   panel.querySelectorAll('.cron-grupo-tabs .inv-subtab').forEach(tab => marcarBorrador(tab, _cronBorradorDeTab(tab.dataset.crontab)));
   const atajo = document.getElementById('cronAtajoEntrega');
   if (atajo) marcarBorrador(atajo, 'entregaTurno');
+  _cronRefrescarEstados();
 }
 
 /** La entrega de turno de Zipaquirá va al final de las actividades: el
