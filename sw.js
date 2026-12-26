@@ -55,7 +55,7 @@ const APP_SHELL = [
   // El estilo y el código de la app, con su huella. Esta parte la escribe
   // scripts-despliegue/sellar-versiones.js: no se edita a mano.
   // <archivos-de-la-app>
-  './css/app.css?v=720b24b69f',
+  './css/app.css?v=0c57d4fc32',
   './js/manejadores.js?v=4f4e8c980d',
   './js/mapa.js?v=c1b9c8f495',
   './js/arranque.js?v=b182e3cdba',
@@ -80,7 +80,7 @@ const APP_SHELL = [
   './js/informes-por-horas.js?v=987f2d8eee',
   './js/lotes.js?v=5ae8184ed1',
   './js/novedades.js?v=60b24ea417',
-  './js/cronograma.js?v=e6aecdad84',
+  './js/cronograma.js?v=105cb3c521',
   './js/herramienta.js?v=827b5ba919',
   './js/entrega-turno.js?v=9eba4c0e8f',
   './js/formatos-equipos.js?v=552a5834c7',

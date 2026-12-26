@@ -1160,13 +1160,29 @@ body.autenticado #btnBuscarGlobal {
 /* Las fotos de una actividad: la × de quitar se ve pequeña en la esquina.
    En el celular se toca en 44 px (transparentes) sin tapar la foto. */
 .cron-foto-mini { position: relative; display: inline-block; width: 52px; height: 52px; }
-.cron-foto-mini img { width: 100%; height: 100%; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); background: var(--surface2); }
+.cron-foto-mini a {
+  position: relative; display: block; width: 100%; height: 100%; overflow: hidden; border-radius: 6px; background: var(--surface2);
+  color: var(--text2); font-size: var(--fs-xs); line-height: 1.2; text-decoration: none;
+}
+.cron-foto-mini img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); background: var(--surface2); }
+/* Mientras llega (con mala señal tarda), un brillo en vez de la palabra
+   "Foto" recortada. Si no se pudo cargar, trae su motivo en el title. */
+.cron-foto-mini img:not([src]):not([title]) { opacity: 0; }
+.cron-foto-mini a:has(img:not([src]):not([title]))::after {
+  content: ''; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); animation: skelBrillo 1.15s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) { .cron-foto-mini a::after { animation: none !important; } }
+.cron-foto-agregar {
+  display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; cursor: pointer;
+  border: 1px dashed var(--border); border-radius: 6px; color: var(--text3);
+}
 .cron-foto-quitar {
   position: absolute; top: -7px; right: -7px; width: 20px; height: 20px; padding: 0; border: 0; cursor: pointer;
   background: radial-gradient(circle, var(--danger) 0 9.5px, transparent 10.5px); color: #fff; font-size: 11px; line-height: 1;
 }
 @media screen and (pointer: coarse) {
-  .cron-foto-mini { width: 68px; height: 68px; }
+  .cron-foto-mini, .cron-foto-agregar { width: 64px; height: 64px; }   /* cuatro por fila */
   .cron-foto-quitar { top: -16px; right: -16px; width: 44px; height: 44px; background-image: radial-gradient(circle, var(--danger) 0 11px, transparent 12px); font-size: 12px; }
 }
 /* Rejilla de las graficas de Variables. Exactamente 2 por fila en pantalla

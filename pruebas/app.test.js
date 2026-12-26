@@ -9388,13 +9388,21 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
         await p.evaluate(() => _formatosRehacer());
         out.trasConfiguracion = (await mosaico(p)).botones;
         // La × de las fotos: se toca en 44 px y no tapa la miniatura.
-        out.foto = await p.evaluate(() => {
+        out.foto = await p.evaluate(async () => {
           cronMostrarSubTab('temporal');
           const zona = document.querySelector('[id^="cronFotos_"]');
           zona.insertAdjacentHTML('afterbegin', _htmlMiniaturaFotoCronograma({ driveFileId: 'f1' }, 'a1', '2026-12-25', true));
           const mini = zona.querySelector('.cron-foto-mini').getBoundingClientRect(), x = zona.querySelector('.cron-foto-quitar'), rx = x.getBoundingClientRect();
           const tapado = Math.max(0, mini.right - rx.left) * Math.max(0, rx.bottom - mini.top) / (mini.width * mini.height);
-          return { toque: rx.width + 'x' + rx.height, tapado: Math.round(tapado * 100), nombre: x.getAttribute('aria-label'), fondo: getComputedStyle(x).backgroundColor };
+          // Mientras carga conserva su tamaño, sin la palabra "Foto"; y cada una
+          // se pinta al llegar, sin esperar a las demás.
+          const img = zona.querySelector('.cron-foto-mini img'), cargando = Math.round(img.offsetWidth) + 'x' + Math.round(img.offsetHeight) + ' opacidad ' + getComputedStyle(img).opacity;
+          zona.insertAdjacentHTML('afterbegin', _htmlMiniaturaFotoCronograma({ driveFileId: 'f2' }, 'a1', '2026-12-25', true));
+          const real = window._obtenerDataUrlFoto;
+          window._obtenerDataUrlFoto = id => id === 'f1' ? Promise.resolve('data:image/gif;base64,R0lGODlhAQABAAAAACw=') : new Promise(() => {});
+          _cargarMiniaturasFotosCronograma([{ driveFileId: 'f2' }, { driveFileId: 'f1' }]); await new Promise(x => setTimeout(x, 100));
+          window._obtenerDataUrlFoto = real;
+          return { cargando, pintadas: ['f1', 'f2'].map(f => !!document.getElementById('cronFotoImg_' + f).getAttribute('src')).join(), toque: rx.width + 'x' + rx.height, tapado: Math.round(tapado * 100), nombre: x.getAttribute('aria-label'), fondo: getComputedStyle(x).backgroundColor };
         });
         // Pantalla de 360 px y una letra del sistema más ancha: nada se sale.
         await p.evaluate(() => showPanel('cronograma'));
@@ -9458,8 +9466,8 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       { refresco: z1.refresco, directo: z1.directo, trasConfiguracion: z1.trasConfiguracion });
     check('Portada de Reportes: a 360 px, y con una letra más ancha, ningún nombre se sale de su recuadro',
       [z1.angosta, z1.letraAncha].every(m => m.columnas === 3 && m.seSalen.length === 0 && m.ancho <= 0), { angosta: z1.angosta.seSalen, ancha: z1.letraAncha.seSalen, sobra: [z1.angosta.ancho, z1.letraAncha.ancho] });
-    check('Actividades del turno (celular): la × de cada foto se toca en 44 px y no tapa la miniatura',
-      z1.foto.toque === '44x44' && z1.foto.tapado <= 20 && z1.foto.nombre === 'Eliminar la foto' && z1.foto.fondo === 'rgba(0, 0, 0, 0)', z1.foto);
+    check('Actividades del turno (celular): la × de cada foto se toca en 44 px y no tapa la miniatura, que guarda su tamaño mientras carga y se pinta apenas llega',
+      z1.foto.cargando === '64x64 opacidad 0' && z1.foto.pintadas === 'true,false' && z1.foto.toque === '44x44' && z1.foto.tapado <= 20 && z1.foto.nombre === 'Eliminar la foto' && z1.foto.fondo === 'rgba(0, 0, 0, 0)', z1.foto);
     check('Portada de Reportes en las demás sedes: cada una con los suyos (Zipaquirá 2 destaca su entrega de turno) y todos abren',
       otras.zipaquira2.destacado === 'entregasala' && /^Turno .+ · \d\d\/\d\d\/\d{4}$/.test(otras.zipaquira2.titulo) && otras.peru.destacado === '' && otras.soacha.botones === 'temporal,dashboard'
       && otras.peru.botones === 'temporal,dashboard,observaciones,condiciones,compresores,formacion,larr,lsec,ldry,lrec,ldec,leme,lvac'
