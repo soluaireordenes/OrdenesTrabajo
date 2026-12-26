@@ -5255,9 +5255,9 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       cronMostrarSubTab('presiondrycooler'); await espera(50);
       out.barra = document.querySelector('.portada-volver').offsetHeight + ' ' + document.getElementById('cronBarraNombre').textContent + ' ' + fila.offsetWidth;
       out.anchoPagina = document.documentElement.scrollWidth;
-      // Novedades: la acción va debajo del título, que no se parte en tres líneas.
-      showPanel('novedades'); await espera(100);
-      const h2 = document.querySelector('#panel-novedades .seccion-titulo'), acc = document.querySelector('#panel-novedades .seccion-acciones');
+      // Realizadas: la acción va debajo del título, que no se parte en tres líneas.
+      showPanel('realizadas'); await espera(100);
+      const h2 = document.querySelector('#panel-realizadas .seccion-titulo'), acc = document.querySelector('#panel-realizadas .seccion-acciones');
       out.accionDebajo = acc.getBoundingClientRect().top >= h2.getBoundingClientRect().bottom - 1;
       out.tituloAncho = Math.round(h2.getBoundingClientRect().width) >= Math.round(h2.parentElement.getBoundingClientRect().width) - 1;
       // Tocar un grupo del menú lo despliega sin cerrar el menú.
@@ -5287,7 +5287,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     });
     check('Orden (celular): los reportes se ven en un mosaico de tres columnas, sin deslizar; dentro de uno queda "‹ Reportes" con su nombre',
       m.mosaico === '3 columnas, sin deslizar' && m.barra === '44 Presión Drycooler 0' && m.anchoPagina <= 390, m);
-    check('Orden (celular): en Novedades la acción va debajo del título, que usa todo el ancho', m.accionDebajo && m.tituloAncho, m);
+    check('Orden (celular): en Realizadas la acción va debajo del título, que usa todo el ancho', m.accionDebajo && m.tituloAncho, m);
     check('Orden (celular): desplegar un grupo del menú no lo cierra; elegir una opción sí', m.menuSigueAbierto && m.opcionCierra, m);
     check('Subpestañas (N-03, celular): donde no hay portada son una fila que se desliza; la elegida queda a la vista y solo se difumina el borde por donde hay más',
       m.emp[0] === '1 fila | mas-der | a la vista' && /^1 fila \| mas-(der|izq|der,mas-izq) \| a la vista$/.test(m.emp[1]) && m.emp[2] === '1 fila | mas-izq | a la vista'
@@ -9898,6 +9898,8 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
           out[sede] = await tablero(p);
           out[sede].accesos = await p.evaluate(() => [...document.querySelectorAll('#accesosInicio button')].filter(x => x.offsetParent).map(x => x.querySelector('.acceso-titulo').textContent).join(','));
           await p.click('#accesoReporteBtn'); await p.waitForTimeout(300);
+          // El empalme abre su primera pestaña al terminar de cargar: se espera a que la dirección la diga.
+          if (sede === 'zipaquira2') await p.waitForFunction(() => location.hash.split('/').length > 2, null, { timeout: 8000 }).catch(() => {});
           out[sede].abre = await p.evaluate(() => location.hash);
           out.errs.push(...errs);
           await ctx.close();
@@ -9957,7 +9959,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
           r.porFila = q('.menu-mosaico')[0].querySelectorAll('.menu-opcion').length && new Set([...q('.menu-mosaico')[0].children].map(x => Math.round(x.getBoundingClientRect().left))).size;
           r.colores = new Set(q('.menu-icono').map(x => getComputedStyle(x).backgroundColor)).size;
           r.bajos = q('.menu-fila, .menu-opcion, .menu-sede').filter(x => x.getBoundingClientRect().height < 44).map(x => x.textContent.trim());
-          r.cortados = q('.menu-nombre').filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent.trim());
+          r.cortados = q('.menu-nombre').filter(x => x.scrollWidth > x.clientWidth + 1 || (x.closest('.menu-rapido') && x.offsetHeight > 26)).map(x => x.textContent.trim());
           // Las otras sedes: plegadas, y al tocar la activa salen sin cerrar el menú.
           const sedes = () => q('[data-onclick^="seleccionarOperacion"]').map(x => x.textContent.trim());
           r.antes = sedes().length;
@@ -9995,7 +9997,10 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
         const { ctx, p, errs } = await abrir({ viewport: { width: 1366, height: 820 } }, 'zipaquira', 'admin');
         const r = await p.evaluate(() => {
           const m = document.getElementById('sidebarOperaciones'), ops = [...m.querySelectorAll('.menu-opcion')].map(x => x.getBoundingClientRect());
-          return { columnas: new Set(ops.map(x => Math.round(x.left))).size, pantallas: m.scrollHeight / m.clientHeight, sobra: m.scrollWidth - m.clientWidth, minimo: Math.min(...ops.map(x => x.height)), rol: m.tagName + ' ' + m.getAttribute('aria-label') };
+          sidebarToggleGrupo('operaciones');
+          const montados = [...m.querySelectorAll('.menu-sedes .menu-nombre')].filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent.trim()).join();
+          sidebarToggleGrupo('operaciones');
+          return { montados, columnas: new Set(ops.map(x => Math.round(x.left))).size, pantallas: m.scrollHeight / m.clientHeight, sobra: m.scrollWidth - m.clientWidth, minimo: Math.min(...ops.map(x => x.height)), rol: m.tagName + ' ' + m.getAttribute('aria-label') };
         });
         await ctx.close(); return { ...r, errs };
       })(),
@@ -10018,8 +10023,107 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     check('Menú lateral: cada rol ve lo suyo; Proyectos, solo el admin, y Variables solo donde hay reportes técnicos',
       celOper.opciones === 'Pendientes, Realizadas, Todas las Órdenes, Histórico por Equipo, Reportes, Empalme de entrega, Novedades, Variables, Inventario, Plan de Mantenimiento, Ideas y mejoras'
       && /Dashboard/.test(celOper.editor) && !/Proyectos|Nueva Orden/.test(celOper.editor) && !/Variables|Empalme|Proyectos/.test(celOper.antioquia) && celOper.pantallas <= 1.05, celOper);
-    check('Menú lateral (computador): una lista de renglones, sin barra de lado', pcAdmin.columnas === 1 && pcAdmin.sobra <= 0 && pcAdmin.minimo >= 34 && pcAdmin.pantallas < 1.2 && pcAdmin.rol === 'NAV Menú', pcAdmin);
+    check('Menú lateral (computador): una lista de renglones, sin barra de lado y sin nombres montados en el candado', pcAdmin.montados === '' && pcAdmin.columnas === 1 && pcAdmin.sobra <= 0 && pcAdmin.minimo >= 34 && pcAdmin.pantallas < 1.2 && pcAdmin.rol === 'NAV Menú', pcAdmin);
     check('Menú lateral: antes de entrar a una sede, solo la lista para elegirla', fuera.opciones === '' && fuera.sedes === fuera.total && fuera.titulo === 'Elige una operación', fuera);
+  }
+  // Novedades: los días sin novedades en una franja, "Nuevo informe" siempre
+  // a la vista y la lista desde la primera pantalla; las gráficas aparte (v265).
+  {
+    const { devices } = require('playwright');
+    const abrir = async (opc, rol, n = 24) => {
+      const ctx = await b.newContext({ serviceWorkers: 'block', timezoneId: 'America/Bogota', ...opc });
+      const fake = sheetsEnMemoria();
+      await ctx.route('**/*.workers.dev/**', r => r.fulfill({ status: 404, contentType: 'application/json', body: '{"ok":false}' }));
+      await ctx.route('**/sheets/v4/**', fake.route);
+      const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e).slice(0, 200))); p.on('dialog', d => d.dismiss());
+      await p.clock.setFixedTime(new Date('2026-12-29T10:20:00-05:00'));
+      await p.goto(BASE, { waitUntil: 'load' }); await p.waitForTimeout(700);
+      const [id, cols] = await p.evaluate(rol => {
+        document.getElementById('loginOverlay')?.remove();
+        googleAccessToken = 'SESS.x'; usuarioRol = rol; currentUser = { name: 'Ana Prueba', email: 'a@x', initials: 'AP' };
+        operacionActual = 'zipaquira'; operacionAutenticada = true; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.zipaquira.spreadsheetId;
+        _aplicarRolUI(); document.body.classList.add('autenticado'); window.confirmarAccion = async () => true;
+        return [GOOGLE_CONFIG.spreadsheetId, NOVEDADES_COLS];
+      }, rol);
+      const filas = Array.from({ length: n }, (_, i) => { const o = { Codigo: ['INF-OI', 'INF-SA', 'INF-EXT'][i % 3] + '-2026-' + String(i + 1).padStart(2, '0'), Titulo: i === 23 ? 'Falla <img src=x onerror="window._malo=1"> del secador' : 'Novedad número ' + (i + 1), FechaEvento: '2026-' + String(1 + Math.floor(i / 2)).padStart(2, '0') + '-' + (i % 2 ? '18' : '06'), TiempoTotalMin: String([8, 25, 95][i % 3]), ElaboradoNombre: 'Ana Prueba', InformeDriveFileId: i % 3 ? '' : 'X', Estado: 'Activa' }; return cols.map(c => o[c] || ''); });
+      fake.crear(id, 'Novedades', [cols, ...filas]);
+      fake.crear(id, 'RachaNovedades', [['Fecha', 'RegistradoPor'], ['2026-12-06', 'Ana Prueba']]);
+      await p.evaluate(() => showPanel('novedades')); await p.waitForTimeout(700);
+      return { ctx, p, errs };
+    };
+    const cel = { ...devices['iPhone 13'], viewport: { width: 390, height: 790 } };
+    const [adm, oper, pc] = await Promise.all([
+      (async () => {
+        const { ctx, p, errs } = await abrir(cel, 'admin');
+        const r = await p.evaluate(async () => {
+          const espera = ms => new Promise(x => setTimeout(x, ms)), $ = s => document.querySelector(s), caja = s => $(s).getBoundingClientRect();
+          const r = { dias: $('.nov-racha summary').innerText.replace(/\s+/g, ' ').trim(), altoDias: Math.round(caja('.nov-racha').height), primera: Math.round(caja('#novTbody tr').top), sobra: document.documentElement.scrollWidth - innerWidth };
+          const ficha = document.querySelectorAll('#novTbody tr')[0];
+          r.ficha = ficha.innerText.replace(/\s+/g, ' ').trim(); r.malo = !!window._malo || !!ficha.querySelector('img');
+          r.rotulos = [...ficha.children].filter(td => !['none', 'normal'].includes(getComputedStyle(td, '::before').content)).length;
+          r.resumen = [$('#novResumen').textContent, $('#novQuitarFiltros').hidden];
+          r.graficasAlAbrir = !!window._chartNovTipoBarras;
+          // Al bajar, la barra queda bajo el encabezado, con el informe nuevo.
+          scrollTo(0, 900); await espera(80);
+          const nuevo = [...document.querySelectorAll('.nov-barra .btn')][0].getBoundingClientRect();
+          r.barra = Math.round(caja('.nov-barra').top - caja('.app-header').bottom); r.nuevo = [nuevo.height >= 44, nuevo.top > 0 && nuevo.bottom < 200, document.elementFromPoint(nuevo.left + 20, nuevo.top + 20)?.closest('.btn')?.dataset.onclick];
+          scrollTo(0, 0);
+          // Filtros: cuentan, se quitan, y el buscador general llega a la lista aunque estén puestos.
+          $('#novFiltroTipo').value = 'INF-SA'; filtrarNovedadesUI(); r.filtrada = [$('#novResumen').innerText, document.querySelectorAll('#novTbody tr').length, $('#novQuitarFiltros').hidden];
+          $('#novQuitarFiltros').click(); r.quitada = [$('#novResumen').textContent, $('#novFiltroTipo').value];
+          $('#novFiltroMes').value = '03'; novVerVista('graficas'); _clicResultadoBusqueda('novedad', 'INF-OI-2026-01'); await espera(250);
+          r.buscada = [$('#novResumen').innerText, $('#novInformes').hidden, $('#novFiltroMes').value]; novQuitarFiltros();
+          return r;
+        });
+        // El consolidado desde la lista lleva las gráficas, dibujadas y completas.
+        r.consolidado = await p.evaluate(async () => {
+          window.print = () => { window._imprimio = true; };
+          const antes = Chart.defaults.animation;
+          await generarInformeConsolidado(); await new Promise(x => setTimeout(x, 300));
+          const imgs = [...document.querySelectorAll('#novedadesInformeImprimible img[src^="data:image/png"]')].slice(0, 7);
+          const conTinta = await Promise.all(imgs.map(async i => { await i.decode(); const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; const x = c.getContext('2d'); x.drawImage(i, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let k = 3; k < d.length; k += 4) if (d[k]) n++; return c.width > 100 && n > 500; }));
+          return { imagenes: conTinta.join(), oculta: document.getElementById('novGraficas').hidden, imprimio: !!window._imprimio, animacion: Chart.defaults.animation === antes };
+        });
+        r.vistas = await p.evaluate(async () => {
+          const v = () => [document.getElementById('novInformes').hidden, document.getElementById('novGraficas').hidden, document.querySelector('[data-novvista][aria-pressed="true"]').textContent].join('|');
+          document.querySelector('[data-novvista="graficas"]').click(); await new Promise(x => setTimeout(x, 400)); const g = v(), ancho = document.getElementById('chartNovTipoBarras').getBoundingClientRect().width;
+          document.querySelector('[data-novvista="informes"]').click(); return [g, ancho > 200, v()];
+        });
+        // Registrar una fecha reinicia los días.
+        r.racha = await p.evaluate(async () => {
+          document.querySelector('.nov-racha summary').click();
+          document.getElementById('novRachaFecha').value = '2026-12-28'; await registrarNovedadRacha();
+          return document.querySelector('.nov-racha summary').innerText.replace(/\s+/g, ' ').trim() + ' | ' + document.getElementById('novRachaHistorial').innerText.replace(/\s+/g, ' ');
+        });
+        await ctx.close(); return { ...r, errs };
+      })(),
+      (async () => {
+        const { ctx, p, errs } = await abrir({ ...cel, viewport: { width: 360, height: 760 } }, 'operario', 0);
+        const r = await p.evaluate(() => {
+          const ve = s => { const e = document.querySelector(s); return !!e && e.getClientRects().length > 0; };
+          document.querySelector('.nov-racha').open = true;
+          return { nuevo: ve('.nov-barra .btn'), registrar: ve('.nov-racha-form'), historial: /06\/12\/2026/.test(document.getElementById('novRachaHistorial').innerText), vacio: document.getElementById('novTablaWrap').innerText.replace(/\s+/g, ' ').trim(), sobra: document.documentElement.scrollWidth - innerWidth };
+        });
+        await ctx.close(); return { ...r, errs };
+      })(),
+      (async () => {
+        const { ctx, p, errs } = await abrir({ viewport: { width: 1366, height: 820 } }, 'admin');
+        const r = await p.evaluate(() => ({ primera: Math.round(document.querySelector('#novTbody tr').getBoundingClientRect().top), columnas: document.querySelectorAll('.nov-tabla th').length, lado: document.querySelector('#novInformes .card-body').scrollWidth - document.querySelector('#novInformes .card-body').clientWidth, filtros: new Set([...document.querySelectorAll('.nov-filtros > *')].map(x => Math.round(x.getBoundingClientRect().top))).size }));
+        await ctx.close(); return { ...r, errs };
+      })(),
+    ]);
+    check('Novedades (celular): los días van en una franja y la lista empieza en la primera pantalla, cada informe en una ficha sin rótulos',
+      adm.dias === '23 días sin novedades Desde el 06/12/2026' && adm.altoDias < 90 && adm.primera < 440 && adm.sobra <= 0 && adm.rotulos === 0
+      && /^INF-EXT-2026-24 .*18\/12\/2026/.test(adm.ficha) && /95 min/.test(adm.ficha) && !adm.malo && adm.resumen.join() === '24 informes,true', adm);
+    check('Novedades: al bajar por la lista, "Nuevo informe" sigue a la vista', adm.barra >= 0 && adm.barra <= 12 && adm.nuevo.join() === 'true,true,abrirModalNovedad()', [adm.barra, adm.nuevo]);
+    check('Novedades: los filtros dicen cuántos quedan y se quitan de un toque; el buscador general llega a la lista aunque estén puestos',
+      adm.filtrada.join() === '8 de 24,8,false' && adm.quitada.join() === '24 informes,' && adm.buscada.join() === '1 de 24,false,', [adm.filtrada, adm.quitada, adm.buscada]);
+    check('Novedades: las gráficas se dibujan al verlas', !adm.graficasAlAbrir && adm.vistas.join() === 'true|false|Gráficas,true,false|true|Informes', [adm.graficasAlAbrir, adm.vistas]);
+    check('Novedades: el consolidado pedido desde la lista lleva las 7 gráficas dibujadas', adm.consolidado.imagenes === 'true,true,true,true,true,true,true' && adm.consolidado.oculta && adm.consolidado.imprimio && adm.consolidado.animacion, adm.consolidado);
+    check('Novedades: registrar una fecha reinicia los días ("1 día") y queda en el historial', /^1 día sin novedades Desde el 28\/12\/2026 \| .*28\/12\/2026.*06\/12\/2026/.test(adm.racha), adm.racha);
+    check('Novedades: el operario ve la lista y las fechas, sin los botones del admin; sin informes lo dice', !oper.nuevo && !oper.registrar && oper.historial && /^Todavía no hay informes/.test(oper.vacio) && oper.sobra <= 0, oper);
+    check('Novedades (computador): tabla completa sin barra de lado y los filtros en una fila', pc.primera < 420 && pc.columnas === 7 && pc.lado <= 0 && pc.filtros === 1, pc);
+    check('Novedades: sin errores de JS', [adm.errs, oper.errs, pc.errs].flat().length === 0, [adm.errs, oper.errs, pc.errs]);
   }
   await b.close();
   srv.close();

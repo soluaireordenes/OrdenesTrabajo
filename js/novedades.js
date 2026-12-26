@@ -254,7 +254,7 @@ function renderHistorialRacha(racha) {
     ).join('');
 }
 
-/** Pinta el banner de "Días sin Novedades" contando desde la fecha más
+/** Pinta la franja de días sin novedades contando desde la fecha más
  *  reciente registrada en "RachaNovedades" hasta hoy (o desde
  *  NOVEDADES_DIAS_SIN_BASE_DEFAULT si todavía no hay ninguna registrada). */
 async function renderDiasSinNovedades() {
@@ -271,6 +271,7 @@ async function renderDiasSinNovedades() {
   const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
   const dias = Math.max(0, Math.round((hoy - fechaBase) / 86400000));
   el.textContent = dias.toLocaleString('es-CO');
+  document.getElementById('novDiasTexto').textContent = (dias === 1 ? 'día' : 'días') + ' sin novedades';
   sub.textContent = 'Desde el ' + fmtFecha(base);
 }
 
@@ -474,7 +475,7 @@ function _poblarFiltroAnioNovedades() {
   // mismo tope que traía el listado fijo (año actual + 9).
   const minAnio = Math.min(2024, anioActual, ...aniosDato);
   const maxAnio = Math.max(anioActual + 9, ...aniosDato);
-  let opts = '<option value="">Todos los años</option>';
+  let opts = '<option value="">Año</option>';
   for (let a = minAnio; a <= maxAnio; a++) opts += `<option value="${a}">${a}</option>`;
   sel.innerHTML = opts;
   sel.value = seleccionActual;
@@ -565,15 +566,19 @@ function filtrarNovedadesUI() {
   );
 
   novedadesFiltradasActual = lista;
+  const conFiltro = !!(texto || mes || anio || tipo);
+  document.getElementById('novResumen').innerHTML = conFiltro ? `${lista.length} de ${allNovedades.length}<span class="nov-largo"> informes</span>` : allNovedades.length + (allNovedades.length === 1 ? ' informe' : ' informes');
+  document.getElementById('novQuitarFiltros').hidden = !conFiltro;
+  if (_novVista === 'graficas') renderGraficasNovedades();
 
   const wrap = document.getElementById('novTablaWrap');
   if (!lista.length) {
-    wrap.innerHTML = _estadoVacio({ icono: 'buscar', titulo: 'No hay informes con ese filtro', detalle: 'Cambia el tipo, el mes o el año de arriba.' });
-    renderGraficasNovedades();
+    wrap.innerHTML = conFiltro ? _estadoVacio({ icono: 'buscar', titulo: 'No hay informes con ese filtro', detalle: 'Cambia el tipo, el mes o el año, o quita los filtros.' })
+      : _estadoVacio({ icono: 'documento', titulo: 'Todavía no hay informes', detalle: 'Los que se registren aparecen aquí, del más reciente al más antiguo.' });
     return;
   }
 
-  let htmlTexto = `<table class="tabla-datos tabla-simple">
+  let htmlTexto = `<table class="tabla-datos tabla-simple nov-tabla">
     <thead><tr class="fila-cab">
       <th class="celda-cab">Código</th>
       <th class="celda-cab">Título</th>
@@ -589,13 +594,13 @@ function filtrarNovedadesUI() {
   const iconoEliminar = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>';
 
   const filaNovedad = n => `<tr class="fila-borde">
-      <td style="padding:7px 10px;font-family:'Courier New',monospace;font-weight:700;color:var(--brand)">${esc(n.Codigo)}</td>
-      <td style="padding:7px 10px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(n.Titulo)}">${esc(n.Titulo)}</td>
-      <td class="celda">${esc(n.FechaEvento)}</td>
-      <td class="celda centrada">${esc(n.TiempoTotalMin)} min</td>
-      <td class="celda">${esc(n.ElaboradoNombre || n.Correo || '')}</td>
-      <td class="celda centrada">${n.InformeDriveFileId ? _icono('documento') : '—'}</td>
-      <td style="padding:7px 10px;text-align:center;white-space:nowrap">
+      <td class="celda nov-codigo">${esc(n.Codigo)}</td>
+      <td class="celda nov-nombre" title="${esc(n.Titulo)}">${esc(n.Titulo)}</td>
+      <td class="celda nov-fecha">${esc(fmtFecha(n.FechaEvento))}</td>
+      <td class="celda centrada nov-tiempo" title="Tiempo de recuperación"><i style="background:${_colorPorMinutos(n.TiempoTotalMin)}"></i>${esc(n.TiempoTotalMin)} min</td>
+      <td class="celda nov-autor">${esc(n.ElaboradoNombre || n.Correo || '')}</td>
+      <td class="celda centrada nov-adjunto${n.InformeDriveFileId ? '' : ' sin-pdf'}" title="${n.InformeDriveFileId ? 'Con PDF adjunto' : ''}">${n.InformeDriveFileId ? _icono('documento') : '—'}</td>
+      <td class="celda centrada nov-acciones">
         <button aria-label="Editar ${esc(n.Codigo)}" title="Editar" class="btn btn-ghost btn-sm solo-admin" data-onclick="abrirModalNovedad(${_jsArg(n.Codigo)})">${iconoEditar}</button>
         <button aria-label="PDF del informe ${esc(n.Codigo)}" class="btn btn-ghost btn-sm" data-onclick="verInformePdf(${_jsArg(n.Codigo)})" title="Ver PDF del informe">${iconoExportar}</button>
         <button aria-label="Eliminar ${esc(n.Codigo)}" title="Eliminar" class="btn btn-ghost btn-sm solo-admin" data-onclick="eliminarNovedad(${_jsArg(n.Codigo)})" style="color:var(--danger)">${iconoEliminar}</button>
@@ -604,7 +609,34 @@ function filtrarNovedadesUI() {
 
   wrap.innerHTML = htmlTexto;
   _montarListaIncremental(document.getElementById('novTbody'), lista, filaNovedad, { tag: 'tr', cols: 7 });
-  renderGraficasNovedades();
+}
+
+// Qué se está viendo: la lista de informes o las gráficas. Las gráficas se
+// dibujan solo al verlas (o para el informe consolidado).
+let _novVista = 'informes';
+function novVerVista(vista) {
+  _novVista = vista;
+  document.querySelectorAll('#panel-novedades [data-novvista]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.novvista === vista)));
+  document.getElementById('novInformes').hidden = vista !== 'informes';
+  document.getElementById('novGraficas').hidden = vista !== 'graficas';
+  if (vista === 'graficas') renderGraficasNovedades();
+}
+
+function novQuitarFiltros() {
+  ['novBuscar', 'novFiltroTipo', 'novFiltroMes', 'novFiltroAnio'].forEach(id => { document.getElementById(id).value = ''; });
+  filtrarNovedadesUI();
+}
+
+/** El informe consolidado lleva las gráficas como imagen. Si no se están
+ *  viendo, se dibujan aparte (fuera de la pantalla y sin animación, para que
+ *  salgan completas) mientras `leer` las toma. */
+async function _novConGraficas(leer) {
+  const cont = document.getElementById('novGraficas');
+  if (!cont.hidden || !(await _cargarGraficas())) return leer();
+  const animacion = Chart.defaults.animation;
+  cont.classList.add('nov-aparte'); cont.hidden = false; Chart.defaults.animation = false;
+  try { renderGraficasNovedades(); return leer(); }
+  finally { Chart.defaults.animation = animacion; cont.hidden = true; cont.classList.remove('nov-aparte'); }
 }
 
 /** Calcula minutos de diferencia entre dos momentos. Si se pasan las fechas
@@ -1286,18 +1318,16 @@ function _leyendaRangosHtml() {
 /** Exporta el consolidado: dashboard de tiempos + todos los informes completos */
 async function generarInformeConsolidado() {
   const cont = document.getElementById('novedadesInformeImprimible');
-  const imgDona    = document.getElementById('chartNovTiemposDona')?.toDataURL('image/png') || '';
-  const imgBarras  = document.getElementById('chartNovTiemposBarras')?.toDataURL('image/png') || '';
-  const imgTipoBarras = document.getElementById('chartNovTipoBarras')?.toDataURL('image/png') || '';
-  const imgTipoDona   = document.getElementById('chartNovTipoDona')?.toDataURL('image/png') || '';
-  // Una tarjeta por cada tipo con datos (se leen del dashboard ya dibujado).
-  const wrapPorTipo = document.getElementById('novTiemposPorTipoWrap');
-  const tarjetasTipo = wrapPorTipo ? Array.from(wrapPorTipo.children).map(card => {
-    const canvas = card.querySelector('canvas');
-    const divs = card.querySelectorAll(':scope > div');
-    return { img: canvas ? canvas.toDataURL('image/png') : '',
-      titulo: divs[0]?.textContent || '', total: divs[divs.length - 1]?.textContent || '' };
-  }).filter(t => t.img) : [];
+  const png = id => document.getElementById(id)?.toDataURL('image/png') || '';
+  const { imgDona, imgBarras, imgTipoBarras, imgTipoDona, tarjetasTipo } = await _novConGraficas(() => ({
+    imgDona: png('chartNovTiemposDona'), imgBarras: png('chartNovTiemposBarras'), imgTipoBarras: png('chartNovTipoBarras'), imgTipoDona: png('chartNovTipoDona'),
+    // Una tarjeta por cada tipo con datos (se leen del dashboard ya dibujado).
+    tarjetasTipo: Array.from(document.getElementById('novTiemposPorTipoWrap')?.children || []).map(card => {
+      const canvas = card.querySelector('canvas');
+      const divs = card.querySelectorAll(':scope > div');
+      return { img: canvas ? canvas.toDataURL('image/png') : '', titulo: divs[0]?.textContent || '', total: divs[divs.length - 1]?.textContent || '' };
+    }).filter(t => t.img),
+  }));
 
   const mesNombres = { '01':'Enero','02':'Febrero','03':'Marzo','04':'Abril','05':'Mayo','06':'Junio',
     '07':'Julio','08':'Agosto','09':'Septiembre','10':'Octubre','11':'Noviembre','12':'Diciembre' };

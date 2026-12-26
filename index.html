@@ -49,7 +49,7 @@
      bajan en paralelo sin frenar el pintado y corren EN ESTE ORDEN cuando la
      página terminó de leerse. Lo que un archivo usa al cargar tiene que
      venir de uno anterior. El ?v= lo pone scripts-despliegue/sellar-versiones.js. -->
-<link rel="stylesheet" href="css/app.css?v=10fe9a0f85">
+<link rel="stylesheet" href="css/app.css?v=0f6a562b70">
 <script src="js/manejadores.js?v=4f4e8c980d" defer></script>
 <script src="js/mapa.js?v=c1b9c8f495" defer></script>
 <script src="js/arranque.js?v=49d0a55fb0" defer></script>
@@ -60,7 +60,7 @@
 <script src="js/repuestos.js?v=aa5487b3bc" defer></script>
 <script src="js/descuentos.js?v=41bac8b15a" defer></script>
 <script src="js/menu-lateral.js?v=d9038c9ad7" defer></script>
-<script src="js/inicio-y-navegacion.js?v=c4a91ae77e" defer></script>
+<script src="js/inicio-y-navegacion.js?v=876b850a70" defer></script>
 <script src="js/ordenes-paneles.js?v=a6c8e769ec" defer></script>
 <script src="js/equipos.js?v=1f6e3bc00f" defer></script>
 <script src="js/cronograma-datos.js?v=b773b7f890" defer></script>
@@ -73,7 +73,7 @@
 <script src="js/inventario.js?v=a180278b33" defer></script>
 <script src="js/informes-por-horas.js?v=5798f3bb6b" defer></script>
 <script src="js/lotes.js?v=5ae8184ed1" defer></script>
-<script src="js/novedades.js?v=60b24ea417" defer></script>
+<script src="js/novedades.js?v=9656507ad9" defer></script>
 <script src="js/cronograma.js?v=105cb3c521" defer></script>
 <script src="js/herramienta.js?v=02896cee8c" defer></script>
 <script src="js/entrega-turno.js?v=9eba4c0e8f" defer></script>
@@ -1001,116 +1001,110 @@
   <!-- ════════════ PANEL: NOVEDADES OPERATIVAS DE PLANTA ════════════ -->
   <div id="panel-novedades" class="panel">
     <div class="seccion-encabezado">
-      <h1 class="seccion-titulo"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4Z"></path></svg> Informes de Novedades Operativas de Planta</h1>
-      <div class="seccion-acciones"><button class="btn btn-primary solo-admin" data-onclick="abrirModalNovedad()">+ Nuevo Informe</button>
-        <button class="btn btn-ghost" data-onclick="generarInformeConsolidado()"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg> Descargar Consolidado (PDF)</button></div>
+      <h1 class="seccion-titulo"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4Z"></path></svg> Novedades</h1>
     </div>
 
-    <!-- Días sin novedades — contador grande, cuenta desde el último reinicio registrado -->
-    <div style="background:linear-gradient(135deg,#15803d 0%,#0d5c2c 100%);border-radius:12px;padding:26px 24px;margin-bottom:16px;text-align:center;box-shadow:0 4px 18px rgba(21,128,61,.25)">
-      <div style="font-size:13px;font-weight:700;color:rgba(255,255,255,.85);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:6px">Días sin Novedades en Planta</div>
-      <div id="novDiasSinNovedades" style="font-size:64px;font-weight:800;color:#fff;line-height:1">—</div>
-      <div id="novDiasSinNovedadesDesde" style="font-size:13px;color:rgba(255,255,255,.75);margin-top:6px"></div>
-    </div>
-
-    <!-- Calendario para registrar el día de una novedad: reinicia el contador desde esa fecha -->
-    <div class="card mb-16">
-      <div class="card-body barra-filtros-amplia">
-        <div class="field" style="margin:0;min-width:180px">
-          <label for="novRachaFecha" class="etiqueta-bloque">Fecha de la novedad</label>
-          <input type="date" id="novRachaFecha" class="sin-margen">
+    <!-- Días sin novedades: cuenta desde la última fecha registrada. Al
+         abrirlo, registrar otra fecha (reinicia la cuenta) y las anteriores. -->
+    <details class="nov-racha">
+      <summary><span id="novDiasSinNovedades" class="nov-racha-dias">—</span>
+        <span class="nov-racha-texto"><b id="novDiasTexto">días sin novedades</b><small id="novDiasSinNovedadesDesde"></small></span>
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg></summary>
+      <div class="nov-racha-cuerpo">
+        <div class="nov-racha-form solo-admin">
+          <div class="field sin-margen"><label for="novRachaFecha" class="etiqueta-bloque">Fecha de la novedad</label><input type="date" id="novRachaFecha" class="sin-margen"></div>
+          <button class="btn btn-primary" data-onclick="registrarNovedadRacha()">Registrar y reiniciar contador</button>
         </div>
-        <button class="btn btn-primary solo-admin" data-onclick="registrarNovedadRacha()">Registrar y reiniciar contador</button>
-        <div id="novRachaHistorial" style="flex-basis:100%;margin-top:2px"></div>
+        <div id="novRachaHistorial"></div>
       </div>
+    </details>
+
+    <!-- Queda a la vista al bajar: qué se ve y el informe nuevo. -->
+    <div class="nov-barra">
+      <div class="nov-vistas" role="group" aria-label="Qué ver">
+        <button type="button" data-novvista="informes" aria-pressed="true" data-onclick="novVerVista('informes')">Informes</button>
+        <button type="button" data-novvista="graficas" aria-pressed="false" data-onclick="novVerVista('graficas')">Gráficas</button>
+      </div>
+      <button class="btn btn-primary solo-admin" data-onclick="abrirModalNovedad()" aria-label="Nuevo informe">+ Nuevo<span class="nov-largo"> informe</span></button>
     </div>
 
-    <!-- Filtro (búsqueda + mes + año) — va ARRIBA de todas las gráficas para
-         que filtre a todas por igual (días entre eventos, novedades por mes,
-         comparativos, tiempos) y también la lista de abajo. -->
-    <div class="card mb-14">
-      <div class="card-body" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:14px">
-        <input id="novBuscar" placeholder="Buscar por código, título o descripción..." data-oninput="filtrarNovedadesUI()" style="flex:1;min-width:200px">
-        <select id="novFiltroMes" aria-label="Filtrar por mes" data-onchange="filtrarNovedadesUI()" style="min-width:140px">
-          <option value="">Todos los meses</option>
-          <option value="01">Enero</option><option value="02">Febrero</option><option value="03">Marzo</option>
+    <!-- Los filtros mueven la lista, las gráficas y el informe consolidado. -->
+    <div class="nov-filtros">
+      <input id="novBuscar" type="search" aria-label="Buscar informes" placeholder="Buscar por código, título o descripción" data-oninput="filtrarNovedadesUI()">
+      <select id="novFiltroTipo" aria-label="Filtrar por tipo de novedad" data-onchange="filtrarNovedadesUI()">
+        <option value="">Tipo</option>
+        <option value="INF-OI">INF-OI</option>
+        <option value="INF-SA">INF-SA</option>
+        <option value="INF-EXT">INF-EXT</option>
+        <option value="INF-N">INF-N (histórico)</option>
+        <option value="INF-E">INF-E (histórico)</option>
+      </select>
+      <select id="novFiltroMes" aria-label="Filtrar por mes" data-onchange="filtrarNovedadesUI()">
+        <option value="">Mes</option>
+        <option value="01">Enero</option><option value="02">Febrero</option><option value="03">Marzo</option>
           <option value="04">Abril</option><option value="05">Mayo</option><option value="06">Junio</option>
           <option value="07">Julio</option><option value="08">Agosto</option><option value="09">Septiembre</option>
           <option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option>
-        </select>
-        <select id="novFiltroAnio" aria-label="Filtrar por año" data-onchange="filtrarNovedadesUI()" style="min-width:110px">
-          <option value="">Todos los años</option>
-          <option value="2026">2026</option><option value="2027">2027</option><option value="2028">2028</option>
-          <option value="2029">2029</option><option value="2030">2030</option><option value="2031">2031</option>
-          <option value="2032">2032</option><option value="2033">2033</option><option value="2034">2034</option>
-          <option value="2035">2035</option>
-        </select>
-      </div>
+      </select>
+      <select id="novFiltroAnio" aria-label="Filtrar por año" data-onchange="filtrarNovedadesUI()"><option value="">Año</option></select>
+    </div>
+    <div class="nov-resumen">
+      <span id="novResumen" aria-live="polite"></span>
+      <button type="button" id="novQuitarFiltros" class="nov-quitar" data-onclick="novQuitarFiltros()" hidden>Quitar filtros</button>
+      <button class="btn btn-ghost btn-sm" data-onclick="generarInformeConsolidado()" title="Un solo PDF con las gráficas y los informes de la lista"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg> Consolidado<span class="nov-largo"> (PDF)</span></button>
     </div>
 
-    <!-- Gráfica: un punto/barra por cada evento de novedad registrado, mostrando
-         cuántos días pasaron desde el evento anterior (los que se vayan
-         registrando a futuro aparecen solos, es la misma lista en vivo) -->
-    <div class="card mb-16">
-      <div class="card-head fila-centrada"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg> Días entre eventos de novedad</div>
-      <div class="card-body relleno-14"><div class="lienzo alto-220"><canvas id="chartRachaDiasSinNovedades"></canvas></div><div id="rachaLeyendaEventos" class="mt-10"></div></div>
+    <div id="novInformes" class="card">
+      <div class="card-body desplazable-x"><div id="novTablaWrap"></div></div>
     </div>
 
-    <!-- Gráfica de barras: cuántas novedades cayeron en cada mes, para ver en
-         qué mes se presentan más. Respeta el filtro de arriba. -->
-    <div class="card mb-16">
-      <div class="card-head fila-centrada"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg> Novedades por mes</div>
-      <div class="card-body relleno-14"><div style="position:relative;height:240px"><canvas id="chartNovPorMes"></canvas></div><div id="novPorMesResumen" style="margin-top:8px;text-align:center;font-size:12px;color:var(--text3)"></div></div>
-    </div>
+    <div id="novGraficas" hidden>
+      <!-- Gráfica: un punto/barra por cada evento de novedad registrado, mostrando
+           cuántos días pasaron desde el evento anterior (los que se vayan
+           registrando a futuro aparecen solos, es la misma lista en vivo) -->
+      <div class="card mb-16">
+        <div class="card-head fila-centrada"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg> Días entre eventos de novedad</div>
+        <div class="card-body relleno-14"><div class="lienzo alto-220"><canvas id="chartRachaDiasSinNovedades"></canvas></div><div id="rachaLeyendaEventos" class="mt-10"></div></div>
+      </div>
 
-    <!-- Dashboard: comparativo de informes por tipo -->
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-bottom:16px">
-      <div class="card">
-        <div class="card-head fila-centrada"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg> Comparativo por tipo de informe</div>
-        <div class="card-body relleno-14"><div class="lienzo alto-260"><canvas id="chartNovTipoBarras"></canvas></div></div>
+      <!-- Gráfica de barras: cuántas novedades cayeron en cada mes, para ver en
+           qué mes se presentan más. Respeta el filtro de arriba. -->
+      <div class="card mb-16">
+        <div class="card-head fila-centrada"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg> Novedades por mes</div>
+        <div class="card-body relleno-14"><div style="position:relative;height:240px"><canvas id="chartNovPorMes"></canvas></div><div id="novPorMesResumen" style="margin-top:8px;text-align:center;font-size:12px;color:var(--text3)"></div></div>
       </div>
-      <div class="card">
-        <div class="card-head fila-centrada"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> Porcentaje por tipo de informe</div>
-        <div class="card-body relleno-14"><div class="lienzo alto-260"><canvas id="chartNovTipoDona"></canvas></div><div id="novLeyendaTipo"></div></div>
-      </div>
-    </div>
 
-    <!-- Dashboard de tiempos -->
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-bottom:16px">
-      <div class="card">
-        <div class="card-head fila-centrada"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> Distribución de tiempos de recuperación</div>
-        <div class="card-body relleno-14"><div class="lienzo alto-260"><canvas id="chartNovTiemposDona"></canvas></div><div id="novLeyendaRangos"></div></div>
+      <!-- Dashboard: comparativo de informes por tipo -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-bottom:16px">
+        <div class="card">
+          <div class="card-head fila-centrada"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg> Comparativo por tipo de informe</div>
+          <div class="card-body relleno-14"><div class="lienzo alto-260"><canvas id="chartNovTipoBarras"></canvas></div></div>
+        </div>
+        <div class="card">
+          <div class="card-head fila-centrada"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> Porcentaje por tipo de informe</div>
+          <div class="card-body relleno-14"><div class="lienzo alto-260"><canvas id="chartNovTipoDona"></canvas></div><div id="novLeyendaTipo"></div></div>
+        </div>
       </div>
-      <div class="card">
-        <div class="card-head fila-centrada"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg> Tiempo de recuperación por informe (min)</div>
-        <div class="card-body relleno-14"><div class="lienzo alto-260"><canvas id="chartNovTiemposBarras"></canvas></div></div>
-      </div>
-    </div>
 
-    <!-- Tiempo de recuperación por informe, separado por TIPO (una mini-gráfica
-         por cada tipo que tenga informes en el filtro; se llena por JS). -->
-    <div class="card mb-16">
-      <div class="card-head fila-centrada"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> Tiempo de recuperación por tipo de informe</div>
-      <div class="card-body relleno-14">
-        <div id="novTiemposPorTipoWrap" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px"></div>
+      <!-- Dashboard de tiempos -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-bottom:16px">
+        <div class="card">
+          <div class="card-head fila-centrada"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> Distribución de tiempos de recuperación</div>
+          <div class="card-body relleno-14"><div class="lienzo alto-260"><canvas id="chartNovTiemposDona"></canvas></div><div id="novLeyendaRangos"></div></div>
+        </div>
+        <div class="card">
+          <div class="card-head fila-centrada"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg> Tiempo de recuperación por informe (min)</div>
+          <div class="card-body relleno-14"><div class="lienzo alto-260"><canvas id="chartNovTiemposBarras"></canvas></div></div>
+        </div>
       </div>
-    </div>
 
-    <!-- Lista -->
-    <div class="card">
-      <div class="card-head" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <span style="display:flex;align-items:center;gap:8px;flex:1"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path><rect x="9" y="3" width="6" height="4" rx="1" ry="1"></rect><line x1="9" y1="12" x2="15" y2="12"></line><line x1="9" y1="16" x2="15" y2="16"></line></svg> Informes Registrados</span>
-        <select id="novFiltroTipo" aria-label="Filtrar por tipo de novedad" data-onchange="filtrarNovedadesUI()" style="min-width:190px">
-          <option value="">Todos los tipos</option>
-          <option value="INF-OI">INF-OI</option>
-          <option value="INF-SA">INF-SA</option>
-          <option value="INF-EXT">INF-EXT</option>
-          <option value="INF-N">INF-N (histórico)</option>
-          <option value="INF-E">INF-E (histórico)</option>
-        </select>
-      </div>
-      <div class="card-body desplazable-x">
-        <div id="novTablaWrap"></div>
+      <!-- Tiempo de recuperación por informe, separado por TIPO (una mini-gráfica
+           por cada tipo que tenga informes en el filtro; se llena por JS). -->
+      <div class="card mb-16">
+        <div class="card-head fila-centrada"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> Tiempo de recuperación por tipo de informe</div>
+        <div class="card-body relleno-14">
+          <div id="novTiemposPorTipoWrap" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px"></div>
+        </div>
       </div>
     </div>
   </div>
