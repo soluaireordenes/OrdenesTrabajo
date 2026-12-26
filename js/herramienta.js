@@ -380,9 +380,7 @@ function _prepararSubtabs() {
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _prepararSubtabs);
 else _prepararSubtabs();
 
-/** Lo que se dejó cargado debajo de la portada: abrirlo enseguida no lo
- *  vuelve a pedir. */
-let _cronPreparada = null;
+/** El checklist del turno que se está cargando, para saber cuándo llegó. */
 let _cronChecklist = Promise.resolve();
 
 /** Abre un reporte. Con enPortada solo lo deja listo debajo de la portada
@@ -402,11 +400,10 @@ function cronMostrarSubTab(nombre, { enPortada = false } = {}) {
   document.getElementById('cronSub-' + nombre).classList.add('active');
   const tab = panel.querySelector(`.inv-subtab[data-crontab="${nombre}"]`);
   tab.classList.add('active');
-  const lista = _cronPreparada && _cronPreparada.nombre === nombre && Date.now() - _cronPreparada.t < 60000;
-  _cronPreparada = enPortada ? { nombre, t: Date.now() } : null;
-  if (!enPortada) _cronSalirDePortada(tab);
+  const lista = _portadaYaCargada('cronograma', nombre, enPortada);
+  if (!enPortada) _salirDePortada('cronograma', tab);
   _mostrarPestanaEnFila(tab);
-  if (lista && !enPortada) return;
+  if (lista) return;
   if (nombre === 'observaciones') inicializarObservacionesOperarios();
   if (nombre === 'condiciones') inicializarCondicionesInseguras();
   if (nombre === 'herramienta') inicializarInventarioHerramienta();
@@ -642,8 +639,8 @@ async function inicializarPanelCronograma(seguirEn = '') {
   if (seguirEn) cronMostrarSubTab(seguirEn);
   else {
     cronMostrarSubTab(conEntregaSala ? 'entregasala' : (!conCronograma && tecnicos.length ? tecnicos[0] : 'temporal'), { enPortada: true });
-    _cronPonerPortada();
-    _cronRutaPortada();
+    _ponerPortada('cronograma');
+    _rutaPortada('cronograma');
   }
 
   // Checklist de trabajo (cronograma activo: el temporal si está habilitado).

@@ -214,21 +214,23 @@ function _sidebarSedesDeModulo(modulo, prefijo, actual, panel) {
   }).join('');
 }
 
-/** Menú lateral: el grupo Variables, en las sedes con reportes técnicos. */
+/** Menú lateral: el grupo Variables, en las sedes con reportes técnicos.
+ *  "Todas las variables" abre su portada y está siempre; desplegado,
+ *  también sale cada una. */
 function _sidebarVariables() {
   return _sedeConReportesTecnicos(operacionActual) ? `${_sidebarEncabezadoGrupo('variables', 'Variables', '<svg class="nav-icon icono-16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>')}
-    ${(sidebarGrupoExpandido.variables ? _apartadosVariablesDe(operacionActual) : []).map(ap => {
+    ${[{ key: '', label: 'Todas las variables' }, ...(sidebarGrupoExpandido.variables ? _apartadosVariablesDe(operacionActual) : [])].map(ap => {
       const habilitado = operacionAutenticada;
-      const activo = ap.key === variablesApartadoActual && document.getElementById('panel-variables')?.classList.contains('active');
+      const activo = ap.key === (variablesApartadoActual || '') && document.getElementById('panel-variables')?.classList.contains('active');
       return `
-        <div ${habilitado ? `data-onclick="abrirVariables('${ap.key}')"` : ''}${activo ? ' aria-current="page"' : ''}
+        <div ${habilitado ? `data-onclick="abrirVariables(${ap.key ? `'${ap.key}'` : ''})"` : ''}${activo ? ' aria-current="page"' : ''}
           title="${habilitado ? '' : 'Primero entra a una operación con su contraseña en la sección de arriba'}"
           style="display:flex;align-items:center;gap:10px;padding:11px 16px;font-size:13px;
                  cursor:${habilitado ? 'pointer' : 'not-allowed'};
                  color:${habilitado ? (activo ? 'var(--brand)' : 'var(--text2)') : 'var(--text3)'};
                  background:${activo ? 'var(--brand-light)' : 'transparent'};font-weight:${activo ? '700' : '400'}"
           ${habilitado ? `data-onmouseover="_fondo(this, 'var(--brand-light)')" data-onmouseout="_fondo(this, '${activo ? 'var(--brand-light)' : 'transparent'}')"` : ''}>
-          <span style="flex:1;line-height:1.25;padding-left:22px">${esc(ap.label)}</span>
+          <span style="flex:1;line-height:1.25;padding-left:${ap.key ? 22 : 8}px">${esc(ap.label)}</span>
         </div>`;
     }).join('')}
     <div class="linea-divisoria"></div>` : '';

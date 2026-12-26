@@ -564,7 +564,8 @@ function _formatosRehacer() {
   const cron = document.getElementById('panel-cronograma');
   const vars = document.getElementById('panel-variables');
   const cronActiva = cron?.classList.contains('active') ? cron.querySelector('.inv-subtab.active')?.dataset.crontab : '';
-  const varsActiva = vars?.classList.contains('active') ? variablesApartadoActual : '';
+  const varsAbierta = !!vars?.classList.contains('active');
+  const varsActiva = varsAbierta && !_enPortada('variables') ? variablesApartadoActual : '';
   const eraFormato = k => !!document.querySelector(`[data-pestana-formato="${k}"], [data-variables-formato="${k}"]`);
   const rehacerCron = cronActiva && eraFormato(cronActiva);
   const rehacerVars = varsActiva && eraFormato(varsActiva);
@@ -577,10 +578,14 @@ function _formatosRehacer() {
     // acaban de quitar y hay que volver a ponerlos.
     _formatosPrepararPestanas();
     if (_pestanasFormatosDe(operacionActual).length) document.getElementById('cronGrupoTecnicos').style.display = '';
-    if (rehacerCron) cronMostrarSubTab(cronActiva, { enPortada: _cronEnPortada() });
-    if (_cronEnPortada()) _cronPonerPortada();
+    if (rehacerCron) cronMostrarSubTab(cronActiva, { enPortada: _enPortada('cronograma') });
+    if (_enPortada('cronograma')) _ponerPortada('cronograma');
   }
   if (rehacerVars) abrirVariables(varsActiva);
+  else if (varsAbierta) {
+    _formatosPrepararVariables();
+    if (_enPortada('variables')) _ponerPortada('variables');
+  }
 }
 
 /** Las columnas de la hoja de una pestaña: las de siempre y una por cada
@@ -685,7 +690,7 @@ function _formatosPrepararVariables() {
       b.dataset.vartab = p.key;
       b.dataset.variablesFormato = p.key;
       b.setAttribute('data-onclick', `variablesMostrarSubTab('${p.key}')`);
-      b.innerHTML = _ICONO_LECTURA + ' ' + esc(p.label);
+      b.innerHTML = _iconoReporte(p.label) + ' ' + esc(p.label);
       primera.parentElement.appendChild(b);
     }
     let panel = document.getElementById('varSub-' + p.key);

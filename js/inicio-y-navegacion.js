@@ -433,15 +433,15 @@ function _hashDeRuta(ruta) { return '#/' + String(ruta).split('/').map(encodeURI
 /** Pone la dirección de la pantalla que se abre: un paso nuevo en el
  *  historial, o el mismo paso si se llegó con "atrás" o se pide reemplazar.
  *  Volver a abrir el panel en el que ya se está no suma pasos. El paso que
- *  se da desde la portada de Reportes queda marcado (desdePortada), y la
- *  marca sigue al cambiar de un reporte a otro (ver _cronRutaPortada). */
+ *  se da desde una portada queda marcado (desdePortada), y la marca sigue
+ *  al cambiar de una pestaña a otra (ver _rutaPortada, en portada.js). */
 function _rutaNavegar(ruta, { reemplazar = false, desdePortada = false } = {}) {
   if (!ruta || ruta === _rutaActual) return;
   if (!ruta.includes('/') && _rutaActual.split('/')[0] === ruta && !reemplazar) return;
   _rutaActual = ruta;
   try {
     if (reemplazar || _rutaPorHistorial || !location.hash) {
-      const marcado = !!history.state?.desdePortada && ruta.startsWith('cronograma/');
+      const marcado = !!history.state?.desdePortada && ruta.includes('/') && String(history.state.ruta).split('/')[0] === ruta.split('/')[0];
       history.replaceState({ ruta, desdePortada: marcado }, '', _hashDeRuta(ruta));
     } else history.pushState({ ruta, desdePortada }, '', _hashDeRuta(ruta));
   } catch (_) { /* el navegador no deja cambiar la dirección (archivo local): se sigue sin ruta */ }
@@ -459,6 +459,9 @@ function _irARuta(ruta, { empujar = false } = {}) {
   _rutaPorHistorial = !empujar;
   try {
     if (panel === 'nueva' && consulta) _abrirOrdenDesdeEnlace(new URLSearchParams(consulta));
+    // De una pestaña a su portada: no se vuelve a abrir la pantalla, para no
+    // perder lo que se dejó a medias en ella.
+    else if (!sub && panel !== 'cronograma' && PORTADAS[panel] && document.querySelector(`#panel-${panel}.active.con-portada`)) irAPortada(panel);
     else if (panel === 'orden' && sub) {
       if (allOrdenes.some(o => o.NumeroOrden === sub || String(o.id) === sub)) verDetalle(sub);
       else { aviso('La orden ' + sub + ' no está en esta sede o todavía no ha cargado.', 'info'); showPanel('lista'); }
@@ -1342,7 +1345,8 @@ function refrescarPanelActual() {
   _ultimaCargaOrdenesMs = 0; // forzar relectura de Sheets aunque esté "fresco"
   if (name === 'inicio') { if (operacionAutenticada) cargarOrdenes().then(renderPendientes); return; }
   // Dentro de un reporte se actualiza ese reporte, sin volver a la portada.
-  if (name === 'cronograma' && !_cronEnPortada()) { inicializarPanelCronograma(activo.querySelector('.inv-subtab.active')?.dataset.crontab); return; }
+  if (name === 'cronograma' && !_enPortada('cronograma')) { inicializarPanelCronograma(activo.querySelector('.inv-subtab.active')?.dataset.crontab); return; }
+  if (name === 'configuracion' && !_enPortada('configuracion')) { inicializarPanelConfiguracion(_cfgSubActual); return; }
   showPanel(name);
 }
 

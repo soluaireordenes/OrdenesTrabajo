@@ -2931,9 +2931,10 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       cronMostrarSubTab('temporal'); await espera(400);
       const casilla = document.querySelector('.casilla-toque input');
       const medidaCasilla = casilla ? Math.round(casilla.getBoundingClientRect().width) + 'x' + Math.round(casilla.getBoundingClientRect().height) : 'sin casillas';
-      // Reportes ya no tiene filas que se deslizan (tiene portada): Inventario sí.
-      abrirInventario('zipaquira'); await espera(200);
-      const fila = document.querySelector('#panel-inventario .subtabs');
+      // Las pantallas con muchas pestañas tienen portada: la fila que se
+      // desliza queda en las que tienen pocas, como el Empalme.
+      operacionActual = 'zipaquira2'; showPanel('empalme'); await espera(300);
+      const fila = document.querySelector('#panel-empalme .subtabs');
       return { inicio: fila.scrollLeft, clases: [...fila.classList].filter(c => c.startsWith('mas-')).join(','),
         flecha: getComputedStyle(fila, '::after').content, texto: parseFloat(getComputedStyle(document.querySelector('[id^="cronTexto_"]')).fontSize), pestana: parseFloat(getComputedStyle(fila.querySelector('.inv-subtab')).fontSize),
         casilla: medidaCasilla,
@@ -4483,7 +4484,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       return out;
     });
     check('Variables Zipaquirá 2: en el menú y el panel solo Compresores, Entrega de Turno, Secadores y Bombas de Vacío; un apartado que no tiene abre el primero; los compresores de su reporte por grupo, los IR incluidos',
-      r.menu === 'Compresores, Entrega de Turno, Secadores, Bombas de Vacío' && r.pestanas === 'compresores,entregasala,z2sec,z2vac' && r.abre === 'compresores'
+      r.menu === 'Todas las variables, Compresores, Entrega de Turno, Secadores, Bombas de Vacío' && r.pestanas === 'compresores,entregasala,z2sec,z2vac' && r.abre === 'compresores'
       && r.gruposEquipo === 'Baja Presión:10 | Alta Presión:12' && r.conIR, r);
     check('Variables Zipaquirá 2: un compresor grafica las variables de su formato y, con reportes de antes, las del formato anterior que tienen datos (rotuladas); lecturas ordenadas por la hora en que se guardaron, sin las eliminadas',
       r.rc.graficas === 4 && r.rc.grupos === 'Presiones | Motor | Arrancador (Baja Presión) (formato anterior) | Sistema (Baja Presión) (formato anterior)'
@@ -5250,7 +5251,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       const fila = document.querySelector('#cronGrupoTecnicos .cron-grupo-tabs');
       out.mosaico = new Set([...fila.querySelectorAll('.inv-subtab')].filter(b => b.offsetWidth).map(b => b.offsetLeft)).size + ' columnas, ' + (fila.scrollWidth > fila.clientWidth ? 'se desliza' : 'sin deslizar');
       cronMostrarSubTab('presiondrycooler'); await espera(50);
-      out.barra = document.querySelector('.cron-volver').offsetHeight + ' ' + document.getElementById('cronBarraNombre').textContent + ' ' + fila.offsetWidth;
+      out.barra = document.querySelector('.portada-volver').offsetHeight + ' ' + document.getElementById('cronBarraNombre').textContent + ' ' + fila.offsetWidth;
       out.anchoPagina = document.documentElement.scrollWidth;
       // Novedades: la acción va debajo del título, que no se parte en tres líneas.
       showPanel('novedades'); await espera(100);
@@ -5264,21 +5265,20 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       out.menuSigueAbierto = sb.classList.contains('abierto') && !!sb.querySelector('[data-onclick="limpiarCacheLocal()"]');
       sb.querySelector('[data-onclick="showPanel(\'pendientes\')"]')?.click(); await espera(50);
       out.opcionCierra = !sb.classList.contains('abierto');
-      // N-03: Inventario y Plan, igual que Reportes: una fila que se desliza,
-      // con la elegida a la vista y el borde difuminado solo donde hay más.
+      // N-03: donde no hay portada (el Empalme, el Plan de Zipaquirá 2), una
+      // fila que se desliza, con la elegida a la vista y el borde difuminado
+      // solo donde hay más.
       const estado = f => {
         const a = f.querySelector('.inv-subtab.active'), ft = f.getBoundingClientRect(), at = a.getBoundingClientRect();
         return new Set([...f.querySelectorAll('.inv-subtab')].filter(t => t.offsetWidth).map(t => t.offsetTop)).size + ' fila | '
           + ([...f.classList].filter(c => c.startsWith('mas-')).sort().join(',') || 'sin difuminar') + ' | ' + (at.left >= ft.left - 1 && at.right <= ft.right + 1 ? 'a la vista' : 'tapada');
       };
-      abrirInventario('zipaquira'); await espera(200);
-      const fi = document.querySelector('#panel-inventario .subtabs');
-      out.inv = [estado(fi)];
-      invMostrarSubTab('stock'); await espera(50); out.inv.push(estado(fi));
-      invMostrarSubTab('reportes'); await espera(50); out.inv.push(estado(fi));
-      invMostrarSubTab('proveedores'); await espera(50); out.inv.push(estado(fi));
-      abrirPlanMantenimiento('zipaquira'); await espera(200);
-      pmMostrarSubTab('informetrimestral'); await espera(50);
+      operacionActual = 'zipaquira2'; showPanel('empalme'); await espera(300);
+      const fi = document.querySelector('#panel-empalme .subtabs'), nombres = [...fi.querySelectorAll('.inv-subtab')].map(t => t.dataset.emptab);
+      out.emp = [estado(fi)];
+      for (const n of [nombres[1], nombres.at(-1)]) { empMostrarSubTab(n); await espera(50); out.emp.push(estado(fi)); }
+      abrirPlanMantenimiento('zipaquira2'); await espera(200);
+      pmMostrarSubTab('configinformes'); await espera(50);
       out.plan = estado(document.querySelector('#panel-planmantenimiento .subtabs'));
       out.anchoModulos = document.documentElement.scrollWidth;
       return out;
@@ -5287,9 +5287,9 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       m.mosaico === '3 columnas, sin deslizar' && m.barra === '44 Presión Drycooler 0' && m.anchoPagina <= 390, m);
     check('Orden (celular): en Novedades la acción va debajo del título, que usa todo el ancho', m.accionDebajo && m.tituloAncho, m);
     check('Orden (celular): desplegar un grupo del menú no lo cierra; elegir una opción sí', m.menuSigueAbierto && m.opcionCierra, m);
-    check('Subpestañas (N-03, celular): Inventario y Plan son una fila que se desliza como Reportes; la elegida queda a la vista y solo se difumina el borde por donde hay más',
-      JSON.stringify(m.inv) === JSON.stringify(['1 fila | mas-der | a la vista', '1 fila | mas-der,mas-izq | a la vista', '1 fila | mas-der,mas-izq | a la vista', '1 fila | mas-izq | a la vista'])
-      && m.plan === '1 fila | mas-der,mas-izq | a la vista' && m.anchoModulos <= 390, { inv: m.inv, plan: m.plan, ancho: m.anchoModulos });
+    check('Subpestañas (N-03, celular): donde no hay portada son una fila que se desliza; la elegida queda a la vista y solo se difumina el borde por donde hay más',
+      m.emp[0] === '1 fila | mas-der | a la vista' && /^1 fila \| mas-(der|izq|der,mas-izq) \| a la vista$/.test(m.emp[1]) && m.emp[2] === '1 fila | mas-izq | a la vista'
+      && m.plan === '1 fila | sin difuminar | a la vista' && m.anchoModulos <= 390, { emp: m.emp, plan: m.plan, ancho: m.anchoModulos });
     check('Orden: sin errores de JS', pc.errs.length === 0 && cel.errs.length === 0, { pc: pc.errs.slice(0, 2), cel: cel.errs.slice(0, 2) });
     await cel.ctx.close();
   }
@@ -9056,7 +9056,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     const menuAbierto = await p.evaluate(() => document.getElementById('sidebarOperaciones').classList.contains('abierto'));
     // Ahora sí vuelve a la pantalla anterior, y luego a Inicio.
     const vuelvePortada = await atras();
-    vuelvePortada.portada = await p.evaluate(() => _cronEnPortada());
+    vuelvePortada.portada = await p.evaluate(() => _enPortada('cronograma'));
     const vuelve = await atras();
     const vuelveInicio = await atras();
     // Adelante y el detalle de una orden.
@@ -9333,7 +9333,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     const mosaico = p => p.evaluate(() => {
       const ver = [...document.querySelectorAll('#panel-cronograma .cron-grupo-tabs > button')].filter(b => b.offsetParent);
       return {
-        portada: _cronEnPortada(), reporteDebajo: [...document.querySelectorAll('#panel-cronograma .inv-subpanel')].some(x => x.offsetParent),
+        portada: _enPortada('cronograma'), reporteDebajo: [...document.querySelectorAll('#panel-cronograma .inv-subpanel')].some(x => x.offsetParent),
         botones: ver.map(b => b.dataset.crontab || b.id).join(','), destacado: ver.filter(b => b.classList.contains('destacado')).map(b => b.dataset.crontab).join(','),
         columnas: new Set(ver.filter(b => !b.classList.contains('destacado')).map(b => b.offsetLeft)).size,
         seSalen: ver.filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.textContent.trim()), pequenos: ver.filter(b => b.offsetHeight < 60 || b.offsetWidth < 60).length,
@@ -9347,42 +9347,42 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
         const fake = sheetsEnMemoria();
         const { ctx, p, errs } = await entrar(cel, 'zipaquira', 'operario', fake);
         await p.evaluate(() => { showPanel('inicio'); showPanel('cronograma'); });
-        await p.waitForFunction(() => document.querySelector('.cron-hero-avance'), null, { timeout: 8000 });
+        await p.waitForFunction(() => document.querySelector('.portada-hero-avance'), null, { timeout: 8000 });
         const out = { entrada: await mosaico(p) };
-        out.turno = await p.evaluate(() => document.querySelector('.destacado .cron-hero-datos').textContent.replace(/\s+/g, ' ').trim());
+        out.turno = await p.evaluate(() => document.querySelector('.destacado .portada-hero-datos').textContent.replace(/\s+/g, ' ').trim());
         // Una actividad con respuesta suma en el avance, sin volver a leer.
-        out.avance = await p.evaluate(() => { document.querySelector('#cronogramaContenido input[id^="cronCheck_"]').disabled = true; _cronPintarPortada(); return document.querySelector('.cron-hero-avance').textContent.trim(); });
+        out.avance = await p.evaluate(() => { document.querySelector('#cronogramaContenido input[id^="cronCheck_"]').disabled = true; _cronPintarPortada(); return document.querySelector('.portada-hero-avance').textContent.trim(); });
         // Un toque abre el reporte; "‹ Reportes" vuelve sin dejar pasos de más.
         await p.tap('[data-crontab="secadores"]'); await p.waitForTimeout(300);
         out.abierto = await p.evaluate(() => ({ hash: location.hash, pasos: history.length, activo: document.querySelector('#cronSub-secadores').offsetParent !== null, barra: document.getElementById('cronBarraNombre').textContent,
           pestanas: !!document.querySelector('.cron-grupos').offsetParent, titulos: document.querySelectorAll('#panel-cronograma h1').length, foco: document.activeElement.id, arriba: scrollY }));
-        await p.tap('.cron-volver'); await p.waitForTimeout(300);
+        await p.tap('.portada-volver'); await p.waitForTimeout(300);
         out.volvio = await mosaico(p);
         await p.tap('[data-crontab="z1vib"]'); await p.waitForTimeout(300);
         await p.evaluate(() => history.back()); await p.waitForTimeout(400);
-        out.atras = await p.evaluate(() => location.hash + ' ' + _cronEnPortada());
+        out.atras = await p.evaluate(() => location.hash + ' ' + _enPortada('cronograma'));
         await p.evaluate(() => history.back()); await p.waitForTimeout(400);
         out.antes = await p.evaluate(() => location.hash);
         // El buscador, junto al título; el botón flotante no tapa ningún reporte.
         await p.evaluate(() => showPanel('cronograma')); await p.waitForTimeout(300);
-        out.buscador = await p.evaluate(() => { const f = document.getElementById('btnBuscarGlobal'); const r = [!!f.offsetWidth]; document.querySelector('.cron-buscar').click(); r.push(document.getElementById('overlayBuscar').classList.contains('abierto')); cerrarBuscadorGlobal(); cronMostrarSubTab('temporal'); r.push(!!f.offsetWidth); return r.join(); });
+        out.buscador = await p.evaluate(() => { const f = document.getElementById('btnBuscarGlobal'); const r = [!!f.offsetWidth]; document.querySelector('.portada-buscar').click(); r.push(document.getElementById('overlayBuscar').classList.contains('abierto')); cerrarBuscadorGlobal(); cronMostrarSubTab('temporal'); r.push(!!f.offsetWidth); return r.join(); });
         // La entrega de turno: un toque y queda a la vista, debajo del encabezado.
         await p.evaluate(() => showPanel('cronograma')); await p.waitForTimeout(400);
         await p.tap('#cronAtajoEntrega'); await p.waitForTimeout(500);
         out.entrega = await p.evaluate(() => Math.round(document.getElementById('cronEntregaTurnoWrap').getBoundingClientRect().top - document.querySelector('.app-header').getBoundingClientRect().bottom));
         await p.fill('#et_novedadesTurno', 'Fuga en la línea verde'); await p.waitForTimeout(500);
-        await p.tap('.cron-volver'); await p.waitForTimeout(300);
+        await p.tap('.portada-volver'); await p.waitForTimeout(300);
         const aviso = () => p.evaluate(() => [...document.querySelectorAll('.cron-grupo-tabs > button[data-aviso]')].map(b => b.textContent.trim() + ': ' + b.dataset.aviso).join(','));
         out.sinTerminar = await aviso();
         await p.evaluate(() => { _borradorBorrar('entregaTurno'); _cronPintarPortada(); });
         out.terminado = await aviso();
         // "Actualizar" deslizando, dentro de un reporte, se queda en él.
         await p.tap('[data-crontab="compresores"]'); await p.waitForTimeout(300);
-        out.refresco = await p.evaluate(async () => { refrescarPanelActual(); await new Promise(x => setTimeout(x, 300)); return location.hash + ' ' + _cronEnPortada(); });
+        out.refresco = await p.evaluate(async () => { refrescarPanelActual(); await new Promise(x => setTimeout(x, 300)); return location.hash + ' ' + _enPortada('cronograma'); });
         // Inicio: "Reporte de esta hora" va directo a las actividades del turno.
         await p.evaluate(() => { showPanel('inicio'); renderAccesosInicio(0); }); await p.waitForTimeout(200);
         await p.tap('#accesoReporteBtn'); await p.waitForTimeout(300);
-        out.directo = await p.evaluate(() => location.hash + ' ' + _cronEnPortada());
+        out.directo = await p.evaluate(() => location.hash + ' ' + _enPortada('cronograma'));
         // Llega la configuración de la sede con la portada abierta: no se pierde ningún botón.
         await p.evaluate(() => showPanel('cronograma')); await p.waitForTimeout(300);
         await p.evaluate(() => _formatosRehacer());
@@ -9419,13 +9419,13 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
           const { ctx, p, errs } = await entrar(cel, sede, 'admin', sheetsEnMemoria());
           await p.evaluate(() => showPanel('cronograma')); await p.waitForTimeout(900);
           out[sede] = await mosaico(p);
-          out[sede].titulo = await p.evaluate(() => document.querySelector('.destacado .cron-hero-titulo')?.textContent || '');
+          out[sede].titulo = await p.evaluate(() => document.querySelector('.destacado .portada-hero-titulo')?.textContent || '');
           // Todos abren su reporte al tocarlos.
           out[sede].noAbren = [];
           for (const k of out[sede].botones.split(',')) {
             await p.evaluate(k => document.querySelector(`.inv-subtab[data-crontab="${k}"]`).click(), k); await p.waitForTimeout(60);
             if (!await p.evaluate(k => location.hash === '#/cronograma/' + k && !!document.getElementById('cronSub-' + k).offsetParent, k)) out[sede].noAbren.push(k);
-            await p.evaluate(() => cronIrAPortada()); await p.waitForTimeout(80);
+            await p.evaluate(() => irAPortada('cronograma')); await p.waitForTimeout(80);
           }
           // El admin ve "Observaciones", el nombre de una palabra más largo: a
           // 360 px y con una letra muy ancha tampoco se sale.
@@ -9441,7 +9441,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
         await p.evaluate(() => showPanel('cronograma')); await p.waitForTimeout(900);
         const out = { entrada: await mosaico(p) };
         await p.click('[data-crontab="drycoolers"]'); await p.waitForTimeout(300);
-        const pestana = () => p.evaluate(() => { const t = document.querySelector('.inv-subtab.active'); return t.dataset.crontab + ' ' + getComputedStyle(t).backgroundColor + ' ' + (t.offsetHeight < 50) + ' ' + !!document.querySelector('.cron-barra').offsetParent; });
+        const pestana = () => p.evaluate(() => { const t = document.querySelector('.inv-subtab.active'); return t.dataset.crontab + ' ' + getComputedStyle(t).backgroundColor + ' ' + (t.offsetHeight < 50) + ' ' + !!document.querySelector('.portada-barra').offsetParent; });
         out.dentro = await pestana();
         await p.click('[data-crontab="decorado"]'); await p.waitForTimeout(200);
         out.otra = await pestana();
@@ -9480,6 +9480,165 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     check('Portada de Reportes (computador): se entra al mosaico y dentro de un reporte siguen las pestañas, para cambiar con un clic; sin animación si el equipo pide menos movimiento',
       pc.entrada.portada && pc.entrada.columnas >= 5 && /^drycoolers rgb\(2, 69, 122\) true false$/.test(pc.dentro) && /^decorado rgb\(2, 69, 122\) true false$/.test(pc.otra) && pc.sinMovimiento === 'none', pc);
     check('Portada de Reportes: sin errores de JS', [z1.errs, pc.errs, ...Object.values(otras).map(o => o.errs)].flat().length === 0, { z1: z1.errs, pc: pc.errs });
+  }
+  {
+    // Portadas de Variables, Configuración, Plan de Mantenimiento e Inventario
+    // (v261): la misma de Reportes. Donde hay menos de cuatro pestañas, no.
+    const { devices } = require('playwright');
+    const entrar = async (opc, sede, rol) => {
+      const ctx = await b.newContext({ timezoneId: 'America/Bogota', serviceWorkers: 'block', ...opc }); const fake = sheetsEnMemoria();
+      await ctx.route('**/*.workers.dev/**', r => r.fulfill({ status: 404, contentType: 'application/json', body: '{"ok":false}' }));
+      await ctx.route('**/sheets/v4/**', fake.route);
+      const p = await ctx.newPage(); const errs = [];
+      p.on('pageerror', e => errs.push(String(e).slice(0, 200))); p.on('dialog', d => d.dismiss());
+      await p.goto(BASE, { waitUntil: 'load' }); await p.waitForTimeout(400);
+      await p.evaluate(([s, rol]) => {
+        document.getElementById('loginOverlay')?.remove();
+        googleAccessToken = 'SESS.x'; usuarioRol = rol; currentUser = { name: 'Ana Prueba', email: 'ana@x', initials: 'AP' };
+        operacionActual = s; operacionAutenticada = true; GOOGLE_CONFIG.spreadsheetId = OPERACIONES[s].spreadsheetId;
+        document.body.classList.add('autenticado'); _aplicarRolUI(); renderSidebarOperaciones();
+        // El inventario, de mentira: 10 productos, 2 agotados y 3 por debajo del mínimo.
+        window._lecturasStock = 0; window._agotados = 2;
+        window.obtenerStockInventarioDirecto = async () => { window._lecturasStock++; return Array.from({ length: 10 }, (_, i) => ({ codigo: 'P' + i, nombre: 'Filtro ' + i, tipo: 'Repuestos', cantidad: i < window._agotados ? 0 : i < 5 ? 1 : 9, stockMin: 2, valorTotal: 1000 })); };
+      }, [sede, rol]);
+      return { ctx, p, errs };
+    };
+    const ABRIR = { variables: 'abrirVariables()', configuracion: "showPanel('configuracion')", planmantenimiento: 'abrirPlanMantenimiento(operacionActual)', inventario: 'abrirInventario(operacionActual)' };
+    const abrir = async (p, k) => { await p.evaluate(f => { (0, eval)(f); }, ABRIR[k]); await p.waitForTimeout(450); };
+    const ver = (p, k) => p.evaluate(k => {
+      const panel = document.getElementById('panel-' + k), marca = PORTADAS[k].marca;
+      const tabs = [...panel.querySelectorAll('.portada-tabs > button')].filter(x => x.offsetParent), sueltas = tabs.filter(x => !x.matches('.destacado, .sola'));
+      return { activo: panel.classList.contains('active'), portada: _enPortada(k), debajo: [...panel.querySelectorAll('.inv-subpanel')].some(x => x.offsetParent), hash: location.hash, pasos: history.length,
+        tabs: tabs.map(x => x.dataset[marca]).join(','), columnas: new Set(sueltas.map(x => x.offsetLeft)).size, sola: tabs.filter(x => x.classList.contains('sola')).map(x => x.dataset[marca] + ' ' + (x.offsetWidth > 300)).join(),
+        seSalen: tabs.filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent.trim()), pequenos: tabs.filter(x => x.offsetHeight < 60).length, ancho: document.documentElement.scrollWidth - innerWidth,
+        alto: tabs.length ? Math.round(tabs.at(-1).getBoundingClientRect().bottom + scrollY) : 0, barra: panel.querySelector('.portada-barra').offsetParent ? panel.querySelector('.portada-barra').innerText.replace(/\s+/g, ' ').trim() : '' };
+    }, k);
+    const cel = { ...devices['iPhone 13'] };
+    const [z1, otras, pc] = await Promise.all([
+      (async () => {
+        const { ctx, p, errs } = await entrar(cel, 'zipaquira', 'admin');
+        const out = { entrada: {}, abierta: {}, volvio: {}, atras: {}, antes: {}, angosta: {} };
+        const TOCAR = { variables: 'secadores', configuracion: 'alertas', planmantenimiento: 'informeanual', inventario: 'stock' };
+        for (const k of Object.keys(ABRIR)) {
+          await p.evaluate(() => showPanel('inicio'));
+          await abrir(p, k); out.entrada[k] = await ver(p, k);
+          const boton = `#panel-${k} [data-onclick$="'${TOCAR[k]}')"]`;
+          await p.tap(boton); await p.waitForTimeout(250); out.abierta[k] = await ver(p, k);
+          await p.tap(`#panel-${k} .portada-volver`); await p.waitForTimeout(300); out.volvio[k] = await ver(p, k);
+          await p.tap(boton); await p.waitForTimeout(250);
+          await p.evaluate(() => history.back()); await p.waitForTimeout(350); out.atras[k] = await ver(p, k);
+          await p.evaluate(() => history.back()); await p.waitForTimeout(350); out.antes[k] = await p.evaluate(() => location.hash);
+        }
+        // Inventario: el recuadro grande dice cómo está el stock, con una sola
+        // lectura, y se pone al día al volver después de un movimiento.
+        out.stock = await p.evaluate(async () => {
+          const espera = ms => new Promise(x => setTimeout(x, ms)), dice = () => document.querySelector('#panel-inventario .portada-hero-datos').innerText.replace(/\s+/g, ' ').trim();
+          Object.keys(_stockPantalla).forEach(k => delete _stockPantalla[k]); window._lecturasStock = 0;
+          abrirInventario('zipaquira'); await espera(300); const r = [dice(), window._lecturasStock];
+          invMostrarSubTab('dashboard'); await espera(200); r.push(document.getElementById('invKpiSinStock').textContent, window._lecturasStock);
+          invMostrarSubTab('movimiento'); window._agotados = 4; Object.keys(_stockPantalla).forEach(k => delete _stockPantalla[k]);
+          irAPortada('inventario'); await espera(300); r.push(dice());
+          Object.keys(_stockPantalla).forEach(k => delete _stockPantalla[k]);
+          const real = window.obtenerStockInventarioDirecto; window.obtenerStockInventarioDirecto = async () => { throw new Error('sin señal'); };
+          invMostrarSubTab('movimiento'); irAPortada('inventario'); await espera(200); r.push(dice()); window.obtenerStockInventarioDirecto = real;
+          return r;
+        });
+        // Configuración: volver a la portada con algo a medio editar no lo pierde.
+        await abrir(p, 'configuracion');
+        await p.evaluate(() => cfgMostrarSubTab('plantillas')); await p.waitForTimeout(100);
+        out.edicion = await p.evaluate(async () => {
+          const espera = ms => new Promise(x => setTimeout(x, ms));
+          [...document.querySelectorAll('#cfgPlantillas button')].find(x => /Nueva plantilla/.test(x.textContent)).click(); await espera(80);
+          history.back(); await espera(300);
+          const aviso = [...document.querySelectorAll('#panel-configuracion [data-aviso]')].map(x => _portadaNombreTab(x) + ': ' + x.dataset.aviso).join();
+          document.querySelector('#panel-configuracion [data-cfgtab="plantillas"]').click(); await espera(80);
+          const sigue = !!_cfgEdicion && !!document.querySelector('#cfgPlantillas input');
+          refrescarPanelActual(); await espera(150);
+          return [_enPortada('configuracion'), aviso, sigue, location.hash];
+        });
+        // El menú abre la portada de Variables; desplegado, también cada una.
+        out.menu = await p.evaluate(() => { showPanel('inicio'); sidebarGrupoExpandido.variables = false; renderSidebarOperaciones(); const f = document.querySelector('#sidebarOperaciones [data-onclick="abrirVariables()"]'); f.click();
+          return [f.textContent.trim(), _enPortada('variables'), document.querySelector('#sidebarOperaciones [aria-current="page"][data-onclick^="abrirVariables"]')?.textContent.trim()].join('|'); });
+        // "Desde" y "Hasta" no se montan, y el filtro del informe cabe en su tarjeta.
+        out.campos = [];
+        for (const width of [390, 360, 320]) {
+          await p.setViewportSize({ width, height: 700 });
+          out.campos.push(await p.evaluate(async () => {
+            abrirVariables('compresores'); await new Promise(x => setTimeout(x, 100));
+            const c = id => document.getElementById(id).getBoundingClientRect(), d = c('varDesde-compresores'), h = c('varHasta-compresores'), caja = document.querySelector('#varContenido-compresores').getBoundingClientRect();
+            const r = [d.right <= h.left + 1 || d.bottom <= h.top + 1, h.right <= caja.right + 1];
+            abrirPlanMantenimiento('zipaquira'); pmMostrarSubTab('informetrimestral'); await pmRenderInformeTrimestral();
+            const f = document.getElementById('pmTipo-trimestral'); r.push(f.getBoundingClientRect().right <= f.closest('.card-body').getBoundingClientRect().right); return r.join();
+          }));
+        }
+        // 360 px y una letra más ancha: ningún nombre se sale.
+        await p.setViewportSize({ width: 360, height: 660 });
+        await p.addStyleTag({ content: '* { font-family: "DejaVu Sans", Verdana, sans-serif !important; }' });
+        for (const k of Object.keys(ABRIR)) { await p.evaluate(() => showPanel('inicio')); await abrir(p, k); out.angosta[k] = await ver(p, k); }
+        out.errs = errs; await ctx.close(); return out;
+      })(),
+      (async () => {
+        const out = {};
+        for (const [sede, rol] of [['zipaquira2', 'admin'], ['peru', 'operario'], ['zipaquira', 'operario']]) {
+          const { ctx, p, errs } = await entrar(cel, sede, rol); const o = out[sede + ' ' + rol] = { noAbren: [], errs };
+          for (const k of Object.keys(ABRIR)) {
+            if (k === 'configuracion' && rol === 'operario') continue;
+            await p.evaluate(() => showPanel('inicio')); await abrir(p, k); o[k] = await ver(p, k);
+            if (!o[k].portada) continue;
+            // Todas abren lo suyo al tocarlas.
+            for (const sub of o[k].tabs.split(',')) {
+              await p.evaluate(([k, sub]) => [...document.querySelectorAll(`#panel-${k} .portada-tabs > button`)].find(x => x.dataset[PORTADAS[k].marca] === sub).click(), [k, sub]); await p.waitForTimeout(50);
+              if (!await p.evaluate(([k, sub]) => location.hash === '#/' + k + '/' + sub && !_enPortada(k) && !!document.querySelector(`#panel-${k} .inv-subpanel.active`).offsetParent, [k, sub])) o.noAbren.push(k + '/' + sub);
+              await p.evaluate(k => irAPortada(k), k); await p.waitForTimeout(60);
+            }
+          }
+          if (sede === 'peru') {
+            // La configuración de la sede llega con Variables abierta: no se pierde ninguna.
+            o.tarde = await p.evaluate(() => {
+              const v = () => [...document.querySelectorAll('#panel-variables .portada-tabs > button')].filter(x => getComputedStyle(x).display !== 'none').map(x => x.dataset.vartab).join();
+              abrirVariables(); const antes = v(); _formatosRehacer(); const enPortada = v() === antes && _enPortada('variables');
+              variablesMostrarSubTab('compresores'); _formatosRehacer(); return [enPortada, v() === antes, _enPortada('variables')].join();
+            });
+          }
+          await ctx.close();
+        }
+        return out;
+      })(),
+      (async () => {
+        const { ctx, p, errs } = await entrar({ viewport: { width: 1366, height: 900 } }, 'zipaquira', 'admin'); const out = { errs };
+        for (const [k, sub] of [['variables', 'secadores'], ['configuracion', 'listas'], ['planmantenimiento', 'horas'], ['inventario', 'lotes']]) {
+          await abrir(p, k); const e = await ver(p, k);
+          await p.click(`#panel-${k} [data-onclick$="'${sub}')"]`); await p.waitForTimeout(150); const d = await ver(p, k);
+          out[k] = [e.portada, e.columnas >= 4, d.portada, d.tabs === e.tabs, d.barra === '', d.debajo, d.hash.endsWith('/' + sub)].join();
+        }
+        // Un enlace directo abre lo que dice, sin pasar por la portada.
+        out.enlace = await p.evaluate(async () => { showPanel('inicio'); _irARuta('variables/drycoolers', { empujar: true }); await new Promise(x => setTimeout(x, 100)); return location.hash + ' ' + _enPortada('variables'); });
+        await ctx.close(); return out;
+      })(),
+    ]);
+    const todas = Object.keys(ABRIR), nombres = { variables: 'Variables Secadores', configuracion: 'Configuración Alertas', planmantenimiento: 'Plan Informe Anual', inventario: 'Inventario Stock' };
+    check('Portadas (celular): Variables, Configuración, Plan de Mantenimiento e Inventario abren con todas sus pestañas a la vista, en tres columnas y casi sin bajar',
+      todas.every(k => { const e = z1.entrada[k]; return e.portada && !e.debajo && e.hash === '#/' + k && e.columnas === 3 && e.ancho <= 0 && e.alto <= 860 && e.seSalen.length === 0 && e.pequenos === 0; })
+      && z1.entrada.variables.tabs === 'compresores,secadores,emergencia,decorado,drycoolers,auxiliares,z1vac,z1vib,z1vdr' && z1.entrada.configuracion.tabs.split(',').length === 11
+      && z1.entrada.planmantenimiento.sola === 'configinformes true' && z1.entrada.inventario.sola === 'proveedores true', z1.entrada);
+    check('Portadas (celular): un toque abre con su nombre y "‹ …"; ese botón y el gesto de volver regresan sin pasos de más, y otro "atrás" sale de la pantalla',
+      todas.every(k => { const a = z1.abierta[k], v = z1.volvio[k]; return !a.portada && a.debajo && a.tabs === '' && a.barra === nombres[k] && a.pasos === z1.entrada[k].pasos + 1 && v.portada && v.hash === '#/' + k && z1.atras[k].portada && z1.atras[k].hash === '#/' + k && z1.antes[k] === '#/inicio'; }),
+      { abierta: todas.map(k => z1.abierta[k].barra), volvio: todas.map(k => z1.volvio[k].hash), atras: todas.map(k => z1.atras[k].hash), antes: z1.antes });
+    check('Portada de Inventario: el recuadro grande dice cómo está el stock con una sola lectura, se pone al día al volver y avisa si no se pudo leer',
+      JSON.stringify(z1.stock) === JSON.stringify(['10 productos 2 sin stock · 3 con stock bajo', 1, '2', 1, '10 productos 4 sin stock · 1 con stock bajo', 'Resumen del inventario No se pudieron leer las existencias']), z1.stock);
+    check('Portada de Configuración: volver con algo a medio editar no lo pierde (lo marca "Sin terminar"), y actualizar se queda en la pestaña',
+      JSON.stringify(z1.edicion) === JSON.stringify([false, 'Plantillas de orden: Sin terminar', true, '#/configuracion/plantillas']), z1.edicion);
+    check('Menú lateral: "Todas las variables" abre la portada de Variables y queda marcada', z1.menu === 'Todas las variables|true|Todas las variables', z1.menu);
+    check('Variables y Plan (celular): "Desde" y "Hasta" no se montan y el filtro del informe cabe en su tarjeta, hasta en 320 px', z1.campos.every(c => c === 'true,true,true'), z1.campos);
+    check('Portadas: a 360 px y con una letra más ancha ningún nombre se sale de su recuadro', todas.every(k => z1.angosta[k].portada && z1.angosta[k].seSalen.length === 0 && z1.angosta[k].ancho <= 0), todas.map(k => [k, z1.angosta[k].seSalen, z1.angosta[k].ancho]));
+    check('Portadas en las demás sedes y roles: solo donde hay cuatro pestañas o más (el Plan de Zipaquirá 2 sigue con sus dos), y todas abren lo suyo',
+      Object.values(otras).every(o => o.noAbren.length === 0) && otras['zipaquira2 admin'].variables.portada && otras['zipaquira2 admin'].inventario.portada
+      && !otras['zipaquira2 admin'].planmantenimiento.portada && otras['zipaquira2 admin'].planmantenimiento.tabs === 'registro,configinformes' && otras['zipaquira2 admin'].planmantenimiento.debajo && otras['zipaquira2 admin'].planmantenimiento.hash === '#/planmantenimiento/registro'
+      && otras['zipaquira operario'].planmantenimiento.tabs === 'registro,horas,programa2026,informetrimestral,informesemestral,informeanual' && !/producto/.test(otras['zipaquira operario'].inventario.tabs),
+      Object.fromEntries(Object.entries(otras).map(([k, o]) => [k, { noAbren: o.noAbren, plan: o.planmantenimiento.tabs, inv: o.inventario.tabs, vars: o.variables.tabs }])));
+    check('Portada de Variables: si la configuración de la sede llega tarde no se pierde ninguna pestaña, ni en la portada ni adentro', otras['peru operario'].tarde === 'true,true,false', otras['peru operario'].tarde);
+    check('Portadas (computador): se entra al mosaico y adentro siguen las pestañas; un enlace directo abre lo suyo', todas.every(k => pc[k] === 'true,true,false,true,true,true,true') && pc.enlace === '#/variables/drycoolers false', pc);
+    check('Portadas: sin errores de JS', [z1.errs, pc.errs, ...Object.values(otras).map(o => o.errs)].flat().length === 0, { z1: z1.errs, pc: pc.errs, otras: Object.values(otras).map(o => o.errs) });
   }
   await b.close();
   srv.close();

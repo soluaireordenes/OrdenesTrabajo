@@ -981,6 +981,7 @@ body.autenticado #btnBuscarGlobal {
   font-size: var(--fs-lg); font-weight: 800; line-height: 1.25; color: var(--brand); text-wrap: balance;
 }
 .seccion-titulo > .nav-icon { width: 20px; height: 20px; flex: none; }
+.titulo-sede::before { content: '— '; }
 .seccion-acciones { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 640px) {
   .seccion-encabezado { flex-direction: column; align-items: stretch; gap: 10px; }
@@ -1038,64 +1039,77 @@ body.autenticado #btnBuscarGlobal {
   .cron-grupos { gap: 8px; }
   .cron-grupo { gap: 2px; }
 }
-/* ── Portada de Reportes (portada-reportes.js) ──
-   Al entrar, las pestañas de los dos grupos son un mosaico con todos los
-   reportes a la vista, cada uno con el color de su familia de equipos; el
-   del turno va de primero y a todo lo ancho. Dentro de un reporte, en
-   computador vuelven a ser pestañas; en celular se esconden y queda la
-   barra "‹ Reportes". Los colores de familia solo pintan el dibujo y un
-   velo muy suave: el nombre va siempre en el color de texto. */
-.cron-grupos [data-familia]             { --fam: #0b67ad; }   /* aire comprimido */
-.cron-grupos [data-familia="turno"]       { --fam: #02457A; }
-.cron-grupos [data-familia="datos"]       { --fam: #4b5fc4; }
-.cron-grupos [data-familia="alerta"]      { --fam: #996207; }
-.cron-grupos [data-familia="personas"]    { --fam: #8b3f9e; }
-.cron-grupos [data-familia="herramienta"] { --fam: #56616f; }
-.cron-grupos [data-familia="formacion"]   { --fam: #267d43; }
-.cron-grupos [data-familia="secado"]      { --fam: #c2500c; }
-.cron-grupos [data-familia="agua"]        { --fam: #0b7d8a; }
-.cron-grupos [data-familia="decorado"]    { --fam: #a63c8c; }
-.cron-grupos [data-familia="emergencia"]  { --fam: #c62828; }
-.cron-grupos [data-familia="vacio"]       { --fam: #6b48c2; }
-.cron-grupos [data-familia="vibracion"]   { --fam: #c02a63; }
-:root[data-theme="dark"] .cron-grupos [data-familia="turno"] { --fam: #2b6f9e; }
+/* ── La portada (portada.js) ──
+   Al entrar a Reportes, Variables, Configuración, Plan de Mantenimiento o
+   Inventario, las pestañas son un mosaico con todas a la vista, cada una
+   con su color: el de su familia de equipos (data-familia) o el que se le
+   ponga (data-tono); la principal va de primera y a todo lo ancho. Adentro,
+   en computador vuelven a ser pestañas; en celular se esconden y queda la
+   barra "‹ Reportes". Los colores solo pintan el dibujo y un velo muy
+   suave: el nombre va siempre en el color de texto. */
+.con-portada :is([data-familia], [data-tono]) { --fam: #0b67ad; }   /* aire comprimido · azul */
+.con-portada :is([data-familia="turno"], [data-tono="marino"]) { --fam: #02457A; }
+.con-portada :is([data-familia="datos"], [data-tono="indigo"]) { --fam: #4b5fc4; }
+.con-portada :is([data-familia="alerta"], [data-tono="ambar"]) { --fam: #996207; }
+.con-portada :is([data-familia="personas"], [data-tono="morado"]) { --fam: #8b3f9e; }
+.con-portada :is([data-familia="herramienta"], [data-tono="gris"]) { --fam: #56616f; }
+.con-portada :is([data-familia="formacion"], [data-tono="verde"]) { --fam: #267d43; }
+.con-portada :is([data-familia="secado"], [data-tono="naranja"]) { --fam: #c2500c; }
+.con-portada :is([data-familia="agua"], [data-tono="turquesa"]) { --fam: #0b7d8a; }
+.con-portada :is([data-familia="decorado"], [data-tono="magenta"]) { --fam: #a63c8c; }
+.con-portada :is([data-familia="emergencia"], [data-tono="rojo"]) { --fam: #c62828; }
+.con-portada :is([data-familia="vacio"], [data-tono="violeta"]) { --fam: #6b48c2; }
+.con-portada :is([data-familia="vibracion"], [data-tono="rosado"]) { --fam: #c02a63; }
+:root[data-theme="dark"] .con-portada :is([data-familia="turno"], [data-tono="marino"]) { --fam: #2b6f9e; }
 
-.cron-barra, .cron-atajo, .cron-hero-datos, .cron-buscar { display: none; }
+.portada-barra, .portada-atajo, .portada-hero-datos, .portada-buscar, .portada-grupo { display: none; }
+.en-portada .portada-grupo { display: block; grid-column: 1 / -1; font-size: var(--fs-md); font-weight: 800; color: var(--text); }
+.en-portada .portada-grupo:not(:first-child) { margin-top: 8px; }
+/* Cuántas propuestas esperan aprobación, en la esquina de su recuadro. */
+.en-portada .portada-tabs .cfg-contador { position: absolute; top: 10px; right: 10px; }
 @media (max-width: 820px) {
   /* En la portada el buscador va junto al título: el botón flotante tapaba
      el último reporte de la fila. */
   .en-portada .seccion-encabezado { flex-direction: row; align-items: center; flex-wrap: nowrap; }
-  .en-portada .cron-buscar {
+  .en-portada .portada-buscar {
     flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0;
     border: 1px solid var(--border); border-radius: 50%; background: var(--surface); color: var(--brand); box-shadow: var(--shadow-sm); cursor: pointer;
   }
-  .en-portada .cron-buscar .nav-icon { width: 20px; height: 20px; }
-  body.autenticado:has(#panel-cronograma.active.en-portada) #btnBuscarGlobal { display: none; }
-  #panel-cronograma:not(.en-portada) .cron-grupos { display: none; }
+  .en-portada .portada-buscar .nav-icon { width: 20px; height: 20px; }
+  body.autenticado:has(.panel.active.en-portada) #btnBuscarGlobal { display: none; }
+  /* "Volver" (a Órdenes), como un botón redondo antes del título. */
+  .en-portada .seccion-acciones { order: -1; flex: none; }
+  .en-portada .seccion-encabezado .seccion-titulo { flex: 1; min-width: 0; }
+  .en-portada .seccion-encabezado:has(.seccion-acciones) .seccion-titulo > .nav-icon { display: none; }   /* ya está la flecha */
+  .en-portada .titulo-sede::before { content: none; }
+  .en-portada .titulo-sede { display: block; font-size: var(--fs-sm); font-weight: 600; color: var(--text2); }
+  .en-portada .seccion-acciones .btn { justify-content: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: 0; }
+  .en-portada .seccion-acciones .btn .nav-icon { width: 20px; height: 20px; margin: 0; }
+  .con-portada:not(.en-portada) :is(.cron-grupos, .portada-tabs, .seccion-acciones, .portada-intro) { display: none; }
   /* El título queda para el lector de pantalla: la barra ya lo dice. */
-  #panel-cronograma:not(.en-portada) .seccion-encabezado {
+  .con-portada:not(.en-portada) .seccion-encabezado {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0;
   }
-  #panel-cronograma:not(.en-portada) .cron-barra { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .con-portada:not(.en-portada) .portada-barra { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 }
-.cron-volver {
+.portada-volver {
   flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 16px 0 10px;
   border: 0; border-radius: 999px; background: var(--brand-fondo); color: #fff; cursor: pointer;
   font-family: inherit; font-size: var(--fs-sm); font-weight: 700; box-shadow: var(--shadow-sm);
 }
-.cron-volver .nav-icon { width: 20px; height: 20px; }
-.cron-barra-nombre { min-width: 0; font-size: var(--fs-md); font-weight: 800; line-height: 1.2; color: var(--brand); text-wrap: balance; }
-.cron-barra-nombre:focus { outline: none; }
+.portada-volver .nav-icon { width: 20px; height: 20px; }
+.portada-nombre { min-width: 0; font-size: var(--fs-md); font-weight: 800; line-height: 1.2; color: var(--brand); text-wrap: balance; }
+.portada-nombre:focus { outline: none; }
 
 .en-portada .inv-subpanel.active { display: none; }
 .en-portada .cron-grupos { gap: 20px; }
 .en-portada .cron-grupo { gap: 10px; }
 .en-portada .cron-grupo-titulo { font-size: var(--fs-md); font-weight: 800; color: var(--text); }
-.en-portada .cron-grupo-tabs {
+.en-portada .portada-tabs {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 12px;
   margin: 0; padding: 0; overflow: visible;
 }
-.en-portada .cron-grupo-tabs > button {
+.en-portada .portada-tabs > button {
   position: relative; isolation: isolate; overflow: hidden;
   display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
   min-height: 108px; padding: 14px; border: 1px solid var(--border); border-radius: 16px;
@@ -1105,59 +1119,60 @@ body.autenticado #btnBuscarGlobal {
   animation: mosaicoEntra .28s var(--ease) both; animation-delay: calc(var(--orden, 0) * 14ms);
 }
 @keyframes mosaicoEntra { from { opacity: 0; transform: translateY(14px) scale(.96); } }
-.en-portada .cron-grupo-tabs > button::before {
+.en-portada .portada-tabs > button::before {
   content: ''; position: absolute; inset: 0; z-index: -1; opacity: .09;
   background: radial-gradient(120% 90% at 0 0, var(--fam), transparent 78%);
 }
-:root[data-theme="dark"] .en-portada .cron-grupo-tabs > button::before { opacity: .3; }
-.en-portada .cron-grupo-tabs > button > .nav-icon:first-child {
+:root[data-theme="dark"] .en-portada .portada-tabs > button::before { opacity: .3; }
+.en-portada .portada-tabs > button > .nav-icon:first-child {
   width: 42px; height: 42px; padding: 10px; border-radius: 13px; background: var(--fam); color: #fff;
 }
 /* El candado de "Actividades", en la esquina. */
-.en-portada .cron-grupo-tabs > button:not(.destacado) > svg:not(:first-child) { position: absolute; top: 12px; right: 12px; }
-.en-portada .cron-grupo-tabs > button:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: var(--fam); }
-.en-portada .cron-grupo-tabs > button:active { transform: scale(.96); }
+.en-portada .portada-tabs > button:not(.destacado) > svg:not(:first-child) { position: absolute; top: 12px; right: 12px; }
+.en-portada .portada-tabs > button:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: var(--fam); }
+.en-portada .portada-tabs > button:active { transform: scale(.96); }
 /* "Sin terminar": hay un borrador de ese reporte en este celular. */
-.en-portada .cron-grupo-tabs > button[data-aviso]::after {
+.en-portada .portada-tabs > button[data-aviso]::after {
   content: attr(data-aviso); position: absolute; top: 12px; right: 10px; padding: 3px 8px; border-radius: 999px;
   background: var(--estado-alerta-bg); color: var(--estado-alerta-tx); border: 1px solid var(--estado-alerta-borde);
   font-size: var(--fs-xs); font-weight: 700; line-height: 1.2;
 }
 /* El reporte del turno: a todo lo ancho, con el turno y su avance. */
-.en-portada .cron-grupo-tabs > button.destacado {
+.en-portada .portada-tabs > button.destacado {
   grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 14px; row-gap: 2px;
   padding: 18px; border: 0; border-radius: 18px; color: #fff; font-size: var(--fs-sm); font-weight: 600;
   background: linear-gradient(120deg, #001848 0%, #02457A 48%, #016a93 100%); box-shadow: var(--shadow-md);
 }
-.en-portada .cron-grupo-tabs > button.destacado::before {
+.en-portada .portada-tabs > button.destacado::before {
   opacity: 1; background: radial-gradient(60% 120% at 100% 0, rgba(151,202,219,.32), transparent 70%);
 }
-.en-portada .cron-grupo-tabs > button.destacado > .nav-icon:first-child {
+.en-portada .portada-tabs > button.destacado > .nav-icon:first-child {
   grid-row: 1 / span 2; width: 54px; height: 54px; padding: 13px; border-radius: 16px; background: rgba(255,255,255,.16);
 }
-.en-portada .destacado .cron-hero-datos { grid-column: 2; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.cron-hero-titulo { font-size: var(--fs-lg); font-weight: 800; line-height: 1.2; text-wrap: balance; }
-.cron-hero-linea { font-size: var(--fs-sm); font-weight: 500; }
-.cron-hero-avance { display: flex; align-items: center; gap: 10px; margin-top: 6px; font-size: var(--fs-sm); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.cron-hero-barra { flex: 1; max-width: 320px; height: 8px; border-radius: 4px; background: rgba(255,255,255,.22); overflow: hidden; }
-.cron-hero-barra > span { display: block; height: 100%; width: 0; border-radius: 4px; background: #7ee2a0; }
+.en-portada .destacado .portada-hero-datos { grid-column: 2; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.portada-hero-titulo { font-size: var(--fs-lg); font-weight: 800; line-height: 1.2; text-wrap: balance; }
+.portada-hero-linea { font-size: var(--fs-sm); font-weight: 500; }
+.portada-hero-avance { display: flex; align-items: center; gap: 10px; margin-top: 6px; font-size: var(--fs-sm); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.portada-hero-barra { flex: 1; max-width: 320px; height: 8px; border-radius: 4px; background: rgba(255,255,255,.22); overflow: hidden; }
+.portada-hero-barra > span { display: block; height: 100%; width: 0; border-radius: 4px; background: #7ee2a0; }
 @media (max-width: 640px) {
   /* Tres por fila: los diecisiete de Zipaquirá caben casi en una pantalla. */
-  .en-portada .cron-grupo-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
-  .en-portada .cron-grupo-tabs > button { align-items: center; gap: 7px; min-height: 90px; padding: 10px 3px 8px; border-radius: 14px; font-size: 13px; text-align: center; overflow-wrap: anywhere; }
+  .en-portada .portada-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+  .en-portada .portada-tabs > button { align-items: center; gap: 7px; min-height: 90px; padding: 10px 3px 8px; border-radius: 14px; font-size: 13px; text-align: center; overflow-wrap: anywhere; }
   /* Con una letra muy ancha, "Observaciones" no cabe: se parte con guion
      antes que quedar cortada. Solo los nombres de una palabra: en los demás
      el guion partiría palabras que caben en el renglón de abajo. */
-  .en-portada .cron-grupo-tabs > button.una-palabra { -webkit-hyphens: auto; hyphens: auto; }
-  .en-portada .cron-grupo-tabs > button > .nav-icon:first-child { width: 38px; height: 38px; padding: 9px; border-radius: 12px; }
+  .en-portada .portada-tabs > button.una-palabra { -webkit-hyphens: auto; hyphens: auto; }
+  .en-portada .portada-tabs > button > .nav-icon:first-child { width: 38px; height: 38px; padding: 9px; border-radius: 12px; }
   .en-portada .cron-grupo:has(.destacado) .cron-grupo-titulo { display: none; }   /* el título de la pantalla ya está encima */
-  .en-portada .cron-grupo-tabs > button[data-aviso]::after { top: auto; bottom: 0; left: 0; right: 0; border-width: 1px 0 0; border-radius: 0; padding: 2px 4px; }
-  .en-portada .cron-grupo-tabs > button[data-aviso] { padding-bottom: 26px; }
-  .en-portada .cron-grupo-tabs > button.destacado { text-align: left; padding: 16px 14px; border-radius: 18px; }
+  .en-portada .portada-tabs > button[data-aviso]::after { top: auto; bottom: 0; left: 0; right: 0; border-width: 1px 0 0; border-radius: 0; padding: 2px 4px; }
+  .en-portada .portada-tabs > button[data-aviso] { padding-bottom: 26px; }
+  .en-portada .portada-tabs > button.destacado { text-align: left; padding: 16px 14px; border-radius: 18px; }
+  .en-portada .portada-tabs > button.sola { grid-column: 1 / -1; flex-direction: row; gap: 12px; min-height: 62px; padding: 10px 14px; text-align: left; }
   .en-portada .cron-grupos { gap: 16px; }
 }
-@media (max-width: 380px) { .en-portada .cron-grupo-tabs > button { font-size: var(--fs-xs); } }
-@media (prefers-reduced-motion: reduce) { .en-portada .cron-grupo-tabs > button { animation: none; transition: none; } }
+@media (max-width: 380px) { .en-portada .portada-tabs > button { font-size: var(--fs-xs); } }
+@media (prefers-reduced-motion: reduce) { .en-portada .portada-tabs > button { animation: none; transition: none; } }
 /* Al bajar a la entrega de turno desde la portada, queda debajo del encabezado fijo. */
 #cronEntregaTurnoWrap { scroll-margin-top: 72px; }
 
@@ -2226,6 +2241,18 @@ body.rol-operario .btn-principal-operario {
 .sin-encoger { flex-shrink:0; }
 .sin-encoger.baja-1 { margin-top:1px; }
 .btn.btn-chico { font-size:var(--fs-xs); padding:4px 10px; }
+/* Variables: el equipo y las fechas de la gráfica. En el celular el campo de
+   fecha no se encoge más de lo que ocupa, y "Hasta" quedaba montado sobre
+   "Desde": cada uno en su columna, o en su renglón si no caben los dos. */
+.var-filtros { display: grid; grid-template-columns: minmax(220px, 2fr) repeat(2, minmax(150px, 1fr)) auto; gap: 10px; align-items: end; margin-bottom: 8px; }
+.var-filtros > div { min-width: 0; }
+.var-filtros .form-control { width: 100%; min-width: 0; }
+@media (max-width: 820px) {
+  .var-filtros { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); text-align: left; }
+  .var-filtros .var-filtro-equipo, .var-filtros > .btn { grid-column: 1 / -1; }
+}
+#invMsg { font-size: 13px; margin-bottom: 8px; }
+#invMsg:empty { margin: 0; }
 .etiqueta-chica, .field label.etiqueta-chica { display:block; font-size:var(--fs-xs); color:var(--text3); margin-bottom:4px; }
 .area-texto { width:100%; resize:vertical; }
 .img-ancha { width:100%; height:auto; }
