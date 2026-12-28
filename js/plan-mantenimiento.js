@@ -274,7 +274,9 @@ async function importarPlan2026Zipaquira() {
 
 async function cargarNotificaciones() {
   await asegurarHoja(SH.notificaciones, NOTIFICACIONES_COLS);
-  return leerHojaGenerica(SH.notificaciones);
+  // Si dos celulares dejaron la misma a la vez (mismo ID), cuenta una.
+  const vistas = new Set();
+  return (await leerHojaGenerica(SH.notificaciones)).filter(n => !n.ID || (!vistas.has(n.ID) && vistas.add(n.ID)));
 }
 
 async function registrarNotificacion(mensaje, numeroOrden, equipo) {
@@ -796,11 +798,11 @@ async function _renderDropdownNotificaciones() {
     return;
   }
   _ultimasNotificacionesCache = notifs;
-  notifs.sort((a, b) => new Date(b.Fecha) - new Date(a.Fecha));
+  notifs.reverse(); // la hoja va en orden de llegada: la más reciente arriba
   const leidas = new Set(_idsNotificacionesLeidas());
 
   const cabecera = `
-    <div style="padding:20px 26px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--surface);z-index:1;border-radius:12px 12px 0 0">
+    <div style="padding:20px 26px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:0;background:var(--surface);z-index:1;border-radius:12px 12px 0 0">
       <div style="font-weight:800;font-size:18px;color:var(--brand)">Notificaciones</div>
       <div style="display:flex;align-items:center;gap:18px">
         <span data-onclick="marcarTodasNotificacionesLeidasClick()" style="font-weight:600;font-size:13px;color:var(--accent2-tx);cursor:pointer">Marcar todas como leídas</span>

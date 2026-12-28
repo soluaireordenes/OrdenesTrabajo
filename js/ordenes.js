@@ -377,6 +377,7 @@ async function cargarOrdenes() {
   cargarConfiguracion(); // los formatos de lectura armados en la app
   if (esAdmin()) cargarMejoras(); // las ideas nuevas del equipo (el número en el menú)
   _aplicarCambiosDeCodigo(); // una sola vez: el historial con los códigos nuevos
+  _avisarRecargasExtintores(false); // las recargas de extintores que ya tocan (una vez al día)
   document.getElementById('spinnerLista')?.classList.add('show');
   // Mientras llegan los datos, mostrar skeletons en los contenedores de lista
   // (se reemplazan al terminar por el render real). Da sensación de rapidez.

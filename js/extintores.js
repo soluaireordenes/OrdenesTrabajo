@@ -2,11 +2,12 @@
 // Parte del código de la app: index.html carga los archivos de js/ en orden y
 // todos comparten las mismas variables globales (ver js/LEEME.md).
 /* ══════════════════════════════════════════════
-   RECARGAS DE EXTINTORES (Hoja de Vida → Otros equipos)
-   Cada extintor lleva su lista de fechas de recarga, su ubicación y el mes
-   en que vence, el de su etiqueta (sirve hasta el último día de ese mes).
-   Sin ese dato, la siguiente recarga se calcula a un año de la última. La
-   lista avisa cuáles están vencidos o vencen en los próximos 30 días.
+   EXTINTORES (Hoja de Vida → Otros equipos)
+   La ficha de un extintor lleva su tipo, su ubicación, sus recargas y
+   cuándo toca la próxima. La recarga es anual: al registrar una, la próxima
+   queda a un año. También se puede escribir la de la etiqueta, que solo
+   trae el mes (sirve hasta el último día de ese mes). La lista y las
+   notificaciones avisan cuáles están vencidos o vencen en 30 días.
 ══════════════════════════════════════════════ */
 async function _leerRecargasExtintores() {
   await asegurarHoja(SH.recargasExtintores, RECARGAS_EXTINTORES_COLS);
@@ -26,25 +27,42 @@ function _ultimaRecargaPorEquipo(filas) {
 const EXTINTOR_EN_RECARGA = 'En recarga';
 const _MES_Y_ANIO = /\b(ene(?:ro)?|feb(?:rero)?|mar(?:zo)?|abr(?:il)?|may(?:o)?|jun(?:io)?|jul(?:io)?|ago(?:sto)?|sep(?:t|tiembre)?|set(?:iembre)?|oct(?:ubre)?|nov(?:iembre)?|dic(?:iembre)?)(?![a-záéíóúñ])\.?[\s\-/.]*(?:del?\s+)?(\d{4}|\d{2})(?!\d)/i;
 
-/** El vencimiento escrito en un texto: { vence: 'AAAA-MM' | 'En recarga' |
- *  '' si no hay, antes: lo que va escrito antes de él }. Entiende "marzo
- *  2027", "Marzo27", "sep. 2026", "03/2027", "2027-03" y "en recarga". */
+/** La próxima recarga escrita en un texto: { vence, antes }. vence:
+ *  'AAAA-MM-DD' si trae el día, 'AAAA-MM' si solo trae el mes, 'En recarga',
+ *  o '' si no hay; antes: lo que va escrito antes. Entiende "marzo 2027",
+ *  "Marzo27", "15 de marzo de 2027", "15/03/2027", "03/2027", "2027-03". */
 function _venceDeTexto(texto) {
   const s = String(texto || '');
-  let r, a, m;
-  if ((r = s.match(/\ben\s+recarga\b/i))) return { vence: EXTINTOR_EN_RECARGA, antes: s.slice(0, r.index) };
-  if ((r = s.match(_MES_Y_ANIO))) [m, a] = [_MESES_TEXTO[r[1].slice(0, 3).toLowerCase()], +r[2]];
-  else if ((r = s.match(/\b(\d{4})-(\d{1,2})(?:-\d{1,2})?\b/))) [a, m] = [+r[1], +r[2]];
-  else if ((r = s.match(/\b(?:\d{1,2}[-/])?(\d{1,2})[-/](\d{4}|\d{2})\b/))) [m, a] = [+r[1], +r[2]];
+  let r = s.match(/\ben\s+recarga\b/i);
+  if (r) return { vence: EXTINTOR_EN_RECARGA, antes: s.slice(0, r.index) };
+  r = s.match(/\b(?:\d{1,2}[-/]\d{1,2}[-/](?:\d{4}|\d{2})|\d{4}-\d{1,2}-\d{1,2})\b/);
+  if (r) return { vence: _fechaDeTexto(r[0]), antes: s.slice(0, r.index) };
+  let a, m, antes;
+  if ((r = s.match(_MES_Y_ANIO))) {
+    [m, a, antes] = [_MESES_TEXTO[r[1].slice(0, 3).toLowerCase()], +r[2], s.slice(0, r.index)];
+    // El día solo si va al comienzo o después de un separador: en "Piso 1
+    // marzo 2027", el 1 es del piso.
+    const dia = antes.match(/(?:^|[;,|\t])\s*(\d{1,2})\s*(?:de\s*)?$/i);
+    const fecha = dia && _fechaDeTexto(`${dia[1]}/${m}/${a}`);
+    if (fecha) return { vence: fecha, antes: antes.slice(0, dia.index) };
+  } else if ((r = s.match(/\b(\d{4})-(\d{1,2})\b/))) [a, m] = [+r[1], +r[2]];
+  else if ((r = s.match(/\b(\d{1,2})[-/](\d{4}|\d{2})\b/))) [m, a] = [+r[1], +r[2]];
   if (a < 100) a += 2000;
   if (!r || !(m >= 1 && m <= 12) || a < 2000 || a > 2099) return { vence: '', antes: s };
   return { vence: a + '-' + String(m).padStart(2, '0'), antes: s.slice(0, r.index) };
 }
 
-/** 'AAAA-MM' → "marzo de 2027". */
+/** 'AAAA-MM' → "marzo de 2027"; con día, "15/03/2027". */
 function _textoVence(vence) {
-  const [a, m] = String(vence || '').split('-').map(Number);
-  return a && m ? new Date(a, m - 1, 1).toLocaleDateString('es-CO', { month: 'long', year: 'numeric' }) : String(vence || '');
+  const [a, m, d] = String(vence || '').split('-').map(Number);
+  if (!a || !m) return String(vence || '');
+  return d ? fmtFecha(vence) : new Date(a, m - 1, 1).toLocaleDateString('es-CO', { month: 'long', year: 'numeric' });
+}
+/** El último día en que sirve: el de la fecha o el último de su mes. */
+function _limiteDeVence(vence) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(vence)) return vence;
+  const r = String(vence || '').match(/^(\d{4})-(\d{2})$/);
+  return r ? _isoLocal(new Date(+r[1], +r[2], 0, 12)) : '';
 }
 
 /** { equipo: { ubicacion, vence } } de la hoja de la sede. */
@@ -66,26 +84,27 @@ function _firmaDatosExtintor(datos) {
 }
 
 /** Los campos de la ficha del extintor, o '' si no aplican. */
-function _htmlCamposExtintor(fijo, datos, soloLectura) {
+function _htmlCamposExtintor(fijo, datos, soloLectura, sinLeer) {
   if (!fijo || !fijo.extintor) return '';
   const lectura = html.crudo(soloLectura ? ' readonly' : '');
   return String(html`<div class="field ancho-completo"><label for="hvdTipoExtintor">Tipo de extintor</label><input id="hvdTipoExtintor" value="${fijo.extintor}" readonly style="background:var(--surface2)"></div>
     ${datos ? html`<div class="field ancho-completo"><label for="hvdUbicacionExtintor">Ubicación</label><input id="hvdUbicacionExtintor" maxlength="80" value="${datos.ubicacion}" placeholder="Ej: Piso 1"${lectura}></div>
-    <div class="field ancho-completo"><label for="hvdVenceExtintor">Vence</label><input id="hvdVenceExtintor" maxlength="40" value="${_textoVence(datos.vence)}" placeholder="Ej: marzo 2027, o En recarga"${lectura}></div>` : ''}`);
+    <div class="field ancho-completo"><label for="hvdVenceExtintor">Próxima recarga</label><input id="hvdVenceExtintor" maxlength="40" value="${_textoVence(datos.vence)}" placeholder="Ej: marzo 2027, o En recarga"${lectura}></div>` : ''}
+    ${sinLeer ? html`<div class="texto-error">No se pudieron leer la ubicación y la próxima recarga. Vuelve a abrir esta ficha.</div>` : ''}`);
 }
 
 /** Lo escrito en esos campos, para guardarlo: null si no están en pantalla.
- *  Lanza el aviso si el vencimiento no se entiende. */
+ *  Lanza el aviso si la próxima recarga no se entiende. */
 function _leerCamposExtintor() {
   const ubicacion = document.getElementById('hvdUbicacionExtintor'), vence = document.getElementById('hvdVenceExtintor');
   if (!ubicacion || !vence) return null;
   const v = _venceDeTexto(vence.value).vence;
-  if (vence.value.trim() && !v) throw new Error('En "Vence" escribe el mes y el año (por ejemplo marzo 2027) o "En recarga".');
+  if (vence.value.trim() && !v) throw new Error('En "Próxima recarga" escribe el mes y el año (por ejemplo marzo 2027), la fecha completa o "En recarga".');
   return { Ubicacion: ubicacion.value.trim(), Vence: v };
 }
 
 /** Lee la lista pegada, un extintor por renglón: su código, dónde está y
- *  cuándo vence ("C1; Piso 1; marzo 2027"). Si trae el tipo, se salta.
+ *  cuándo le toca la recarga ("C1; Piso 1; marzo 2027"). Si trae el tipo, se salta.
  *  Devuelve { cambios: { equipo: { Ubicacion, Vence } }, error }. */
 function _extintoresDeTexto(texto) {
   const cambios = {};
@@ -106,8 +125,8 @@ function _extintoresDeTexto(texto) {
 async function cargarDatosExtintores() {
   if (!esAdmin()) { alert('Solo un administrador puede cargar los datos de los extintores.'); return; }
   const datos = await pedirDatos({
-    titulo: 'Ubicación y vencimiento de los extintores', aceptar: 'Guardar lista',
-    texto: 'Un extintor por renglón: código, ubicación y mes en que vence. Los que no estén en la lista no cambian.',
+    titulo: 'Ubicación y próxima recarga de los extintores', aceptar: 'Guardar lista',
+    texto: 'Un extintor por renglón: código, ubicación y cuándo le toca la recarga. Los que no estén en la lista no cambian.',
     campos: [{ nombre: 'lista', etiqueta: 'La lista', tipo: 'textarea', filas: 8, maximo: 4000, requerido: true, placeholder: 'C1; Piso 1; marzo 2027\nC2; Piso 1; En recarga' }],
     validar: d => _extintoresDeTexto(d.lista).error,
   });
@@ -119,29 +138,37 @@ async function cargarDatosExtintores() {
     await _actualizarFilasPorClaveEnLote(SH.datosExtintores, DATOS_EXTINTORES_COLS, 'Equipo', cambios);
     aviso(cuantos === 1 ? 'Se actualizó 1 extintor.' : `Se actualizaron ${cuantos} extintores.`, 'exito');
     if (cambios[hvdEquipoActual]) await hvdSeleccionarEquipo(hvdEquipoActual); else await hvdRenderListaEquipos();
+    _avisarRecargasExtintores();
   } catch (e) {
     alert('No se pudo guardar la lista: ' + e.message);
   }
 }
 
-/** Al registrar una recarga, el vencimiento de la ficha pasa a un año
- *  después (si el extintor lo tenía escrito y con eso avanza). */
-async function _avanzarVencimientoExtintor(equipo, fechaRecarga) {
-  const actual = (await _leerDatosExtintores(true))[equipo]?.vence;
-  const nuevo = _estadoRecarga(fechaRecarga).proxima.slice(0, 7);
-  if (!actual || !nuevo || (actual !== EXTINTOR_EN_RECARGA && nuevo <= actual)) return;
-  await _actualizarFilaPorClave(SH.datosExtintores, DATOS_EXTINTORES_COLS, 'Equipo', equipo, _firmaDatosExtintor({ Vence: nuevo }));
+/** Guarda la próxima recarga y la muestra en la ficha abierta. */
+async function _cambiarProximaRecarga(equipo, vence) {
+  await _actualizarFilaPorClave(SH.datosExtintores, DATOS_EXTINTORES_COLS, 'Equipo', equipo, _firmaDatosExtintor({ Vence: vence }));
   const campo = document.getElementById('hvdVenceExtintor');
-  if (campo && hvdEquipoActual === equipo) campo.value = _textoVence(nuevo);
+  if (campo && hvdEquipoActual === equipo) campo.value = _textoVence(vence);
+}
+/** Al registrar una recarga, la próxima pasa a un año después (si avanza:
+ *  registrar una recarga vieja no la devuelve). */
+async function _avanzarProximaRecarga(equipo, fechaRecarga) {
+  const actual = (await _leerDatosExtintores(true))[equipo]?.vence || '';
+  const nueva = _estadoRecarga(fechaRecarga).proxima;
+  if (nueva && nueva > _limiteDeVence(actual)) await _cambiarProximaRecarga(equipo, nueva);
+}
+/** Al quitar una recarga registrada por error, si la próxima salió de ella
+ *  vuelve a la de la recarga que quede (o queda vacía). */
+async function _devolverProximaRecarga(equipo, fechaQuitada, quedan) {
+  const actual = (await _leerDatosExtintores(true))[equipo]?.vence || '';
+  if (actual && actual === _estadoRecarga(fechaQuitada).proxima) await _cambiarProximaRecarga(equipo, _estadoRecarga(_ultimaRecargaPorEquipo(quedan)[equipo]).proxima);
 }
 
-/** En qué estado está un extintor: por el vencimiento de su ficha y, si no
- *  lo tiene, por su última recarga. */
+/** En qué estado está un extintor: por la próxima recarga de su ficha y, si
+ *  no la tiene, por la última que se registró. */
 function _estadoExtintor(vence, ultimaIso) {
   if (vence === EXTINTOR_EN_RECARGA) return { estado: 'recarga', proxima: '' };
-  if (!vence) return _estadoRecarga(ultimaIso);
-  const [a, m] = vence.split('-').map(Number);
-  return _estadoPorFecha(_isoLocal(new Date(a, m, 0, 12))); // el último día de ese mes
+  return vence ? _estadoPorFecha(_limiteDeVence(vence)) : _estadoRecarga(ultimaIso);
 }
 function _estadoPorFecha(proxima) {
   const dias = Math.round((new Date(proxima + 'T12:00:00') - new Date(_isoLocal(new Date()) + 'T12:00:00')) / 86400000);
@@ -172,12 +199,14 @@ async function _renderRecargasExtintor(equipo) {
   }
   if (hvdEquipoActual !== equipo) return; // se cambió de equipo mientras cargaba
   const est = _estadoExtintor(vence, filas[0] && String(filas[0].FechaRecarga).slice(0, 10));
-  const chip = est.estado === 'recarga' ? '<span class="hvd-recarga pronto">En recarga</span>'
-    : vence ? `<span class="hvd-recarga ${est.estado}">${est.estado === 'vencida' ? 'Venció' : 'Vence'} en ${esc(_textoVence(vence))}</span>` : {
+  // Con el día se dice "el 15/03/2027"; si solo se sabe el mes, "marzo de 2027".
+  const cuando = _textoVence(vence || est.proxima), conDia = /^\d/.test(cuando);
+  const chip = {
     sin:     '<span class="hvd-recarga">Sin recargas registradas</span>',
-    vigente: `<span class="hvd-recarga vigente">Próxima recarga: ${esc(fmtFecha(est.proxima))}</span>`,
-    pronto:  `<span class="hvd-recarga pronto">Recargar antes del ${esc(fmtFecha(est.proxima))}</span>`,
-    vencida: `<span class="hvd-recarga vencida">Recarga vencida desde el ${esc(fmtFecha(est.proxima))}</span>`,
+    recarga: '<span class="hvd-recarga pronto">En recarga</span>',
+    vigente: `<span class="hvd-recarga vigente">Próxima recarga: ${esc(cuando)}</span>`,
+    pronto:  `<span class="hvd-recarga pronto">Recargar antes ${conDia ? 'del' : 'de que termine'} ${esc(cuando)}</span>`,
+    vencida: `<span class="hvd-recarga vencida">Recarga vencida desde ${conDia ? 'el ' : ''}${esc(cuando)}</span>`,
   }[est.estado];
   const admin = esAdmin();
   cont.innerHTML = `
@@ -188,15 +217,17 @@ async function _renderRecargasExtintor(equipo) {
       </div>
       <div style="padding:14px 16px">
         ${admin ? `<div class="hvd-recargas-form">
-          <div class="field" style="margin:0"><label for="hvdRecargaFecha">Fecha de recarga</label><input type="date" id="hvdRecargaFecha" value="${_isoLocal(new Date())}" max="${_isoLocal(new Date())}" style="margin:0"></div>
+          <div class="field" style="margin:0"><label for="hvdRecargaFecha">Fecha de recarga</label><input type="date" id="hvdRecargaFecha" value="${_isoLocal(new Date())}" max="${_isoLocal(new Date())}" data-onchange="_mostrarProximaRecarga()" style="margin:0"></div>
           <div class="field" style="margin:0;flex:1;min-width:180px"><label for="hvdRecargaObs">Observación (opcional)</label><input type="text" id="hvdRecargaObs" maxlength="200" placeholder="Ej: recargado por el proveedor" style="margin:0"></div>
           <button type="button" class="btn btn-primary" data-onclick="agregarRecargaExtintor()">Agregar recarga</button>
         </div>
+        <div id="hvdRecargaProxima" class="hvd-recarga-proxima"></div>
         <div id="hvdRecargaMsg" style="font-size:12px;margin:-4px 0 10px"></div>` : ''}
         ${filas.length ? `<table class="ie-table" style="min-width:0">
-          <thead><tr><th style="width:24%">Fecha de recarga</th><th>Observación</th><th style="width:24%">Registró</th>${admin ? '<th style="width:56px"><span class="solo-lector">Acciones</span></th>' : ''}</tr></thead>
+          <thead><tr><th style="width:22%">Fecha de recarga</th><th style="width:22%">Próxima recarga</th><th>Observación</th><th style="width:20%">Registró</th>${admin ? '<th style="width:56px"><span class="solo-lector">Acciones</span></th>' : ''}</tr></thead>
           <tbody>${filas.map(f => `<tr>
             <td>${esc(fmtFecha(String(f.FechaRecarga).slice(0, 10)))}</td>
+            <td>${esc(fmtFecha(_estadoRecarga(String(f.FechaRecarga).slice(0, 10)).proxima))}</td>
             <td style="white-space:pre-wrap;word-break:break-word">${esc(f.Observacion) || '—'}</td>
             <td>${esc(f.RegistradoPor) || '—'}</td>
             ${admin ? `<td style="text-align:center"><button type="button" class="btn btn-ghost btn-sm" style="color:var(--danger)" title="Eliminar esta recarga" aria-label="Eliminar esta recarga" data-onclick="eliminarRecargaExtintor(${_jsArg(f.Codigo)})">✕</button></td>` : ''}
@@ -204,6 +235,15 @@ async function _renderRecargasExtintor(equipo) {
           : _estadoVacio({ icono: 'calendario', titulo: 'Este extintor todavía no tiene recargas', detalle: admin ? 'Agrega la fecha de la última recarga arriba.' : '', compacto: true })}
       </div>
     </div>`;
+  _mostrarProximaRecarga();
+}
+
+/** Debajo del formulario, cuándo toca volver a recargar con la fecha elegida. */
+function _mostrarProximaRecarga() {
+  const el = document.getElementById('hvdRecargaProxima');
+  if (!el) return;
+  const { proxima } = _estadoRecarga(document.getElementById('hvdRecargaFecha').value);
+  el.textContent = proxima ? `Con esta fecha, toca volver a recargarlo el ${fmtFecha(proxima)}.` : '';
 }
 
 async function agregarRecargaExtintor() {
@@ -228,10 +268,11 @@ async function agregarRecargaExtintor() {
     })]);
     _invalidarCacheHoja(SH.recargasExtintores);
     aviso('Recarga del ' + fmtFecha(fecha) + ' registrada en ' + equipo + '.', 'exito');
-    try { await _avanzarVencimientoExtintor(equipo, fecha); }
-    catch (e) { alert('La recarga quedó registrada, pero no se pudo cambiar el vencimiento de la ficha: ' + e.message); }
+    try { await _avanzarProximaRecarga(equipo, fecha); }
+    catch (e) { alert('La recarga quedó registrada, pero no se pudo cambiar la próxima recarga de la ficha: ' + e.message); }
     await _renderRecargasExtintor(equipo);
     hvdRenderListaEquipos();
+    _avisarRecargasExtintores();
   } catch (e) {
     msg.style.color = 'var(--danger)'; msg.textContent = 'No se pudo guardar: ' + e.message;
   }
@@ -242,11 +283,14 @@ async function eliminarRecargaExtintor(codigo) {
   if (!codigo || !(await confirmarAccion({ titulo: '¿Eliminar esta recarga del registro?', aceptar: 'Eliminar recarga', peligro: true }))) return;
   const equipo = hvdEquipoActual;
   try {
-    await asegurarHoja(SH.recargasExtintores, RECARGAS_EXTINTORES_COLS);
+    const filas = (await _leerRecargasExtintores()).filter(f => f.Equipo === equipo);
     await _borrarFilasHoja(SH.recargasExtintores, await _filasDondeColumnaEs(SH.recargasExtintores, 'Codigo', codigo));
     _invalidarCacheHoja(SH.recargasExtintores);
+    const quitada = filas.find(f => f.Codigo === codigo);
+    if (quitada) await _devolverProximaRecarga(equipo, String(quitada.FechaRecarga).slice(0, 10), filas.filter(f => f !== quitada));
     await _renderRecargasExtintor(equipo);
     hvdRenderListaEquipos();
+    _avisarRecargasExtintores();
   } catch (e) {
     alert('No se pudo eliminar la recarga: ' + e.message);
   }
@@ -438,4 +482,56 @@ function _pintarHistoricoEquipo(directosEquipo) {
 
   tabla += '</tbody></table>';
   wrap.innerHTML = tabla;
+}
+
+/* ── Notificaciones ──
+   Una cuando faltan 30 días para la recarga y otra cuando se vence. Quedan
+   en la hoja Notificaciones de la sede, así que las ven todos. Los que
+   tienen la misma fecha van juntos en una sola. El ID dice el estado, la
+   fecha y los extintores ("EXT|pronto|2027-03|C1,C2"): con eso no se
+   repiten, aunque revisen varios celulares. */
+function _avisosDeRecarga(extintores, datos, ultimas, yaAvisados) {
+  const grupos = {};
+  extintores.forEach(eq => {
+    const { vence = '', ubicacion = '' } = datos[eq.nombre] || {};
+    const est = _estadoExtintor(vence, ultimas[eq.nombre]);
+    if (est.estado !== 'pronto' && est.estado !== 'vencida') return;
+    const clave = `EXT|${est.estado}|${vence || est.proxima}|`, codigo = eq.nombre.replace('Extintor ', '');
+    if (yaAvisados.has(clave + codigo)) return;
+    (grupos[clave] = grupos[clave] || { estado: est.estado, fecha: vence || est.proxima, equipos: [] }).equipos.push({ codigo, texto: codigo + (ubicacion ? ` (${ubicacion})` : '') });
+  });
+  return Object.entries(grupos).sort(([, a], [, b]) => a.fecha.localeCompare(b.fecha)).map(([clave, g]) => {
+    const uno = g.equipos.length === 1, cuando = _textoVence(g.fecha), conDia = /^\d/.test(cuando);
+    // Con todos por su nombre: aquí no sirve "C1, C2 y 9 más".
+    const quien = uno ? 'el extintor ' + g.equipos[0].texto : 'los extintores ' + g.equipos.slice(0, -1).map(x => x.texto).join(', ') + ' y ' + g.equipos[g.equipos.length - 1].texto;
+    const Mensaje = g.estado === 'vencida'
+      ? `Recarga vencida desde ${conDia ? 'el ' : ''}${cuando}: ${quien}. ${uno ? 'Hay que recargarlo' : 'Hay que recargarlos'} ya.`
+      : `Recarga próxima, ${conDia ? 'el ' : 'en '}${cuando}: ${quien}. ${uno ? 'Prográmala' : 'Prográmalas'} antes de que ${uno ? 'se venza' : 'se venzan'}.`;
+    return { ID: clave + g.equipos.map(x => x.codigo).join(), Mensaje, Equipo: uno ? 'Extintor ' + g.equipos[0].codigo : '' };
+  });
+}
+
+/** Mira las recargas de la sede y deja las notificaciones que falten. Una
+ *  vez al día en cada celular, y también al cambiar una fecha (yaMismo). */
+async function revisarRecargasExtintores(yaMismo = false) {
+  const sede = operacionActual, marca = 'extintoresRevisados_' + sede, hoy = _isoLocal(new Date());
+  const extintores = (OTROS_EQUIPOS_POR_SEDE[sede] || []).filter(e => e.extintor && !e.anterior);
+  if (!extintores.length) return;
+  try { if (!yaMismo && localStorage.getItem(marca) === hoy) return; } catch (_) { /* sin almacenamiento: se revisa */ }
+  const [datos, recargas, notificaciones] = await Promise.all([_leerDatosExtintores(true), _leerRecargasExtintores(), cargarNotificaciones()]);
+  const yaAvisados = new Set(notificaciones.flatMap(n => {
+    const [ext, estado, fecha, codigos] = String(n.ID || '').split('|');
+    return ext === 'EXT' ? String(codigos || '').split(',').map(c => `EXT|${estado}|${fecha}|${c}`) : [];
+  }));
+  const nuevas = _avisosDeRecarga(extintores, datos, _ultimaRecargaPorEquipo(recargas), yaAvisados);
+  if (operacionActual !== sede) return; // se cambió de sede mientras leía
+  if (nuevas.length) {
+    const cols = await asegurarHoja(SH.notificaciones, NOTIFICACIONES_COLS);
+    await appendHoja(SH.notificaciones, nuevas.map(n => _filaSegunEncabezados(cols, { ...n, Fecha: new Date().toLocaleString('es-CO'), NumeroOrden: '' })));
+    actualizarBadgeNotificaciones();
+  }
+  try { localStorage.setItem(marca, hoy); } catch (_) { /* sin almacenamiento: se revisa otra vez al entrar */ }
+}
+function _avisarRecargasExtintores(yaMismo = true) {
+  revisarRecargasExtintores(yaMismo).catch(e => _reportarError('notificaciones de los extintores', e));
 }

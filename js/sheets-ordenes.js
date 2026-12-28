@@ -1197,8 +1197,8 @@ const CRONOGRAMA_ADICIONALES_COLS = ['Fecha', 'TurnoId', 'ActividadId', 'Descrip
 // nunca se sobrescribe; el conteo por operario (Amarillas/Rojas) se calcula
 // sumando todas las filas de esa persona.
 const OBSERVACIONES_OPERARIOS_COLS = ['Codigo', 'Fecha', 'Hora', 'Operario', 'Tipo', 'Observacion', 'RegistradoPor', 'FechaRegistro'];
-// Dónde está cada extintor y hasta cuándo sirve. Vence: 'AAAA-MM' (como en su
-// etiqueta) o 'En recarga'. Se guarda aquí y no en el código, que es público.
+// Dónde está cada extintor y cuándo le toca la recarga. Vence: 'AAAA-MM-DD',
+// 'AAAA-MM' (como en su etiqueta) o 'En recarga'. Se guarda aquí y no en el código, que es público.
 const DATOS_EXTINTORES_COLS = ['Equipo', 'Ubicacion', 'Vence', 'ActualizadoPor', 'FechaActualizacion'];
 // Una fila por cada recarga de un extintor de "Otros equipos" (Hoja de Vida).
 const RECARGAS_EXTINTORES_COLS = ['Codigo', 'Equipo', 'FechaRecarga', 'Observacion', 'RegistradoPor', 'FechaRegistro'];

@@ -55,7 +55,7 @@ const APP_SHELL = [
   // El estilo y el código de la app, con su huella. Esta parte la escribe
   // scripts-despliegue/sellar-versiones.js: no se edita a mano.
   // <archivos-de-la-app>
-  './css/app.css?v=c59d077072',
+  './css/app.css?v=2082dab67a',
   './js/manejadores.js?v=4f4e8c980d',
   './js/mapa.js?v=c1b9c8f495',
   './js/arranque.js?v=49d0a55fb0',
@@ -68,12 +68,12 @@ const APP_SHELL = [
   './js/menu-lateral.js?v=d9038c9ad7',
   './js/inicio-y-navegacion.js?v=6dbef15281',
   './js/ordenes-paneles.js?v=a6c8e769ec',
-  './js/equipos.js?v=f0022289b0',
+  './js/equipos.js?v=ddb6653f63',
   './js/cronograma-datos.js?v=93b19ebfbf',
-  './js/sheets-ordenes.js?v=d8579f437d',
+  './js/sheets-ordenes.js?v=8904274329',
   './js/capacidad-y-archivo.js?v=c2c76f690f',
   './js/registro-fotografico.js?v=b721b29ada',
-  './js/ordenes.js?v=27b558e94a',
+  './js/ordenes.js?v=12b46ece6d',
   './js/dashboard.js?v=b5c409c747',
   './js/utilidades.js?v=01dd01a0cb',
   './js/inventario.js?v=a180278b33',
@@ -99,11 +99,11 @@ const APP_SHELL = [
   './js/configuracion.js?v=a2f492ba36',
   './js/mejoras.js?v=76f5491f8b',
   './js/historico.js?v=6ddc545c17',
-  './js/hoja-de-vida.js?v=42d8b86d81',
+  './js/hoja-de-vida.js?v=a969087ec6',
   './js/lector-excel.js?v=c9e4dac663',
   './js/empalme.js?v=105f2b63b6',
-  './js/plan-mantenimiento.js?v=e4f205defe',
-  './js/extintores.js?v=91b10e88d7',
+  './js/plan-mantenimiento.js?v=63e2a40cee',
+  './js/extintores.js?v=486410245c',
   './js/proyectos.js?v=2c3b753db3',
   // </archivos-de-la-app>
 ];

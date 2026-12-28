@@ -10876,8 +10876,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       for (const n of [1, 4, 8, 11, 15, 16, 18]) { await hvdSeleccionarEquipo('Extintor C' + n); out.tipos['C' + n] = document.getElementById('hvdTipoExtintor').value; }
       await hvdSeleccionarEquipo('Extintor C4');
       const tipo = document.getElementById('hvdTipoExtintor'); out.fijo = tipo.readOnly && document.querySelector('label[for="hvdTipoExtintor"]').textContent;
-      document.getElementById('hvd_serie').value = 'S-1'; await hvdGuardarSpecs();
-      out.guardado = document.getElementById('hvdSpecsMsg').textContent.trim();
+      await espera(200); out.campos = [...document.querySelectorAll('#hvdContenido .field label')].map(l => l.textContent).join();
       await hvdSeleccionarEquipo('Extintor CO2 2'); out.anterior = document.getElementById('hvdContenido').innerText; out.marca = document.getElementById('hvd_marca').value;
       await hvdSeleccionarEquipo('Arnés de cuerpo completo 1'); out.arnesSinTipo = !document.getElementById('hvdTipoExtintor');
       return out;
@@ -10889,12 +10888,12 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     check('Hoja de Vida: la ficha de cada extintor dice su tipo (CO2 o ABC), sin poderlo cambiar por error, y no sale en los demás equipos',
       JSON.stringify(r.tipos) === JSON.stringify({ C1: 'CO2', C4: ABC, C8: ABC, C11: ABC, C15: 'CO2', C16: ABC, C18: 'CO2' }) && r.fijo === 'Tipo de extintor' && r.arnesSinTipo, r);
     const fila = fake.hoja(id, 'HVDEquipos').find(f => f[0] === 'Extintor C4');
-    check('Hoja de Vida: se guardan los datos del extintor y lo guardado con el nombre anterior se sigue viendo',
-      r.guardado === 'Especificaciones guardadas.' && fila[1] === 'Otra marca' && fila.includes('S-1') && r.marca === 'Marca de prueba' && /Este es un nombre anterior/.test(r.anterior) && !errs.length, [r.guardado, fila, r.marca, errs]);
+    check('Hoja de Vida: la ficha del extintor solo lleva tipo, ubicación y recargas, y lo guardado con el nombre anterior se sigue viendo',
+      r.campos === 'Tipo de extintor,Ubicación,Próxima recarga,Fecha de recarga,Observación (opcional)' && fila[1] === 'Otra marca' && r.marca === 'Marca de prueba' && /Este es un nombre anterior/.test(r.anterior) && !errs.length, [r.campos, fila, r.marca, errs]);
     await ctx.close();
   }
 
-  // Ubicación y vencimiento de los extintores: la lista pegada, la ficha y los avisos (v276).
+  // Ubicación y próxima recarga de los extintores: la lista pegada, la ficha, los avisos y las notificaciones (v276).
   {
     const abrir = async rol => {
       const fake = sheetsEnMemoria();
@@ -10911,14 +10910,14 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     };
 
     const { fake, ctx, p, errs, id } = await abrir('admin');
-    const lee = await p.evaluate(() => ['marzo 2027', 'Marzo27', 'Sep. 2026', 'SEPTIEMBRE DE 2026', '03/2027', '15/03/2027', '2027-03', '2027-03-01', 'en recarga', '13/2027', 'pronto', 'Piso 12', ''].map(t => _venceDeTexto(t).vence).join());
-    check('Extintores: el vencimiento se entiende escrito de varias formas', lee === '2027-03,2027-03,2026-09,2026-09,2027-03,2027-03,2027-03,2027-03,En recarga,,,,', lee);
+    const lee = await p.evaluate(() => ['marzo 2027', 'Marzo27', 'Sep. 2026', 'SEPTIEMBRE DE 2026', '03/2027', '15/03/2027', '2027-03', '2027-03-01', '15 de marzo de 2027', 'en recarga', '13/2027', '31/02/2027', 'pronto', 'Piso 12', ''].map(t => _venceDeTexto(t).vence).join());
+    check('Extintores: la próxima recarga se entiende escrita de varias formas, con día o solo el mes', lee === '2027-03,2027-03,2026-09,2026-09,2027-03,2027-03-15,2027-03,2027-03-01,2027-03-15,En recarga,,,,,', lee);
     const lista = await p.evaluate(() => ({
-      buena: _extintoresDeTexto('C1; Piso 1; julio 2031\n\nExtintor c2\tCO2\tPiso 2\tAgosto31\nC03 ABC Cuarto - lado norte - 01/2031\nC4 en recarga'),
+      buena: _extintoresDeTexto('C1; Piso 1; julio 2031\n\nExtintor c2\tCO2\tPiso 2\tAgosto31\nC03 ABC Cuarto - lado norte - 01/2031\nC4 en recarga\nC5 Piso 1 marzo 31\nC6; Piso 1; 9 de marzo de 2031'),
       malas: ['C19; Piso 1; julio 2031', 'Código; Piso; Vence', 'C1; Piso 1', 'C1; Piso 1; julio 2031\nC1; Piso 2; julio 2031', ' '].map(t => _extintoresDeTexto(t).error),
     }));
     check('Extintores: la lista pegada se lee con o sin tipo, y dice qué renglón está mal',
-      JSON.stringify(lista.buena) === JSON.stringify({ cambios: { 'Extintor C1': { Ubicacion: 'Piso 1', Vence: '2031-07' }, 'Extintor C2': { Ubicacion: 'Piso 2', Vence: '2031-08' }, 'Extintor C3': { Ubicacion: 'Cuarto - lado norte', Vence: '2031-01' }, 'Extintor C4': { Vence: 'En recarga' } }, error: '' })
+      JSON.stringify(lista.buena) === JSON.stringify({ cambios: { 'Extintor C1': { Ubicacion: 'Piso 1', Vence: '2031-07' }, 'Extintor C2': { Ubicacion: 'Piso 2', Vence: '2031-08' }, 'Extintor C3': { Ubicacion: 'Cuarto - lado norte', Vence: '2031-01' }, 'Extintor C4': { Vence: 'En recarga' }, 'Extintor C5': { Ubicacion: 'Piso 1', Vence: '2031-03' }, 'Extintor C6': { Ubicacion: 'Piso 1', Vence: '2031-03-09' } }, error: '' })
       && /No reconozco.*C19/.test(lista.malas[0]) && /No reconozco/.test(lista.malas[1]) && /Falta el mes/.test(lista.malas[2]) && /dos veces/.test(lista.malas[3]) && /Pega la lista/.test(lista.malas[4]), lista);
 
     await p.evaluate(async () => { hvdCambiarModo('seguridad'); await _espera(400); await hvdSeleccionarEquipo('Extintor C1'); cargarDatosExtintores(); });
@@ -10936,8 +10935,14 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       const out = { chips: _chips(), c1: [campos(), chip()] };
       await hvdSeleccionarEquipo('Extintor C4'); await _espera(150); out.c4 = [campos(), chip()];
       // Una recarga lo saca de "En recarga" y lo deja vigente por un año.
-      document.getElementById('hvdRecargaFecha').value = '2030-06-10'; await agregarRecargaExtintor(); await _espera(200);
-      out.recargado = [campos(), chip()]; out.chipsRecargado = _chips();
+      const fecha = document.getElementById('hvdRecargaFecha'); fecha.value = '2030-06-08'; fecha.dispatchEvent(new Event('change', { bubbles: true }));
+      out.toca = document.getElementById('hvdRecargaProxima').textContent;
+      await agregarRecargaExtintor(); await _espera(200);
+      out.recargado = [campos(), chip()]; out.chipsRecargado = _chips(); out.fila = [...document.querySelectorAll('#hvdRecargas tbody td')].slice(0, 2).map(x => x.textContent).join();
+      // Registrar una vieja no la devuelve; y si se quita la buena, la próxima sale de la que queda.
+      document.getElementById('hvdRecargaFecha').value = '2029-07-01'; await agregarRecargaExtintor(); await _espera(150); out.vieja = campos();
+      window.confirmarAccion = async () => true; await eliminarRecargaExtintor((await _leerRecargasExtintores()).find(f => f.FechaRecarga === '2030-06-08').Codigo); await _espera(200); out.quitada = [campos(), chip()];
+      document.getElementById('hvdRecargaFecha').value = '2030-06-08'; await agregarRecargaExtintor(); await _espera(200);
       // Y la ficha se corrige a mano; un vencimiento que no se entiende no se guarda.
       await hvdSeleccionarEquipo('Extintor C1'); await _espera(150);
       document.getElementById('hvdVenceExtintor').value = 'el otro año'; await hvdGuardarSpecs(); out.noEntiende = document.getElementById('hvdSpecsMsg').textContent.trim();
@@ -10948,12 +10953,34 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     const filas = fake.hoja(id, 'DatosExtintores');
     check('Extintores: la lista pegada no se guarda si un renglón está mal, y al guardarla la lista avisa los vencidos, los próximos y los que están en recarga',
       /C5 sin fecha/.test(conError) && r.chips === 'Extintor C1 Recarga vencida|Extintor C2 Recarga pronto|Extintor C4 En recarga'
-      && r.c1.join() === 'Piso 1 / mayo de 2030,Venció en mayo de 2030' && r.c4.join() === 'Piso 3 / En recarga,En recarga', [conError, r]);
-    check('Extintores: registrar la recarga pasa el vencimiento a un año después',
-      r.recargado.join() === 'Piso 3 / junio de 2031,Vence en junio de 2031' && !/C4/.test(r.chipsRecargado), r);
-    check('Extintores: la ubicación y el vencimiento se corrigen en la ficha, y quedan en la hoja de la sede',
-      /escribe el mes y el año/.test(r.noEntiende) && r.corregido.join() === 'Entrada / mayo de 2031,Vence en mayo de 2031,Especificaciones guardadas.' && r.chipsFinal === 'Extintor C2 Recarga pronto'
-      && filas.length === 5 && filas.map(f => f.slice(0, 4).join()).join('|') === 'Equipo,Ubicacion,Vence,ActualizadoPor|Extintor C1,Entrada,2031-05,Ana Prueba|Extintor C2,Piso 1,2030-06,Ana Prueba|Extintor C3,Piso 2,2030-07,Ana Prueba|Extintor C4,Piso 3,2031-06,Ana Prueba' && !errs.length, [r, filas, errs]);
+      && r.c1.join() === 'Piso 1 / mayo de 2030,Recarga vencida desde mayo de 2030' && r.c4.join() === 'Piso 3 / En recarga,En recarga', [conError, r]);
+    check('Extintores: con la fecha de recarga se ve cuándo toca volver a recargar, a un año, y queda en la ficha',
+      r.toca === 'Con esta fecha, toca volver a recargarlo el 08/06/2031.' && r.recargado.join() === 'Piso 3 / 08/06/2031,Próxima recarga: 08/06/2031' && r.fila === '08/06/2030,08/06/2031' && !/C4/.test(r.chipsRecargado), r);
+    check('Extintores: una recarga vieja no devuelve la próxima, y quitar la que se registró por error sí la corrige',
+      r.vieja === 'Piso 3 / 08/06/2031' && r.quitada.join() === 'Piso 3 / 01/07/2030,Recargar antes del 01/07/2030', r);
+    check('Extintores: la ubicación y la próxima recarga se corrigen en la ficha, y quedan en la hoja de la sede',
+      /escribe el mes y el año/.test(r.noEntiende) && r.corregido.join() === 'Entrada / mayo de 2031,Próxima recarga: mayo de 2031,Datos del extintor guardados.' && !fake.hoja(id, 'HVDEquipos').some(f => /Extintor/.test(f[0])) && r.chipsFinal === 'Extintor C2 Recarga pronto'
+      && filas.length === 5 && filas.map(f => f.slice(0, 4).join()).join('|') === 'Equipo,Ubicacion,Vence,ActualizadoPor|Extintor C1,Entrada,2031-05,Ana Prueba|Extintor C2,Piso 1,2030-06,Ana Prueba|Extintor C3,Piso 2,2030-07,Ana Prueba|Extintor C4,Piso 3,2031-06-08,Ana Prueba' && !errs.length, [r, filas, errs]);
+    // Las notificaciones: una por fecha, sin repetir, y la que se crea al pasar los días.
+    const avisos = () => fake.hoja(id, 'Notificaciones').slice(1).map(f => f[2]);
+    const alCargar = avisos();
+    const n = await p.evaluate(async () => {
+      await revisarRecargasExtintores(true); await actualizarBadgeNotificaciones(); const sinLeer = _notifBadgeEstado.texto;
+      await toggleDropdownNotificaciones(); const v = document.getElementById('notificacionesPanelInterno').innerText; toggleDropdownNotificaciones();
+      return { sinLeer, arriba: v.indexOf('C4') < v.indexOf('C2') && v.indexOf('C4') >= 0 };
+    });
+    const sinRepetir = avisos().length === alCargar.length;
+    await p.clock.setFixedTime(new Date('2030-07-05T15:00:00Z'));
+    const despues = await p.evaluate(async () => { await revisarRecargasExtintores(); await revisarRecargasExtintores(); return localStorage.getItem('extintoresRevisados_zipaquira'); });
+    check('Extintores: al cargar la lista quedan las notificaciones de los vencidos y de los que vencen en 30 días, y no se repiten',
+      alCargar.slice(0, 2).join('|') === 'Recarga vencida desde mayo de 2030: el extintor C1 (Piso 1). Hay que recargarlo ya.|Recarga próxima, en junio de 2030: el extintor C2 (Piso 1). Prográmala antes de que se venza.'
+      && alCargar[2] === 'Recarga próxima, el 01/07/2030: el extintor C4 (Piso 3). Prográmala antes de que se venza.' && alCargar.length === 3 && sinRepetir && n.sinLeer === '3' && n.arriba, [alCargar, n]);
+    check('Extintores: al pasar los días llegan solas las de los que se vencen y los que siguen',
+      avisos().slice(3).join('|') === 'Recarga vencida desde junio de 2030: el extintor C2 (Piso 1). Hay que recargarlo ya.|Recarga próxima, en julio de 2030: el extintor C3 (Piso 2). Prográmala antes de que se venza.' && despues === '2030-07-05', [avisos(), despues]);
+    const juntas = await p.evaluate(() => _avisosDeRecarga([1, 2, 3, 4, 5].map(k => ({ nombre: 'Extintor C' + k })),
+      Object.fromEntries([1, 2, 3, 4, 5].map(k => ['Extintor C' + k, { vence: '2030-07', ubicacion: k === 4 ? '' : 'Piso ' + k }])), {}, new Set(['EXT|pronto|2030-07|C2'])));
+    check('Extintores: los que vencen en la misma fecha van en una sola notificación, todos con su nombre y sin los ya avisados',
+      juntas.length === 1 && juntas[0].ID === 'EXT|pronto|2030-07|C1,C3,C4,C5' && juntas[0].Mensaje === 'Recarga próxima, en julio de 2030: los extintores C1 (Piso 1), C3 (Piso 3), C4 y C5 (Piso 5). Prográmalas antes de que se venzan.', juntas);
     await ctx.close();
 
     const op = await abrir('operario');
@@ -10963,7 +10990,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       const u = document.getElementById('hvdUbicacionExtintor'), v = document.getElementById('hvdVenceExtintor');
       return { chips: _chips(), campos: [u.value, v.value, u.readOnly, v.readOnly].join(), boton: !!document.querySelector('.hvd-cargar-extintores') };
     });
-    check('Extintores: un operario ve la ubicación y el vencimiento, sin poder cambiarlos',
+    check('Extintores: un operario ve la ubicación y la próxima recarga, sin poder cambiarlas',
       o.chips === 'Extintor C7 Recarga vencida' && o.campos === 'Piso 1,enero de 2030,true,true' && !o.boton && !op.errs.length, [o, op.errs]);
     await op.ctx.close();
   }
