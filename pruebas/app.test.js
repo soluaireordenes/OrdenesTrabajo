@@ -10389,6 +10389,40 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     check('Dashboard de Zipaquirá 2: sin errores de JS', errs.length === 0, errs);
   }
 
+  // Proveedores (v268): el tipo Herramienta, al registrar y en el filtro.
+  {
+    const fake = sheetsEnMemoria();
+    const ctx = await b.newContext({ timezoneId: 'America/Bogota', serviceWorkers: 'block' });
+    await ctx.route('**/*.workers.dev/**', r => r.fulfill({ status: 404, contentType: 'application/json', body: '{"ok":false}' }));
+    await ctx.route('**/sheets/v4/**', r => fake.route(r));
+    const p = await ctx.newPage();
+    const errs = []; p.on('pageerror', e => errs.push(String(e).slice(0, 200))); p.on('dialog', d => d.dismiss());
+    await p.goto(BASE, { waitUntil: 'load' }); await p.waitForTimeout(400);
+    const id = await p.evaluate(() => {
+      document.getElementById('loginOverlay')?.remove(); document.getElementById('pantallaCarga')?.remove();
+      googleAccessToken = 'SESS.x'; usuarioRol = 'admin'; currentUser = { name: 'Ana Prueba', email: 'ana@x', initials: 'AP' };
+      operacionActual = 'zipaquira2'; operacionAutenticada = true; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.zipaquira2.spreadsheetId;
+      document.body.classList.add('autenticado'); _aplicarRolUI(); inventarioOperacionActual = 'zipaquira2'; _cacheFilasPorHoja = null;
+      return _invSpreadsheetId('zipaquira2');
+    });
+    fake.crear(id, 'Proveedores', [['Nombre', 'Contacto', 'CiudadPais', 'Direccion', 'Tipo', 'InsumoRepuestoServicio'], ['Filtros Prueba', '', '', '', 'Insumo', 'Filtros']]);
+    const r = await p.evaluate(async () => {
+      const espera = ms => new Promise(x => setTimeout(x, ms)), valores = i => [...document.getElementById(i).options].map(o => o.value).join();
+      const out = { listas: [valores('prov_tipo'), valores('provFiltroTipo'), document.getElementById('prov_tipo').value] };
+      document.getElementById('prov_nombre').value = 'Llaves Prueba'; document.getElementById('prov_tipo').value = 'Herramienta';
+      await invRegistrarProveedor(); await espera(400);
+      out.msg = document.getElementById('provMsg').textContent.trim();
+      const filas = t => { document.getElementById('provFiltroTipo').value = t; invFiltrarProveedores(); return [...document.querySelectorAll('#provTabla tbody tr')].map(f => f.cells[0].textContent + '/' + f.cells[4].textContent).join(); };
+      out.tabla = [filas(''), filas('Herramienta'), filas('Insumo')];
+      return out;
+    });
+    r.fila = fake.hoja(id, 'Proveedores').at(-1).slice(0, 5).join('|');
+    await ctx.close();
+    check('Proveedores: se puede registrar uno de tipo Herramienta y filtrarlo; Insumo sigue de primero',
+      JSON.stringify(r.listas) === JSON.stringify(['Insumo,Repuesto,Servicio,Herramienta', ',Insumo,Repuesto,Servicio,Herramienta', 'Insumo']) && /registrado/.test(r.msg) && r.fila === 'Llaves Prueba||||Herramienta'
+      && JSON.stringify(r.tabla) === JSON.stringify(['Filtros Prueba/Insumo,Llaves Prueba/Herramienta', 'Llaves Prueba/Herramienta', 'Filtros Prueba/Insumo']) && errs.length === 0, [r, errs]);
+  }
+
   await b.close();
   srv.close();
   let ok = 0;
