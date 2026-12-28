@@ -961,7 +961,7 @@ function _htmlAdicionalesCronograma(turnoId, fecha, adicionales, registros, foto
     .map(a => _htmlFilaActividadCronograma(a.id, a.descripcion, turnoId, fecha, registros[a.id], (fotos && fotos[a.id]) || [], editable))
     .join('');
   const formAgregar = editable ? `<div style="display:flex;gap:8px;padding:10px 14px">
-      <input type="text" id="cronNuevaAdicional_${esc(turnoId)}" placeholder="Describe la actividad adicional..." style="flex:1;margin:0" data-onkeydown="if(event.key==='Enter'){event.preventDefault();agregarActividadAdicionalCronograma(${_jsArg(turnoId)},${_jsArg(fecha)});}">
+      <input type="text" id="cronNuevaAdicional_${esc(turnoId)}" placeholder="Describe la actividad adicional..." style="flex:1;min-width:0;margin:0" data-onkeydown="if(event.key==='Enter'){event.preventDefault();agregarActividadAdicionalCronograma(${_jsArg(turnoId)},${_jsArg(fecha)});}">
       <button type="button" class="btn btn-primary sin-salto" data-onclick="agregarActividadAdicionalCronograma(${_jsArg(turnoId)},${_jsArg(fecha)})">+ Agregar</button>
     </div>` : '';
   return `<div class="mb-12">

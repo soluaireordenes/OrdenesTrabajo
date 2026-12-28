@@ -10818,12 +10818,15 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       const paso1 = await p.evaluate(() => { const t = document.querySelector('#modalMarcarCronograma [data-paso="1"]').textContent; document.getElementById('modalMarcarCronograma').remove(); return t; });
       // Una agregada a mano, igual: su descripción.
       const adicional = await p.evaluate(async () => {
-        document.getElementById('cronNuevaAdicional_turno2').value = 'Lavar el filtro de la cafetera'; await agregarActividadAdicionalCronograma('turno2', '2027-01-04');
+        const casilla = document.getElementById('cronNuevaAdicional_turno2'), derecha = x => x.getBoundingClientRect().right;
+        window._botonCabe = derecha(casilla.nextElementSibling) <= derecha(casilla.closest('.card'));
+        casilla.value = 'Lavar el filtro de la cafetera'; await agregarActividadAdicionalCronograma('turno2', '2027-01-04');
         document.querySelector('#cronAdicionales_turno2 [id^="cronCheck_"]').click(); await new Promise(x => setTimeout(x, 300));
         return document.querySelector('#modalMarcarCronograma [data-paso="1"]').textContent;
       });
       check('Cronograma: al marcar la revisión de la plataforma o una actividad agregada a mano se ve lo que hay que hacer',
         /adjuntar evidencias y dar cierre a las órdenes de trabajo pendientes/.test(paso1) && /Lavar el filtro de la cafetera/.test(adicional) && !errs.length, [paso1, adicional, errs]);
+      check('Cronograma: en el celular el botón "+ Agregar" cabe completo en su tarjeta', await p.evaluate(() => window._botonCabe));
       await ctx.close();
     }
 
