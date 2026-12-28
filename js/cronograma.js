@@ -66,8 +66,9 @@ async function _leerTodosRegistrosCronogramaAgrupados() {
   filas.forEach(f => {
     if (!f.Fecha || !f.ActividadId) return;
     if (!porFecha[f.Fecha]) porFecha[f.Fecha] = {};
-    porFecha[f.Fecha][f.ActividadId] = { realizado: f.Realizado === 'SI', realizadoPor: f.RealizadoPor || '', fechaHora: f.FechaHora || '', horaRealizada: f.HoraRealizada || '', observacion: f.Observacion || '', operariosRealizaron: f.OperariosRealizaron || '', condicionInsegura: f.CondicionInsegura || '' };
+    porFecha[f.Fecha][f.ActividadId] = { realizado: f.Realizado === 'SI', realizadoPor: f.RealizadoPor || '', fechaHora: f.FechaHora || '', horaRealizada: f.HoraRealizada || '', observacion: f.Observacion || '', operariosRealizaron: f.OperariosRealizaron || '', condicionInsegura: f.CondicionInsegura || '', texto: f.ActividadTexto || '' };
   });
+  _filtrosParedRegistros = porFecha;
   return porFecha;
 }
 
@@ -285,6 +286,7 @@ function abrirModalMarcarCronograma(checkboxEl, actividadId, turnoId, fecha) {
       <!-- Paso 1: Procedimiento -->
       <div data-paso="1">
         <div style="font-weight:800;font-size:16px;color:var(--brand);margin-bottom:12px;display:flex;align-items:center;gap:8px"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path><rect x="9" y="3" width="6" height="4" rx="1" ry="1"></rect><line x1="9" y1="12" x2="15" y2="12"></line><line x1="9" y1="16" x2="15" y2="16"></line></svg> Procedimiento — ¿Cómo se hace?</div>
+        ${_htmlAvisoSeccionFiltros(textoActividad, fecha)}
         <div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px 14px;font-size:13px;line-height:1.55;color:var(--text2);margin-bottom:14px;white-space:pre-wrap">${esc(procedimiento || 'Sin procedimiento detallado para esta actividad.')}</div>
         <label style="display:flex;align-items:flex-start;gap:8px;font-size:13px;cursor:pointer;margin-bottom:4px">
           <input type="checkbox" id="cronProcLeido" style="width:18px;height:18px;flex:none;margin-top:1px;cursor:pointer">
@@ -425,6 +427,7 @@ async function marcarActividadCronograma(actividadId, turnoId, fecha, realizado,
   const controles = ['cronCheck_' + actividadId, 'cronBtnReal_' + actividadId, 'cronBtnNoReal_' + actividadId]
     .map(id => document.getElementById(id)).filter(Boolean);
   controles.forEach(el => { el.disabled = true; });
+  const texto = _textoDeActividadCronograma(actividadId, fecha);
   try {
     const cols = await asegurarHoja(SH.cronogramaRegistros, CRONOGRAMA_REGISTROS_COLS);
     await appendHoja(SH.cronogramaRegistros, [_filaSegunEncabezados(cols, {
@@ -434,10 +437,11 @@ async function marcarActividadCronograma(actividadId, turnoId, fecha, realizado,
       HoraRealizada: realizado ? (horaRealizada || '') : '',
       Observacion: observacion || '',
       OperariosRealizaron: realizado ? (operariosRealizaron || '') : '',
-      ActividadTexto: _textoDeActividadCronograma(actividadId, fecha),
+      ActividadTexto: texto,
       CondicionInsegura: condicionInsegura || '',
     })]);
     _invalidarCacheHoja(SH.cronogramaRegistros);
+    _filtrosParedGuardada(fecha, actividadId, { realizado, texto, operariosRealizaron, realizadoPor: currentUser?.name || currentUser?.email || '' });
     const marcaEl = document.getElementById('cronMarca_' + actividadId);
     if (marcaEl) {
       const quien = currentUser?.name || currentUser?.email || '';
@@ -799,7 +803,7 @@ function _textoDeActividadCronograma(actividadId, fecha) {
           return 'Reporte de datos de equipos ' + cp.hora;
         }
         for (const b of cp.bloques) {
-          if (b.id === actividadId) return (b.actividad[dia] || '').trim();
+          if (b.id === actividadId) return _textoConSeccionDeFiltros((b.actividad[dia] || '').trim(), fecha);
         }
       }
     }
@@ -927,9 +931,13 @@ function _htmlCronometroCheckpoint(checkpointId, hora, reg, editable) {
 }
 
 function _htmlCheckpointCronograma(checkpoint, diaSemana, registros, editable, turnoId, fecha, fotos) {
-  const filas = checkpoint.bloques
-    .filter(b => (b.actividad[diaSemana] || '').trim())
-    .map(b => _htmlFilaActividadCronograma(b.id, b.actividad[diaSemana], turnoId, fecha, registros[b.id], (fotos && fotos[b.id]) || [], editable))
+  const bloques = checkpoint.bloques.filter(b => (b.actividad[diaSemana] || '').trim());
+  // Encima de la primera actividad de los filtros de pared va la sección que
+  // toca (ver js/filtros-pared.js).
+  const primeraFiltros = bloques.find(b => /filtros de pared/i.test(b.actividad[diaSemana]));
+  const filas = bloques
+    .map(b => (b === primeraFiltros ? _htmlFiltrosPared(fecha) : '')
+      + _htmlFilaActividadCronograma(b.id, _textoConSeccionDeFiltros(b.actividad[diaSemana], fecha), turnoId, fecha, registros[b.id], (fotos && fotos[b.id]) || [], editable))
     .join('');
   if (!filas) return '';
   const checkpointId = _idReporteCheckpoint(turnoId, checkpoint.hora);

@@ -1205,7 +1205,7 @@ async function _seccionesInformeCronograma(fechas, datos, turnoIdFiltro, fotosIn
         if (!bloquesCp.length) continue;
         const checkpointId = _idReporteCheckpoint(turno.id, cp.hora);
         filas.push(...await _filasActividadInforme(checkpointId, 'Reporte de datos de equipos ' + cp.hora, registros, fotosFecha, fotosInforme, conteo));
-        for (const b of bloquesCp) filas.push(...await _filasActividadInforme(b.id, b.actividad[diaSemana], registros, fotosFecha, fotosInforme, conteo));
+        for (const b of bloquesCp) filas.push(...await _filasActividadInforme(b.id, _textoConSeccionDeFiltros(b.actividad[diaSemana], fecha), registros, fotosFecha, fotosInforme, conteo));
       }
       for (const a of adicionales) filas.push(...await _filasActividadInforme(a.id, a.descripcion, registros, fotosFecha, fotosInforme, conteo));
       // La entrega de turno va primero (arriba), y después las actividades —
