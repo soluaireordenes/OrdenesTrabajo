@@ -10342,7 +10342,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       tarjetas: [...document.querySelectorAll('#cronSub-dashboard .card-head')].filter(x => x.offsetParent).map(x => x.innerText.replace(/\s+/g, ' ').trim()),
       turnos: document.getElementById('cronDashResumen').innerText.replace(/\s+/g, ' ').trim(), compresores: document.getElementById('rc_cumpResumen').innerText.replace(/\s+/g, ' ').trim(),
       ancho: document.documentElement.scrollWidth - innerWidth }));
-    const dice = (nombre, etiqueta) => p.evaluate(([n, e]) => { const g = window[n], i = g ? g.data.labels.indexOf(e) : -1;
+    const dice = (nombre, etiqueta, pag = p) => pag.evaluate(([n, e]) => { const g = window[n], i = g ? g.data.labels.indexOf(e) : -1;
       return i < 0 ? null : [].concat(g.options.plugins.tooltip.callbacks.label({ dataIndex: i, raw: g.data.datasets[0].data[i] })).map(x => x.trim()).join('|'); }, [nombre, etiqueta]);
     await abrir();
     const z2 = await ver();
@@ -10371,8 +10371,11 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     const p1 = await ctx.newPage(); p1.on('pageerror', e => errs.push('Zipa 1: ' + String(e).slice(0, 200)));
     await p1.clock.setFixedTime(new Date(HOY + 'T14:44:00-05:00'));
     await p1.goto(BASE, { waitUntil: 'load' }); await p1.waitForTimeout(400);
-    await entrar('zipaquira', p1); await abrir(p1);
+    fake.crear(await entrar('zipaquira', p1), 'ReporteMaquinasFormacion', hoja('Maquina', [[AYER, 'Ana Prueba', 'E1'], [AYER, 'Otras', 'E2', 'Pedro Escrito'], [HOY, 'Luis Prueba', 'E1'], [HOY, 'Marta Borrada', 'E2', '', 'Eliminada']]));
+    await abrir(p1);
     const z1 = await ver(p1);
+    z1.formacion = [await p1.evaluate(() => document.getElementById('rmf_cumpResumen').innerText.replace(/\s+/g, ' ').trim()), await dice('_chartCumplimientoRmf', '28/12', p1), await dice('_chartCumplimientoRmf', '29/12', p1),
+      await p1.evaluate(() => _reportesMedidos().some(r => r.clave === 'formacion'))];
     await ctx.close();
     check('Dashboard de Zipaquirá 2: una tarjeta por reporte, como en Zipaquirá 1, más Máquinas de Formación y la Entrega de Turno',
       JSON.stringify(z2.tarjetas) === JSON.stringify(['Cumplimiento — Entrega de turno', 'Cumplimiento — Reporte compresores', 'Cumplimiento — Máquinas de Formación', 'Cumplimiento — Secadores', 'Cumplimiento — Bombas de Vacío'])
@@ -10385,7 +10388,9 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       turno.manana === '✓ Turno entregado|Entregó: Ana Prueba|Recibió: Luis Prueba' && turno.tarde === '✗ Sin entrega de turno' && turno.noche === '✓ Turno entregado|Entregó: Rosa Prueba' && turno.aTiempo === null && turno.cerrado === '✗ Sin entrega de turno', turno);
     check('Dashboard de Zipaquirá 2: al cambiar las fechas cambian el turno y los reportes', rango.turnos === 'Mañana: 50% con entrega (1/2) Tarde: 0% con entrega (0/1) Noche: 100% con entrega (1/1)' && /\(3 de 4 reportes · 2 equipos × 2 días\)/.test(rango.compresores), rango);
     check('Dashboard: lo que llega tarde de otra sede no se pinta en la que está abierta', tarde === 'de otra sede', tarde);
-    check('Dashboard de Zipaquirá 1: sigue con sus tarjetas y su cumplimiento de actividades, sin la de Máquinas de Formación', z1.tarjetas[0] === 'Cumplimiento de actividades por turno' && z1.tarjetas.length === 10 && /^Cumplimiento: 0%/.test(z1.compresores) && !z1.tarjetas.some(t => /Formación|Entrega/.test(t)) && /^Turno 1: /.test(z1.turnos), z1);
+    check('Dashboard de Zipaquirá 1: sigue con sus tarjetas y su cumplimiento de actividades', z1.tarjetas[0] === 'Cumplimiento de actividades por turno' && z1.tarjetas.length === 11 && /^Cumplimiento: 0%/.test(z1.compresores) && !z1.tarjetas.some(t => /Entrega/.test(t)) && /^Turno 1: /.test(z1.turnos), z1);
+    check('Dashboard de Zipaquirá 1: Máquinas de Formación va por día y dice quién la hizo, sin darse por atrasada en la portada (v269)', z1.tarjetas[2] === 'Cumplimiento — Máquinas de Formación' && z1.ancho === 0
+      && /^Cumplimiento: 21% \(3 de 14 reportes · 2 equipos × 7 días\)$/.test(z1.formacion[0]) && z1.formacion[1] === '✓ 2 de 2 equipos (100%)|Lo hicieron:|• Ana Prueba|• Pedro Escrito' && z1.formacion[2] === '1 de 2 equipos (50%)|Lo hizo:|• Luis Prueba' && z1.formacion[3] === false, z1);
     check('Dashboard de Zipaquirá 2: sin errores de JS', errs.length === 0, errs);
   }
 
