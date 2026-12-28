@@ -24,28 +24,28 @@ function _diaSemanaDe(fechaOrDate) {
  *  que EMPEZÓ, no a la fecha calendario de "ahora" cuando ya es de
  *  madrugada. Devuelve null si la sede no tiene cronograma configurado, o
  *  si ningún turno cubre la hora actual (no debería pasar si los turnos
- *  cubren las 24 horas seguidas). */
-function _contextoCronogramaAhora(sede, cronograma) {
-  const cfg = cronograma || CRONOGRAMA_POR_SEDE[sede];
-  if (!cfg) return null;
+ *  cubren las 24 horas seguidas). Las actividades son las del cronograma de
+ *  esa fecha: el Turno 3 que empezó con el anterior termina con él. */
+function _contextoCronogramaAhora(sede) {
+  if (!CRONOGRAMA_POR_SEDE[sede]) return null;
+  const contexto = (turnoId, dia) => {
+    const fecha = _isoLocal(dia), cfg = _cronogramaDeFecha(sede, fecha);
+    return { cfg, turno: cfg.turnos.find(t => t.id === turnoId), fecha, diaSemana: _diaSemanaDe(dia) };
+  };
   const ahora = new Date();
   const minutosAhora = ahora.getHours() * 60 + ahora.getMinutes();
-  for (const turno of cfg.turnos) {
+  for (const turno of CRONOGRAMA_POR_SEDE[sede].turnos) {
     const [hI, mI] = turno.horaInicio.split(':').map(Number);
     const [hF, mF] = turno.horaFin.split(':').map(Number);
     const inicioMin = hI * 60 + mI, finMin = hF * 60 + mF;
     const cruzaMedianoche = finMin <= inicioMin;
     if (!cruzaMedianoche) {
-      if (minutosAhora >= inicioMin && minutosAhora < finMin) {
-        return { cfg, turno, fecha: _isoLocal(ahora), diaSemana: _diaSemanaDe(ahora) };
-      }
+      if (minutosAhora >= inicioMin && minutosAhora < finMin) return contexto(turno.id, ahora);
     } else {
-      if (minutosAhora >= inicioMin) {
-        return { cfg, turno, fecha: _isoLocal(ahora), diaSemana: _diaSemanaDe(ahora) };
-      }
+      if (minutosAhora >= inicioMin) return contexto(turno.id, ahora);
       if (minutosAhora < finMin) {
         const fechaInicio = new Date(ahora); fechaInicio.setDate(fechaInicio.getDate() - 1);
-        return { cfg, turno, fecha: _isoLocal(fechaInicio), diaSemana: _diaSemanaDe(fechaInicio) };
+        return contexto(turno.id, fechaInicio);
       }
     }
   }
@@ -268,7 +268,7 @@ function abrirModalMarcarCronograma(checkboxEl, actividadId, turnoId, fecha) {
   // definido (p. ej. una adicional agregada a mano), se muestra su propia
   // descripción como respaldo.
   const textoActividad = _textoDeActividadCronograma(actividadId, fecha)
-    || (checkboxEl.nextElementSibling?.querySelector('div')?.textContent || '').trim();
+    || (document.getElementById('cronTexto_' + actividadId)?.textContent || '').trim();
   const procedimiento = _procedimientoDeActividad(textoActividad) || textoActividad;
 
   const cerrar = (guardar) => {
@@ -786,17 +786,9 @@ function _idReporteCheckpoint(turnoId, hora) {
  *  quedaría desactualizado en cuanto el cronograma cambiara. */
 function _textoDeActividadCronograma(actividadId, fecha) {
   const dia = _diaSemanaDe(fecha);
-  // Se busca en el cronograma activo Y, para Zipaquirá, también en el otro
-  // (normal/temporal), porque sus bloques tienen ids distintos y una
-  // actividad marcada desde cualquiera de las dos pestañas debe guardar su
-  // texto correcto.
-  const candidatos = [CRONOGRAMA_POR_SEDE[operacionActual]];
-  if (operacionActual === 'zipaquira') {
-    if (typeof CRONOGRAMA_ZIPAQUIRA !== 'undefined') candidatos.push(CRONOGRAMA_ZIPAQUIRA);
-    if (typeof CRONOGRAMA_ZIPAQUIRA_TEMPORAL !== 'undefined') candidatos.push(CRONOGRAMA_ZIPAQUIRA_TEMPORAL);
-  }
-  for (const cfg of candidatos) {
-    if (!cfg) continue;
+  // Primero el cronograma de esa fecha y luego los demás de la sede: sus
+  // actividades tienen ids distintos, o el mismo id con otro texto.
+  for (const cfg of _cronogramasDesde(operacionActual, fecha)) {
     for (const turno of cfg.turnos) {
       for (const cp of turno.checkpoints) {
         if (_idReporteCheckpoint(turno.id, cp.hora) === actividadId) {
@@ -947,6 +939,7 @@ function _htmlCheckpointCronograma(checkpoint, diaSemana, registros, editable, t
       <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap">
         <div style="min-width:0">
           <div style="font-weight:800;font-size:16px;color:var(--brand);line-height:1.25">${_icono('lista')} Reporte de datos de los equipos</div>
+          ${checkpoint.revision ? `<div style="font-size:14px;color:var(--text2);margin-top:2px">${esc(checkpoint.revision)}</div>` : ''}
           <div style="font-size:12px;color:var(--text3);margin-top:2px">Ventana para reportar: ${esc(checkpoint.hora)} – ${esc(_horaMasUna(checkpoint.hora))}</div>
         </div>
         <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
@@ -968,7 +961,7 @@ function _htmlAdicionalesCronograma(turnoId, fecha, adicionales, registros, foto
     .map(a => _htmlFilaActividadCronograma(a.id, a.descripcion, turnoId, fecha, registros[a.id], (fotos && fotos[a.id]) || [], editable))
     .join('');
   const formAgregar = editable ? `<div style="display:flex;gap:8px;padding:10px 14px">
-      <input type="text" id="cronNuevaAdicional_${esc(turnoId)}" placeholder="Describe la actividad adicional..." style="flex:1;margin:0" data-onkeydown="if(event.key==='Enter'){event.preventDefault();agregarActividadAdicionalCronograma(${_jsArg(turnoId)},${_jsArg(fecha)});}">
+      <input type="text" id="cronNuevaAdicional_${esc(turnoId)}" placeholder="Describe la actividad adicional..." style="flex:1;min-width:0;margin:0" data-onkeydown="if(event.key==='Enter'){event.preventDefault();agregarActividadAdicionalCronograma(${_jsArg(turnoId)},${_jsArg(fecha)});}">
       <button type="button" class="btn btn-primary sin-salto" data-onclick="agregarActividadAdicionalCronograma(${_jsArg(turnoId)},${_jsArg(fecha)})">+ Agregar</button>
     </div>` : '';
   return `<div class="mb-12">

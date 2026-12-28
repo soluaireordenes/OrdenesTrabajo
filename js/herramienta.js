@@ -389,7 +389,6 @@ function cronMostrarSubTab(nombre, { enPortada = false } = {}) {
   // Los llamados de atención a operarios son solo para admin (la pestaña ya
   // está oculta para el operario; esto cubre cualquier otro camino).
   if (nombre === 'observaciones' && !esAdmin()) nombre = 'temporal';
-  if (nombre === 'actividades' && operacionActual !== 'zipaquira') nombre = 'temporal';
   if (nombre === 'entregasala' && !_entregaSalaDisponible(operacionActual)) nombre = 'temporal';
   // Una pestaña de lecturas por formato (Perú): solo la de la sede activa.
   if (!document.getElementById('cronSub-' + nombre)) _formatosPrepararPestanas();
@@ -589,11 +588,7 @@ async function inicializarPanelCronograma(seguirEn = '') {
   const tabEmergencia = document.getElementById('cronTabEmergencia');
   const tabPresionDrycooler = document.getElementById('cronTabPresionDrycooler');
   const tabFormacion = document.getElementById('cronTabFormacion');
-  // "Actividades 🔒" solo trae el aviso del trabajo en alturas de Zipaquirá:
-  // en las demás sedes no aplica.
-  const tabActividades = document.getElementById('cronTabActividades');
   const mostrarEntrega = operacionActual === 'zipaquira';
-  if (tabActividades) tabActividades.style.display = mostrarEntrega ? '' : 'none';
   if (wrapEntrega) wrapEntrega.style.display = mostrarEntrega ? '' : 'none';
   if (wrapHistorial) wrapHistorial.style.display = mostrarEntrega ? '' : 'none';
   const conObservaciones = SEDES_OBSERVACIONES_TURNO.includes(operacionActual);
@@ -631,8 +626,7 @@ async function inicializarPanelCronograma(seguirEn = '') {
   });
   if (mostrarEntrega) inicializarEntregaTurno();
   // Se entra por la portada, con el reporte principal de la sede ya cargando
-  // debajo: "Actividades Temporales" (la pestaña "Actividades" está
-  // deshabilitada mientras se corrigen en campo las condiciones de alturas).
+  // debajo: el del turno.
   // Zipaquirá 2 no tiene cronograma (sus actividades del turno estarían
   // vacías): el suyo es la entrega de turno. Una sede sin cronograma ni
   // entrega, pero con reportes técnicos, el primero de ellos.
@@ -643,20 +637,14 @@ async function inicializarPanelCronograma(seguirEn = '') {
     _rutaPortada('cronograma');
   }
 
-  // Checklist de trabajo (cronograma activo: el temporal si está habilitado).
-  // La pestaña "Actividades" (cronograma normal) está deshabilitada con un
-  // aviso mientras dura el modo temporal, así que no se renderiza nada ahí.
-  _cronChecklist = _renderChecklistCronograma('cronogramaContenido', CRONOGRAMA_POR_SEDE[operacionActual], true);
+  _cronChecklist = _renderChecklistCronograma();
   _cronChecklist.then(_cronPintarPortada);
 }
 
-/** Pinta el checklist del turno actual de un cronograma dado en el contenedor
- *  indicado. editable=false lo deja en modo consulta (sin casillas/botones).
- *  El selector de turno del informe solo se llena desde el checklist de
- *  trabajo (contId 'cronogramaContenido'); los nombres de turno son iguales
- *  en ambos cronogramas. */
-async function _renderChecklistCronograma(contId, cfg, editable) {
-  const cont = document.getElementById(contId);
+/** Pinta el checklist del turno actual de la sede, para marcarlo, y llena el
+ *  selector de turno del informe. */
+async function _renderChecklistCronograma() {
+  const cont = document.getElementById('cronogramaContenido'), cfg = CRONOGRAMA_POR_SEDE[operacionActual];
   if (!cont) return;
   if (!cfg) {
     cont.innerHTML = `<div class="card"><div class="card-body" style="padding:20px;text-align:center;color:var(--text3)">
@@ -666,15 +654,13 @@ async function _renderChecklistCronograma(contId, cfg, editable) {
   }
   cont.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text3)">Cargando…</div>';
 
-  if (contId === 'cronogramaContenido') {
-    const selTurno = document.getElementById('cronInformeTurno');
-    if (selTurno) {
-      selTurno.innerHTML = '<option value="">Todos los turnos</option>' +
-        cfg.turnos.map(t => `<option value="${esc(t.id)}">${esc(t.nombre)} (${esc(t.horaInicio)}–${esc(t.horaFin)})</option>`).join('');
-    }
+  const selTurno = document.getElementById('cronInformeTurno');
+  if (selTurno) {
+    selTurno.innerHTML = '<option value="">Todos los turnos</option>' +
+      cfg.turnos.map(t => `<option value="${esc(t.id)}">${esc(t.nombre)} (${esc(t.horaInicio)}–${esc(t.horaFin)})</option>`).join('');
   }
 
-  const ctx = _contextoCronogramaAhora(operacionActual, cfg);
+  const ctx = _contextoCronogramaAhora(operacionActual);
   if (!ctx) {
     cont.innerHTML = `<div class="card"><div class="card-body" style="padding:20px;text-align:center;color:var(--text3)">
       Ningún turno configurado cubre la hora actual.
@@ -688,20 +674,16 @@ async function _renderChecklistCronograma(contId, cfg, editable) {
       obtenerFotosCronogramaFecha(ctx.fecha),
       obtenerAdicionalesCronogramaFecha(ctx.fecha),
     ]);
-    const avisoConsulta = !editable
-      ? `<div style="margin-bottom:12px;padding:10px 14px;border:1px solid var(--estado-alerta-borde);background:var(--estado-alerta-bg);border-radius:12px;font-size:13px;color:var(--estado-alerta-tx)"><strong>Solo consulta.</strong> Este es el cronograma normal (incluye actividades en alturas). El trabajo se marca en la pestaña <strong>“Actividades Temporales”</strong>.</div>`
-      : '';
     cont.innerHTML = `
-      ${avisoConsulta}
       <div style="margin-bottom:14px;padding:14px 18px;background:linear-gradient(135deg,var(--brand-fondo) 0%,#1a4a8a 100%);border-radius:12px;color:#fff">
         <div style="font-size:12px;text-transform:uppercase;letter-spacing:1px;opacity:.85">Tu turno ahora</div>
         <div style="font-size:20px;font-weight:800">${esc(ctx.turno.nombre)} · ${esc(DIAS_SEMANA_LABEL[ctx.diaSemana])} ${esc(fmtFecha(ctx.fecha))}</div>
       </div>
-      ${_htmlTurnoCronograma(ctx.turno, ctx.diaSemana, ctx.fecha, registros, editable, fotos, adicionalesFecha[ctx.turno.id])}
-      ${cfg.nota ? `<div class="card" style="margin-bottom:14px"><div class="card-body" style="padding:12px 16px;font-size:12px;color:var(--text3);font-style:italic">${_icono('info')} ${esc(cfg.nota)}</div></div>` : ''}
+      ${_htmlTurnoCronograma(ctx.turno, ctx.diaSemana, ctx.fecha, registros, true, fotos, adicionalesFecha[ctx.turno.id])}
+      ${ctx.cfg.nota ? `<div class="card" style="margin-bottom:14px"><div class="card-body" style="padding:12px 16px;font-size:12px;color:var(--text3);font-style:italic">${_icono('info')} ${esc(ctx.cfg.nota)}</div></div>` : ''}
     `;
     _cargarMiniaturasFotosCronograma(Object.values(fotos).flat());
-    if (editable) _iniciarCronometrosCheckpoints();
+    _iniciarCronometrosCheckpoints();
   } catch (e) {
     cont.innerHTML = `<div class="card"><div class="card-body" style="padding:20px;text-align:center;color:var(--danger)">Error cargando el cronograma: ${esc(e.message)}</div></div>`;
   }
@@ -942,7 +924,7 @@ async function renderDashboardCronograma() {
     cfg.turnos.forEach(t => { totalesPorTurno[t.id] = { nombre: t.nombre, cumplidos: 0, total: 0, hechas: 0, planeadas: 0 }; });
 
     fechas.forEach(fecha => {
-      cfg.turnos.forEach(turno => {
+      _cronogramaDeFecha(operacionActual, fecha).turnos.forEach(turno => {
         // Si el turno todavía no ha empezado hoy, no cuenta ni a favor ni
         // en contra — simplemente no aparece todavía en la gráfica.
         if (fecha === hoyIso && turno.horaInicio > horaAhora) return;
@@ -997,8 +979,7 @@ async function consultarCronogramaFecha() {
   const cont = document.getElementById('cronogramaConsultaResultado');
   if (!cont) return;
   if (!fecha) { cont.innerHTML = ''; return; }
-  const cfg = CRONOGRAMA_POR_SEDE[operacionActual];
-  if (!cfg) return;
+  if (!CRONOGRAMA_POR_SEDE[operacionActual]) return;
   cont.innerHTML = '<div style="padding:14px;text-align:center;color:var(--text3)">Cargando…</div>';
   try {
     const diaSemana = _diaSemanaDe(fecha);
@@ -1007,7 +988,7 @@ async function consultarCronogramaFecha() {
       obtenerFotosCronogramaFecha(fecha),
       obtenerAdicionalesCronogramaFecha(fecha),
     ]);
-    cont.innerHTML = cfg.turnos.map(t => _htmlTurnoCronograma(t, diaSemana, fecha, registros, false, fotos, adicionalesFecha[t.id])).join('');
+    cont.innerHTML = _cronogramaDeFecha(operacionActual, fecha, registros).turnos.map(t => _htmlTurnoCronograma(t, diaSemana, fecha, registros, false, fotos, adicionalesFecha[t.id])).join('');
     _cargarMiniaturasFotosCronograma(Object.values(fotos).flat());
   } catch (e) {
     cont.innerHTML = `<div style="padding:14px;color:var(--danger)">Error: ${esc(e.message)}</div>`;
@@ -1167,24 +1148,6 @@ function _filasActividadInforme(id, texto, registros, fotosFecha, fotosInforme, 
  *  realizadas y sin marcar (para el mensaje que acompaña el PDF). */
 async function _seccionesInformeCronograma(fechas, datos, turnoIdFiltro, fotosInforme, conteo = null) {
   const { todosLosRegistros, todasLasFotos, todasLasAdicionales, todasLasEntregas } = datos;
-  // Cada fecha pudo trabajarse con el cronograma normal o con el temporal
-  // (sus bloques tienen ids distintos: zpq_... vs tmp_...). Se elige el
-  // cronograma cuyos bloques coinciden con los registros de esa fecha, así el
-  // informe sale correcto sin importar cuál esté activo ahora mismo.
-  const _candidatosCrono = (operacionActual === 'zipaquira' && typeof CRONOGRAMA_ZIPAQUIRA_TEMPORAL !== 'undefined')
-    ? [CRONOGRAMA_ZIPAQUIRA_TEMPORAL, CRONOGRAMA_ZIPAQUIRA]
-    : [CRONOGRAMA_POR_SEDE[operacionActual]];
-  const _setsCrono = _candidatosCrono.map(c => {
-    const s = new Set();
-    (c.turnos || []).forEach(t => t.checkpoints.forEach(cp => cp.bloques.forEach(b => s.add(b.id))));
-    return { c, ids: s };
-  });
-  const cronogramaDeFecha = (registros) => {
-    const ids = Object.keys(registros || {});
-    for (const sc of _setsCrono) { if (ids.some(id => sc.ids.has(id))) return sc.c; }
-    return _candidatosCrono[_candidatosCrono.length - 1]; // por defecto, el normal
-  };
-
   let seccionesHtml = '';
   for (const fecha of fechas) {
     const diaSemana = _diaSemanaDe(fecha);
@@ -1192,7 +1155,7 @@ async function _seccionesInformeCronograma(fechas, datos, turnoIdFiltro, fotosIn
     const fotosFecha = todasLasFotos[fecha] || {};
     const adicionalesFecha = todasLasAdicionales[fecha] || {};
     const entregasFecha = todasLasEntregas[fecha] || {};
-    const cfgFecha = cronogramaDeFecha(registros);
+    const cfgFecha = _cronogramaDeFecha(operacionActual, fecha, registros);
     const turnosFecha = turnoIdFiltro ? cfgFecha.turnos.filter(t => t.id === turnoIdFiltro) : cfgFecha.turnos;
     for (const turno of turnosFecha) {
       const bloques = turno.checkpoints.flatMap(cp => cp.bloques).filter(b => (b.actividad[diaSemana] || '').trim());

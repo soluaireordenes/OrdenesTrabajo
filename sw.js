@@ -19,7 +19,7 @@
 
 // Sube este número cada vez que publiques una actualización del sistema,
 // así los navegadores descartan el caché viejo y traen la versión nueva.
-const CACHE_VERSION = 'v273';
+const CACHE_VERSION = 'v274';
 const CACHE_NAME = 'solucionaire-shell-' + CACHE_VERSION;
 
 // Cuánto se espera a la red antes de resignarse a mostrar el caché.
@@ -55,7 +55,7 @@ const APP_SHELL = [
   // El estilo y el código de la app, con su huella. Esta parte la escribe
   // scripts-despliegue/sellar-versiones.js: no se edita a mano.
   // <archivos-de-la-app>
-  './css/app.css?v=e8357b9b94',
+  './css/app.css?v=02d9405494',
   './js/manejadores.js?v=4f4e8c980d',
   './js/mapa.js?v=c1b9c8f495',
   './js/arranque.js?v=49d0a55fb0',
@@ -69,7 +69,7 @@ const APP_SHELL = [
   './js/inicio-y-navegacion.js?v=6dbef15281',
   './js/ordenes-paneles.js?v=a6c8e769ec',
   './js/equipos.js?v=1f6e3bc00f',
-  './js/cronograma-datos.js?v=b773b7f890',
+  './js/cronograma-datos.js?v=93b19ebfbf',
   './js/sheets-ordenes.js?v=5b43ceaec2',
   './js/capacidad-y-archivo.js?v=c2c76f690f',
   './js/registro-fotografico.js?v=b721b29ada',
@@ -80,18 +80,18 @@ const APP_SHELL = [
   './js/informes-por-horas.js?v=a0fa3d7828',
   './js/lotes.js?v=5ae8184ed1',
   './js/novedades.js?v=912809c8fd',
-  './js/cronograma.js?v=eea2fa0fac',
+  './js/cronograma.js?v=55cd4b1da4',
   './js/filtros-pared.js?v=464deaa48e',
-  './js/herramienta.js?v=efd56ee852',
+  './js/herramienta.js?v=789f63fae1',
   './js/entrega-turno.js?v=9eba4c0e8f',
-  './js/formatos-equipos.js?v=5d2241860e',
+  './js/formatos-equipos.js?v=4b86d45e51',
   './js/vibraciones.js?v=e5e31e2075',
-  './js/reportes-tecnicos.js?v=64fa69b5d8',
+  './js/reportes-tecnicos.js?v=495e87b80f',
   './js/portada.js?v=23480c7469',
-  './js/portada-reportes.js?v=c9739118f8',
-  './js/estado-reportes.js?v=ee214aff32',
+  './js/portada-reportes.js?v=393e361cde',
+  './js/estado-reportes.js?v=4a06657ed6',
   './js/avance-reportes.js?v=ccb7ec7ca9',
-  './js/inicio-turno.js?v=4b9989f965',
+  './js/inicio-turno.js?v=0f70f3c08e',
   './js/automatizacion.js?v=0936c8a972',
   './js/activos.js?v=2592aec723',
   './js/informes.js?v=d88ba18505',

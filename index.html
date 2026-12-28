@@ -49,7 +49,7 @@
      bajan en paralelo sin frenar el pintado y corren EN ESTE ORDEN cuando la
      página terminó de leerse. Lo que un archivo usa al cargar tiene que
      venir de uno anterior. El ?v= lo pone scripts-despliegue/sellar-versiones.js. -->
-<link rel="stylesheet" href="css/app.css?v=e8357b9b94">
+<link rel="stylesheet" href="css/app.css?v=02d9405494">
 <script src="js/manejadores.js?v=4f4e8c980d" defer></script>
 <script src="js/mapa.js?v=c1b9c8f495" defer></script>
 <script src="js/arranque.js?v=49d0a55fb0" defer></script>
@@ -63,7 +63,7 @@
 <script src="js/inicio-y-navegacion.js?v=6dbef15281" defer></script>
 <script src="js/ordenes-paneles.js?v=a6c8e769ec" defer></script>
 <script src="js/equipos.js?v=1f6e3bc00f" defer></script>
-<script src="js/cronograma-datos.js?v=b773b7f890" defer></script>
+<script src="js/cronograma-datos.js?v=93b19ebfbf" defer></script>
 <script src="js/sheets-ordenes.js?v=5b43ceaec2" defer></script>
 <script src="js/capacidad-y-archivo.js?v=c2c76f690f" defer></script>
 <script src="js/registro-fotografico.js?v=b721b29ada" defer></script>
@@ -74,18 +74,18 @@
 <script src="js/informes-por-horas.js?v=a0fa3d7828" defer></script>
 <script src="js/lotes.js?v=5ae8184ed1" defer></script>
 <script src="js/novedades.js?v=912809c8fd" defer></script>
-<script src="js/cronograma.js?v=eea2fa0fac" defer></script>
+<script src="js/cronograma.js?v=55cd4b1da4" defer></script>
 <script src="js/filtros-pared.js?v=464deaa48e" defer></script>
-<script src="js/herramienta.js?v=efd56ee852" defer></script>
+<script src="js/herramienta.js?v=789f63fae1" defer></script>
 <script src="js/entrega-turno.js?v=9eba4c0e8f" defer></script>
-<script src="js/formatos-equipos.js?v=5d2241860e" defer></script>
+<script src="js/formatos-equipos.js?v=4b86d45e51" defer></script>
 <script src="js/vibraciones.js?v=e5e31e2075" defer></script>
-<script src="js/reportes-tecnicos.js?v=64fa69b5d8" defer></script>
+<script src="js/reportes-tecnicos.js?v=495e87b80f" defer></script>
 <script src="js/portada.js?v=23480c7469" defer></script>
-<script src="js/portada-reportes.js?v=c9739118f8" defer></script>
-<script src="js/estado-reportes.js?v=ee214aff32" defer></script>
+<script src="js/portada-reportes.js?v=393e361cde" defer></script>
+<script src="js/estado-reportes.js?v=4a06657ed6" defer></script>
 <script src="js/avance-reportes.js?v=ccb7ec7ca9" defer></script>
-<script src="js/inicio-turno.js?v=4b9989f965" defer></script>
+<script src="js/inicio-turno.js?v=0f70f3c08e" defer></script>
 <script src="js/automatizacion.js?v=0936c8a972" defer></script>
 <script src="js/activos.js?v=2592aec723" defer></script>
 <script src="js/informes.js?v=d88ba18505" defer></script>
@@ -1296,7 +1296,6 @@
           <button class="inv-subtab solo-admin" id="cronTabObservaciones" data-crontab="observaciones" data-familia="personas" data-onclick="cronMostrarSubTab('observaciones')" style="display:none"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path><path d="M12 7v4M12 14h.01"></path></svg> Observaciones</button>
           <button class="inv-subtab" id="cronTabCondiciones" data-crontab="condiciones" data-familia="alerta" data-onclick="cronMostrarSubTab('condiciones')" style="display:none"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> Condiciones Inseguras</button>
           <button class="inv-subtab" id="cronTabHerramienta" data-crontab="herramienta" data-familia="herramienta" data-onclick="cronMostrarSubTab('herramienta')" style="display:none"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg> Inventario Herramienta</button>
-          <button class="inv-subtab" id="cronTabActividades" data-crontab="actividades" data-familia="turno" data-onclick="cronMostrarSubTab('actividades')" style="opacity:.6"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path><rect x="9" y="3" width="6" height="4" rx="1" ry="1"></rect><line x1="9" y1="12" x2="15" y2="12"></line><line x1="9" y1="16" x2="15" y2="16"></line></svg> Actividades <svg class="icono-txt" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></button>
         </div>
       </div>
       <div class="cron-grupo" id="cronGrupoTecnicos" style="display:none">
@@ -1313,11 +1312,8 @@
       </div>
     </div>
 
-    <!-- Pestaña "Actividades Temporales": el checklist de trabajo real vive
-         aquí (mismo flujo: procedimiento, condiciones inseguras, quién). Va
-         ANTES de la pestaña "Actividades" (consulta) en el DOM para que, como
-         los checkpoints comparten id entre ambos cronogramas, getElementById
-         apunte a los elementos editables (los de esta pestaña). -->
+    <!-- Pestaña "Actividades Temporales": el checklist del turno, donde se
+         marca (procedimiento, condiciones inseguras, quién). -->
     <div id="cronSub-temporal" class="inv-subpanel active">
 
     <!-- Checklist del turno activo en este momento -->
@@ -1403,7 +1399,7 @@
       </div>
     </div>
 
-    </div><!-- /cronSub-actividades -->
+    </div><!-- /cronSub-temporal -->
 
     <!-- Dashboard: cumplimiento por turno — si en un turno se marcó como
          realizada al menos UNA actividad ese día, ese turno cuenta como
@@ -2163,23 +2159,6 @@
         </div>
       </div>
     </div><!-- /cronSub-condiciones -->
-
-    <!-- Pestaña "Actividades" DESHABILITADA temporalmente: muestra el aviso. -->
-    <div id="cronSub-actividades" class="inv-subpanel">
-      <div class="card tarjeta-advertencia">
-        <div class="card-body" style="padding:28px 24px;text-align:center">
-          <svg class="ta-acento" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:52px;height:52px;margin:0 auto 14px;display:block"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-          <div class="ta-acento" style="font-size:20px;font-weight:800;margin-bottom:10px">Actividades deshabilitadas temporalmente</div>
-          <p style="font-size:14px;color:var(--text2);line-height:1.6;max-width:620px;margin:0 auto 10px">
-            El cronograma habitual incluye <strong>actividades en alturas</strong> que, por seguridad, <strong>no se pueden ejecutar</strong> mientras se hace una <strong>corrección en campo</strong> de esas condiciones.
-          </p>
-          <p style="font-size:14px;color:var(--text2);line-height:1.6;max-width:620px;margin:0 auto 18px">
-            Mientras tanto, trabaja en la pestaña <strong style="color:var(--brand)">“Actividades Temporales”</strong>, con el cronograma ajustado (sin tareas de alturas). Cuando se resuelvan las condiciones en campo, se volverá a habilitar esta pestaña.
-          </p>
-          <button class="btn btn-primary" style="padding:12px 24px;font-size:14px" data-onclick="cronMostrarSubTab('temporal')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path><rect x="9" y="3" width="6" height="4" rx="1" ry="1"></rect><path d="M9 14l2 2 4-4"></path></svg> Ir a Actividades Temporales</button>
-        </div>
-      </div>
-    </div><!-- /cronSub-actividades (deshabilitada) -->
 
     <!-- Inventario de herramienta por turno: los operarios revisan y, por
          rapidez, solo marcan lo que falta o está mal (el resto se asume

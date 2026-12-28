@@ -109,7 +109,7 @@ después se corre el mismo comando.
 | `inicio-y-navegacion.js` | Estado global, arranque (`load`), navegación, Inicio, modo oscuro, listas largas |
 | `ordenes-paneles.js` | Pendientes y realizadas, editor de orden, PDF y CSV |
 | `equipos.js` | Equipos por sede, equipos de las empresas y equipos agregados |
-| `cronograma-datos.js` | Cronograma de actividades diarias y cronograma temporal |
+| `cronograma-datos.js` | Cronogramas de actividades diarias (el de hoy y los anteriores, con la fecha desde la que rige cada uno) y sus procedimientos |
 | `sheets-ordenes.js` | Firma digital y guardar órdenes en Google Sheets |
 | `capacidad-y-archivo.js` | Capacidad de las hojas y archivo anual |
 | `registro-fotografico.js` | Registro fotográfico |

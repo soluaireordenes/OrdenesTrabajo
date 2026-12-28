@@ -5,7 +5,7 @@
 // En la portada, cada reporte técnico lleva su barra de avance y dice cómo
 // va: "Ahora 2 de 7" mientras su ventana está abierta; cómo quedó la última
 // cuando se cerró (ya no se puede guardar); "Hoy 2 de 8" si es por día y
-// "Toca el lunes" si es semanal. Los que se miden en el cumplimiento del
+// "Este martes" si es semanal. Los que se miden en el cumplimiento del
 // Dashboard (_renderCumplimientoReporteTecnico) se marcan como faltantes; los
 // demás (Máquinas de Formación, y los de una sede con sinAtraso: Zipaquirá 2)
 // solo dicen cuántos van hoy. De cada hoja se leen cuatro columnas de las últimas filas, todas en

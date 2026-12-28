@@ -53,7 +53,7 @@ function _inicioDatosTurno() {
       avance: lista?.length ? { hechas: lista.filter(e => e.tipo === 'hecho').length, total: lista.length, unidad: 'reportes' } : null };
   }
   let ctx = null;
-  try { ctx = _contextoCronogramaAhora(operacionActual, CRONOGRAMA_POR_SEDE[operacionActual]); } catch (e) { _reportarError('ventana del cronograma', e); }
+  try { ctx = _contextoCronogramaAhora(operacionActual); } catch (e) { _reportarError('ventana del cronograma', e); }
   if (!ctx) return { etiqueta: 'Reporte de esta hora', titulo: hoy, linea: 'Actividades del turno y reportes de equipos' };
   const ventana = _textoVentanaTurno(ctx), avance = _avanceDelTurno(ctx);
   return { etiqueta: 'Reporte de esta hora', titulo: `${ctx.turno.nombre} · ${DIAS_SEMANA_LABEL[ctx.diaSemana]} ${fmtFecha(ctx.fecha).slice(0, 5)}`,

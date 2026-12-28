@@ -1,4 +1,4 @@
-// Cronograma de actividades diarias y cronograma temporal.
+// Cronogramas de actividades diarias (el de hoy y los anteriores) y sus procedimientos.
 // Parte del código de la app: index.html carga los archivos de js/ en orden y
 // todos comparten las mismas variables globales (ver js/LEEME.md).
 /* ══════════════════════════════════════════════
@@ -17,7 +17,7 @@
 
    Estructura de cada sede:
    { turnos: [ { id, nombre, horaInicio: 'HH:MM', horaFin: 'HH:MM',
-                 checkpoints: [ { hora: 'HH:MM',
+                 checkpoints: [ { hora: 'HH:MM', revision: 'lo que se revisa además',
                                   bloques: [ { id, actividad: {lunes:'', martes:'', ...} }, ... ] }, ... ] } ] }
    horaFin <= horaInicio significa que el turno cruza la medianoche
    (ej. Turno 3: 22:00 → 06:00 del día siguiente).
@@ -34,7 +34,12 @@ function _rep7(texto) {
   return obj;
 }
 
-const CRONOGRAMA_ZIPAQUIRA = {
+/* ══════════════════════════════════════════════
+   CRONOGRAMA INICIAL (Zipaquirá)
+   El primero que tuvo la sede, antes del temporal. Ya no se trabaja con él:
+   queda para mostrar las fechas en que se marcaron sus actividades.
+══════════════════════════════════════════════ */
+const CRONOGRAMA_ZIPAQUIRA_INICIAL = {
   nota: 'Encender compresor portátil 1 una vez por semana durante 5 minutos para verificar su funcionamiento. Encendido de la planta eléctrica una vez al mes durante 5 minutos para verificar su buen funcionamiento. Si hay alguna emergencia durante este tiempo no es necesario volver a verificar funcionamiento.',
   turnos: [
     {
@@ -147,14 +152,12 @@ const CRONOGRAMA_ZIPAQUIRA = {
 };
 
 /* ══════════════════════════════════════════════
-   CRONOGRAMA TEMPORAL (Zipaquirá)
-   Versión temporal del cronograma mientras se corrige en campo lo de las
-   actividades de alturas: esas tareas se reemplazaron por otras que NO
-   requieren alturas, y se agregaron purgas e inventario de herramienta.
-   Para volver al cronograma normal cuando se resuelva: poner
-   CRONOGRAMA_MODO_TEMPORAL en false.
+   CRONOGRAMA TEMPORAL (Zipaquirá, hasta el 28/12/2026)
+   El que se usó mientras se corregían en campo las condiciones para trabajar
+   en alturas: esas tareas se habían cambiado por otras y se agregaron purgas
+   e inventario de herramienta. No se toca: así las fechas de ese tiempo se
+   siguen viendo con las actividades que tenían.
 ══════════════════════════════════════════════ */
-const CRONOGRAMA_MODO_TEMPORAL = true;
 const CRONOGRAMA_ZIPAQUIRA_TEMPORAL = {
   nota: "Nota: Encender compresor portatil 1 una vez por semana durante 5 minutos para verificar su funcionamiento, Encendido de la planta eléctrica una vez al mes durante 5 minutos para verificar su buen funcionamiento. Si hay alguna emergencia durante este tiempo no es necesario volver a verificar funcionamiento",
   turnos: [
@@ -445,13 +448,142 @@ const CRONOGRAMA_ZIPAQUIRA_TEMPORAL = {
   ],
 };
 
+/** Las actividades de una fila que cambian según el día: { 'lunes jueves':
+ *  texto, martes: texto }. El día que no esté no tiene esa actividad. */
+function _porDias(grupos) {
+  return Object.fromEntries(Object.entries(grupos).flatMap(([dias, texto]) => dias.split(' ').map(d => [d, texto])));
+}
+
+/* ══════════════════════════════════════════════
+   CRONOGRAMA DE ZIPAQUIRÁ (desde el 29/12/2026)
+   Transcrito del documento "Cronograma de actividades operación Falcon
+   Actualizado" (diciembre de 2026), con la ortografía corregida. Vuelve la
+   limpieza de filtros primarios, que se hace en alturas y con su permiso.
+
+   Las filas que ya estaban en el temporal conservan su id (tmp_…): así lo que
+   se marque con una app sin actualizar cuenta en la misma actividad.
+══════════════════════════════════════════════ */
+const CRONOGRAMA_ZIPAQUIRA = (() => {
+  const revision = 'Y revisión de datos en la plataforma de ATERA y SCADA';
+  const drycooler = n => `Limpieza de Drycooler ${n}: lavado de mallas por todas las caras, lavado de radiadores por todas las caras (precaución con la presión de la hidrolavadora), limpieza de filtro del entálpico y adiabático, limpieza de electroválvulas de aspersores, limpieza y destape de aspersores internos y externos, limpieza e inspección de desaireadores internos, sacar con aspiradora el barro de la bandeja interna.`;
+  return {
+    nota: 'Encender el compresor portátil 1 una vez por semana durante 5 minutos para verificar su funcionamiento. Encender la planta eléctrica una vez al mes durante 5 minutos para verificar su buen funcionamiento. Si hay alguna emergencia durante este tiempo, no es necesario volver a verificar el funcionamiento.',
+    turnos: [
+      {
+        id: 'turno1', nombre: 'Turno 1', horaInicio: '06:00', horaFin: '14:00',
+        checkpoints: [
+          { hora: '06:00', revision, bloques: [
+            { id: 'tmp_turno1_1_1', actividad: _rep7('Inspección de aspersores de drycooler tapados (destapar y dejar funcionando).') },
+            { id: 'tmp_turno1_1_2', actividad: _rep7('Limpieza de filtros de bomba de recirculación y filtros externos, realizar limpieza e inspección de tablero de control y cambio de guata.') },
+            { id: 'tmp_turno1_1_3', actividad: _rep7('Retro lavado de los dos filtros azules y limpieza e inspección de bomba, siguiendo el procedimiento.') },
+          ] },
+          { hora: '10:00', revision, bloques: [
+            { id: 'tmp_turno1_2_1', actividad: _porDias({
+              'lunes miercoles viernes': 'Limpieza de filtros primarios compresores de baja y alta, cambio de guata, limpieza de caja de filtración externa (no soplar los filtros a más de 30 PSIG, de adentro hacia afuera). Los filtros no se deben cambiar de posición: los mismos que se quitan se vuelven a colocar en el mismo equipo. Recordar firmar permisos de alturas y toma de signos; en caso de caer un festivo, tratar de que los permisos queden al día, y la toma de signos la realizan con su compañero de turno registrándolo en el formato.',
+              martes: drycooler(1), jueves: drycooler(2), sabado: drycooler(3), domingo: drycooler(4),
+            }) },
+            { id: 'tmp_turno1_2_2', actividad: _porDias({
+              'lunes jueves': 'Inspección de filtros de condensados de instrumentación de los compresores de alta y baja (limpieza de drenajes).',
+              'martes viernes': 'Inspección de contactores y controladores de todos los drycooler y revisión de la dirección de los ventiladores.',
+              miercoles: 'Revisión de válvulas de todo el sistema de agua.',
+              sabado: 'Encender compresor portátil y compresor de instrumentación por 5 minutos, revisar su funcionamiento.',
+              domingo: 'Inspección de sistemas eléctricos con cámara termográfica; incluye arrancadores, compresores, tableros 440 V de drycooler, secadores y compresores, transformador, tablero de emergencia con transferencia, tablero de decorado y tablero de drycooler.',
+            }) },
+          ] },
+        ],
+      },
+      {
+        id: 'turno2', nombre: 'Turno 2', horaInicio: '14:00', horaFin: '22:00',
+        checkpoints: [
+          { hora: '14:00', revision, bloques: [
+            { id: 'tmp_turno2_1_1', actividad: _porDias({
+              'lunes miercoles jueves viernes': 'Primer piso: lavado de canecas de basura, cambio de bolsa y disposición de basura en el punto de acopio, ubicación de papeleras. Barrer el piso, organizar desorden y sacar el polvo (una vez al mes lavar con hidrolavadora), limpieza e inspección de señalización, camilla y extintores.',
+              'martes sabado': 'Segundo piso: lavado de canecas de basura, cambio de bolsa y disposición de basura en el punto de acopio, ubicación de papeleras (orden y aseo de oficina), barrer segundo piso, organizar herramienta y estantería, limpieza e inspección de extintores, señalización, camilla y botiquines.',
+              domingo: 'Tercer piso: disposición de basura en el punto de acopio, lavar piso con hidrolavadora, limpiar Drycooler por fuera, limpieza e inspección de extintores y señalización.',
+            }) },
+            { id: 'tmp_turno2_1_2', actividad: _porDias({
+              'lunes jueves': 'Revisión de la plataforma Sistema Integral de Gestión: completar, llenar, adjuntar evidencias y dar cierre a las órdenes de trabajo pendientes de compresores, secadores o actividades adicionales que se requieran. Si es posible, completar mantenimientos trimestrales, semestrales y anuales.',
+              martes: 'Revisión de datos de vibraciones de motores de toda la operación (Drycooler, 3 motores emergencia, 2 motores decorado, 2 motores bombas de recirculación, motor bomba de filtro).',
+              sabado: 'Revisión de datos de vibraciones de motores de toda la operación (bombas de vacío).',
+            }) },
+          ] },
+          { hora: '18:00', revision, bloques: [
+            { id: 'tmp_turno2_2_1', actividad: _porDias({
+              'lunes miercoles viernes': 'Inspección de sustancias químicas; incluye orden y aseo, limpieza de diques, gabinete ordenado y limpio.',
+              'martes jueves sabado': 'Limpieza de área de decorado (barrer, recoger basura, desorden, etc.), además de compresores, secadores y filtros: revisión de condensados, revisión de fugas, revisión interna de equipos, limpieza de radiador, limpieza e inspección de señalización, extintor y camilla.',
+              domingo: 'Retiro de filtros de pared de segundo piso, instalación de mallas de repuesto.',
+            }) },
+            { id: 'tmp_turno2_2_2', actividad: _porDias({
+              viernes: 'Revisión y limpieza de drenajes de pre filtros y post filtros del segundo piso.',
+              domingo: 'Soplado de filtros de pared de segundo piso con aire menor de 30 PSIG',
+            }) },
+            { id: 'tmp_turno2_2_3', actividad: { domingo: 'Lavado de filtros de pared, dejar secar y guardar' } },
+          ] },
+        ],
+      },
+      {
+        id: 'turno3', nombre: 'Turno 3', horaInicio: '22:00', horaFin: '06:00',
+        checkpoints: [
+          { hora: '22:00', revision, bloques: [
+            { id: 'tmp_turno3_1_1', actividad: _porDias({
+              'lunes miercoles viernes': 'Limpieza general compresores alta y baja del primer piso, inspección y detección de fugas.',
+              'martes jueves sabado': 'Limpieza de secadores de baja y alta: inspección de drenaje de secador, soplado de malla y limpieza interna general, inspección de punto de rocío, inspección de freón y/o fugas internas.',
+              domingo: 'Revisión, inspección y ajuste de tubería del sistema de aire; incluye tubería de instrumentación, tubería de skid del horno F y E, tubería de emergencia, tubería de decorado y zona fría, tubería de sótano, tanques de sótano (revisión de torre de cullet, materias primas).',
+            }) },
+          ] },
+          { hora: '02:00', revision, bloques: [
+            { id: 'tmp_turno3_2_1', actividad: _porDias({
+              'lunes miercoles viernes': 'Inspección de trampas de condensado: anillo de interconexión de alta, anillo de interconexión de baja, drenaje de compresores de alta y baja, prefiltros y post filtros de baja, post filtro de alta, tanques de sótano (alta y baja), tanques de skids (cuarto de ventiladores F1, F2, F3 y skid de horno E), tanques de paletizado y drenajes de decorado.',
+              'martes jueves sabado': 'Limpieza de sala emergencia: barrer toda la sala y disposición de basura, compresor NXD 220 y IIR 200HP limpieza externa e interna, limpieza de secador, limpieza de filtros de aire, generador diésel limpieza interna y externa, encender por 5 minutos y revisar funcionamiento, verificación de transferencia eléctrica, revisión de funcionamiento de los equipos y detección de fugas, limpieza e inspección de extintor, camilla y señalización.',
+              domingo: 'Inspección y limpieza de bomba sumergible ubicada en el pozo del primer piso.',
+            }) },
+            { id: 'tmp_turno3_2_2', actividad: _porDias({
+              'lunes miercoles viernes': 'Inspección, limpieza y prueba de funcionamiento de los drenajes de los compresores de alta y baja, revisión de conexión y tubería bien instalada.',
+              'martes jueves sabado': 'Limpieza de equipos de instrumentación y sello (compresores y secadores), prender compresor por 5 minutos y revisar funcionamiento de secadores.',
+              domingo: 'Lavado de tanques de recirculación y lavado de escalera desde el tercer piso hasta el primer piso.',
+            }) },
+          ] },
+        ],
+      },
+    ],
+  };
+})();
+
+/** El cronograma de cada sede. Es también el que dice si la sede tiene
+ *  cronograma y cuáles son sus turnos. */
 const CRONOGRAMA_POR_SEDE = {
-  zipaquira: CRONOGRAMA_MODO_TEMPORAL ? CRONOGRAMA_ZIPAQUIRA_TEMPORAL : CRONOGRAMA_ZIPAQUIRA,
+  zipaquira: CRONOGRAMA_ZIPAQUIRA,
   // soacha:    CRONOGRAMA_SOACHA,    // ← pendiente: agregar cuando tengamos su cronograma real
   // antioquia: CRONOGRAMA_ANTIOQUIA, // ← pendiente: agregar cuando tengamos su cronograma real
   // mexico:    CRONOGRAMA_MEXICO,    // ← pendiente: agregar cuando tengamos su cronograma real
   // peru:      CRONOGRAMA_PERU,      // ← pendiente: agregar cuando tengamos su cronograma real
 };
+
+/* Cuando el cronograma de una sede cambia, el anterior no se corrige: se
+   agrega el nuevo aquí, de primero, con la fecha desde la que rige. Los días
+   ya trabajados (consulta, informe y Dashboard) se siguen viendo con el suyo.
+   El que no tiene fecha solo sale donde se marcaron sus actividades. */
+const CRONOGRAMAS_POR_FECHA = {
+  zipaquira: [
+    { desde: '2026-12-29', cronograma: CRONOGRAMA_ZIPAQUIRA },
+    { desde: '', cronograma: CRONOGRAMA_ZIPAQUIRA_TEMPORAL },
+    { cronograma: CRONOGRAMA_ZIPAQUIRA_INICIAL },
+  ],
+};
+
+/** Los cronogramas que ha tenido la sede, empezando por el de esa fecha. */
+function _cronogramasDesde(sede, fecha) {
+  const lista = CRONOGRAMAS_POR_FECHA[sede] || (CRONOGRAMA_POR_SEDE[sede] ? [{ desde: '', cronograma: CRONOGRAMA_POR_SEDE[sede] }] : []);
+  const suyo = lista.find(v => v.desde !== undefined && fecha >= v.desde);
+  return (suyo ? [suyo] : []).concat(lista.filter(v => v !== suyo)).map(v => v.cronograma);
+}
+
+/** El cronograma de la sede en esa fecha, o null si no tiene. Con lo marcado
+ *  ese día ({ actividadId: … }), el que tenga esas actividades. */
+function _cronogramaDeFecha(sede, fecha, registros = {}) {
+  const lista = _cronogramasDesde(sede, fecha), marcado = b => b.id in registros;
+  return lista.find(c => c.turnos.some(t => t.checkpoints.some(cp => cp.bloques.some(marcado)))) || lista[0] || null;
+}
 
 const PROCEDIMIENTOS_ACTIVIDADES = {
   1: "1. Identificar los aspersores con obstrucción (spray irregular, desviado o nulo).\n2. Desmontar el puente o rampa de aspersores con cuidado de no dañar roscas, empaques ni tuberías. Colocar las piezas en orden para facilitar el reensamble.\n3. Inspeccionar visualmente cada boquilla para identificar el tipo de obstrucción: sedimento, incrustación calcárea, biofilm o suciedad externa.\n4. Destapar el orificio de la boquilla con una aguja de limpieza calibrada, insertándola sin forzar y sin ampliar el orificio. Si no hay aguja, usar un alambre delgado y blando, nunca una pieza dura que raye el orificio.\n5. Verificar que cada boquilla tenga su dispersor (difusor o deflector), que esté bien asentado y sin daños. Reemplazar los que falten, estén rotos o deformados.\n6. Probar el flujo antes de reinstalar para confirmar que el paso está libre.\n7. Reensamblar el puente, apretando sin exceso.\n8. Prueba funcional: retirar el bloqueo, abrir el agua gradualmente y verificar:\n   • Patrón de aspersión uniforme y en la dirección correcta.\n   • Ausencia de fugas.\n   • Que el agua no caiga en zonas no previstas.\n9. Orden y limpieza: retirar herramientas y residuos, y dejar el área organizada.",
@@ -461,7 +593,7 @@ const PROCEDIMIENTOS_ACTIVIDADES = {
   5: "1. Dirigirse a la zona de generación.\n2. Identificar la instrumentación correspondiente a los compresores de alta y de baja presión (líneas, válvulas, filtros de condensado y trampas de cada equipo).\n3. Purgar la línea de aire de instrumentación desde la válvula de 1 pulgada.\n4. Abrir la válvula gradualmente y de forma controlada.\n5. Dejar purgar hasta observar salida de aire limpio, sin arrastre de agua o suciedad.\n6. Cerrar la válvula al finalizar.\n7. Purgar / abrir el filtro de la válvula BOV (Blow-Off Valve).\n8. Verificar la posición correcta de purga o apertura según el diseño del filtro.\n9. Drenar el condensado o partículas acumuladas.\n10. Cerrar o restablecer la condición normal del filtro al finalizar.\n11. Activar cada trampa de forma manual.\n12. Verificar que se libere el condensado acumulado (agua) hasta obtener salida de aire limpio.\n13. Dejar la trampa en su posición normal de operación al finalizar.\n14. Exclusivo para compresores de baja: purgar el regulador de vacío:\n   • Ubicar la válvula o punto de purga del regulador de vacío.\n   • Purgar de forma controlada hasta evacuar el condensado o aire con humedad acumulada.\n   • Cerrar y dejar el regulador en su posición normal de operación.",
   6: "1. Recoger las bolsas de basura de cada caneca del primer piso.\n2. Trasladar las bolsas al punto de acopio autorizado para su disposición.\n3. Lavar las canecas de basura, retirando residuos adheridos y malos olores.\n4. Secar las canecas antes de instalar la bolsa nueva (si aplica).\n5. Colocar bolsa nueva en cada caneca.\n6. Ubicar cada caneca/papelera en su lugar correspondiente según la distribución establecida del piso.\n7. Barrer el piso del primer piso en su totalidad, incluyendo zonas de difícil acceso (esquinas, debajo de muebles).\n8. Organizar el desorden: acomodar objetos fuera de lugar, materiales o elementos que obstaculicen el área.\n9. Sacar el polvo de superficies, muebles, marcos y zonas de acumulación.\n10. Lavado con hidrolavadora: realizar una vez al mes, cubriendo el área definida, dejando secar o señalizando piso húmedo hasta que se seque.\n11. Limpiar la señalización (avisos, rutas de evacuación, señales de seguridad), retirando polvo o suciedad que impida su visibilidad.\n12. Inspeccionar la señalización: verificar que esté completa, legible, bien fijada y sin daños. Reportar la que esté deteriorada o faltante.\n13. Limpiar la camilla de emergencia (superficie, correas, estructura).\n14. Inspeccionar la camilla: verificar que esté completa (correas, inmovilizadores), en buen estado y en su ubicación designada.\n15. Limpiar el o los extintores (carcasa, manguera, manómetro) sin obstruir la lectura del manómetro.\n16. Inspeccionar cada extintor:\n   • Sello y pasador en su lugar.\n   • Fecha de vigencia de recarga vigente.\n   • Señalización y acceso libre al extintor.\n   • Soporte o gabinete en buen estado.",
   7: "1. Verificar las hojas de seguridad (HDS) de las sustancias presentes antes de manipular cualquier derrame o remanente.\n2. Confirmar que no haya incompatibilidad entre sustancias almacenadas cerca entre sí.\n3. Señalizar el área si se requiere limpieza con agua o líquidos.\n4. Revisar que cada sustancia química esté ubicada en su lugar correspondiente, según su clasificación y compatibilidad (no mezclar incompatibles).\n5. Retirar empaques vacíos, cartón, plástico u otros elementos que generen desorden en el área.\n6. Barrer y limpiar el piso del área de almacenamiento, eliminando polvo, residuos secos o suciedad.\n7. Organizar los envases: tapas bien cerradas, etiquetas visibles y legibles, sin envases apilados de forma insegura.\n8. Inspeccionar el dique de contención: verificar que esté libre de grietas, en buen estado estructural y sin acumulación de líquidos.\n9. Retirar cualquier remanente de sustancia, agua estancada o material extraño del dique, usando material absorbente si hay presencia de químico.\n10. Limpiar las paredes y el piso del dique con los elementos adecuados según el tipo de sustancia almacenada.\n11. Disponer el material absorbente usado y los residuos según el plan de manejo de residuos peligrosos, si aplica.\n12. Verificar que la capacidad de contención del dique no esté reducida por objetos u obstrucciones.\n13. Verificar que el gabinete esté cerrado, señalizado y rotulado correctamente (pictogramas de riesgo, nombre de sustancias).\n14. Limpiar el interior y exterior del gabinete, retirando polvo, derrames secos o suciedad.\n15. Organizar las sustancias dentro del gabinete respetando la compatibilidad química (separar incompatibles).\n16. Inspeccionar el estado físico del gabinete: bisagras, cerradura, ventilación (si aplica) y ausencia de corrosión o daños.\n17. Verificar la disponibilidad de la hoja de seguridad (HDS) de cada sustancia almacenada en el gabinete.",
-  8: "1. Tener a mano el listado de motores a revisar: drycoolers, 3 motores de emergencia, 2 motores de decorado, 2 motores de bombas de recirculación y motor de bomba de filtro.\n2. Verificar que el medidor/analizador de vibraciones esté cargado y en buen estado.\n3. Con el motor en operación normal, tomar la lectura en los puntos de medición definidos (rodamiento lado acople y lado libre, en dirección horizontal, vertical y axial).\n4. Mantener distancia segura de partes móviles durante la medición; no retirar guardas de seguridad.\n5. Registrar los valores en el formato correspondiente, con fecha, hora y condición de operación del equipo.\n6. Comparar los valores obtenidos con los datos históricos y los límites de alarma establecidos.\n7. Verificar además temperatura del motor, ruidos anormales y estado de anclajes y tornillería de la base.\n8. Reportar los motores con valores fuera de rango o con tendencia creciente para su análisis y programación de mantenimiento.",
+  8: "1. Tener a mano el listado de motores a revisar: drycoolers, 3 motores de emergencia, 2 motores de decorado, 2 motores de bombas de recirculación y motor de bomba de filtro; los sábados, las bombas de vacío.\n2. Verificar que el medidor/analizador de vibraciones esté cargado y en buen estado.\n3. Con el motor en operación normal, tomar la lectura en los puntos de medición definidos (rodamiento lado acople y lado libre, en dirección horizontal, vertical y axial).\n4. Mantener distancia segura de partes móviles durante la medición; no retirar guardas de seguridad.\n5. Registrar los valores en el formato correspondiente, con fecha, hora y condición de operación del equipo.\n6. Comparar los valores obtenidos con los datos históricos y los límites de alarma establecidos.\n7. Verificar además temperatura del motor, ruidos anormales y estado de anclajes y tornillería de la base.\n8. Reportar los motores con valores fuera de rango o con tendencia creciente para su análisis y programación de mantenimiento.",
   9: "1. Retirar polvo, grasa y suciedad acumulada en la carcasa externa del compresor con trapo, paño o aspiradora.\n2. Limpiar rejillas de ventilación, radiadores y zonas de enfriamiento, asegurando que no queden obstruidas por polvo o suciedad (esto favorece la disipación de calor).\n3. Limpiar el área alrededor de la base del compresor: piso libre de aceite, agua o residuos.\n4. Organizar el entorno inmediato del equipo (retirar objetos, herramientas o materiales que no correspondan al área).\n5. Limpiar tablero de control externo, indicadores y visores (manómetros, termómetros), sin afectar su legibilidad ni componentes internos.\n6. Recorrer el equipo verificando el estado general: tornillería, guardas de seguridad, soportes y estructura.\n7. Verificar el estado de mangueras, tuberías, uniones y conexiones (sin grietas, deformaciones ni corrosión visible).\n8. Revisar niveles de aceite (si aplica) y su apariencia (color, presencia de agua o espuma).\n9. Verificar indicadores del tablero: presión, temperatura, horas de operación, alarmas activas.\n10. Inspeccionar visualmente puntos críticos: uniones, racores, válvulas, sellos y empaques, buscando manchas de aceite, humedad o goteo.\n11. Aplicar solución jabonosa en puntos sospechosos de fuga de aire (uniones, roscas, válvulas) y observar la formación de burbujas como indicador de fuga.\n12. Verificar posibles fugas de aceite en la base del compresor, cárter, sellos del motor y compresor.\n13. Verificar posibles fugas de agua en líneas de enfriamiento, drenajes y conexiones hidráulicas (si aplica).\n14. Marcar y registrar cualquier fuga encontrada, indicando ubicación exacta, tipo de fuga (aire/aceite/agua) y severidad (leve, moderada, crítica).",
   10: "1. Lavar las mallas por todas las caras del drycooler con hidrolavadora, retirando polvo, insectos, hojas y sedimento acumulado.\n2. Verificar que la malla quede libre de obstrucciones y sin roturas; reportar si requiere reemplazo.\n3. Lavar los radiadores por todas las caras, usando presión controlada y boquilla de abanico, en dirección perpendicular a las aletas (nunca en ángulo que las doble).\n4. Verificar visualmente que las aletas no queden dobladas, aplastadas ni obstruidas tras el lavado.\n5. Retirar el filtro del sistema entálpico y del sistema adiabático.\n6. Limpiar cada filtro (lavado con agua o hidrolavadora a baja presión según el tipo de material).\n7. Verificar el estado del filtro (roturas, saturación); reemplazar si ya no es funcional.\n8. Reinstalar cada filtro en su posición correspondiente.\n9. Limpiar externamente las electroválvulas (polvo, sedimento, corrosión superficial).\n10. Verificar el funcionamiento (apertura/cierre) y ausencia de fugas en la conexión.\n11. Reportar cualquier electroválvula que no accione correctamente para revisión eléctrica/mecánica.\n12. Limpiar y destapar los aspersores internos y externos, verificando cada boquilla y su dispersor (ver actividad 1 para el detalle de esta tarea).\n13. Verificar patrón de aspersión uniforme tras la limpieza.\n14. Limpiar los desaireadores internos, retirando sedimento, incrustación o suciedad acumulada.\n15. Inspeccionar su estado físico (deformaciones, obstrucciones, daños) y funcionamiento.\n16. Aspirar con aspiradora industrial el barro y sedimento acumulado en la bandeja interna.\n17. Verificar que la bandeja quede libre de sedimento y que el drenaje no esté obstruido.\n18. Ubicar los 4 drenajes del drycooler.\n19. Desmontar cada uno de los 4 drenajes, colocando las piezas (tapones, empaques, abrazaderas) en orden para facilitar el reensamble.\n20. Limpiar cada drenaje y su ducto de salida, retirando sedimento, barro o material que pueda causar obstrucción.\n21. Verificar el estado de empaques u O-rings de cada drenaje; reemplazar los que estén deteriorados.\n22. Reinstalar cada uno de los 4 drenajes, asegurando que queden bien fijos y sin fugas.",
   11: "1. Abrir el tablero de control del drycooler (con las precauciones de riesgo eléctrico correspondientes).\n2. Inspeccionar visualmente cada contactor: ausencia de sulfatación, quemaduras, deformación o decoloración en los contactos y bornes.\n3. Verificar el ajuste (torque) de los bornes de conexión; reportar conexiones flojas.\n4. Medir temperatura con termómetro infrarrojo en los contactores bajo carga (si es posible y seguro), identificando puntos calientes anormales.\n5. Escuchar el funcionamiento del contactor durante el arranque (zumbido excesivo o ruido anormal indica posible falla).\n6. Verificar el estado físico de la bobina y del mecanismo de accionamiento (sin daños visibles).\n7. Verificar que el controlador encienda y muestre parámetros correctamente (pantalla, indicadores LED).\n8. Revisar que no existan alarmas o fallas activas sin atender en el controlador.\n9. Verificar los parámetros de operación configurados (setpoints de temperatura, presión, velocidad) según los valores de diseño del sistema.\n10. Inspeccionar las conexiones del controlador (cableado, borneras) sin daños ni sulfatación.\n11. Registrar cualquier anomalía, alarma o falla encontrada para su corrección.\n12. Verificar la posición de las aspas y el sentido de giro esperado según la flecha o indicación del fabricante en la carcasa del ventilador.\n13. Energizar brevemente el ventilador (con el área despejada y personal alejado de las aspas) para observar el sentido real de giro.\n14. Comparar el sentido de giro observado contra el sentido correcto especificado por el fabricante.\n15. Verificar el flujo de aire generado (debe ser en la dirección de diseño: succión o impulsión según corresponda al drycooler).\n16. Si el giro es incorrecto, reportar de inmediato para corrección de fases (no corregir en campo si no se cuenta con la autorización o competencia para intervención eléctrica).",
@@ -509,7 +641,7 @@ const _PROC_MATCHERS = [
   [/drenajes de pre ?filtros y post ?filtros del segundo piso/i, 20],
   [/compresor port[aá]til y compresor de instrumentaci[oó]n por 5/i, 21],
   [/c[aá]mara termogr[aá]fica/i, 22],
-  [/tercer piso/i, 23],
+  [/tercer piso:/i, 23],
   [/filtros de pared/i, 24],
   [/ajuste de tuber[ií]a del sistema de aire/i, 25],
   [/bomba sumergible/i, 26],
