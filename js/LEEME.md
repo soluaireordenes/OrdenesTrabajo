@@ -137,5 +137,5 @@ después se corre el mismo comando.
 | `lector-excel.js` | Lector de Excel y CSV |
 | `empalme.js` | Empalme de entrega |
 | `plan-mantenimiento.js` | Planes de mantenimiento, notificaciones y horas de operación |
-| `extintores.js` | Recargas de extintores |
+| `extintores.js` | Extintores: ubicación, vencimiento y recargas |
 | `proyectos.js` | Proyectos (flujo de caja y avance) |
