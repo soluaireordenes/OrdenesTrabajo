@@ -972,7 +972,7 @@ function invRenderActividadReciente(historial) {
   cont.innerHTML = `<table class="inv-table"><thead><tr><th>Fecha</th><th>Código Siesa</th><th>Producto</th><th>Tipo</th><th>Cant.</th><th>Destino</th><th>Responsable</th></tr></thead><tbody>` +
     recientes.map(m => {
       return `<tr><td class="nota-tenue">${esc(m.fecha)}</td><td><strong>${esc(m.codigo)}</strong></td>
-        <td style="max-width:120px;overflow:hidden;text-overflow:ellipsis">${esc(m.producto)}</td>
+        <td>${esc(m.producto)}</td>
         <td><span class="inv-badge ${tipoClase[m.tipo] || 'neutro'}">${tipoLabel[m.tipo] || esc(m.tipo)}</span></td>
         <td><strong>${m.cantidad}</strong></td><td>${esc(m.equipo)||'—'}${m.tipoDocumento === INV_DOC_HOJA_VIDA ? ' <span class="inv-badge info">Hoja de Vida</span>' : ''}</td><td>${esc(m.responsable)||'—'}</td></tr>`;
     }).join('') + `</tbody></table>`;
@@ -1141,7 +1141,7 @@ function invRenderTablaServicios(servicios) {
   const cont = document.getElementById('invServiciosTabla');
   if (!servicios.length) { cont.innerHTML = '<div class="texto-cargando">No hay servicios que coincidan con el filtro</div>'; return; }
   cont.innerHTML = `<table class="inv-table"><thead><tr><th>Código</th><th>Nombre</th><th>Descripción</th><th>Precio actual</th><th>Fecha</th><th>Proveedor</th></tr></thead><tbody>` +
-    servicios.map(s => `<tr><td><strong>${esc(s.codigo)}</strong></td><td>${esc(s.nombre)}</td><td>${esc(s.descripcion)||'—'}</td><td>${fmtCOP(s.precioUnitario)}</td><td>${esc(s.fecha)||'—'}</td><td>${esc(s.proveedor)||'—'}</td></tr>`).join('') +
+    servicios.map(s => `<tr><td><strong>${esc(s.codigo)}</strong></td><td>${esc(s.nombre)}</td><td>${esc(s.descripcion)||'—'}</td><td class="sin-salto">${fmtCOP(s.precioUnitario)}</td><td>${esc(s.fecha)||'—'}</td><td>${esc(s.proveedor)||'—'}</td></tr>`).join('') +
     `</tbody></table>`;
 }
 
@@ -1306,7 +1306,7 @@ function invRenderTablaStock(stock) {
       const numLotes = (p.lotes || []).length;
       const notaLotes = numLotes > 1 ? ` <span title="Este producto tiene ${numLotes} lotes con precios distintos — se muestra el del lote más antiguo" style="cursor:help;color:var(--text3);font-size:11px;display:inline-flex;align-items:center;gap:2px">(${numLotes} lotes <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:11px;height:11px"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>)</span>` : '';
       return `<tr><td><strong>${esc(p.codigo)}</strong></td><td>${esc(p.nombre)}</td><td>${esc(p.tipo)||'—'}</td><td>${esc(p.unidad)}</td><td>${esc(p.ubicacion)||'—'}</td><td>${esc(p.proveedor)||'—'}</td>
-        <td>${p.stockMin}</td><td><strong>${p.cantidad}</strong></td><td>${fmtCOP(p.precioUnitario)}${notaLotes}</td><td><strong>${fmtCOP(p.valorTotal)}</strong></td>
+        <td>${p.stockMin}</td><td><strong>${p.cantidad}</strong></td><td><span class="sin-salto">${fmtCOP(p.precioUnitario)}</span>${notaLotes}</td><td><strong class="sin-salto">${fmtCOP(p.valorTotal)}</strong></td>
         <td><span class="inv-badge ${clase}">${estado}</span></td></tr>`;
     }).join('') + `</tbody></table>`;
 }

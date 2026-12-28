@@ -1409,9 +1409,12 @@ body.rol-operario:not(.rol-editor) .solo-admin.ver-editor { display: none !impor
   body.imprimiendo-doc .visor-doc-hoja { overflow: visible; padding: 0; }
 }
 .inv-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
-.inv-table th { background: var(--surface2); padding: 8px 10px; text-align: left; font-size: var(--fs-xs); color: var(--text2); white-space: nowrap; }
-.inv-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
-.inv-badge { padding: 2px 8px; border-radius: 20px; font-size: var(--fs-xs); font-weight: 700; }
+/* Los textos largos (nombre, proveedor, ubicación) bajan de renglón: con todo
+   en una sola línea la tabla se salía y las últimas columnas quedaban por
+   fuera. Los precios y los estados no se parten. */
+.inv-table th { background: var(--surface2); padding: 8px 10px; text-align: left; vertical-align: bottom; font-size: var(--fs-xs); color: var(--text2); }
+.inv-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); overflow-wrap: break-word; }
+.inv-badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: var(--fs-xs); font-weight: 700; white-space: nowrap; }
 
 /* Tabla de Inventario de Equipos — grande, con líneas divisorias en cada
    celda y texto que se puede envolver en varias líneas (para que quepan
@@ -1425,6 +1428,16 @@ body.rol-operario:not(.rol-editor) .solo-admin.ver-editor { display: none !impor
 .ie-table td { padding: 14px 16px; border: 1px solid var(--border); vertical-align: top; line-height: 1.5; overflow-wrap: break-word; }
 .ie-table tr:nth-child(even) td { background: var(--surface2); }
 .ie-table tr:hover td { background:var(--surface2); }
+/* Si aun así no cabe (tableta, portátil con el menú abierto), cada fila
+   del Inventario es una ficha con todos sus datos: ver _ajustarAnchoDeTabla. */
+.en-fichas, .en-fichas tbody { display: block; width: 100%; min-width: 0; }
+.en-fichas thead { display: none; }
+.en-fichas tbody { padding: 10px; }
+.en-fichas tr { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(148px, 19%), 1fr)); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+.en-fichas tr + tr { margin-top: 10px; }
+.en-fichas td, .ie-table.en-fichas tr:nth-child(even) td { display: block; min-width: 0; padding: 8px 10px; border: 0; background: none; overflow-wrap: anywhere; }
+.en-fichas td[data-rotulo]::before { content: attr(data-rotulo); display: block; margin-bottom: 2px; font-size: var(--fs-xs); font-weight: 700; color: var(--text3); }
+.en-fichas td:first-child, .ie-table.en-fichas tr:nth-child(even) td:first-child { grid-column: 1 / -1; background: var(--surface2); }
 .card:hover { box-shadow: var(--shadow-md); }
 /* Encabezado de tarjeta claro: texto azul y una línea fina de color. El azul
    oscuro queda para el banner, los botones y el encabezado de las tablas. */
