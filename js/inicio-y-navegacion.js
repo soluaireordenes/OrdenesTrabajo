@@ -129,6 +129,32 @@ function _rotularCeldasDeTablas(raiz) {
   });
 }
 
+/* ── Las tablas del Inventario se ven completas ──
+   En computador y tableta la de Stock se cortaba a la derecha y tocaba
+   correrla de lado para ver el estado. Si a una tabla no le alcanza el ancho
+   se juntan sus columnas y, si ni así, sus filas pasan a fichas (.en-fichas)
+   con los rótulos de arriba. Se mide la
+   tabla ya dibujada: depende de lo largo de los nombres, no solo de la
+   pantalla. */
+const TABLAS_COMPLETAS = '#panel-inventario table.inv-table, #panel-inventario table.ie-table';
+function _ajustarAnchoDeTabla(tabla) {
+  const caja = tabla.parentElement;
+  if (!caja?.clientWidth) return; // en una pestaña cerrada: se mide al abrirla
+  const e = getComputedStyle(caja), ancho = caja.clientWidth - parseFloat(e.paddingLeft) - parseFloat(e.paddingRight);
+  tabla.classList.remove('en-fichas', 'columnas-juntas');
+  if (tabla.offsetWidth > ancho + 1) tabla.classList.add('columnas-juntas');
+  if (tabla.offsetWidth > ancho + 1) tabla.classList.add('en-fichas');
+}
+// Al abrir la pestaña y al cambiar el ancho (girar la tableta, cerrar el menú).
+const _cajasDeTablas = new ResizeObserver(cambios => requestAnimationFrame(() => cambios.forEach(c => {
+  if (c.target._anchoVisto === c.target.clientWidth) return;
+  c.target._anchoVisto = c.target.clientWidth;
+  c.target.querySelectorAll(TABLAS_COMPLETAS).forEach(_ajustarAnchoDeTabla);
+})));
+function _ajustarTablasCompletas() {
+  document.querySelectorAll(TABLAS_COMPLETAS).forEach(t => { _cajasDeTablas.observe(t.parentElement); _ajustarAnchoDeTabla(t); });
+}
+
 /** Vigila lo que se dibuja en la página para rotular cada tabla nueva.
  *  Solo mira si se agregaron o quitaron elementos (childList), no los
  *  atributos, de modo que poner los rótulos no vuelve a despertarlo. */
@@ -137,7 +163,7 @@ function _vigilarTablasParaCelular() {
   new MutationObserver(() => {
     if (pendiente) return;
     pendiente = true;
-    requestAnimationFrame(() => { pendiente = false; _rotularCeldasDeTablas(); });
+    requestAnimationFrame(() => { pendiente = false; _rotularCeldasDeTablas(); _ajustarTablasCompletas(); });
   }).observe(document.body, { childList: true, subtree: true });
   _rotularCeldasDeTablas();
 }

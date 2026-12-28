@@ -10428,6 +10428,68 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       && JSON.stringify(r.tabla) === JSON.stringify(['Filtros Prueba/Insumo,Llaves Prueba/Herramienta', 'Llaves Prueba/Herramienta', 'Filtros Prueba/Insumo']) && errs.length === 0, [r, errs]);
   }
 
+  // Las tablas del Inventario se ven completas, sin correrlas de lado (v270).
+  {
+    const abrir = async (sede, ancho) => {
+      const ctx = await b.newContext({ timezoneId: 'America/Bogota', serviceWorkers: 'block', viewport: { width: ancho, height: 760 } });
+      await ctx.route('**/*.workers.dev/**', r => r.fulfill({ status: 404, contentType: 'application/json', body: '{"ok":false}' }));
+      await ctx.route('**/sheets/v4/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"values":[]}' }));
+      const p = await ctx.newPage();
+      const errs = []; p.on('pageerror', e => errs.push(String(e).slice(0, 200))); p.on('dialog', d => d.dismiss());
+      await p.goto(BASE, { waitUntil: 'load' }); await p.waitForTimeout(400);
+      await p.evaluate(s => {
+        document.getElementById('loginOverlay')?.remove(); document.getElementById('pantallaCarga')?.remove();
+        googleAccessToken = 'SESS.x'; usuarioRol = 'admin'; currentUser = { name: 'Ana Prueba', email: 'ana@x', initials: 'AP' };
+        operacionActual = s; operacionAutenticada = true; inventarioOperacionActual = s;
+        document.body.classList.add('autenticado'); _aplicarRolUI(); renderSidebarOperaciones(); showPanel('inventario');
+      }, sede);
+      await p.waitForTimeout(300);
+      for (const t of ['proveedores', 'servicios', 'stock']) { await p.evaluate(x => invMostrarSubTab(x), t); await p.waitForTimeout(400); }
+      return { ctx, p, errs };
+    };
+    // Con Stock a la vista: Servicios y Proveedores se dibujan en su pestaña cerrada.
+    const llenar = p => p.evaluate(() => {
+      const st = (codigo, nombre, tipo, ubicacion, proveedor, stockMin, cantidad, precioUnitario, n = 1) => ({ codigo, nombre, tipo, unidad: 'Unidades', ubicacion, proveedor, stockMin, cantidad, precioUnitario, valorTotal: cantidad * precioUnitario, lotes: Array(n).fill({}) });
+      invRenderTablaStock([st('RADIOS SALA 2', 'RADIOS DE COMUNICACION', 'Herramienta', 'SALA 2', 'CANAL DE PRUEBA EN COMUNICACIONES S.A.S', 1, 2, 1280500),
+        st('0012345678', 'Filtro separador de aceite para compresor de tornillo 200 HP', 'Repuestos', 'Bodega principal, estante 4', 'Distribuidora Ejemplo de Repuestos Industriales S.A.S.', 12, 3, 18450900, 3)]);
+      invRenderTablaServicios([{ codigo: 'SRV-01', nombre: 'Mantenimiento eléctrico', descripcion: 'Revisión del tablero, limpieza de contactores y prueba de arranque del compresor con informe', precioUnitario: 12500000, fecha: '2026-12-28', proveedor: 'Distribuidora Ejemplo de Repuestos Industriales S.A.S.' }]);
+      _renderTablaProveedores([{ nombre: 'Distribuidora Ejemplo de Repuestos Industriales', contacto: '300 000 0000', ciudadPais: 'Bogotá, Colombia', direccion: 'Calle 1 # 2-3', tipo: 'Herramienta', insumo: 'Rodamientos y mangueras' },
+        { nombre: 'Otro', contacto: '', ciudadPais: '', direccion: '', tipo: 'Insumo', insumo: 'Filtros' }]);
+    });
+    const medir = p => p.evaluate(() => ['invStockTabla', 'invServiciosTabla', 'provTabla'].map(id => { const c = document.getElementById(id), t = c.querySelector('table'); if (!c.clientWidth) return '';
+      const borde = c.getBoundingClientRect().right; // la última celda de cada fila, dentro de la caja
+      return (c.scrollWidth <= c.clientWidth && [...t.querySelectorAll('tbody tr')].every(f => { const x = f.lastElementChild.getBoundingClientRect(); return x.width > 20 && x.right <= borde + 1; }) ? 'cabe' : 'se corta') + (() => {
+        if (!t.classList.contains('en-fichas')) return '';
+        // ¿Hacían falta las fichas? La misma tabla, con sus columnas juntas, no cabe.
+        t.classList.remove('en-fichas'); const falta = t.offsetWidth > c.clientWidth && t.classList.contains('columnas-juntas'); t.classList.add('en-fichas'); return falta ? ' fichas' : ' fichas de más'; })(); }).join(''));
+    const anchos = [1920, 1495, 1366, 1280, 1100, 1024, 820, 768, 721, 720, 390];
+    const porSede = await Promise.all(['zipaquira2', 'peru', 'soacha'].map(async sede => {
+      const { ctx, p, errs } = await abrir(sede, 1495);
+      await llenar(p); await p.waitForTimeout(200);
+      const stock = [], otras = [];
+      for (const w of anchos) { await p.setViewportSize({ width: w, height: 760 }); await p.waitForTimeout(120); stock.push(await medir(p)); }
+      for (const t of ['servicios', 'proveedores']) for (const w of [1366, 1024, 768, 390]) {
+        await p.setViewportSize({ width: w, height: 760 }); await p.evaluate(x => invMostrarSubTab(x), t); await p.waitForTimeout(350); await llenar(p); await p.waitForTimeout(120); otras.push(t + ' ' + w + ': ' + await medir(p));
+      }
+      const detalle = sede !== 'zipaquira2' ? null : await (async () => {
+        await p.setViewportSize({ width: 1024, height: 760 }); await p.evaluate(() => invMostrarSubTab('stock')); await p.waitForTimeout(400); await llenar(p); await p.waitForTimeout(150);
+        const f = () => p.evaluate(() => { const x = [...document.querySelectorAll('#invStockTabla tbody tr')][0]; return [...x.cells].map(c => c.dataset.rotulo).join(); });
+        const rotulos = await f();
+        // Vuelve a tabla sola al ensanchar, y con el menú cerrado cabe en el mismo ancho.
+        await p.setViewportSize({ width: 1495, height: 760 }); await p.waitForTimeout(150);
+        return { rotulos, vuelve: await medir(p), precios: await p.evaluate(() => [...document.querySelectorAll('#invStockTabla .sin-salto')].every(x => x.getClientRects().length === 1)) };
+      })();
+      await ctx.close();
+      return { sede, stock, otras, detalle, errs };
+    }));
+    check('Inventario: la tabla de Stock se ve completa en todas las sedes, de 390 a 1920 px, sin correrla de lado', porSede.every(x => x.stock.every(m => /^cabe( fichas)?$/.test(m)) && x.stock.slice(0, 2).join() === 'cabe,cabe'), porSede.map(x => [x.sede, x.stock]));
+    check('Inventario: si no alcanza el ancho cada producto es una ficha con todos sus datos y rótulos; al ensanchar vuelve a tabla, y los precios no se parten',
+      porSede[0].stock[5] === 'cabe fichas' && porSede[0].stock.at(-1) === 'cabe' && porSede[0].detalle.rotulos === 'Código Siesa,Nombre,Tipo,Unidad,Ubicación,Proveedor,Stock Mín.,Stock Actual,Precio Unit.,Valor Total,Estado'
+      && porSede[0].detalle.vuelve === 'cabe' && porSede[0].detalle.precios, porSede[0]);
+    check('Inventario: Servicios y Proveedores tampoco se cortan', porSede.every(x => x.otras.every(m => /: cabe( fichas)?$/.test(m))), porSede.map(x => [x.sede, x.otras]));
+    check('Inventario, tablas completas: sin errores de JS', porSede.every(x => x.errs.length === 0), porSede.map(x => x.errs));
+  }
+
   await b.close();
   srv.close();
   let ok = 0;
