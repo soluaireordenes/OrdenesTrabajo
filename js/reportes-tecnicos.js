@@ -26,6 +26,13 @@ function _sumarDiasIso(iso, dias) {
 }
 /** El lunes de la semana de esa fecha ("2026-12-23" → "2026-12-21"). */
 function _lunesDe(iso) { return _sumarDiasIso(iso, -((new Date(iso + 'T12:00:00').getDay() + 6) % 7)); }
+/** El día en que toca un reporte semanal: el lunes o, con dia, tantos días
+ *  después (6: el domingo). { nombre, plural, aviso: lo que cabe en el recuadro
+ *  de la portada, de(lunes): la fecha de esa semana }. */
+function _diaSemanal(semanal) {
+  const n = semanal.dia || 0, nombre = Object.values(DIAS_SEMANA_LABEL)[n].toLowerCase();
+  return { nombre, plural: nombre.replace(/o$/, 'os'), aviso: (n ? 'Este ' : 'Toca el ') + nombre, de: lunes => _sumarDiasIso(lunes, n) };
+}
 
 /** Para ver quién hizo un reporte basta tocar a la altura de su punto: con el
  *  dedo no se atina a un círculo de tres píxeles. */
@@ -42,11 +49,13 @@ const _TOQUE_CUMPLIMIENTO = { mode: 'index', intersect: false };
  *  cumplido apenas se da clic en "Guardar Reporte", sin ninguna marca
  *  aparte.
  *
- *  semanal ({ desde }): un reporte que se hace una vez por semana, los lunes
- *  (las vibraciones). Cada punto es una semana, con la fecha de su lunes, y
- *  cuenta el reporte hecho cualquier día de ella. No se cobran las semanas
- *  anteriores a `desde` (el reporte no existía) ni el lunes de hoy, que
- *  todavía está a tiempo. */
+ *  semanal ({ desde, dia }): un reporte que se hace una vez por semana, los
+ *  lunes (las vibraciones) o los domingos (la termografía). Cada punto es una
+ *  semana, con la fecha de su día, y cuenta el reporte hecho cualquier día de
+ *  ella. No se cobran las semanas anteriores a `desde` (el reporte no
+ *  existía) ni la de ahora mientras no pase su día, que todavía está a
+ *  tiempo. Con `equipos`, cuentan todos esos, y no solo los del rango; se
+ *  nombran con su `unidad`. */
 function _renderCumplimientoReporteTecnico(filas, horas, resumenId, canvasId, chartVar, desde, hasta, colEquipo, semanal) {
   const canvas = document.getElementById(canvasId);
   const resumenEl = document.getElementById(resumenId);
@@ -55,6 +64,7 @@ function _renderCumplimientoReporteTecnico(filas, horas, resumenId, canvasId, ch
   const conGrafica = _avisoSinGrafica(canvas);
   if (semanal) desde = _lunesDe(desde);
   const puntoDe = f => semanal ? _lunesDe(f.Fecha) : f.Fecha;
+  const [equipoUno, equipoVarios] = semanal?.unidad || ['equipo', 'equipos'];
 
   // Una hoja puede cubrir varios equipos (p. ej. Compresores tiene 3 de Alta
   // y 4 de Baja), así que la franja no es "sí/no": se mide QUÉ PROPORCIÓN de
@@ -63,9 +73,9 @@ function _renderCumplimientoReporteTecnico(filas, horas, resumenId, canvasId, ch
   // durante todo el periodo no castiga el indicador, pero sí se nota cuando
   // un equipo activo se deja de reportar en algunas franjas.
   const dentroRango = (filas || []).filter(f => f.Fecha && puntoDe(f) >= desde && puntoDe(f) <= hasta);
-  const equiposDelRango = colEquipo
+  const equiposDelRango = semanal?.equipos || (colEquipo
     ? [...new Set(dentroRango.map(f => (f[colEquipo] || '').trim()).filter(Boolean))]
-    : [];
+    : []);
   const totalEquipos = equiposDelRango.length || 1;
 
   // clave de franja -> conjunto de equipos distintos reportados en ella,
@@ -126,21 +136,22 @@ function _renderCumplimientoReporteTecnico(filas, horas, resumenId, canvasId, ch
   };
   fechas.forEach(fecha => {
     if (fecha > hoyIso) return;
-    if (semanal && !reportadosEn(fecha) && (fecha < semanal.desde || fecha === hoyIso)) return;
+    if (semanal && reportadosEn(fecha) < (semanal.equipos ? totalEquipos : 1) && (fecha < semanal.desde || _diaSemanal(semanal).de(fecha) >= hoyIso)) return;
     if (horas) {
       horasCronologicas.forEach(hora => {
         if (fecha === hoyIso && (HORA_REPORTE_A_24H[hora] || '00:00') > horaAhora) return;
         agregar(hora.replace(':00 ', '') + ' · ' + fmtFecha(fecha).slice(0, 5), fecha + '|' + hora);
       });
     } else {
-      agregar(fmtFecha(fecha).slice(0, 5), fecha);
+      agregar(fmtFecha(semanal ? _diaSemanal(semanal).de(fecha) : fecha).slice(0, 5), fecha);
     }
   });
 
   if (semanal) canvas.parentElement.hidden = !valores.length;
   if (!valores.length) {
+    const dia = semanal && _diaSemanal(semanal), primera = dia && dia.de(semanal.desde);
     const texto = !semanal ? 'Todavía no hay franjas para mostrar.'
-      : hoyIso <= semanal.desde ? `Todavía no hay mediciones. La primera toca el lunes ${fmtFecha(semanal.desde)}.` : 'No hay semanas para mostrar en estas fechas.';
+      : hoyIso <= primera ? `Todavía no hay ${dentroRango.length ? 'una semana completa' : 'mediciones'}. La primera toca el ${dia.nombre} ${fmtFecha(primera)}.` : 'No hay semanas para mostrar en estas fechas.';
     if (resumenEl) resumenEl.innerHTML = `<div style="color:var(--text3);font-size:12px">${esc(texto)}</div>`;
     return;
   }
@@ -162,8 +173,8 @@ function _renderCumplimientoReporteTecnico(filas, horas, resumenId, canvasId, ch
           const n = detalles[ctx.dataIndex];
           const resumen = !colEquipo
             ? ' ' + (n ? '✓ Reporte guardado' : '✗ Sin reporte')
-            : (n === 0 ? ' ✗ Ningún equipo reportado'
-                       : ` ${n >= totalEquipos ? '✓ ' : ''}${n} de ${totalEquipos} equipos (${ctx.raw}%)`);
+            : (n === 0 ? (semanal?.unidad ? ' ✗ Sin reportes' : ' ✗ Ningún equipo reportado')
+                       : ` ${n >= totalEquipos ? '✓ ' : ''}${n} de ${totalEquipos} ${equipoVarios} (${ctx.raw}%)`);
           // Debajo del resumen, quién hizo esos reportes: uno por renglón,
           // que seguidos no caben en el celular y el globo los corta. Hasta
           // siete, los que alcanzan en el alto de la gráfica.
@@ -186,7 +197,7 @@ function _renderCumplimientoReporteTecnico(filas, horas, resumenId, canvasId, ch
     const pct = posibles ? Math.round((sumaReportados / posibles) * 100) : 0;
     const color = pct >= 80 ? 'var(--estado-ok-tx)' : (pct >= 50 ? 'var(--estado-alerta-tx)' : 'var(--estado-peligro-tx)');
     const detalle = colEquipo
-      ? ` <span style="color:var(--text3);font-weight:400">(${sumaReportados} de ${posibles} reportes · ${totalEquipos} equipo${totalEquipos === 1 ? '' : 's'} × ${total} ${semanal ? 'semana' : horas ? 'franja' : 'día'}${total === 1 ? '' : 's'})</span>`
+      ? ` <span style="color:var(--text3);font-weight:400">(${sumaReportados} de ${posibles} reportes · ${totalEquipos} ${totalEquipos === 1 ? equipoUno : equipoVarios} × ${total} ${semanal ? 'semana' : horas ? 'franja' : 'día'}${total === 1 ? '' : 's'})</span>`
       : ` <span style="color:var(--text3);font-weight:400">(${sumaReportados}/${total})</span>`;
     resumenEl.innerHTML = `<span style="font-size:12px;font-weight:600">Cumplimiento: <b style="color:${color}">${pct}%</b>${detalle}</span>`
       + _htmlAvisoRangoRecortado(semanal ? _avisoRangoRecortado(fechas, _lunesDe(hasta), tope, 'semanas') : _avisoRangoRecortado(fechas, hasta, tope));
@@ -217,7 +228,9 @@ function _htmlCamposReporteCompresor(existente, campos, prefijo = 'rc') {
   // Los formatos armados en la app traen además: una ayuda para el técnico,
   // variables que solo salen según otra (mostrarSi) y cálculos que se llenan
   // solos (ver _formularioDinamico en formatos-equipos.js).
-  return grupos.map(g => `
+  // Un grupo de muchos puntos de lo mismo (la termografía) va en casillas
+  // chicas, varias por renglón: cada una dice solo lo suyo (compacto).
+  return grupos.map(g => g.campos.every(c => c.compacto) ? _htmlGrupoCompacto(g, prefijo, existente) : `
     <div style="border-top:1px solid var(--border);padding-top:12px;margin-bottom:12px" data-grupo-campos>
       <div class="titulo-grupo">${esc(g.nombre)}</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
@@ -235,6 +248,22 @@ function _htmlCamposReporteCompresor(existente, campos, prefijo = 'rc') {
         </div>`).join('')}
       </div>
     </div>`).join('');
+}
+
+/** Las casillas chicas de un grupo: "CA1" con Arrancador, Entrada de cables…
+ *  El lector de pantalla oye también el grupo. */
+function _htmlGrupoCompacto(g, prefijo, existente) {
+  return `
+    <div class="grupo-compacto" data-grupo-campos>
+      <div class="titulo-grupo">${esc(g.nombre)}</div>
+      <div class="campos-compactos">
+        ${g.campos.map(c => `<div class="field" data-campo-col="${esc(c.col)}">
+          <label for="${prefijo}_${c.id}"><span class="solo-lector">${esc(g.nombre)}: </span>${esc(c.compacto)}</label>
+          ${_htmlInputMedicion(prefijo + '_' + c.id, { ...c, label: (/\[([^\]]+)\]$/.exec(c.label) || [])[1] || c.compacto }, existente?.[c.col] || '')}
+          ${c.hint ? `<div class="campo-ayuda">${esc(c.hint)}</div>` : ''}
+        </div>`).join('')}
+      </div>
+    </div>`;
 }
 
 /* ── El signo menos en el celular ──
@@ -640,16 +669,17 @@ function _htmlGruposReporte(grupos, r) {
   return grupos.map(g => {
     const filas = g.campos.filter(c => (r[c.col] || '').toString().trim());
     if (!filas.length) return '';
+    const compacto = g.campos.every(c => c.compacto);
     return `<div style="margin-bottom:14px;border:1px solid var(--border);border-radius:6px;overflow:hidden;page-break-inside:avoid">
       <div style="background:var(--surface2);color:var(--brand);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.4px;padding:6px 10px">${esc(g.nombre)}</div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+      <div style="display:grid;grid-template-columns:repeat(${compacto ? 'auto-fill,minmax(92px,1fr)' : 'auto-fit,minmax(150px,1fr)'})">
         ${filas.map(c => {
           // Un número fuera de su rango normal ("Normal: 80 - 120") sale en rojo.
           const rango = c.opciones || c.texto ? null : _variablesParsearRango(c.hint);
           const fuera = rango && _variablesFueraDeRango(parseFloat(String(r[c.col]).replace(',', '.')), rango);
           return `<div style="padding:8px 10px;border-left:1px solid var(--border);font-size:12px">
-          <div style="color:var(--text3);font-size:10px;text-transform:uppercase;letter-spacing:.3px;margin-bottom:2px">${esc(c.label)}</div>
-          <div style="font-weight:700;color:${fuera ? 'var(--estado-peligro-tx)' : 'var(--text)'}"${fuera ? ` title="Fuera de lo normal (${esc(_variablesTextoRango(rango))})"` : ''}>${esc(r[c.col])}</div>
+          <div style="color:var(--text3);font-size:10px;text-transform:uppercase;letter-spacing:.3px;margin-bottom:2px">${esc(compacto ? c.compacto : c.label)}</div>
+          <div style="font-weight:700;color:${fuera ? 'var(--estado-peligro-tx)' : 'var(--text)'}"${fuera ? ` title="Fuera de lo normal (${esc(_variablesTextoRango(rango))})"` : ''}>${esc(r[c.col])}${compacto ? ' ' + esc((/\[([^\]]+)\]$/.exec(c.label) || [])[1] || '') : ''}</div>
         </div>`;
         }).join('')}
       </div>

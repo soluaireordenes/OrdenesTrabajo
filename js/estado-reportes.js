@@ -57,7 +57,7 @@ function _reportesConAvance(sede = operacionActual) {
     return { clave, ...AVANCE_REPORTES[clave], hoja: c.hoja(), equipo: c.equipo, horas: cfg.conHora ? c.horas() : null, libre: !medida || !!c.libre };
   });
   return fijos.concat(_pestanasFormatosDe(sede).filter(p => !_pestanaSinFormulario(p, sede)).map(p => ({
-    clave: p.key, prefijo: p.key, campo: p.todosALaVez ? '' : p.key + '_equipo', unidad: _unidadDePestana(p), juntos: !!p.todosALaVez,
+    clave: p.key, prefijo: p.key, campo: p.todosALaVez ? '' : p.key + '_equipo', unidad: _unidadDePestana(p), juntos: !!p.todosALaVez, todos: !!p.porUbicacion,
     equipos: () => _gruposEquiposPestana(p, sede).flatMap(g => g.equipos), hoja: p.hoja, equipo: 'Equipo', horas: null, semanal: p.semanal, libre: !medida,
   })));
 }
@@ -112,8 +112,10 @@ function _estadoDeReporte(r, filas, ahora = new Date(), dia = '') {
   }
   if (r.semanal) {
     if (n >= total) return { tipo: 'hecho', texto: 'Hecho ' + fmtFecha(delPeriodo.map(f => f.Fecha).sort().pop()).slice(0, 5), ...base };
-    if (lunes < r.semanal.desde) return { tipo: 'luego', texto: 'Toca el lunes', ...base };
-    return { tipo: 'pendiente', texto: hoy === lunes ? 'Toca hoy' : 'Falta del lunes', ...base };
+    // Las que se guardan una por una dicen cuántas van; todas, cuándo tocan.
+    const dia = _diaSemanal(r.semanal), toca = dia.de(lunes), van = n && !r.juntos ? `Van ${n} de ${total}` : '';
+    if (lunes < r.semanal.desde || hoy < toca) return { tipo: 'luego', texto: van || dia.aviso, ...base };
+    return { tipo: 'pendiente', texto: van || (hoy === toca ? 'Toca hoy' : 'Falta del ' + dia.nombre), ...base };
   }
   if (n >= total) return { tipo: 'hecho', texto: 'Hecho hoy', ...base };
   return { tipo: r.libre ? 'luego' : 'pendiente', texto: r.equipo ? `Hoy ${n} de ${total}` : 'Falta hoy', ...base };

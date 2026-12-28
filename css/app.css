@@ -2695,6 +2695,11 @@ body:not(.puede-configurar) .solo-configurar { display: none !important; }
   .vib-medidas { grid-template-columns: minmax(0, .95fr) minmax(0, .85fr) minmax(0, 1.2fr); }
   .vib-medida label { font-size: var(--fs-xs); overflow-wrap: anywhere; }
 }
+/* Un grupo de muchos puntos de lo mismo (la termografía): casillas chicas, varias por renglón */
+.grupo-compacto { border-top: 1px solid var(--border); padding-top: 12px; margin-bottom: 14px; }
+.campos-compactos { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px 8px; align-items: end; }
+.campos-compactos .field { margin: 0; min-width: 0; }
+.campos-compactos label { font-size: var(--fs-xs); line-height: 1.3; }
 .cfg-arrastre { cursor: grab; user-select: none; font-size: 18px; color: var(--text3); padding: 0 2px 10px 0; line-height: 1; touch-action: none; }
 .cfg-arrastre:active { cursor: grabbing; }
 .cfg-campo.cfg-arrastrando { opacity: .5; }

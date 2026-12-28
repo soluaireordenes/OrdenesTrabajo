@@ -123,7 +123,7 @@ después se corre el mismo comando.
 | `cronograma.js` | Módulo de cronograma y condiciones inseguras |
 | `herramienta.js` | Inventario de herramienta por turno |
 | `entrega-turno.js` | Entrega de turno y observaciones por operario |
-| `formatos-equipos.js` | Lecturas por formato de equipo de Perú (sus listas de SharePoint) |
+| `formatos-equipos.js` | Lecturas por formato de equipo: Perú (sus listas de SharePoint), los secadores y las bombas de vacío de Zipaquirá 2, y las bombas de vacío y la termografía de Zipaquirá |
 | `vibraciones.js` | Mediciones de vibraciones de Zipaquirá: las bombas de vacío en un reporte; drycoolers, compresores de tornillo y recirculación en otro |
 | `reportes-tecnicos.js` | Reportes técnicos (motor común y cada reporte) |
 | `portada.js` | La portada de una pantalla con muchas pestañas: el mosaico que se ve al entrar (Reportes, Variables, Configuración, Plan de Mantenimiento e Inventario) |

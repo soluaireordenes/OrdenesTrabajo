@@ -60,7 +60,12 @@ function _avanceCuando(r, e) {
   }
   if (r.semanal) {
     const lunes = _lunesDe(_isoLocal(hoy));
-    if (!faltan) return 'El de esta semana ya está hecho';
+    if (!faltan) return r.juntos ? 'El de esta semana ya está hecho' : 'Esta semana, completa';
+    if (!r.juntos) {
+      const dia = _diaSemanal(r.semanal), toca = dia.de(lunes), iso = _isoLocal(hoy);
+      return iso === toca ? `Toca hoy, ${cuantos}` : iso > toca ? `Era para el ${dia.nombre}, ${cuantos}`
+        : `Toca el ${dia.nombre} ${fmtFecha(toca).slice(0, 5)}, ${cuantos}`;
+    }
     return (lunes < r.semanal.desde ? `Empieza el lunes ${fmtFecha(r.semanal.desde).slice(0, 5)}. ` : '')
       + `Va en un solo reporte: la barra sube con cada ${r.unidad[0]} que llenes y se guarda al final`;
   }

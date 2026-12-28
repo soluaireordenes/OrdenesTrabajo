@@ -18,6 +18,7 @@
  *  los fijos, los de cada sede y los que se crean en Configuración. Gana el
  *  primero que coincida ("Vibraciones Drycoolers" es de vibraciones). */
 const FAMILIAS_REPORTE = [
+  ['alerta', /termograf/i, '<path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"></path><path d="M11.5 8v8"></path>'],
   ['vibracion', /vibraci/i, '<path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>'],
   ['vacio', /vac[ií]o/i, '<circle cx="12" cy="12" r="9.5"></circle><circle cx="12" cy="12" r="2.5"></circle><path d="M12 2.5c3 2 3 5 0 7M21.5 12c-2 3-5 3-7 0M12 21.5c-3-2-3-5 0-7M2.5 12c2-3 5-3 7 0"></path>'],
   ['secado', /secador/i, '<path d="M12 2.7l5.7 5.7a8 8 0 1 1-11.4 0z"></path>'],

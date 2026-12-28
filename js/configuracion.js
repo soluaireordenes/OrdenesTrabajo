@@ -450,7 +450,11 @@ function _cfgFormatosDePestana(sede, clave) {
 /** La versión de la app de un formato del sistema, si la hay. */
 function _cfgFormatoQueReemplaza(sede, idBase) {
   const item = _cfgActivos(sede, 'formato').find(x => x.Datos.base === idBase);
-  return item ? _cfgFormatoMotor(item, idBase) : null;
+  if (!item) return null;
+  // Las casillas chicas (compacto) siguen así mientras no se les cambie el nombre.
+  const f = _cfgFormatoMotor(item, idBase), originales = FORMATOS_EQUIPOS[idBase]?.campos || [];
+  f.campos.forEach(c => { const o = originales.find(x => x.compacto && x.col === c.col && x.label === c.label && x.grupo === c.grupo); if (o) c.compacto = o.compacto; });
+  return f;
 }
 
 /* ── Leer y guardar ── */
