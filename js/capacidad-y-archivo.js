@@ -448,7 +448,7 @@ let _hojasExistentesEnVuelo = null;   // Promise<Set<string>> | null
 const _asegurarHojaEnVuelo = {};      // { [hoja]: Promise<string[]> }
 
 // ── Helper: crear hoja si no existe ──
-async function crearHojaSiNoExiste(nombre) {
+async function crearHojaSiNoExiste(nombre, columnas = 0) {
   const base = SHEETS_API + '/v4/spreadsheets/' + GOOGLE_CONFIG.spreadsheetId;
   const hdrs = { Authorization: 'Bearer ' + googleAccessToken, 'Content-Type': 'application/json' };
   if (!_hojasExistentesCache) {
@@ -466,10 +466,11 @@ async function crearHojaSiNoExiste(nombre) {
     _hojasExistentesCache = await _hojasExistentesEnVuelo;
   }
   if (_hojasExistentesCache.has(nombre)) return; // ya existe
-  // Crear la hoja
+  // Crear la hoja. Google la hace de 26 columnas: si lleva más, se pide así.
+  const ancho = columnas > 26 ? { gridProperties: { rowCount: 1000, columnCount: columnas } } : {};
   const resp = await fetch(base + ':batchUpdate', {
     method: 'POST', headers: hdrs,
-    body: JSON.stringify({ requests: [{ addSheet: { properties: { title: nombre } } }] })
+    body: JSON.stringify({ requests: [{ addSheet: { properties: { title: nombre, ...ancho } } }] })
   });
   // Si esto falla por una razón real (permisos, cuota, red) y de todos
   // modos se marca como "ya existe" en el caché, ninguna otra parte de la
@@ -516,19 +517,40 @@ async function _leerEncabezadosHoja(nombre) {
   return (d.values && d.values[0]) ? d.values[0].map(c => String(c)) : [];
 }
 
+/** Le agrega columnas a una hoja que ya existe hasta llegar a `columnas`.
+ *  Devuelve si quedó: el proxy solo se lo permite a un administrador. */
+async function _ampliarHoja(nombre, columnas) {
+  const base = SHEETS_API + '/v4/spreadsheets/' + GOOGLE_CONFIG.spreadsheetId;
+  const hdrs = { Authorization: 'Bearer ' + googleAccessToken, 'Content-Type': 'application/json' };
+  const meta = await fetch(base + '?fields=' + encodeURIComponent('sheets.properties(sheetId,title,gridProperties(columnCount))'), { headers: hdrs });
+  const hoja = meta.ok && ((await meta.json()).sheets || []).map(h => h.properties).find(h => h.title === nombre);
+  const faltan = hoja ? columnas - (hoja.gridProperties?.columnCount || 0) : 0;
+  if (faltan <= 0) return false;
+  const r = await fetch(base + ':batchUpdate', { method: 'POST', headers: hdrs,
+    body: JSON.stringify({ requests: [{ appendDimension: { sheetId: hoja.sheetId, dimension: 'COLUMNS', length: faltan } }] }) });
+  return r.ok;
+}
+
 async function _asegurarHojaReal(nombre, cols) {
   const base   = SHEETS_API + '/v4/spreadsheets/' + GOOGLE_CONFIG.spreadsheetId;
   const hdrs   = { Authorization: 'Bearer ' + googleAccessToken, 'Content-Type': 'application/json' };
   // Primero asegurarse de que la hoja exista
-  await crearHojaSiNoExiste(nombre);
+  await crearHojaSiNoExiste(nombre, cols.length);
   const existing = await _leerEncabezadosHoja(nombre);
   const missing  = cols.filter(c => !existing.includes(c));
   if (existing.length === 0 || missing.length > 0) {
     const final = existing.length === 0 ? cols : [...existing, ...missing];
     const cf2   = numToCol(final.length - 1);
-    const putResp = await fetch(base + '/values/' + encodeURIComponent(nombre + '!A1:' + cf2 + '1') + '?valueInputOption=RAW', {
+    const escribir = () => fetch(base + '/values/' + encodeURIComponent(nombre + '!A1:' + cf2 + '1') + '?valueInputOption=RAW', {
       method: 'PUT', headers: hdrs, body: JSON.stringify({ values: [final] })
     });
+    let putResp = await escribir();
+    // Las variables nuevas no caben en el ancho de la hoja: se amplía y se
+    // vuelve a escribir.
+    if (putResp.status === 400 && /exceeds grid limits/i.test(await putResp.clone().text())) {
+      if (!(await _ampliarHoja(nombre, final.length))) throw new Error(`La hoja ${nombre} necesita más columnas. Pídele a un administrador que abra este reporte una vez`);
+      putResp = await escribir();
+    }
     // No cachear "final" como si ya estuviera escrito si la escritura
     // falló — de lo contrario, llamadas futuras en la misma sesión creen
     // que los encabezados ya están correctos y nunca vuelven a intentarlo.

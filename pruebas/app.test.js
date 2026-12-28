@@ -111,7 +111,9 @@ async function nuevaPagina(b, rutas = {}) {
  *  borrar filas. Un libro por spreadsheetId. Como en Google, cada pestaña
  *  tiene su cuadrícula (rowCount): nace con 1.000 filas y anexar INSERTA
  *  filas, así que las vacías del principio quedan siempre al final. */
-function sheetsEnMemoria() {
+// anchoFijo: la hoja no crece sola al escribir por fuera de sus columnas
+// (nace con 26), y solo amplia: true deja agregarle.
+function sheetsEnMemoria({ anchoFijo = false, amplia = true } = {}) {
   const libros = {};
   const peticiones = [];
   let sigId = 1;
@@ -135,7 +137,7 @@ function sheetsEnMemoria() {
     for (let k = 0; k < p.filas.length; k++) p.filas[k] = p.filas[k] || [];
     p.grid = Math.max(p.grid, p.filas.length);
   };
-  const columnas = p => Math.max(26, ...p.filas.map(f => f.length));
+  const columnas = p => p.ancho || Math.max(26, ...p.filas.map(f => f.length));
   const route = async route => {
     const req = route.request();
     const url = decodeURIComponent(req.url());
@@ -151,7 +153,11 @@ function sheetsEnMemoria() {
         if (rq.addSheet) {
           const t = rq.addSheet.properties.title;
           if (L.pestanas[t]) return json(400, { error: { message: `A sheet with the name "${t}" already exists.` } });
-          L.pestanas[t] = { id: sigId++, filas: [], grid: 1000 };
+          L.pestanas[t] = { id: sigId++, filas: [], grid: 1000, ancho: anchoFijo ? rq.addSheet.properties.gridProperties?.columnCount || 26 : 0 };
+        }
+        if (rq.appendDimension) {
+          if (!amplia) return json(403, { error: { message: 'operación no permitida' } });
+          Object.values(L.pestanas).find(x => x.id === rq.appendDimension.sheetId).ancho += rq.appendDimension.length;
         }
         if (rq.deleteDimension) {
           const r = rq.deleteDimension.range;
@@ -175,13 +181,17 @@ function sheetsEnMemoria() {
     if (!p) return json(400, { error: { code: 400, message: 'Unable to parse range: ' + mv[1], status: 'INVALID_ARGUMENT' } });
     if (mv[2] === ':clear') { p.filas = p.filas.slice(0, r.fila); return json(200, {}); }
     if (mv[2]) { p.filas.push(...cuerpo.values.map(f => f.map(String))); p.grid += cuerpo.values.length; return json(200, { updates: {} }); }
-    if (req.method() === 'PUT') { escribir(L, mv[1], cuerpo.values); return json(200, {}); }
+    if (req.method() === 'PUT') {
+      if (p.ancho && r.colFin !== Infinity && r.colFin >= p.ancho) return json(400, { error: { code: 400, message: `Range (${mv[1]}) exceeds grid limits. Max rows: ${p.grid}, max columns: ${p.ancho}`, status: 'INVALID_ARGUMENT' } });
+      escribir(L, mv[1], cuerpo.values); return json(200, {});
+    }
     return json(200, { values: leer(p, r) });
   };
   return {
     route,
     // Por defecto, como una pestaña que creó la app: 1.000 filas de cuadrícula y los datos insertados arriba.
-    crear: (id, nombre, filas, grid) => { libro(id).pestanas[nombre] = { id: sigId++, filas: filas.map(f => f.map(String)), grid: grid ?? 1000 + Math.max(0, filas.length - 1) }; },
+    crear: (id, nombre, filas, grid) => { libro(id).pestanas[nombre] = { id: sigId++, filas: filas.map(f => f.map(String)), grid: grid ?? 1000 + Math.max(0, filas.length - 1), ancho: anchoFijo ? Math.max(26, ...filas.map(f => f.length)) : 0 }; },
+    ancho: (id, nombre) => libro(id).pestanas[nombre]?.ancho,
     peticiones,
     hoja: (id, nombre) => (libros[id] && libros[id].pestanas[nombre] ? libros[id].pestanas[nombre].filas : []),
   };
@@ -2318,7 +2328,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
   {
     // Zipaquirá: las bombas de vacío Pneumofore y Sullair, con las variables
     // de su documento (v271). La hoja ya tiene lecturas con las de antes.
-    const fake = sheetsEnMemoria();
+    const fake = sheetsEnMemoria({ anchoFijo: true });
     const { ctx, p, errs } = await nuevaPagina(b, { '**/sheets/v4/**': fake.route });
     const [id1, id2] = await p.evaluate(() => [OPERACIONES.zipaquira.spreadsheetId, OPERACIONES.zipaquira2.spreadsheetId]);
     const colsAntes = ['Codigo', 'Fecha', 'Hora', 'Tecnico', 'TecnicoOtro', 'Equipo', 'Formato', 'BvacPresionAceite', 'BvacFiltroVacio', 'BvacTempAgua',
@@ -2412,6 +2422,17 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       && r.z2Variables === '3,3,3,3', { antes: r.antes, z2: r.z2Variables });
     check('Bombas de vacío en Zipaquirá: los horómetros de sus otros reportes se enlazan con el Plan como antes; Zipaquirá 2 sigue igual (14 bombas, sin la pestaña de Zipaquirá)',
       r.horas.mapeado === 'CA1' && r.horas.sinMapa === '' && r.z2.bombas === 14 && r.z2.pestanas === 'z2sec,z2vac', { horas: r.horas, z2: r.z2 });
+    // Una hoja nueva con más de 26 columnas nace con las que lleva; si hay que
+    // ampliar una que ya existe y el proxy no deja (un operario), se dice.
+    const nueva = await p.evaluate(async () => { const cols = Array.from({ length: 60 }, (_, i) => 'C' + i); await asegurarHoja('HojaAncha', cols); return cols.length; });
+    const operario = sheetsEnMemoria({ anchoFijo: true, amplia: false });
+    operario.crear(id1, 'LecturasBombasVacio', [colsAntes, filaAntes]);
+    await p.unroute('**/sheets/v4/**').catch(() => {}); await p.route('**/sheets/v4/**', operario.route);
+    const sinPermiso = await p.evaluate(async () => { delete _cacheEncabezadosHoja.LecturasBombasVacio; _hojasExistentesCache = null; await inicializarLecturaFormato('z1vac'); return document.getElementById('z1vac_tablaWrap').textContent; });
+    check('Hojas anchas: la que ya existe se amplía para las variables nuevas, una nueva nace con su ancho y, sin permiso para ampliarla, se dice qué hacer',
+      vac[0].length === 32 && fake.ancho(id1, 'LecturasBombasVacio') === 32 && nueva === 60 && fake.ancho(id1, 'HojaAncha') === 60 && fake.hoja(id1, 'HojaAncha')[0].length === 60
+      && /LecturasBombasVacio necesita más columnas\. Pídele a un administrador/.test(sinPermiso) && operario.hoja(id1, 'LecturasBombasVacio')[0].length === 16,
+      { cols: vac[0].length, ancho: fake.ancho(id1, 'LecturasBombasVacio'), nueva: fake.ancho(id1, 'HojaAncha'), sinPermiso });
     check('Bombas de vacío en Zipaquirá: sin errores de JS ni avisos', errs.length === 0 && r.avisos.length === 0, { errs: errs.slice(0, 2), avisos: r.avisos });
     await ctx.close();
   }
