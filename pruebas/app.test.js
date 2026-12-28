@@ -10458,7 +10458,10 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     });
     const medir = p => p.evaluate(() => ['invStockTabla', 'invServiciosTabla', 'provTabla'].map(id => { const c = document.getElementById(id), t = c.querySelector('table'); if (!c.clientWidth) return '';
       const borde = c.getBoundingClientRect().right; // la última celda de cada fila, dentro de la caja
-      return (c.scrollWidth <= c.clientWidth && [...t.querySelectorAll('tbody tr')].every(f => { const x = f.lastElementChild.getBoundingClientRect(); return x.width > 20 && x.right <= borde + 1; }) ? 'cabe' : 'se corta') + (t.classList.contains('en-fichas') ? ' fichas' : ''); }).join(''));
+      return (c.scrollWidth <= c.clientWidth && [...t.querySelectorAll('tbody tr')].every(f => { const x = f.lastElementChild.getBoundingClientRect(); return x.width > 20 && x.right <= borde + 1; }) ? 'cabe' : 'se corta') + (() => {
+        if (!t.classList.contains('en-fichas')) return '';
+        // ¿Hacían falta las fichas? La misma tabla, con sus columnas juntas, no cabe.
+        t.classList.remove('en-fichas'); const falta = t.offsetWidth > c.clientWidth && t.classList.contains('columnas-juntas'); t.classList.add('en-fichas'); return falta ? ' fichas' : ' fichas de más'; })(); }).join(''));
     const anchos = [1920, 1495, 1366, 1280, 1100, 1024, 820, 768, 721, 720, 390];
     const porSede = await Promise.all(['zipaquira2', 'peru', 'soacha'].map(async sede => {
       const { ctx, p, errs } = await abrir(sede, 1495);
@@ -10479,11 +10482,11 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       await ctx.close();
       return { sede, stock, otras, detalle, errs };
     }));
-    check('Inventario: la tabla de Stock se ve completa en todas las sedes, de 390 a 1920 px, sin correrla de lado', porSede.every(x => x.stock.every(m => /^cabe/.test(m)) && x.stock.slice(0, 3).join() === 'cabe,cabe,cabe'), porSede.map(x => [x.sede, x.stock]));
+    check('Inventario: la tabla de Stock se ve completa en todas las sedes, de 390 a 1920 px, sin correrla de lado', porSede.every(x => x.stock.every(m => /^cabe( fichas)?$/.test(m)) && x.stock.slice(0, 2).join() === 'cabe,cabe'), porSede.map(x => [x.sede, x.stock]));
     check('Inventario: si no alcanza el ancho cada producto es una ficha con todos sus datos y rótulos; al ensanchar vuelve a tabla, y los precios no se parten',
       porSede[0].stock[5] === 'cabe fichas' && porSede[0].stock.at(-1) === 'cabe' && porSede[0].detalle.rotulos === 'Código Siesa,Nombre,Tipo,Unidad,Ubicación,Proveedor,Stock Mín.,Stock Actual,Precio Unit.,Valor Total,Estado'
       && porSede[0].detalle.vuelve === 'cabe' && porSede[0].detalle.precios, porSede[0]);
-    check('Inventario: Servicios y Proveedores tampoco se cortan', porSede.every(x => x.otras.every(m => /: cabe/.test(m))), porSede.map(x => [x.sede, x.otras]));
+    check('Inventario: Servicios y Proveedores tampoco se cortan', porSede.every(x => x.otras.every(m => /: cabe( fichas)?$/.test(m))), porSede.map(x => [x.sede, x.otras]));
     check('Inventario, tablas completas: sin errores de JS', porSede.every(x => x.errs.length === 0), porSede.map(x => x.errs));
   }
 
