@@ -1286,7 +1286,7 @@ const REPORTES_TECNICOS_POR_SEDE = {
   // quién los hizo. cumplimientoFormacion: también el de Máquinas de Formación.
   // sinAtraso: el Dashboard los mide, pero la portada e Inicio no los dan por
   // atrasados (ver _reportesConAvance).
-  zipaquira:  { pestanas: ['compresores', 'formacion', 'secadores', 'drycoolers', 'decorado', 'emergencia', 'presiondrycooler'], conHora: true, cumplimiento: true },
+  zipaquira:  { pestanas: ['compresores', 'formacion', 'secadores', 'drycoolers', 'decorado', 'emergencia', 'presiondrycooler'], conHora: true, cumplimiento: true, cumplimientoFormacion: true },
   // medicionesOpcionales: el reporte se guarda aunque falten mediciones (lo
   // que sí se escriba tiene que ser un número).
   // Máquinas de Formación: con las máquinas de su sala (B1–B3, D0–D3).
