@@ -1924,8 +1924,8 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       /debe tener un número/.test(r.parcialMalo) && /Reporte guardado correctamente\. Quedaron 14 campos vacíos\./.test(r.parcial) && r.parcialSinPregunta
       && filaJoy4[col(rep, 'Z2PresionSistema')] === '95' && filaJoy4[col(rep, 'Z2HorasUso')] === '' && horasDe('JOY 4') === undefined,
       { malo: r.parcialMalo, parcial: r.parcial, filaJoy4: filaJoy4.slice(0, 10) });
-    check('Reporte de compresores: Zipaquirá 1 sigue con sus 7 reportes técnicos (más Bombas de Vacío y Vibraciones), la franja horaria, sus 7 compresores, su lista de técnicos, la pregunta de hora/fecha, la PDT y las temperaturas de estator',
-      r.zipa1.tecnicas === 10 && r.zipa1.hora && r.zipa1.fechaFija && r.zipa1.compresores === 7 && r.zipa1.tecnicos > 10
+    check('Reporte de compresores: Zipaquirá 1 sigue con sus 7 reportes técnicos (más Bombas de Vacío, Vibraciones y Termografía), la franja horaria, sus 7 compresores, su lista de técnicos, la pregunta de hora/fecha, la PDT y las temperaturas de estator',
+      r.zipa1.tecnicas === 11 && r.zipa1.hora && r.zipa1.fechaFija && r.zipa1.compresores === 7 && r.zipa1.tecnicos > 10
       && r.zipa1.horaFecha && r.zipa1.pdt, r.zipa1);
     check('Reporte de compresores Zipaquirá 2: sin errores de JS ni avisos', errs.length === 0 && r.avisos.length === 0, { errs: errs.slice(0, 2), avisos: r.avisos });
     await ctx.close();
@@ -4559,7 +4559,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       && r2.seccion.sub === '1,-,3' && r2.seccion.subResumen === 'última: SUB 3 · 1 cambio' && r2.seccion.subTitulo === preparar.baja[0]
       && r2.temperaturas === 'Temperatura de sala [°C] | Temperatura ambiente [°C]' && r2.vacio.graficas === 17 && r2.vacio.sinDatos, r2.seccion);
     check('Variables: Zipaquirá 1 sigue con sus 6 apartados (más Bombas de Vacío y Vibraciones) y sus 7 compresores, el catálogo del bot no cambia y las demás sedes siguen sin Variables; sin errores de JS ni avisos',
-      r2.zipa1.pestanas === 'compresores,secadores,emergencia,decorado,drycoolers,auxiliares,z1vac,z1vib,z1vdr' && r2.zipa1.abre === 'compresores'
+      r2.zipa1.pestanas === 'compresores,secadores,emergencia,decorado,drycoolers,auxiliares,z1vac,z1vib,z1vdr,z1ter' && r2.zipa1.abre === 'compresores'
       && r2.zipa1.equipos === 7 && r2.zipa1.grupos === 0 && r2.zipa1.catalogo.sinEntrega && r2.zipa1.catalogo.conPdt && !r2.otraSede
       && errs.length === 0, { zipa1: r2.zipa1, otraSede: r2.otraSede, errs: errs.slice(0, 2) });
     await ctx.close();
@@ -5275,7 +5275,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     });
     check('Orden: Reportes en dos grupos (Turno y Reportes técnicos); los técnicos solo en Zipaquirá y sin repetir "Reporte"',
       r.turno === 'entregasala,temporal,dashboard,observaciones,condiciones,herramienta,actividades'
-      && r.tecnicos === 'compresores,formacion,secadores,drycoolers,decorado,emergencia,presiondrycooler,z1vac,z1vib,z1vdr'
+      && r.tecnicos === 'compresores,formacion,secadores,drycoolers,decorado,emergencia,presiondrycooler,z1vac,z1vib,z1vdr,z1ter'
       && !/Reporte /.test(r.nombresTecnicos) && r.tecnicosZipa !== 'none' && r.tecnicosSoacha === 'none', r);
     check('Reportes de Perú: Observaciones y Condiciones Inseguras (además de Actividades Temporales y Dashboard) y sus reportes técnicos; Soacha sigue sin ellas',
       r.visiblesPeru === 'temporal,dashboard,observaciones,condiciones | compresores,formacion,larr,lsec,ldry,lrec,ldec,leme,lvac' && r.observacionesPeru && r.condicionesPeru
@@ -6940,7 +6940,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     check('Perú: Reportes técnicos con Compresores, Formación y las lecturas por formato (Arrancadores, Secadores, Drycoolers, Recirculación, Decorado, Emergencia y Bombas de Vacío); Zipaquirá no las tiene (solo sus pestañas de bombas de vacío y vibraciones)',
       r.tecnicos === 'compresores,formacion,larr,lsec,ldry,lrec,ldec,leme,lvac'
       && r.etiquetas === 'Arrancadores,Secadores,Drycoolers,Recirculación,Decorado,Emergencia,Bombas de Vacío'
-      && r.compresoresTecnicos === t9 && r.zipaquira === 'z1vac,z1vib,z1vdr', { pestanas: r.tecnicos, etiquetas: r.etiquetas, zipaquira: r.zipaquira });
+      && r.compresoresTecnicos === t9 && r.zipaquira === 'z1vac,z1vib,z1vdr,z1ter', { pestanas: r.tecnicos, etiquetas: r.etiquetas, zipaquira: r.zipaquira });
     check('Perú: Secadores por formato (Fusheng, IR, Kaeser, Risheng), cada uno con sus variables; pide el estado y que las mediciones sean números',
       r.secadores.grupos === 'Secador Fusheng:4 | Secador Ingersoll Rand / Emergencia:4 | Secador Kaeser:4 | Secador Risheng:2' && r.secadores.tecnicos === t9 && r.secadores.fechaHoy
       && r.secadores.fusheng.campos === 13 && /Secador Fusheng \(13 variables\)/.test(r.secadores.fusheng.formato) && r.secadores.fusheng.estado === 'Operando,No operando,En espera'
@@ -9507,7 +9507,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
         return out;
       })(),
     ]);
-    const tecnicosZ1 = 'compresores,formacion,secadores,drycoolers,decorado,emergencia,presiondrycooler,z1vac,z1vib,z1vdr';
+    const tecnicosZ1 = 'compresores,formacion,secadores,drycoolers,decorado,emergencia,presiondrycooler,z1vac,z1vib,z1vdr,z1ter';
     check('Portada de Reportes (celular): al entrar se ven todos en tres columnas, con el del turno en grande, en menos de pantalla y media y sin deslizar de lado',
       z1.entrada.portada && !z1.entrada.reporteDebajo && z1.entrada.destacado === 'temporal' && z1.entrada.columnas === 3 && z1.entrada.hash === '#/cronograma'
       && z1.entrada.botones === 'temporal,cronAtajoEntrega,dashboard,condiciones,herramienta,actividades,' + tecnicosZ1 && z1.entrada.alto <= 1000 && z1.entrada.ancho <= 0
@@ -9674,7 +9674,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     const todas = Object.keys(ABRIR), nombres = { variables: 'Variables Secadores', configuracion: 'Configuración Alertas', planmantenimiento: 'Plan Informe Anual', inventario: 'Inventario Stock' };
     check('Portadas (celular): Variables, Configuración, Plan de Mantenimiento e Inventario abren con todas sus pestañas a la vista, en tres columnas y casi sin bajar',
       todas.every(k => { const e = z1.entrada[k]; return e.portada && !e.debajo && e.hash === '#/' + k && e.columnas === 3 && e.ancho <= 0 && e.alto <= 860 && e.seSalen.length === 0 && e.pequenos === 0; })
-      && z1.entrada.variables.tabs === 'compresores,secadores,emergencia,decorado,drycoolers,auxiliares,z1vac,z1vib,z1vdr' && z1.entrada.configuracion.tabs.split(',').length === 11
+      && z1.entrada.variables.tabs === 'compresores,secadores,emergencia,decorado,drycoolers,auxiliares,z1vac,z1vib,z1vdr,z1ter' && z1.entrada.configuracion.tabs.split(',').length === 11
       && z1.entrada.planmantenimiento.sola === 'configinformes true' && z1.entrada.inventario.sola === 'proveedores true', z1.entrada);
     check('Portadas (celular): un toque abre con su nombre y "‹ …"; ese botón y el gesto de volver regresan sin pasos de más, y otro "atrás" sale de la pantalla',
       todas.every(k => { const a = z1.abierta[k], v = z1.volvio[k]; return !a.portada && a.debajo && a.tabs === '' && a.barra === nombres[k] && a.pasos === z1.entrada[k].pasos + 1 && v.portada && v.hash === '#/' + k && z1.atras[k].portada && z1.atras[k].hash === '#/' + k && z1.antes[k] === '#/inicio'; }),
@@ -10438,7 +10438,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       turno.manana === '✓ Turno entregado|Entregó: Ana Prueba|Recibió: Luis Prueba' && turno.tarde === '✗ Sin entrega de turno' && turno.noche === '✓ Turno entregado|Entregó: Rosa Prueba' && turno.aTiempo === null && turno.cerrado === '✗ Sin entrega de turno', turno);
     check('Dashboard de Zipaquirá 2: al cambiar las fechas cambian el turno y los reportes', rango.turnos === 'Mañana: 50% con entrega (1/2) Tarde: 0% con entrega (0/1) Noche: 100% con entrega (1/1)' && /\(3 de 4 reportes · 2 equipos × 2 días\)/.test(rango.compresores), rango);
     check('Dashboard: lo que llega tarde de otra sede no se pinta en la que está abierta', tarde === 'de otra sede', tarde);
-    check('Dashboard de Zipaquirá 1: sigue con sus tarjetas y su cumplimiento de actividades', z1.tarjetas[0] === 'Cumplimiento de actividades por turno' && z1.tarjetas.length === 11 && /^Cumplimiento: 0%/.test(z1.compresores) && !z1.tarjetas.some(t => /Entrega/.test(t)) && /^Turno 1: /.test(z1.turnos), z1);
+    check('Dashboard de Zipaquirá 1: sigue con sus tarjetas y su cumplimiento de actividades', z1.tarjetas[0] === 'Cumplimiento de actividades por turno' && z1.tarjetas.length === 12 && /^Cumplimiento: 0%/.test(z1.compresores) && !z1.tarjetas.some(t => /Entrega/.test(t)) && /^Turno 1: /.test(z1.turnos), z1);
     check('Dashboard de Zipaquirá 1: Máquinas de Formación va por día y dice quién la hizo, sin darse por atrasada en la portada (v269)', z1.tarjetas[2] === 'Cumplimiento — Máquinas de Formación' && z1.ancho === 0
       && /^Cumplimiento: 21% \(3 de 14 reportes · 2 equipos × 7 días\)$/.test(z1.formacion[0]) && z1.formacion[1] === '✓ 2 de 2 equipos (100%)|Lo hicieron:|• Ana Prueba|• Pedro Escrito' && z1.formacion[2] === '1 de 2 equipos (50%)|Lo hizo:|• Luis Prueba' && z1.formacion[3] === false, z1);
     check('Dashboard de Zipaquirá 2: sin errores de JS', errs.length === 0, errs);
@@ -10538,6 +10538,128 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       && porSede[0].detalle.vuelve === 'cabe' && porSede[0].detalle.precios, porSede[0]);
     check('Inventario: Servicios y Proveedores tampoco se cortan', porSede.every(x => x.otras.every(m => /: cabe( fichas)?$/.test(m))), porSede.map(x => [x.sede, x.otras]));
     check('Inventario, tablas completas: sin errores de JS', porSede.every(x => x.errs.length === 0), porSede.map(x => x.errs));
+  }
+
+  {
+    // Zipaquirá: la termografía (v272), por ubicación, los domingos. Con 187
+    // temperaturas, la hoja nace con todas sus columnas.
+    const fake = sheetsEnMemoria({ anchoFijo: true });
+    const { ctx, p, errs } = await nuevaPagina(b, { '**/sheets/v4/**': fake.route });
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.clock.setFixedTime(new Date('2027-01-03T10:30:00-05:00')); // domingo
+    const id1 = await p.evaluate(() => OPERACIONES.zipaquira.spreadsheetId);
+    fake.crear(id1, 'Ordenes', [['Codigo'], ['x']]); // la hoja de la termografía todavía no existe
+    const r = await p.evaluate(async () => {
+      const espera = ms => new Promise(x => setTimeout(x, ms));
+      const avisos = []; window.alert = m => avisos.push(String(m)); window.confirmarAccion = async () => true;
+      googleAccessToken = 'SESS.x'; usuarioRol = 'admin'; currentUser = { name: 'Ana Prueba', email: 'ana@x', initials: 'AP' };
+      operacionActual = 'zipaquira'; operacionAutenticada = true; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.zipaquira.spreadsheetId;
+      await showPanel('cronograma'); await espera(600);
+      const limpio = t => t.replace(/\s+/g, ' ').trim(), tab = document.getElementById('cronTab-z1ter'), out = { avisos, pestana: _portadaNombreTab(tab), familia: _familiaReporte('Termografía')[0] };
+      out.tarjeta0 = limpio(tab.textContent);
+      cronMostrarSubTab('z1ter'); await espera(600);
+      document.getElementById('z1ter_filtroDesde').value = '2027-01-01';
+      const sel = document.getElementById('z1ter_equipo'), msg = () => document.getElementById('z1ter_msg').textContent;
+      const barra = () => [...document.querySelectorAll('#cronSub-z1ter > .avance-reporte :is(.avance-cuenta, .avance-cuando)')].map(x => x.textContent).join(' / ');
+      out.rotulo = document.querySelector('label[for="z1ter_equipo"]').textContent;
+      out.ubicaciones = [...sel.options].map(o => o.value).filter(Boolean).join();
+      out.barra0 = barra();
+      const elegir = u => { sel.value = u; sel.dispatchEvent(new Event('change', { bubbles: true })); };
+      const quien = () => { const t = document.getElementById('z1ter_tecnico'); t.value = 'Otras'; document.getElementById('z1ter_tecnicoOtro').value = 'Ana Prueba'; };
+      const visto = el => { const c = el.cloneNode(true); c.querySelectorAll('.solo-lector').forEach(x => x.remove()); return limpio(c.textContent); };
+      quien(); await guardarLecturaFormato('z1ter'); out.sinUbicacion = msg();
+      out.formularios = {};
+      for (const u of out.ubicaciones.split(',')) {
+        elegir(u);
+        out.formularios[u] = { puntos: document.querySelectorAll('#z1ter_campos .campos-compactos input').length, avance: document.querySelector('#z1ter_campos .avance-texto')?.textContent,
+          grupos: [...document.querySelectorAll('#z1ter_campos [data-grupo-campos]')].map(g => visto(g.querySelector('.titulo-grupo')) + ':' + g.querySelectorAll('input').length).join(' | '),
+          sobra: document.documentElement.scrollWidth - innerWidth };
+      }
+      elegir('Primer piso');
+      const grupo = n => [...document.querySelectorAll('#z1ter_campos .grupo-compacto')].find(g => visto(g.querySelector('.titulo-grupo')) === n);
+      out.ca3 = [...grupo('CA3').querySelectorAll('label')].map(visto).join(); out.lector = limpio(grupo('CA3').querySelector('label').textContent);
+      out.porRenglon = new Set([...grupo('CA3').querySelectorAll('input')].slice(0, 3).map(i => Math.round(i.getBoundingClientRect().bottom))).size;
+      out.casilla = { placeholder: grupo('CA3').querySelector('input').placeholder, modo: grupo('CA3').querySelector('input').inputMode };
+      const poner = v => Object.entries(v).forEach(([c, x]) => { const i = document.getElementById('z1ter_Ter' + c); i.value = x; i.dispatchEvent(new Event('input', { bubbles: true })); });
+      poner({ CA1Arrancador: 'caliente' }); await guardarLecturaFormato('z1ter'); out.noNumero = msg();
+      poner({ FotoInicial: 'FLIR0101', CA1Arrancador: '41,5', CA3UPS: '33', TableroDrycoolerP2: '38', FotoFinal: 'FLIR0157' });
+      await guardarLecturaFormato('z1ter'); await espera(300);
+      out.guardado = msg(); out.barra1 = barra(); out.sigue = document.querySelector('#cronSub-z1ter .avance-sigue')?.textContent;
+      out.tabla = [...document.querySelectorAll('#z1ter_tablaWrap th')].map(x => x.textContent).join();
+      const p1 = _pestanaFormato('z1ter'), fila = _lecturasFormato.z1ter[0];
+      out.doc = limpio(_htmlDocumentoLecturaFormato(p1, fila, true).replace(/<[^>]+>/g, ' '));
+      irAPortada('cronograma'); await espera(600);
+      out.tarjeta = limpio(document.getElementById('cronTab-z1ter').textContent) ;
+      const ap = VARIABLES_APARTADOS.find(a => a.key === 'z1ter');
+      out.variables = [ap.etiquetaLista, ...out.ubicaciones.split(',').map(u => ap.fuentes[0].campos(u).length)].join();
+      out.horometros = _equipoDeHorasDelReporte('Compresor de Alta Presión #1');
+
+      // Cómo va: los demás días dice cuándo toca o cuántas van; el domingo, que toca hoy.
+      const rep = _reportesConAvance('zipaquira').find(x => x.clave === 'z1ter'), vib = _reportesConAvance('zipaquira').find(x => x.clave === 'z1vib');
+      const est = (x, filas, dia) => { const e = _estadoDeReporte(x, filas, new Date(dia + 'T10:00:00')); return e.texto + '/' + e.tipo; };
+      const f = (Fecha, ...us) => us.map(Equipo => ({ Fecha, Hora: '', Equipo })), todas = rep.equipos();
+      out.estados = [est(rep, [], '2026-12-28'), est(rep, f('2027-01-01', todas[0], todas[1]), '2027-01-02'), est(rep, [], '2027-01-03'), est(rep, f('2027-01-01', todas[0], todas[1]), '2027-01-03'),
+        est(rep, f('2027-01-03', ...todas), '2027-01-03'), est(rep, f('2027-01-03', ...todas), '2027-01-04'), est(rep, f('2027-01-03', todas[0]), '2027-01-12'), est(vib, [], '2027-01-05')];
+
+      // El Dashboard: una semana es el domingo; no cobra la de ahora y las que faltaron del todo sí.
+      const caja = document.createElement('div'); caja.innerHTML = '<div id="terRes"></div><div style="height:200px"><canvas id="terCan"></canvas></div>'; document.body.appendChild(caja);
+      await _cargarGraficas();
+      const semanal = { ...p1.semanal, equipos: todas, unidad: p1.unidad };
+      const cump = (filas, desde, hasta) => {
+        _renderCumplimientoReporteTecnico(filas.map(x => ({ ...x, Tecnico: 'Ana Prueba' })), null, 'terRes', 'terCan', '_terPrueba', desde, hasta, 'Equipo', semanal);
+        const g = window._terPrueba;
+        return { resumen: limpio(document.getElementById('terRes').textContent), dias: g ? g.data.labels.join() : '', valores: g ? g.data.datasets[0].data.join() : '',
+          globo: g ? [].concat(g.options.plugins.tooltip.callbacks.label({ dataIndex: 0, raw: g.data.datasets[0].data[0] })).map(limpio).join(' / ') : '' };
+      };
+      out.antes = cump(f('2027-01-02', todas[0]), '2026-12-28', '2027-01-03').resumen;
+      out.completa = cump(f('2027-01-02', ...todas), '2026-12-28', '2027-01-03');
+      return out;
+    });
+    await p.clock.setFixedTime(new Date('2027-01-19T10:30:00-05:00')); // martes, dos semanas después
+    const despues = await p.evaluate(async () => {
+      const p1 = _pestanaFormato('z1ter'), todas = Object.keys(TERMOGRAFIA_FALCON);
+      _renderCumplimientoReporteTecnico(todas.slice(0, 2).map(Equipo => ({ Fecha: '2027-01-03', Equipo, Tecnico: 'Ana Prueba' })), null, 'terRes', 'terCan', '_terPrueba', '2026-12-20', '2027-01-19', 'Equipo', { ...p1.semanal, equipos: todas, unidad: p1.unidad });
+      const g = window._terPrueba, res = document.getElementById('terRes').textContent.replace(/\s+/g, ' ').trim();
+      g.destroy(); document.getElementById('terRes').parentElement.remove();
+      // Con un máximo puesto en Configuración, las casillas siguen chicas.
+      const datos = _cfgDesdeFormatoCodigo('z1TermoDecorado', 'z1ter'); datos.campos.find(c => c.col === 'TerSecadorDecorado').max = 60;
+      const real = window._cfgActivos, item = { Id: 'x', Datos: datos };
+      window._cfgActivos = (sede, tipo) => tipo === 'formato' && sede === 'zipaquira' ? [item] : real(sede, tipo);
+      cronMostrarSubTab('z1ter'); await new Promise(x => setTimeout(x, 500));
+      const s = document.getElementById('z1ter_equipo'); s.value = 'Decorado'; _lecturaFormatoCambioEquipo('z1ter');
+      const out = { dias: g.data.labels.join(), valores: g.data.datasets[0].data.join(), res, compactos: document.querySelectorAll('#z1ter_campos .campos-compactos input').length,
+        maximo: document.querySelector('[data-campo-col="TerSecadorDecorado"] .campo-ayuda')?.textContent,
+        nota: [...document.querySelectorAll('[data-cumplimiento-formato]')].map(t => t.dataset.cumplimientoFormato + ':' + (t.querySelector('.nota-tenue')?.textContent.match(/Se mide los \w+/) || [''])[0]).join() };
+      window._cfgActivos = real;
+      return out;
+    });
+    const hoja = fake.hoja(id1, 'LecturasTermografia') || [[]], val = c => hoja[1]?.[hoja[0].indexOf(c)];
+    const F = r.formularios, puntos = Object.values(F).map(x => x.puntos).join();
+    check('Termografía en Zipaquirá: las cinco ubicaciones con los 187 puntos de su documento, en su orden, entre la foto inicial y la final',
+      r.pestana === 'Termografía' && r.familia === 'alerta' && r.rotulo === 'Ubicación *' && r.ubicaciones === 'Primer piso,Segundo piso,Tercer piso,Sala de emergencia,Decorado' && puntos === '56,51,43,23,14'
+      && F['Primer piso'].grupos === 'Foto inicial:1 | CA1:6 | CA2:6 | CA3:7 | CB1:7 | CB2:7 | CB3:7 | CB4:7 | Transformador primer piso:1 | Tablero de control de compresores:4 | Tablero de secadores:2 | Tablero de Drycooler:2 | Foto final:1'
+      && F['Segundo piso'].grupos === 'Foto inicial:1 | Tablero de bombas de recirculación:12 | Bombas de recirculación:2 | Secador de baja 1:6 | Secador de baja 2:6 | Secador de baja 3:6 | Secador de baja 4:6 | Tablero segundo piso:2 | Transformador segundo piso:1 | Tablero 110 V segundo piso:1 | Tablero de control del HOC 1:3 | Tablero de control del HOC 2:3 | Tablero de control del HOC 3:3 | Foto final:1'
+      && F['Tercer piso'].grupos === 'Foto inicial:1 | Drycooler 1:22 | Drycooler 2:7 | Drycooler 3:7 | Drycooler 4:7 | Foto final:1'
+      && F['Sala de emergencia'].grupos === 'Foto inicial:1 | Tablero de emergencia:7 | Transferencia de emergencia:4 | Compresor NX220:6 | Compresor IR160 (respaldo de emergencia):3 | Secador de emergencia:3 | Foto final:1'
+      && F['Decorado'].grupos === 'Foto inicial:1 | Tablero principal de decorado:7 | Secador de decorado:1 | Tablero de compresor NXV55:6 | Foto final:1', [r.pestana, r.familia, r.rotulo, puntos, F]);
+    check('Termografía: en el celular van tres casillas por renglón, sin desborde, cada una con su nombre corto y el teclado de números',
+      r.ca3 === 'Arrancador,Entrada de cables,Salida de cables,Compresor cable 1,Compresor cable 2,Compresor cable 3,UPS' && r.lector === 'CA3: Arrancador' && r.porRenglon === 1
+      && r.casilla.placeholder === '°C' && r.casilla.modo === 'decimal' && Object.values(F).every(x => x.sobra <= 0), [r.ca3, r.lector, r.porRenglon, r.casilla]);
+    check('Termografía: se guarda por ubicación en su hoja, con las fotos; la barra sube, sigue la próxima ubicación y sale en el documento y en Variables',
+      r.sinUbicacion === 'Elige la ubicación.' && /Arrancador del CA1/.test(r.noNumero) && /^Lectura TER-0001\S* de Primer piso guardada\./.test(r.guardado) && hoja.length === 2 && hoja[0].length === 199 && fake.ancho(id1, 'LecturasTermografia') === 199
+      && val('Equipo') === 'Primer piso' && val('TerFotoInicial') === 'FLIR0101' && val('TerFotoFinal') === 'FLIR0157' && /^41[.,]5$/.test(val('TerCA1Arrancador')) && val('TerCA3UPS') === '33'
+      && r.barra0 === '0 de 5 ubicaciones / Toca hoy, faltan 5' && r.barra1 === '1 de 5 ubicaciones / Toca hoy, faltan 4' && r.sigue === 'Seguir con Segundo piso' && /Toca hoy/.test(r.tarjeta0) && /Van 1 de 5/.test(r.tarjeta)
+      && r.tabla === 'Código,Fecha,Hora,Ubicación,Técnico,' && /FLIR0101 CA1 Arrancador 41[.,]5 °C CA3 UPS 33 °C Tablero de Drycooler Punto 2 38 °C/.test(r.doc.replace(/N[uú]mero de foto con la que inicia/i, '')) && !/Formato:/.test(r.doc)
+      && r.variables === 'Ubicación,56,51,43,23,14', [r.sinUbicacion, r.noNumero, r.guardado, hoja[0].length, r.barra0, r.barra1, r.sigue, r.tarjeta0, r.tarjeta, r.tabla, r.doc, r.variables]);
+    check('Termografía: toca los domingos; entre semana dice cuántas ubicaciones van, y las vibraciones siguen los lunes',
+      JSON.stringify(r.estados) === JSON.stringify(['Este domingo/luego', 'Van 2 de 5/luego', 'Toca hoy/pendiente', 'Van 2 de 5/pendiente', 'Hecho 03/01/hecho', 'Este domingo/luego', 'Este domingo/luego', 'Falta del lunes/pendiente'])
+      && /z1vib:Se mide los lunes/.test(despues.nota) && /z1ter:Se mide los domingos/.test(despues.nota), [r.estados, despues.nota]);
+    check('Termografía en el Dashboard: cada punto es un domingo, cuentan las cinco ubicaciones y no cobra la semana que no ha pasado',
+      /La primera toca el domingo 03\/01\/2027/.test(r.antes) && r.completa.dias === '03/01' && r.completa.valores === '100' && /5 de 5 ubicaciones/.test(r.completa.globo) && /Ana Prueba/.test(r.completa.globo)
+      && despues.dias === '03/01,10/01,17/01' && despues.valores === '40,0,0' && /2 de 15 reportes · 5 ubicaciones × 3 semanas/.test(despues.res), [r.antes, r.completa, despues]);
+    check('Termografía: con un máximo puesto en Configuración, sus casillas siguen iguales y lo muestran', despues.compactos === 14 && despues.maximo === 'Normal: ≤60', despues);
+    check('Termografía: sin errores de JS ni avisos', errs.length === 0 && r.avisos.length === 0, [errs, r.avisos]);
+    await ctx.close();
   }
 
   await b.close();

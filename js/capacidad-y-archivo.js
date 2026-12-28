@@ -478,7 +478,8 @@ async function crearHojaSiNoExiste(nombre, columnas = 0) {
   // fallando silenciosamente hasta recargar la página. Un 400 porque ya
   // existe una hoja con ese nombre (carrera con otra pestaña/usuario) sí
   // se trata como éxito; cualquier otro error se propaga.
-  if (resp.ok) { _hojasExistentesCache.add(nombre); return; }
+  // Y se olvida el tamaño de las hojas: la nueva no estaba en esa lista.
+  if (resp.ok) { _hojasExistentesCache.add(nombre); _cacheFilasPorHoja = null; return; }
   const txt = await resp.text();
   if (resp.status === 400 && /already exists/i.test(txt)) { _hojasExistentesCache.add(nombre); return; }
   throw new Error('No se pudo crear la hoja ' + nombre + ' (HTTP ' + resp.status + ')');

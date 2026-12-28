@@ -1,6 +1,6 @@
 /* ══════════════════════════════════════════════
    LECTURAS POR FORMATO DE EQUIPO (Perú; los secadores y las bombas de
-   vacío de Zipaquirá 2; y las bombas Sullair y Pneumofore en Zipaquirá)
+   vacío de Zipaquirá 2; y las bombas de vacío y la termografía de Zipaquirá)
 
    Perú anotaba las lecturas de sus equipos en listas de SharePoint, una
    por tipo de equipo, cada una con las variables de su panel. Aquí está
@@ -116,6 +116,41 @@ const VIB_MOTORES_FALCON = [
   { grupo: 'Compresores de tornillo', equipos: ['COMPRESOR NX220', 'COMPRESOR IR160', 'COMPRESOR NX55', 'COMPRESOR NX18'] },
   { grupo: 'Bombas de recirculación (segundo piso)', equipos: ['BOMBA DE RECIRCULACION 1', 'BOMBA DE RECIRCULACION 2'] },
 ];
+// La termografía del documento "Termografía Operación Falcon" (Zipaquirá,
+// diciembre de 2026): la temperatura de cada punto en las cinco ubicaciones,
+// en su orden, entre el número de la foto con la que inicia y el de la foto
+// con la que finaliza. Cada tablero o equipo es un grupo de casillas chicas
+// (compacto: lo que dice cada una). El documento dice IR 200 HP: es el IR160
+// de emergencia. Sin rango normal hasta que se conozca.
+const TERMOGRAFIA_FALCON = (() => {
+  const puntos = (grupo, col, n) => Array.from({ length: n }, (_, i) => [grupo, `${col}P${i + 1}`, `${grupo}, punto ${i + 1} [°C]`, { compacto: `Punto ${i + 1}` }]);
+  const uno = (grupo, col) => [[grupo, col, `${grupo} [°C]`, { compacto: 'Temperatura' }]];
+  const compresor = (c, ups) => [
+    [c, c + 'Arrancador', `Arrancador del ${c} [°C]`, { compacto: 'Arrancador' }],
+    [c, c + 'CablesEntrada', `Entrada de cables del arrancador del ${c} [°C]`, { compacto: 'Entrada de cables' }],
+    [c, c + 'CablesSalida', `Salida de cables del arrancador del ${c} [°C]`, { compacto: 'Salida de cables' }],
+    ...[1, 2, 3].map(n => [c, `${c}Cable${n}`, `Entrada del compresor ${c}, cable ${n} [°C]`, { compacto: `Compresor cable\u00a0${n}` }]),
+    ...(ups ? [[c, c + 'UPS', `UPS del ${c} [°C]`, { compacto: 'UPS' }]] : []),
+  ];
+  return {
+    'Primer piso': [...compresor('CA1'), ...compresor('CA2'), ...['CA3', 'CB1', 'CB2', 'CB3', 'CB4'].flatMap(c => compresor(c, true)),
+      ...uno('Transformador primer piso', 'TransformadorPiso1'), ...puntos('Tablero de control de compresores', 'TableroCompresores', 4),
+      ...puntos('Tablero de secadores', 'TableroSecadores', 2), ...puntos('Tablero de Drycooler', 'TableroDrycooler', 2)],
+    'Segundo piso': [...puntos('Tablero de bombas de recirculación', 'TableroRecirculacion', 12), ...puntos('Bombas de recirculación', 'BombasRecirculacion', 2),
+      ...[1, 2, 3, 4].flatMap(n => puntos('Secador de baja ' + n, 'SecadorBaja' + n, 6)), ...puntos('Tablero segundo piso', 'TableroPiso2', 2),
+      ...uno('Transformador segundo piso', 'TransformadorPiso2'), ...uno('Tablero 110 V segundo piso', 'Tablero110VPiso2'),
+      ...[1, 2, 3].flatMap(n => puntos('Tablero de control del HOC ' + n, 'TableroHOC' + n, 3))],
+    'Tercer piso': [22, 7, 7, 7].flatMap((n, i) => puntos('Drycooler ' + (i + 1), 'Drycooler' + (i + 1), n)),
+    'Sala de emergencia': [...puntos('Tablero de emergencia', 'TableroEmergencia', 7), ...puntos('Transferencia de emergencia', 'TransferenciaEmergencia', 4),
+      ...puntos('Compresor NX220', 'NX220', 6), ...puntos('Compresor IR160 (respaldo de emergencia)', 'IR160', 3), ...puntos('Secador de emergencia', 'SecadorEmergencia', 3)],
+    'Decorado': [...puntos('Tablero principal de decorado', 'TableroDecorado', 7), ...uno('Secador de decorado', 'SecadorDecorado'),
+      ...puntos('Tablero de compresor NXV55', 'TableroNXV55', 6)],
+  };
+})();
+const _formatoTermografia = ubicacion => ({ titulo: 'Termografía ' + ubicacion.toLowerCase(), equipos: [ubicacion], campos: _camposLectura('Ter', [
+  ['Foto inicial', 'FotoInicial', 'Número de foto con la que inicia', { texto: 'linea' }], ...TERMOGRAFIA_FALCON[ubicacion],
+  ['Foto final', 'FotoFinal', 'Número de foto con la que finaliza', { texto: 'linea' }],
+]) });
 const _BOMBAS_VACIO_Z2 = marca => EQUIPOS_ZIPAQUIRA2['Bombas de Vacío'].filter(e => marca.test(e));
 const FORMATOS_EQUIPOS = {
   // ── Arrancadores (Altronics) de los Hanwha ──
@@ -360,6 +395,8 @@ const FORMATOS_EQUIPOS = {
     campos: _camposLectura('Vib', _variablesVibraciones('Estado de la bomba (ON / OFF)')) },
   z1VibracionesCompresor: { titulo: 'Vibraciones de compresor', equipos: VIB_MOTORES_FALCON[1].equipos,
     campos: _camposLectura('Vib', _variablesVibraciones('Estado del compresor (ON / OFF)', ['Motor', 'Ventilador'])) },
+  z1TermoPiso1: _formatoTermografia('Primer piso'), z1TermoPiso2: _formatoTermografia('Segundo piso'), z1TermoPiso3: _formatoTermografia('Tercer piso'),
+  z1TermoEmergencia: _formatoTermografia('Sala de emergencia'), z1TermoDecorado: _formatoTermografia('Decorado'),
 };
 
 // Las pestañas de Reportes con lecturas por formato, por sede. codigo: el
@@ -398,6 +435,15 @@ const PESTANAS_FORMATOS_POR_SEDE = {
       instrucciones: 'Con el Vibration Tester UNI-T UT315A, toma la aceleración, la velocidad y el desplazamiento en los cuatro puntos de cada motor: '
         + 'las bombas de los drycoolers, el motor y el ventilador de los compresores de tornillo y las bombas de recirculación. '
         + 'Solo se mide lo que está en funcionamiento (ON); lo que esté apagado se deja en OFF.' },
+    // Cada ubicación se guarda por aparte: donde los demás reportes eligen el
+    // equipo, aquí se elige la ubicación (porUbicacion). El cronograma la
+    // tiene los domingos (dia: cuántos días después del lunes).
+    { key: 'z1ter', label: 'Termografía', titulo: 'Termografía Operación Falcon', hoja: 'LecturasTermografia', codigo: 'TER',
+      formatos: ['z1TermoPiso1', 'z1TermoPiso2', 'z1TermoPiso3', 'z1TermoEmergencia', 'z1TermoDecorado'], sinHorasDelPlan: true,
+      porUbicacion: true, unidad: ['ubicación', 'ubicaciones'], semanal: { desde: '2026-12-28', dia: 6 },
+      gruposEquipos: [{ grupo: 'Ubicaciones', equipos: Object.keys(TERMOGRAFIA_FALCON) }],
+      instrucciones: 'Con la cámara termográfica, escoge la ubicación y escribe la temperatura de cada punto en °C, con el número de la foto con la que inicia y el de la foto con la que finaliza. '
+        + 'Cada ubicación se guarda por aparte; el punto que no se pueda medir se deja vacío.' },
   ],
   // gruposEquipos: cómo se eligen los equipos (si no, por formato). Los
   // secadores de la sala, por Alta y Baja Presión, como en sus equipos.
@@ -429,7 +475,7 @@ let _lecturasFormato = {}; // pestaña → lecturas leídas de su hoja
 function _apartadoVariablesDeFormato(sede, p) {
   const formatos = () => _formatosDePestana(p, sede);
   return {
-    key: p.key, label: p.label, sedes: [sede],
+    key: p.key, label: p.label, sedes: [sede], ...(p.porUbicacion ? { etiquetaLista: 'Ubicación' } : {}),
     // Sin formulario todavía no hay nada que graficar: no sale en Variables.
     sinFormulario: () => !formatos().length,
     lista: () => formatos().flatMap(f => f.equipos),
@@ -637,7 +683,7 @@ function _defLecturasFormato(p) {
     lista: () => _lecturasFormato[p.key] || [], poner: f => { _lecturasFormato[p.key] = f; },
     redibujar: () => renderTablaLecturasFormato(p.key), documento: (r, t) => _htmlDocumentoLecturaFormato(p, r, t),
     vacio: `Todavía no hay lecturas de ${p.label.toLowerCase()} registradas.`,
-    columnas: [{ titulo: 'Equipo', col: 'Equipo', fuerte: true }, { titulo: 'Formato', col: 'Formato' }], equipo: 'Equipo',
+    columnas: p.porUbicacion ? [{ titulo: 'Ubicación', col: 'Equipo', fuerte: true }] : [{ titulo: 'Equipo', col: 'Equipo', fuerte: true }, { titulo: 'Formato', col: 'Formato' }], equipo: 'Equipo',
     acciones: { ver: c => verLecturaFormato(p.key, c), pdf: c => exportarLecturaFormatoPDF(p.key, c), eliminar: c => eliminarLecturaFormato(p.key, c) },
   };
 }
@@ -663,7 +709,7 @@ function _formatosPrepararPestanas() {
       tarjeta.innerHTML = String(html`
         <div class="card-head fila-centrada">${html.crudo(_ICONO_LECTURA)} Cumplimiento${p.semanal ? ' semanal' : ''} — ${p.label}</div>
         <div class="card-body relleno-14">
-          ${p.semanal ? html`<p class="nota-tenue" style="margin:0 0 8px;text-align:center">Se mide los lunes; cuenta el reporte hecho cualquier día de esa semana.</p>` : ''}
+          ${p.semanal ? html`<p class="nota-tenue" style="margin:0 0 8px;text-align:center">Se mide los ${_diaSemanal(p.semanal).plural}; cuenta el reporte hecho cualquier día de esa semana.</p>` : ''}
           <div id="${p.key}_cumpResumen" style="margin-bottom:8px;text-align:center"></div>
           <div style="position:relative;height:200px"><canvas id="chartCumplimiento_${p.key}"></canvas></div>
         </div>`);
@@ -701,7 +747,9 @@ function _formatosPrepararPestanas() {
 function _renderCumplimientoLecturasFormato(desde, hasta) {
   _pestanasFormatosDe(operacionActual).filter(p => !_pestanaSinFormulario(p)).forEach(p => {
     _cargarYRenderCumplimientoReporte(p.hoja, _colsHojaLecturas(p), null, p.key + '_cumpResumen',
-      'chartCumplimiento_' + p.key, '_chartCumplimiento_' + p.key, desde, hasta, 'Equipo', p.semanal);
+      'chartCumplimiento_' + p.key, '_chartCumplimiento_' + p.key, desde, hasta, 'Equipo',
+      // Por ubicación, cuentan todas aunque en esas fechas falte alguna del todo.
+      p.semanal && p.porUbicacion ? { ...p.semanal, equipos: _gruposEquiposPestana(p).flatMap(g => g.equipos), unidad: p.unidad } : p.semanal);
   });
 }
 
@@ -772,13 +820,13 @@ function _htmlPanelLecturasFormato(p) {
     <div class="card mb-16">
       <div class="card-head fila-centrada">${html.crudo(_ICONO_LECTURA)} ${p.titulo}</div>
       <div class="card-body relleno-18">
-        <p class="cap-sub" style="margin:0 0 12px">Cada equipo con las variables de su formato (${equipos}). Lo marcado con * es obligatorio; lo que se escriba en una medición tiene que ser un número.</p>
+        <p class="cap-sub" style="margin:0 0 12px">${p.instrucciones || `Cada equipo con las variables de su formato (${equipos}).`} Lo marcado con * es obligatorio; lo que se escriba en una medición tiene que ser un número.</p>
         <div class="rejilla-campos">
           <div class="field"><label for="${k}_tecnico">Técnico que realiza la lectura *</label>
             <select id="${k}_tecnico" data-onchange="_mostrarSiValor(this, '${k}_tecnicoOtroWrap', 'Otras')"><option value="">Seleccionar...</option></select></div>
           <div class="field" id="${k}_tecnicoOtroWrap" style="display:none"><label for="${k}_tecnicoOtro">Nombre del técnico</label><input id="${k}_tecnicoOtro" placeholder="Nombre completo"></div>
           <div class="field"><label for="${k}_fecha">Fecha *</label><input type="date" id="${k}_fecha" data-onchange="_marcarDato(this, 'manual', '1')"></div>
-          <div class="field"><label for="${k}_equipo">Equipo *</label><select id="${k}_equipo" data-onchange="_lecturaFormatoCambioEquipo('${k}')"></select></div>
+          <div class="field"><label for="${k}_equipo">${p.porUbicacion ? 'Ubicación' : 'Equipo'} *</label><select id="${k}_equipo" data-onchange="_lecturaFormatoCambioEquipo('${k}')"></select></div>
         </div>
         <div id="${k}_formato" class="cap-sub" style="margin:2px 0 8px" aria-live="polite"></div>
         <div id="${k}_campos"></div>
@@ -837,7 +885,7 @@ function _lecturaFormatoCambioEquipo(key) {
   const equipo = document.getElementById(key + '_equipo').value;
   const f = equipo ? _formatoDeLectura(p, equipo) : null;
   const campos = f ? _camposFormulario(f) : [];
-  document.getElementById(key + '_formato').textContent = f ? `Formato: ${f.titulo} (${campos.length} variables)` : '';
+  document.getElementById(key + '_formato').textContent = f && !p.porUbicacion ? `Formato: ${f.titulo} (${campos.length} variables)` : '';
   document.getElementById(key + '_campos').innerHTML = f ? _htmlCamposReporteCompresor(null, campos, key) : '';
   _formularioDinamico(document.getElementById(key + '_campos'), campos, key);
   _avanceFormulario(document.getElementById(key + '_campos'));
@@ -864,7 +912,7 @@ async function guardarLecturaFormato(key) {
   const { tecnico, tecnicoOtro, fecha, error } = _quienYCuandoLectura(k);
   if (error) { msg.textContent = error; return; }
   const equipo = document.getElementById(k + '_equipo').value;
-  if (!equipo) { msg.textContent = 'Elige el equipo.'; return; }
+  if (!equipo) { msg.textContent = p.porUbicacion ? 'Elige la ubicación.' : 'Elige el equipo.'; return; }
   const f = _formatoDeLectura(p, equipo);
   if (!f) { msg.textContent = 'Ese equipo ya no está en ningún formato de esta pestaña: vuelve a elegirlo.'; return; }
   const camposForm = _camposFormulario(f);
@@ -953,7 +1001,7 @@ function _htmlDocumentoLecturaFormato(p, r, conTitulo) {
   const campos = f ? f.campos : [];
   const cuerpo = _htmlGruposReporte(_agruparCamposReporte(campos.filter(c => c.texto !== true)), r)
     + campos.filter(c => c.texto === true).map(c => _htmlBloqueTextoReporte(c.label, r[c.col])).join('');
-  const def = Object.assign(_defLecturasFormato(p), { extra: x => x.Formato ? '<b>Formato:</b> ' + esc(x.Formato) : '' });
+  const def = Object.assign(_defLecturasFormato(p), { extra: x => x.Formato && !p.porUbicacion ? '<b>Formato:</b> ' + esc(x.Formato) : '' });
   return _htmlDocumentoReporte(def, r, conTitulo, cuerpo);
 }
 
