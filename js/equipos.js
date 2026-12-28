@@ -188,6 +188,18 @@ function actualizarEquiposPorEmpresa() {
    conserva su hoja de vida, marcada como dada de baja. campos: qué
    especificaciones aplican (a un arnés no le aplican voltaje ni RPM). */
 const CAMPOS_HVD_EPP = ['Descripcion', 'Marca', 'Modelo', 'Serie', 'Fabricante', 'FechaPuestaMarcha', 'DatosInteres'];
+/* Extintores de Zipaquirá, con la codificación que tienen en la sala.
+   extintor: su tipo sale en la ficha y su hoja de vida lleva el registro de
+   recargas. anterior: el nombre que tenían antes de la codificación; no se
+   ofrece en las órdenes y en la Hoja de Vida solo sale si tiene algo
+   guardado (ver _nombresConDatosHVD). */
+const _extintor = (nombre, tipo, extra) => ({ nombre, campos: CAMPOS_HVD_EPP, extintor: tipo, ...extra });
+const EXTINTORES_ABC_ZIPAQUIRA = [4, 5, 6, 8, 9, 11, 16]; // los demás, hasta el C18, son de CO2
+const EXTINTORES_ZIPAQUIRA = [
+  ...Array.from({ length: 18 }, (_, i) => _extintor(`Extintor C${i + 1}`, EXTINTORES_ABC_ZIPAQUIRA.includes(i + 1) ? 'ABC (multipropósito)' : 'CO2')),
+  ...Array.from({ length: 12 }, (_, i) => _extintor(`Extintor CO2 ${i + 1}`, 'CO2', { anterior: true })),
+  ...Array.from({ length: 6 }, (_, i) => _extintor(`Extintor multipropósito ${i + 1}`, 'ABC (multipropósito)', { anterior: true })),
+];
 const OTROS_EQUIPOS_POR_SEDE = {
   zipaquira: [
     { nombre: 'Hidrolavadora' },
@@ -200,19 +212,17 @@ const OTROS_EQUIPOS_POR_SEDE = {
     { nombre: 'Eslinga de restricción', campos: CAMPOS_HVD_EPP },
     { nombre: 'Eslinga en Y 1', campos: CAMPOS_HVD_EPP },
     { nombre: 'Eslinga en Y 2', campos: CAMPOS_HVD_EPP },
-    // extintor: su hoja de vida lleva el registro de recargas.
-    ...Array.from({ length: 12 }, (_, i) => ({ nombre: `Extintor CO2 ${i + 1}`, campos: CAMPOS_HVD_EPP, extintor: true })),
-    ...Array.from({ length: 6 }, (_, i) => ({ nombre: `Extintor multipropósito ${i + 1}`, campos: CAMPOS_HVD_EPP, extintor: true })),
+    ...EXTINTORES_ZIPAQUIRA,
   ],
 };
 
 /** Grupos de equipos para elegir en una orden (y como destino de una salida
  *  de inventario): los de la sede y, al final, sus "Otros equipos" de la
- *  Hoja de Vida, sin los dados de baja. Así se les pueden hacer órdenes y
+ *  Hoja de Vida, sin los dados de baja ni los nombres anteriores. Así se les pueden hacer órdenes y
  *  esas órdenes salen en su historial. */
 function _gruposEquiposParaOrden(sede) {
   const grupos = EQUIPOS_POR_SEDE[sede] || EQUIPOS_LISTADO_GENERAL;
-  const otros = (OTROS_EQUIPOS_POR_SEDE[sede] || []).filter(e => !e.deBaja).map(e => e.nombre);
+  const otros = (OTROS_EQUIPOS_POR_SEDE[sede] || []).filter(e => !e.deBaja && !e.anterior).map(e => e.nombre);
   return otros.length ? { ...grupos, 'Otros equipos': otros } : grupos;
 }
 
