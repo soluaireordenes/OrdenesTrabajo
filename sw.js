@@ -103,7 +103,7 @@ const APP_SHELL = [
   './js/lector-excel.js?v=c9e4dac663',
   './js/empalme.js?v=105f2b63b6',
   './js/plan-mantenimiento.js?v=63e2a40cee',
-  './js/extintores.js?v=486410245c',
+  './js/extintores.js?v=17eaada15c',
   './js/proyectos.js?v=2c3b753db3',
   // </archivos-de-la-app>
 ];

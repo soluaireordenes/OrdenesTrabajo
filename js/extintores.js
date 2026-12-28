@@ -518,7 +518,12 @@ async function revisarRecargasExtintores(yaMismo = false) {
   const extintores = (OTROS_EQUIPOS_POR_SEDE[sede] || []).filter(e => e.extintor && !e.anterior);
   if (!extintores.length) return;
   try { if (!yaMismo && localStorage.getItem(marca) === hoy) return; } catch (_) { /* sin almacenamiento: se revisa */ }
-  const [datos, recargas, notificaciones] = await Promise.all([_leerDatosExtintores(true), _leerRecargasExtintores(), cargarNotificaciones()]);
+  // Las tres hojas en una sola petición: esto corre al entrar, cuando la app
+  // más lecturas hace.
+  const hojas = await _leerVariasHojasEnUnaPeticion([SH.datosExtintores, SH.recargasExtintores, SH.notificaciones],
+    { [SH.datosExtintores]: DATOS_EXTINTORES_COLS, [SH.recargasExtintores]: RECARGAS_EXTINTORES_COLS, [SH.notificaciones]: NOTIFICACIONES_COLS });
+  const filasDe = nombre => hojas[nombre].slice(1).map(fila => _filaComoObjeto(hojas[nombre][0], fila, {}));
+  const datos = _datosPorExtintor(filasDe(SH.datosExtintores)), recargas = filasDe(SH.recargasExtintores), notificaciones = filasDe(SH.notificaciones);
   const yaAvisados = new Set(notificaciones.flatMap(n => {
     const [ext, estado, fecha, codigos] = String(n.ID || '').split('|');
     return ext === 'EXT' ? String(codigos || '').split(',').map(c => `EXT|${estado}|${fecha}|${c}`) : [];
