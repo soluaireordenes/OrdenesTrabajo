@@ -1241,12 +1241,12 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     check('B14: el inventario completa solo los encabezados que faltan', r.encabezados);
     check('B14: al editar una orden se agrega antes de borrar', r.pasosOrden === 'agregar Tareas | borrar 2', r.pasosOrden);
     check('Menú: "Cambiar de sede" aparece con la lista recogida y la despliega', r.cambiarSedeVisible && r.cambiarSedeDespliega, r);
-    check('Hoja de Vida: "Otros equipos" con los 10 de Zipaquirá (un tie off de baja) y los registrados',
+    check('Hoja de Vida: "Otros equipos" con los de Zipaquirá (un tie off de baja), los botiquines, las camillas y los registrados',
       r.otrosEquipos.pestana === 'Otros equipos'
-      && r.otrosEquipos.lista === 'Hidrolavadora | Pulidora | Taladro | Arnés de cuerpo completo 1 | Arnés de cuerpo completo 2 | Tie off 1 | Tie off 2 De baja | Eslinga de restricción | Eslinga en Y 1 | Eslinga en Y 2 | EXT-1 — EXTINTOR'
+      && r.otrosEquipos.lista === 'Hidrolavadora | Pulidora | Taladro | Arnés de cuerpo completo 1 | Arnés de cuerpo completo 2 | Tie off 1 | Tie off 2 De baja | Eslinga de restricción | Eslinga en Y 1 | Eslinga en Y 2 | Botiquín 1 | Botiquín 2 | Botiquín 3 | Camilla 1 | Camilla 2 | Camilla 3 | EXT-1 — EXTINTOR'
       && r.otrosEquipos.sinVoltaje && r.otrosEquipos.historialDe === 'Tie off 2' && r.otrosEquipos.aviso, r.otrosEquipos);
-    check('Órdenes: se pueden elegir los "Otros equipos" (27, sin el tie off de baja)',
-      r.ordenOtros.cantidad === 27 && r.ordenOtros.hidro && r.ordenOtros.extintor && !r.ordenOtros.deBaja, r.ordenOtros);
+    check('Órdenes: se pueden elegir los "Otros equipos" (33, sin el tie off de baja)',
+      r.ordenOtros.cantidad === 33 && r.ordenOtros.hidro && r.ordenOtros.extintor && !r.ordenOtros.deBaja, r.ordenOtros);
     check('Hoja de Vida: los 18 extintores con su codificación (C1 a C18) y sus recargas: avisa la vencida y se agregan fechas',
       r.extintores.lista === Array.from({ length: 18 }, (_, i) => 'Extintor C' + (i + 1)).join() && r.extintores.vencidaEnLista
       && /Recarga vencida desde/.test(r.extintores.recargaChip) && r.extintores.anexada === 'RecargasExtintores,Extintor C4,2026-01-05,Proveedor', r.extintores);
@@ -10992,6 +10992,72 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     });
     check('Extintores: un operario ve la ubicación y la próxima recarga, sin poder cambiarlas',
       o.chips === 'Extintor C7 Recarga vencida' && o.campos === 'Piso 1,enero de 2030,true,true' && !o.boton && !op.errs.length, [o, op.errs]);
+    await op.ctx.close();
+  }
+
+  // Botiquines (con sus insumos) y camillas en la Hoja de Vida de Zipaquirá 1 (v277).
+  {
+    const abrir = async (rol, hojas = {}) => {
+      const fake = sheetsEnMemoria();
+      const { ctx, p, errs } = await nuevaPagina(b, { '**/sheets/v4/**': fake.route });
+      await p.clock.setFixedTime(new Date('2030-06-10T15:00:00Z'));
+      const id = await p.evaluate(() => OPERACIONES.zipaquira.spreadsheetId);
+      Object.entries(hojas).forEach(([h, filas]) => fake.crear(id, h, filas));
+      await p.evaluate(async rol => {
+        googleAccessToken = 'SESS.x'; usuarioRol = rol; currentUser = { name: 'Ana Prueba', email: 'ana@x', initials: 'AP' };
+        operacionActual = 'zipaquira'; operacionAutenticada = true; allOrdenes = []; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.zipaquira.spreadsheetId;
+        window._campos = () => [...document.querySelectorAll('#hvdContenido .field label')].map(l => l.textContent).join();
+        window._tabla = () => [...document.querySelectorAll('#hvdInsumos tbody tr')].map(tr => [...tr.querySelectorAll('td')].slice(0, 3).map(td => td.querySelector('input')?.value ?? td.textContent).join('/')).join('|');
+        window._cab = () => document.querySelector('#hvdInsumos .hvd-recargas-cab').textContent.replace(/\s+/g, ' ').trim();
+        window._escribir = (n, ...valores) => document.querySelectorAll('#hvdInsumos tbody tr')[n].querySelectorAll('input').forEach((x, i) => { x.value = valores[i] || ''; });
+        window._msg = () => document.getElementById('hvdSpecsMsg').textContent.trim();
+        hvdCambiarModo('seguridad'); await new Promise(x => setTimeout(x, 400));
+      }, rol);
+      return { fake, ctx, p, errs, id };
+    };
+    // La hoja de vida ya existía sin la columna de ubicación, y otro botiquín ya tiene insumos.
+    const { fake, ctx, p, errs, id } = await abrir('admin', { HVDEquipos: [['Equipo', 'Descripcion', 'Marca'], ['CA1', 'Compresor', 'X']],
+      InsumosBotiquines: [['Equipo', '#', 'Insumo', 'Cantidad', 'Vence', 'ActualizadoPor', 'FechaActualizacion'], ['Botiquín 2', '1', 'Vendas', '4', '', 'Ana Prueba', '']] });
+    const r = await p.evaluate(async () => {
+      const out = {};
+      await hvdSeleccionarEquipo('Botiquín 1'); out.campos = _campos(); out.vacio = _cab(); out.sinColumna = !_cacheEncabezadosHoja.HVDEquipos.includes('Ubicacion');
+      agregarInsumoBotiquin(); agregarInsumoBotiquin(); agregarInsumoBotiquin();
+      _escribir(0, 'Gasa estéril', '10', 'marzo 2032'); _escribir(1, '', '5', '');
+      await hvdGuardarSpecs(); out.sinNombre = _msg();
+      _escribir(1, 'Alcohol <b>', '1 frasco', 'pronto'); await hvdGuardarSpecs(); out.malaFecha = _msg();
+      _escribir(1, 'Alcohol <b>', '1 frasco', '05/2030'); document.getElementById('hvd_ubicacion').value = 'Piso 1'; await hvdGuardarSpecs();
+      out.guardado = [_msg(), _cab(), _tabla()];
+      // Se vuelve a abrir, se quita uno y se cambia la cantidad del otro.
+      await hvdSeleccionarEquipo('Camilla 3'); out.camilla = [_campos(), document.getElementById('hvdInsumos').innerHTML !== '', document.querySelector('#hvdContenido .btn-primary').textContent.trim()];
+      await hvdSeleccionarEquipo('Botiquín 1'); out.reabierto = [document.getElementById('hvd_ubicacion').value, _tabla(), !!document.querySelector('#hvdInsumos input.insumo-vencido')];
+      return out;
+    });
+    const antes = fake.hoja(id, 'InsumosBotiquines').map(f => f.slice(0, 6).join('/'));
+    const r2 = await p.evaluate(async () => {
+      document.querySelectorAll('#hvdInsumos .btn-del-row')[1].click();
+      _escribir(0, 'Gasa estéril', '8', 'marzo de 2032'); await hvdGuardarSpecs(); const uno = [_msg(), _cab(), _tabla()];
+      await hvdSeleccionarEquipo('CA1'); return uno;
+    });
+    const filas = fake.hoja(id, 'InsumosBotiquines').map(f => f.slice(0, 5).join('/'));
+    const escritos = fake.peticiones.length;
+    check('Botiquines: la ficha lleva ubicación, datos de interés y la lista de insumos, y avisa si a un renglón le falta el nombre o la fecha no se entiende',
+      r.campos === 'Ubicación,Datos de interés' && /0 insumos/.test(r.vacio) && /sin el nombre/.test(r.sinNombre) && /En "Vence" de Alcohol/.test(r.malaFecha), r);
+    check('Botiquines: los insumos se guardan con cantidad y vencimiento, se vuelven a ver al abrir y dice cuántos están vencidos',
+      r.guardado.join() === 'Botiquín guardado.,INSUMOS DEL BOTIQUÍN 1 vencido 2 insumos,Gasa estéril/10/marzo de 2032|Alcohol <b>/1 frasco/mayo de 2030'
+      && r.reabierto.join() === 'Piso 1,Gasa estéril/10/marzo de 2032|Alcohol <b>/1 frasco/mayo de 2030,true'
+      && antes.join('|') === 'Equipo/#/Insumo/Cantidad/Vence/ActualizadoPor|Botiquín 2/1/Vendas/4//Ana Prueba|Botiquín 1/1/Gasa estéril/10/2032-03/Ana Prueba|Botiquín 1/2/Alcohol <b>/1 frasco/2030-05/Ana Prueba', [r, antes]);
+    check('Botiquines: se quita un insumo y se cambia una cantidad sin tocar los del otro botiquín',
+      r2.join() === 'Botiquín guardado.,INSUMOS DEL BOTIQUÍN 1 insumo,Gasa estéril/8/marzo de 2032' && filas.join('|') === 'Equipo/#/Insumo/Cantidad/Vence|Botiquín 2/1/Vendas/4/|Botiquín 1/1/Gasa estéril/8/2032-03', [r2, filas, escritos]);
+    const hvd = fake.hoja(id, 'HVDEquipos');
+    check('Camillas: ubicación, descripción y datos de interés; los demás equipos siguen sin ese campo y no se les toca nada',
+      r.camilla[0] === 'Ubicación,Descripción,Datos de interés' && !r.camilla[1] && r.camilla[2] === 'Guardar especificaciones' && r.sinColumna // abrirla no agrega la columna: solo al guardar
+      && hvd[1].slice(0, 3).join() === 'CA1,Compresor,X' && hvd[2][hvd[0].indexOf('Ubicacion')] === 'Piso 1'
+      && await p.evaluate(() => !_camposSpecsParaEquipo('CA1').some(c => c.col === 'Ubicacion')) && !errs.length, [r.camilla, hvd, errs]);
+    await ctx.close();
+
+    const op = await abrir('operario', { InsumosBotiquines: [['Equipo', '#', 'Insumo', 'Cantidad', 'Vence'], ['Botiquín 3', '2', 'Curas', '20', ''], ['Botiquín 3', '1', 'Suero', '1', '2030-01']] });
+    const o = await op.p.evaluate(async () => { await hvdSeleccionarEquipo('Botiquín 3'); const v = [_cab(), _tabla(), document.querySelectorAll('#hvdInsumos input, #hvdInsumos button').length]; await hvdSeleccionarEquipo('Botiquín 1'); return [...v, /todavía no tiene insumos/.test(document.getElementById('hvdInsumos').textContent)]; });
+    check('Botiquines: un operario ve los insumos en orden, sin poder cambiarlos', o.join() === 'INSUMOS DEL BOTIQUÍN 1 vencido 2 insumos,Suero/1/enero de 2030|Curas/20/—,0,true' && !op.errs.length, [o, op.errs]);
     await op.ctx.close();
   }
 

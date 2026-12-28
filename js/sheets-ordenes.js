@@ -968,6 +968,7 @@ const SH = {
   operariosPlanta: 'OperariosPlanta',
   recargasExtintores: 'RecargasExtintores',
   datosExtintores: 'DatosExtintores',
+  insumosBotiquines: 'InsumosBotiquines',
   empalmeRecepcion: 'EmpalmeRecepcion',
   empalmeHallazgos: 'EmpalmeHallazgos',
   empalmeFotos: 'EmpalmeFotos',
@@ -1200,6 +1201,8 @@ const OBSERVACIONES_OPERARIOS_COLS = ['Codigo', 'Fecha', 'Hora', 'Operario', 'Ti
 // Dónde está cada extintor y cuándo le toca la recarga. Vence: 'AAAA-MM-DD',
 // 'AAAA-MM' (como en su etiqueta) o 'En recarga'. Se guarda aquí y no en el código, que es público.
 const DATOS_EXTINTORES_COLS = ['Equipo', 'Ubicacion', 'Vence', 'ActualizadoPor', 'FechaActualizacion'];
+// Lo que hay en cada botiquín (Hoja de Vida), una fila por insumo.
+const INSUMOS_BOTIQUINES_COLS = ['Equipo', '#', 'Insumo', 'Cantidad', 'Vence', 'ActualizadoPor', 'FechaActualizacion'];
 // Una fila por cada recarga de un extintor de "Otros equipos" (Hoja de Vida).
 const RECARGAS_EXTINTORES_COLS = ['Codigo', 'Equipo', 'FechaRecarga', 'Observacion', 'RegistradoPor', 'FechaRegistro'];
 // Reporte de entrega de turno del operario (estado de la operación al
