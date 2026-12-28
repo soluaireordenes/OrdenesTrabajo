@@ -170,7 +170,7 @@ function confirmarAccion({ titulo, texto = '', aceptar = 'Aceptar', cancelar = '
 
 /** La misma ventana, con campos para escribir o elegir (en lugar de
  *  prompt()). Cada campo: { nombre, etiqueta, valor, placeholder, tipo
- *  ('text' | 'number' | 'select'), opciones: [{ valor, texto }], requerido,
+ *  ('text' | 'number' | 'select' | 'textarea', con filas y maximo), opciones: [{ valor, texto }], requerido,
  *  ayuda }. Devuelve { nombre: valor } o null si se cancela. `validar(datos)`
  *  puede devolver un mensaje: se muestra en la ventana y no se cierra. */
 let _pedirDatosN = 0;
@@ -216,8 +216,8 @@ function pedirDatos({ titulo, texto = '', campos = [], aceptar = 'Aceptar', canc
       } else if (c.tipo === 'textarea') {
         // Un texto de varias líneas (una observación): Enter es salto de línea.
         control = document.createElement('textarea');
-        control.rows = 3;
-        control.maxLength = 500;
+        control.rows = c.filas || 3;
+        control.maxLength = c.maximo || 500;
         if (c.placeholder) control.placeholder = c.placeholder;
       } else {
         control = document.createElement('input');

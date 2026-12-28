@@ -127,22 +127,27 @@ async function hvdRenderListaEquipos() {
   // de Sheets).
   let listaFijos = OTROS_EQUIPOS_POR_SEDE[operacionActual] || [];
   // Los extintores muestran si la recarga está vencida o por vencer.
-  let ultimaRecarga = {};
+  let ultimaRecarga = {}, datosExtintores = {};
   if (listaFijos.some(eq => eq.extintor)) {
     let recargas = [];
     try { recargas = await _leerRecargasExtintores(); } catch (e) { _reportarError('recargas de extintores', e); }
     ultimaRecarga = _ultimaRecargaPorEquipo(recargas);
+    try { datosExtintores = await _leerDatosExtintores(); } catch (e) { _reportarError('datos de los extintores', e); }
     const conDatos = await _nombresConDatosHVD(recargas);
     listaFijos = listaFijos.filter(eq => !eq.anterior || conDatos.has(eq.nombre));
   }
   const etiquetaRecarga = eq => {
     if (!eq.extintor) return '';
-    const est = _estadoRecarga(ultimaRecarga[eq.nombre]);
-    return est.estado === 'vencida' ? ' <span class="hvd-recarga vencida">Recarga vencida</span>'
+    const est = _estadoExtintor(datosExtintores[eq.nombre]?.vence, ultimaRecarga[eq.nombre]);
+    return est.estado === 'recarga' ? ' <span class="hvd-recarga pronto">En recarga</span>'
+      : est.estado === 'vencida' ? ' <span class="hvd-recarga vencida">Recarga vencida</span>'
       : est.estado === 'pronto' ? ' <span class="hvd-recarga pronto">Recarga pronto</span>' : '';
   };
-  const fijos = listaFijos.map(eq => _htmlItemListaHVD(eq.nombre,
-    esc(eq.nombre) + (eq.deBaja ? ' <span class="hvd-de-baja">De baja</span>' : eq.anterior ? ' <span class="hvd-de-baja">Nombre anterior</span>' : '') + etiquetaRecarga(eq))).join('');
+  // Antes del primer extintor, el botón para cargar los datos de todos.
+  const primerExtintor = esAdmin() && listaFijos.find(eq => eq.extintor);
+  const fijos = listaFijos.map(eq => (eq === primerExtintor
+    ? '<button type="button" class="btn btn-ghost btn-sm hvd-cargar-extintores" data-onclick="cargarDatosExtintores()">Cargar ubicación y próxima recarga</button>' : '')
+    + _htmlItemListaHVD(eq.nombre, esc(eq.nombre) + (eq.deBaja ? ' <span class="hvd-de-baja">De baja</span>' : eq.anterior ? ' <span class="hvd-de-baja">Nombre anterior</span>' : '') + etiquetaRecarga(eq))).join('');
   cont.innerHTML = fijos + '<div class="texto-cargando">Cargando…</div>';
   try {
     const equipos = await _listaEquiposSeguridad();
@@ -196,6 +201,8 @@ async function hvdSeleccionarEquipo(equipo) {
   const cont = document.getElementById('hvdContenido');
   cont.innerHTML = '<div style="text-align:center;padding:30px;color:var(--text3);font-size:13px">Cargando hoja de vida…</div>';
 
+  const extintor = hvdModoActual === 'seguridad' && _otroEquipoFijo(equipo);
+  const lecturaExtintor = extintor && extintor.extintor && !extintor.anterior ? _datosDeExtintor(equipo) : null;
   let specs = null;
   try {
     specs = await _leerFilaHVD(equipo);
@@ -215,6 +222,10 @@ async function hvdSeleccionarEquipo(equipo) {
     try { repuestosHVD = await _leerRepuestosHVD(equipo); }
     catch (e) { repuestosHVD = []; }
   }
+
+  const datosExtintor = await lecturaExtintor;
+  const extintorSinLeer = !!lecturaExtintor && !datosExtintor; // sin esos campos no hay nada que guardar
+  if (hvdEquipoActual !== equipo) return; // se cambió de equipo mientras cargaba
 
   // Los operarios ven la Hoja de Vida en SOLO LECTURA: no pueden cambiar la
   // foto, editar las especificaciones ni los repuestos (solo los admin).
@@ -242,7 +253,7 @@ async function hvdSeleccionarEquipo(equipo) {
         <div id="hvdFotoMsg" style="font-size:12px;margin-top:4px"></div>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px">
-        ${fijo && fijo.extintor ? String(html`<div class="field ancho-completo"><label for="hvdTipoExtintor">Tipo de extintor</label><input id="hvdTipoExtintor" value="${fijo.extintor}" readonly style="background:var(--surface2)"></div>`) : ''}
+        ${_htmlCamposExtintor(fijo, datosExtintor, soloLectura, extintorSinLeer)}
         ${_camposSpecsParaEquipo(equipo).map(c => `<div class="field ancho-completo"${c.full ? '' : ''}><label for="${c.id}">${esc(c.label)}</label><input id="${c.id}"${c.type ? ` type="${c.type}"` : ''} value="${esc(specs[c.col] || '')}"${soloLectura ? ' readonly' : ''}></div>`).join('')}
       </div>
     </div>
@@ -259,7 +270,7 @@ async function hvdSeleccionarEquipo(equipo) {
     </div>`}
     ${soloLectura
       ? `<div style="display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--text3);background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:6px 14px"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg> Solo lectura — un administrador puede editar la hoja de vida</div>`
-      : `<button class="btn btn-primary" data-onclick="hvdGuardarSpecs()"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg> Guardar especificaciones</button>`}
+      : extintorSinLeer ? '' : `<button class="btn btn-primary" data-onclick="hvdGuardarSpecs()"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg> ${lecturaExtintor ? 'Guardar cambios' : 'Guardar especificaciones'}</button>`}
     <div id="hvdSpecsMsg" style="margin-top:8px;font-size:13px"></div>
     ${fijo && fijo.extintor ? '<div id="hvdRecargas" style="margin-top:28px"></div>' : ''}
 
@@ -324,10 +335,18 @@ async function hvdGuardarSpecs() {
   // mismo botón). _leerRepuestosEditorHVD devuelve null si la tabla no está
   // en pantalla (modo seguridad), para no tocar la hoja en ese caso.
   const repuestos = _leerRepuestosEditorHVD();
+  const equipo = hvdEquipoActual;
   try {
-    await _actualizarFilaPorClave(SH.hvdEquipos, HVD_EQUIPOS_COLS, 'Equipo', hvdEquipoActual, datos);
-    if (repuestos !== null) await _guardarRepuestosHVD(hvdEquipoActual, repuestos);
-    const txtOk = repuestos !== null ? 'Especificaciones y repuestos guardados.' : 'Especificaciones guardadas.';
+    const datosExtintor = _leerCamposExtintor(); // ubicación y próxima recarga, si es un extintor
+    if (Object.keys(datos).length) await _actualizarFilaPorClave(SH.hvdEquipos, HVD_EQUIPOS_COLS, 'Equipo', equipo, datos);
+    if (datosExtintor) {
+      await _actualizarFilaPorClave(SH.datosExtintores, DATOS_EXTINTORES_COLS, 'Equipo', equipo, _firmaDatosExtintor(datosExtintor));
+      if (hvdEquipoActual === equipo) { document.getElementById('hvdVenceExtintor').value = _textoVence(datosExtintor.Vence); _renderRecargasExtintor(equipo); }
+      hvdRenderListaEquipos();
+      _avisarRecargasExtintores();
+    }
+    if (repuestos !== null) await _guardarRepuestosHVD(equipo, repuestos);
+    const txtOk = datosExtintor ? 'Datos del extintor guardados.' : repuestos !== null ? 'Especificaciones y repuestos guardados.' : 'Especificaciones guardadas.';
     msg.style.color = 'var(--estado-ok-tx)'; msg.innerHTML = '<svg class="nav-icon icono-13" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg> ' + txtOk;
   } catch (e) {
     msg.style.color = 'var(--danger)'; msg.innerHTML = '<svg class="nav-icon icono-13" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg> ' + esc(e.message);

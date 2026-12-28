@@ -189,16 +189,16 @@ function actualizarEquiposPorEmpresa() {
    especificaciones aplican (a un arnés no le aplican voltaje ni RPM). */
 const CAMPOS_HVD_EPP = ['Descripcion', 'Marca', 'Modelo', 'Serie', 'Fabricante', 'FechaPuestaMarcha', 'DatosInteres'];
 /* Extintores de Zipaquirá, con la codificación que tienen en la sala.
-   extintor: su tipo sale en la ficha y su hoja de vida lleva el registro de
-   recargas. anterior: el nombre que tenían antes de la codificación; no se
+   extintor: el tipo. Su ficha solo lleva tipo, ubicación y recargas (ver
+   extintores.js). anterior: el nombre que tenían antes de la codificación; no se
    ofrece en las órdenes y en la Hoja de Vida solo sale si tiene algo
    guardado (ver _nombresConDatosHVD). */
-const _extintor = (nombre, tipo, extra) => ({ nombre, campos: CAMPOS_HVD_EPP, extintor: tipo, ...extra });
+const _extintor = (nombre, tipo, anterior = false) => ({ nombre, campos: anterior ? CAMPOS_HVD_EPP : [], extintor: tipo, anterior });
 const EXTINTORES_ABC_ZIPAQUIRA = [4, 5, 6, 8, 9, 11, 16]; // los demás, hasta el C18, son de CO2
 const EXTINTORES_ZIPAQUIRA = [
   ...Array.from({ length: 18 }, (_, i) => _extintor(`Extintor C${i + 1}`, EXTINTORES_ABC_ZIPAQUIRA.includes(i + 1) ? 'ABC (multipropósito)' : 'CO2')),
-  ...Array.from({ length: 12 }, (_, i) => _extintor(`Extintor CO2 ${i + 1}`, 'CO2', { anterior: true })),
-  ...Array.from({ length: 6 }, (_, i) => _extintor(`Extintor multipropósito ${i + 1}`, 'ABC (multipropósito)', { anterior: true })),
+  ...Array.from({ length: 12 }, (_, i) => _extintor(`Extintor CO2 ${i + 1}`, 'CO2', true)),
+  ...Array.from({ length: 6 }, (_, i) => _extintor(`Extintor multipropósito ${i + 1}`, 'ABC (multipropósito)', true)),
 ];
 const OTROS_EQUIPOS_POR_SEDE = {
   zipaquira: [
