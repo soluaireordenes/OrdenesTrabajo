@@ -908,7 +908,7 @@ function _cfgDesdeFormatoCodigo(idBase, pestana) {
       const rango = tipo === 'numero' ? _variablesParsearRango(c.hint) : null;
       return { col: c.col, label: m ? m[1] : c.label, unidad: m ? m[2] : '', grupo: c.grupo, tipo, min: rango?.min ?? null, max: rango?.max ?? null,
         opciones: tipo === 'lista' ? c.opciones.slice() : [], requerido: !!c.requerido, horometro: !!c.horometro,
-        entero: !!(c.entero || c.horometro), grafica: !!c.escala, archivado: false };
+        entero: !!(c.entero || c.horometro), grafica: !!c.escala, archivado: !!c.archivado };
     }),
   };
 }

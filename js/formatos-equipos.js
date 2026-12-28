@@ -46,10 +46,10 @@ const _AIRE_SECADOR_Z2 = [
   ['Secado', 'PuntoRocio', 'Punto de rocío [°C]'],
 ];
 
-// Las variables de las bombas de vacío (Zipaquirá 2 y Zipaquirá): las IR,
-// la Kaeser y las Sullair llevan las tres primeras; las Pneumofore, las de
-// su panel. La presión de vacío de las Pneumofore es absoluta (no baja de
-// cero): sin el botón +/−.
+// Las variables de las bombas de vacío de Zipaquirá 2: las IR, la Kaeser y
+// las Sullair llevan las tres primeras; las Pneumofore, las de su panel. La
+// presión de vacío de las Pneumofore es absoluta (no baja de cero): sin el
+// botón +/−.
 const _VARIABLES_BOMBA_VACIO = [
   ['Aceite', 'PresionAceite', 'Presión de aceite [PSI]'],
   ['Vacío', 'FiltroVacio', 'Filtro de vacío [inHg]'],
@@ -59,6 +59,32 @@ const _VARIABLES_BOMBA_VACIO_PNEUMOFORE = [
   ['Vacío', 'PresionAbsolutaVacio', 'Presión absoluta de vacío [mbar]', { negativo: false }],
   ['Filtro', 'DiferencialFiltroAdmision', 'Diferencial del filtro de admisión [bar]'],
   ['Aceite', 'TempAceite', 'Temperatura de aceite [°C]'],
+];
+// Las de Zipaquirá: las del documento "Reporte Bombas de vacío" (diciembre
+// de 2026), en su orden y con los nombres de cada panel. Las que ya se
+// tomaban siguen en su misma columna (Inlet Filter era "Filtro de vacío" y
+// Oil Pressure, "Presión de aceite"). La temperatura de agua de las Sullair
+// ya no se toma: queda archivada, solo para las lecturas que la tienen.
+const _VARIADOR_PNEUMOFORE = {
+  feedback: ['Variador', 'Feedback', 'Feedback [mbar]'], setpoint: ['Variador', 'Setpoint', 'Setpoint [mbar]'],
+  frecuencia: ['Variador', 'Frecuencia', 'Frecuencia [Hz]'], par: ['Variador', 'ParMotor', 'Par del motor [%]'],
+  intensidad: ['Variador', 'Intensidad', 'Intensidad [A]'], temperatura: ['Variador', 'TempVariador', 'Temperatura [°C]'],
+  potencia: ['Variador', 'Potencia', 'Potencia [kW]'],
+};
+const _HORAS_BOMBA_VACIO = ['Horas', 'HorasServicio', 'Horas de servicio', { horometro: true }];
+const _BOMBA_PNEUMOFORE_Z1 = _VARIABLES_BOMBA_VACIO_PNEUMOFORE.map(([, ...v]) => ['Bomba', ...v]);
+const _VARIABLES_PNEUMOFORE_Z1 = (v => [..._BOMBA_PNEUMOFORE_Z1,
+  v.feedback, v.setpoint, ['Variador', 'LocalFeedback', 'Local Feedback [mbar]'], v.frecuencia, v.par, v.intensidad,
+  ['Variador', 'EstadoVariador', 'Estado', { texto: 'linea' }], v.temperatura, v.potencia, _HORAS_BOMBA_VACIO])(_VARIADOR_PNEUMOFORE);
+const _VARIABLES_PNEUMOFORE10_Z1 = (v => [..._BOMBA_PNEUMOFORE_Z1,
+  v.par, v.setpoint, v.feedback, v.frecuencia, ['Variador', 'VelocidadMotor', 'Velocidad del motor [rpm]'], v.intensidad, v.temperatura,
+  ['Variador', 'DriveStatus', 'DriveStatus', { texto: 'linea' }], v.potencia, _HORAS_BOMBA_VACIO])(_VARIADOR_PNEUMOFORE);
+const _VARIABLES_SULLAIR_Z1 = [
+  ['Panel', 'FiltroVacio', 'Inlet Filter [inHg]', { negativo: true }], ['Panel', 'VacioEntrada', 'Inlet Vacuum [inHg]', { negativo: true }],
+  ['Panel', 'PresionAceite', 'Oil Pressure [PSI]'], ['Panel', 'TempDescarga', 'Discharge Temp [°C]'],
+  ['Panel', 'FiltroFluido', 'Fluid Filter [PSI]'], ['Panel', 'Separador', 'Separator [PSI]'],
+  _HORAS_BOMBA_VACIO,
+  ['Agua', 'TempAgua', 'Temperatura de agua [°C]', { archivado: true }],
 ];
 
 // Medición de vibraciones de las bombas de vacío de Falcon (Zipaquirá,
@@ -319,12 +345,15 @@ const FORMATOS_EQUIPOS = {
     campos: _camposLectura('Bvac', _VARIABLES_BOMBA_VACIO_PNEUMOFORE) },
 
   // ── Bombas de vacío en Zipaquirá (diciembre de 2026) ──
-  // Copia de las Sullair y las Pneumofore de Zipaquirá 2: los mismos
-  // equipos y las mismas variables (y columnas), en la hoja de Zipaquirá.
+  // Las Sullair y las Pneumofore de Zipaquirá 2 (los mismos equipos), en la
+  // hoja de Zipaquirá y con las variables de su documento. El panel de la
+  // Pneumofore 10 es distinto al de las otras tres.
   z1BombasVacioSullair: { titulo: 'Bomba de vacío Sullair', equipos: _BOMBAS_VACIO_Z2(/SULLAIR/i),
-    campos: _camposLectura('Bvac', _VARIABLES_BOMBA_VACIO) },
-  z1BombasVacioPneumofore: { titulo: 'Bomba de vacío Pneumofore', equipos: _BOMBAS_VACIO_Z2(/PNEUMOFORE/i),
-    campos: _camposLectura('Bvac', _VARIABLES_BOMBA_VACIO_PNEUMOFORE) },
+    campos: _camposLectura('Bvac', _VARIABLES_SULLAIR_Z1) },
+  z1BombasVacioPneumofore: { titulo: 'Bomba de vacío Pneumofore', equipos: _BOMBAS_VACIO_Z2(/PNEUMOFORE [123]$/i),
+    campos: _camposLectura('Bvac', _VARIABLES_PNEUMOFORE_Z1) },
+  z1BombasVacioPneumofore10: { titulo: 'Bomba de vacío Pneumofore 10', equipos: _BOMBAS_VACIO_Z2(/PNEUMOFORE 10$/i),
+    campos: _camposLectura('Bvac', _VARIABLES_PNEUMOFORE10_Z1) },
   z1Vibraciones: { titulo: 'Vibraciones de bomba de vacío', equipos: Object.keys(VIB_MODELOS),
     campos: _camposLectura('Vib', _variablesVibraciones('Estado de la bomba (ON / OFF)')) },
   z1VibracionesBombas: { titulo: 'Vibraciones de bomba', equipos: [...VIB_MOTORES_FALCON[0].equipos, ...VIB_MOTORES_FALCON[2].equipos],
@@ -346,12 +375,14 @@ const PESTANAS_FORMATOS_POR_SEDE = {
     { key: 'leme', label: 'Emergencia', titulo: 'Lectura de Compresor de Emergencia', hoja: 'LecturasEmergencia', codigo: 'LEM', formatos: ['kaishan', 'curtisCE2'] },
     { key: 'lvac', label: 'Bombas de Vacío', titulo: 'Lectura de Bomba de Vacío', hoja: 'LecturasBombasVacio', codigo: 'LBV', formatos: ['pneumofore', 'sullair'] },
   ],
-  // Zipaquirá: las bombas de vacío Sullair y Pneumofore, como en Zipaquirá 2
-  // (un grupo por marca). Sus equipos no están en el Plan de la sede: no
+  // Zipaquirá: las bombas de vacío Pneumofore y Sullair, por marca y en el
+  // orden de su documento. Sus equipos no están en el Plan de la sede: no
   // cambian cómo se enlazan los horómetros de sus otros reportes.
   zipaquira: [
     { key: 'z1vac', label: 'Bombas de Vacío', titulo: 'Lectura de Bomba de Vacío', hoja: 'LecturasBombasVacio', codigo: 'LBV',
-      formatos: ['z1BombasVacioSullair', 'z1BombasVacioPneumofore'], sinHorasDelPlan: true },
+      formatos: ['z1BombasVacioPneumofore', 'z1BombasVacioPneumofore10', 'z1BombasVacioSullair'], sinHorasDelPlan: true,
+      gruposEquipos: [{ grupo: 'Pneumofore', equipos: [1, 2, 3, 10].map(n => 'BOMBA DE VACIO PNEUMOFORE ' + n) },
+        { grupo: 'Sullair', equipos: _BOMBAS_VACIO_Z2(/SULLAIR/i) }] },
     // Las ocho bombas en un solo reporte (todosALaVez, ver vibraciones.js).
     // Se mide una vez por semana, los lunes: su cumplimiento va por semana
     // (semanal), desde el primer lunes después de que se publicó.
@@ -389,7 +420,8 @@ let _lecturasFormato = {}; // pestaña → lecturas leídas de su hoja
 // Variables: cada pestaña es también un apartado de Variables de su sede,
 // con sus equipos por formato y las variables numéricas del formato de
 // cada uno, más las de lista con `escala` (graficadas como escalón). El
-// estado, las listas de Sí/No y los textos no se grafican.
+// estado, las listas de Sí/No y los textos no se grafican; una archivada,
+// solo si las lecturas de esas fechas la tienen.
 // Las lecturas no llevan franja: cada una se ubica a la hora en que se
 // guardó. Van en el catálogo de variables del bot como las demás.
 // Las pestañas creadas en la app (Configuración) se registran igual, al
@@ -405,7 +437,8 @@ function _apartadoVariablesDeFormato(sede, p) {
     fuentes: [{
       titulo: p.titulo, hoja: () => p.hoja, colEquipo: 'Equipo', horas: () => [],
       preparar: filas => _variablesHoraDeRegistro(filas),
-      campos: equipo => ((_formatoDeLectura(p, equipo, '', sede) || {}).campos || []).filter(c => (c.escala || !c.opciones) && !c.texto),
+      campos: (equipo, lecturas) => ((_formatoDeLectura(p, equipo, '', sede) || {}).campos || []).filter(c => (c.escala || !c.opciones) && !c.texto
+        && (!c.archivado || (lecturas || []).some(l => String(l[c.col] ?? '').trim() !== ''))),
     }],
   };
 }

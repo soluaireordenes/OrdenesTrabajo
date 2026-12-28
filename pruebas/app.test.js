@@ -2316,21 +2316,26 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     await ctx.close();
   }
   {
-    // Zipaquirá: las bombas de vacío Sullair y Pneumofore, copiadas de
-    // Zipaquirá 2 (mismos equipos y variables), en la hoja de Zipaquirá.
+    // Zipaquirá: las bombas de vacío Pneumofore y Sullair, con las variables
+    // de su documento (v271). La hoja ya tiene lecturas con las de antes.
     const fake = sheetsEnMemoria();
     const { ctx, p, errs } = await nuevaPagina(b, { '**/sheets/v4/**': fake.route });
     const [id1, id2] = await p.evaluate(() => [OPERACIONES.zipaquira.spreadsheetId, OPERACIONES.zipaquira2.spreadsheetId]);
+    const colsAntes = ['Codigo', 'Fecha', 'Hora', 'Tecnico', 'TecnicoOtro', 'Equipo', 'Formato', 'BvacPresionAceite', 'BvacFiltroVacio', 'BvacTempAgua',
+      'BvacPresionAbsolutaVacio', 'BvacDiferencialFiltroAdmision', 'BvacTempAceite', 'RegistradoPor', 'FechaRegistro', 'Estado'];
+    const filaAntes = ['LBV-0001', '2026-12-20', '', 'Ana Prueba', '', 'BOMBA DE VACIO SULLAIR 1', 'Bomba de vacío Sullair', '20', '3', '28', '', '', '', 'Ana Prueba', '2026-12-20T15:00:00.000Z', 'Activo'];
+    fake.crear(id1, 'LecturasBombasVacio', [colsAntes, filaAntes]);
     const r = await p.evaluate(async () => {
       const espera = ms => new Promise(x => setTimeout(x, ms));
       const avisos = []; window.alert = m => avisos.push(String(m));
       googleAccessToken = 'SESS.x'; usuarioRol = 'admin'; currentUser = { name: 'Ana Prueba', email: 'ana@x', initials: 'AP' };
       operacionActual = 'zipaquira'; operacionAutenticada = true; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.zipaquira.spreadsheetId;
       await showPanel('cronograma'); await espera(600);
-      const out = { avisos, pestana: document.getElementById('cronTab-z1vac')?.textContent.trim() || '' };
+      const out = { avisos, pestana: _portadaNombreTab(document.getElementById('cronTab-z1vac')) };
       cronMostrarSubTab('z1vac'); await espera(600);
       const msg = () => document.getElementById('z1vac_msg').textContent;
       const etiquetas = () => [...document.querySelectorAll('#z1vac_campos label')].map(l => l.textContent.trim()).join(',');
+      const poner = v => Object.entries(v).forEach(([id, x]) => { document.getElementById('z1vac_Bvac' + id).value = x; });
       const elegir = e => { document.getElementById('z1vac_equipo').value = e; _lecturaFormatoCambioEquipo('z1vac'); };
       out.grupos = [...document.querySelectorAll('#z1vac_equipo optgroup')].map(g => g.label + ':' + g.children.length).join(' | ');
       // Los técnicos de los demás reportes de Zipaquirá, y "Otras".
@@ -2340,22 +2345,33 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       out.sullair = { etiquetas: etiquetas(), formato: document.getElementById('z1vac_formato').textContent };
       const tecnico = () => { const sel = document.getElementById('z1vac_tecnico'); sel.value = [...sel.options].find(o => o.value && o.value !== 'Otras')?.value || ''; };
       tecnico();
-      document.getElementById('z1vac_BvacPresionAceite').value = '21';
-      document.getElementById('z1vac_BvacFiltroVacio').value = '24';
-      document.getElementById('z1vac_BvacTempAgua').value = '29';
+      out.sullair.signo = [...document.querySelectorAll('#z1vac_campos .campo-signo input')].map(x => x.id.replace('z1vac_Bvac', '')).join();
+      poner({ FiltroVacio: '2', VacioEntrada: '24', PresionAceite: '21', TempDescarga: '88', FiltroFluido: '5', Separador: '4', HorasServicio: '15230.5' });
       await guardarLecturaFormato('z1vac'); out.sullair.guardado = msg();
+      elegir('BOMBA DE VACIO PNEUMOFORE 2');
+      out.pneumofore2 = { etiquetas: etiquetas(), formato: document.getElementById('z1vac_formato').textContent, avance: document.querySelector('#z1vac_campos .avance-texto')?.textContent };
+      tecnico();
+      poner({ PresionAbsolutaVacio: '185', Feedback: '186', Setpoint: '190', LocalFeedback: '187', EstadoVariador: 'En marcha' });
+      await guardarLecturaFormato('z1vac'); out.pneumofore2.guardado = msg();
       elegir('BOMBA DE VACIO PNEUMOFORE 10');
       out.pneumofore = { etiquetas: etiquetas(), formato: document.getElementById('z1vac_formato').textContent,
         signo: !!document.querySelector('#z1vac_campos .btn-signo') };
       tecnico();
-      document.getElementById('z1vac_BvacPresionAbsolutaVacio').value = '180';
-      document.getElementById('z1vac_BvacDiferencialFiltroAdmision').value = '0.05';
-      document.getElementById('z1vac_BvacTempAceite').value = '72';
+      poner({ PresionAbsolutaVacio: '180', DiferencialFiltroAdmision: '0.05', TempAceite: '72', ParMotor: '61', Setpoint: '190', Feedback: '181', Frecuencia: '48.2',
+        VelocidadMotor: '1446', Intensidad: '92', TempVariador: '41', DriveStatus: 'Run', Potencia: '47', HorasServicio: '30120' });
       await guardarLecturaFormato('z1vac'); out.pneumofore.guardado = msg();
       out.cumplimiento = !!document.getElementById('z1vac_cumpResumen');
       const ap = VARIABLES_APARTADOS.find(a => a.key === 'z1vac');
       out.variables = ap ? { sedes: ap.sedes.join(), sullair: ap.fuentes[0].campos('BOMBA DE VACIO SULLAIR 1').length,
         pneumofore: ap.fuentes[0].campos('BOMBA DE VACIO PNEUMOFORE 3').length, enLaSede: _apartadosVariablesDe('zipaquira').some(a => a.key === 'z1vac') } : null;
+      // Lo que ya no se toma: no se pide, pero las lecturas que lo tienen lo siguen mostrando.
+      const lecturas = _lecturasFormato.z1vac, vieja = lecturas.find(x => x.Fecha === '2026-12-20'), p1 = _pestanaFormato('z1vac');
+      const enGrafica = l => ap.fuentes[0].campos('BOMBA DE VACIO SULLAIR 1', l).map(c => c.col).includes('BvacTempAgua');
+      out.antes = { doc: _htmlDocumentoLecturaFormato(p1, vieja, true).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), grafica: [enGrafica([vieja]), enGrafica(lecturas.filter(x => x !== vieja))],
+        editor: _cfgFormatosParaEditar('zipaquira', p1).map(f => f.datos.campos.filter(c => !c.archivado).length + '/' + f.datos.campos.length).join() };
+      out.docNuevo = _htmlDocumentoLecturaFormato(p1, lecturas.find(x => x.Equipo === 'BOMBA DE VACIO PNEUMOFORE 10'), true).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+      const z2 = PESTANAS_FORMATOS_POR_SEDE.zipaquira2.find(x => x.key === 'z2vac');
+      out.z2Variables = ['SULLAIR 1', 'PNEUMOFORE 1', 'PNEUMOFORE 10', 'IR 6'].map(e => _camposFormulario(_formatoDeLectura(z2, 'BOMBA DE VACIO ' + e, '', 'zipaquira2')).length).join();
       // Los horómetros de los demás reportes de Zipaquirá se enlazan con el Plan como antes.
       out.horas = { mapeado: _equipoDeHorasDelReporte('Compresor de Alta Presión #1'), sinMapa: _equipoDeHorasDelReporte('CA1') };
       // Zipaquirá 2 sigue con sus 14 bombas; Zipaquirá 2 no ve la pestaña de Zipaquirá.
@@ -2367,20 +2383,33 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     const col = c => vac[0].indexOf(c);
     const fila = e => vac.find(f => f[col('Equipo')] === e) || [];
     const sul = fila('BOMBA DE VACIO SULLAIR 2'), pne = fila('BOMBA DE VACIO PNEUMOFORE 10');
-    check('Bombas de vacío en Zipaquirá: pestaña "Bombas de Vacío" con las 3 Sullair y las 4 Pneumofore de Zipaquirá 2, cada una con sus 3 variables; los técnicos son los de los demás reportes de Zipaquirá',
-      r.pestana === 'Bombas de Vacío' && r.grupos === 'Bomba de vacío Sullair:3 | Bomba de vacío Pneumofore:4' && r.tecnicos.length > 1 && r.tecnicosIguales
-      && r.sullair.etiquetas === 'Presión de aceite [PSI],Filtro de vacío [inHg],Temperatura de agua [°C]' && /Bomba de vacío Sullair \(3 variables\)/.test(r.sullair.formato)
-      && r.pneumofore.etiquetas === 'Presión absoluta de vacío [mbar],Diferencial del filtro de admisión [bar],Temperatura de aceite [°C]'
-      && /Bomba de vacío Pneumofore \(3 variables\)/.test(r.pneumofore.formato) && !r.pneumofore.signo,
-      { pestana: r.pestana, grupos: r.grupos, tecnicos: r.tecnicos.length, tecnicosIguales: r.tecnicosIguales, sullair: r.sullair, pneumofore: r.pneumofore });
-    check('Bombas de vacío en Zipaquirá: se guardan en la hoja de Zipaquirá con las columnas de Zipaquirá 2; salen en Variables y en el cumplimiento',
-      /^Lectura LBV-0001(-\w+)? de BOMBA DE VACIO SULLAIR 2 guardada\.$/.test(r.sullair.guardado)
-      && /^Lectura LBV-0002(-\w+)? de BOMBA DE VACIO PNEUMOFORE 10 guardada\.$/.test(r.pneumofore.guardado)
-      && sul[col('BvacPresionAceite')] === '21' && sul[col('BvacFiltroVacio')] === '24' && sul[col('BvacTempAgua')] === '29'
-      && pne[col('BvacPresionAbsolutaVacio')] === '180' && pne[col('BvacDiferencialFiltroAdmision')] === '0.05' && pne[col('BvacTempAceite')] === '72'
+    const val = (f, cs) => cs.map(c => f[col('Bvac' + c)]).join();
+    const pne2 = fila('BOMBA DE VACIO PNEUMOFORE 2'), bomba = 'Presión absoluta de vacío [mbar],Diferencial del filtro de admisión [bar],Temperatura de aceite [°C],';
+    check('Bombas de vacío en Zipaquirá: las 4 Pneumofore y las 3 Sullair, cada una con las variables de su documento y en su orden; los técnicos son los de los demás reportes de Zipaquirá',
+      r.pestana === 'Bombas de Vacío' && r.grupos === 'Pneumofore:4 | Sullair:3' && r.tecnicos.length > 1 && r.tecnicosIguales
+      && r.pneumofore2.etiquetas === bomba + 'Feedback [mbar],Setpoint [mbar],Local Feedback [mbar],Frecuencia [Hz],Par del motor [%],Intensidad [A],Estado,Temperatura [°C],Potencia [kW],Horas de servicio'
+      && /Bomba de vacío Pneumofore \(13 variables\)/.test(r.pneumofore2.formato) && r.pneumofore2.avance === '0 de 13 variables'
+      && r.pneumofore.etiquetas === bomba + 'Par del motor [%],Setpoint [mbar],Feedback [mbar],Frecuencia [Hz],Velocidad del motor [rpm],Intensidad [A],Temperatura [°C],DriveStatus,Potencia [kW],Horas de servicio'
+      && /Bomba de vacío Pneumofore 10 \(13 variables\)/.test(r.pneumofore.formato) && !r.pneumofore.signo
+      && r.sullair.etiquetas === 'Inlet Filter [inHg],Inlet Vacuum [inHg],Oil Pressure [PSI],Discharge Temp [°C],Fluid Filter [PSI],Separator [PSI],Horas de servicio'
+      && /Bomba de vacío Sullair \(7 variables\)/.test(r.sullair.formato) && r.sullair.signo === 'FiltroVacio,VacioEntrada',
+      { pestana: r.pestana, grupos: r.grupos, tecnicos: r.tecnicos.length, tecnicosIguales: r.tecnicosIguales, sullair: r.sullair, pneumofore2: r.pneumofore2, pneumofore: r.pneumofore });
+    check('Bombas de vacío en Zipaquirá: se guardan en su hoja (las columnas nuevas, al final; las de antes, en su sitio); salen en Variables y en el cumplimiento',
+      /^Lectura LBV-0002(-\w+)? de BOMBA DE VACIO SULLAIR 2 guardada\.$/.test(r.sullair.guardado)
+      && /^Lectura LBV-0003(-\w+)? de BOMBA DE VACIO PNEUMOFORE 2 guardada\. Quedaron 8 variables vacías\.$/.test(r.pneumofore2.guardado)
+      && /^Lectura LBV-0004(-\w+)? de BOMBA DE VACIO PNEUMOFORE 10 guardada\.$/.test(r.pneumofore.guardado)
+      && vac[0].slice(0, colsAntes.length).join() === colsAntes.join() && vac[1].slice(0, colsAntes.length).join() === filaAntes.join()
+      && val(sul, ['FiltroVacio', 'VacioEntrada', 'PresionAceite', 'TempDescarga', 'FiltroFluido', 'Separador', 'HorasServicio', 'TempAgua']) === '2,24,21,88,5,4,15230.5,'
+      && val(pne2, ['PresionAbsolutaVacio', 'Feedback', 'Setpoint', 'LocalFeedback', 'EstadoVariador']) === '185,186,190,187,En marcha' && pne2[col('Estado')] === 'Activo'
+      && val(pne, ['PresionAbsolutaVacio', 'DiferencialFiltroAdmision', 'TempAceite', 'ParMotor', 'Setpoint', 'Feedback', 'Frecuencia', 'VelocidadMotor', 'Intensidad', 'TempVariador', 'DriveStatus', 'Potencia', 'HorasServicio'])
+        === '180,0.05,72,61,190,181,48.2,1446,92,41,Run,47,30120'
+      && /DriveStatus:? Run/.test(r.docNuevo) && /Velocidad del motor \[rpm\]:? 1446/.test(r.docNuevo)
       && fake.hoja(id2, 'LecturasBombasVacio').length === 0 && r.cumplimiento
-      && r.variables && r.variables.sedes === 'zipaquira' && r.variables.sullair === 3 && r.variables.pneumofore === 3 && r.variables.enLaSede,
-      { sullair: r.sullair.guardado, pneumofore: r.pneumofore.guardado, filaSul: sul.slice(0, 12), filaPne: pne.slice(0, 12), cols: vac[0], variables: r.variables, cumplimiento: r.cumplimiento });
+      && r.variables && r.variables.sedes === 'zipaquira' && r.variables.sullair === 7 && r.variables.pneumofore === 12 && r.variables.enLaSede,
+      { sullair: r.sullair.guardado, pneumofore2: r.pneumofore2.guardado, pneumofore: r.pneumofore.guardado, sul, pne2, pne, cols: vac[0], doc: r.docNuevo, variables: r.variables, cumplimiento: r.cumplimiento });
+    check('Bombas de vacío en Zipaquirá: la temperatura de agua ya no se pide, pero las lecturas de antes la conservan (documento y gráfica) y en Configuración queda archivada; Zipaquirá 2 sigue con sus 3 variables',
+      /Temperatura de agua \[°C\]:? 28/.test(r.antes.doc) && /Oil Pressure \[PSI\]:? 20/.test(r.antes.doc) && r.antes.grafica.join() === 'true,false' && r.antes.editor === '13/13,13/13,7/8'
+      && r.z2Variables === '3,3,3,3', { antes: r.antes, z2: r.z2Variables });
     check('Bombas de vacío en Zipaquirá: los horómetros de sus otros reportes se enlazan con el Plan como antes; Zipaquirá 2 sigue igual (14 bombas, sin la pestaña de Zipaquirá)',
       r.horas.mapeado === 'CA1' && r.horas.sinMapa === '' && r.z2.bombas === 14 && r.z2.pestanas === 'z2sec,z2vac', { horas: r.horas, z2: r.z2 });
     check('Bombas de vacío en Zipaquirá: sin errores de JS ni avisos', errs.length === 0 && r.avisos.length === 0, { errs: errs.slice(0, 2), avisos: r.avisos });
