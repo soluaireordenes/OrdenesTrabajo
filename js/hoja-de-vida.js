@@ -125,11 +125,15 @@ async function hvdRenderListaEquipos() {
   // Otros equipos: los fijos de la sede (OTROS_EQUIPOS_POR_SEDE) y los que
   // se registraron en Inventario de Equipos con ese tipo (hay que traerlos
   // de Sheets).
-  const listaFijos = OTROS_EQUIPOS_POR_SEDE[operacionActual] || [];
+  let listaFijos = OTROS_EQUIPOS_POR_SEDE[operacionActual] || [];
   // Los extintores muestran si la recarga está vencida o por vencer.
   let ultimaRecarga = {};
   if (listaFijos.some(eq => eq.extintor)) {
-    try { ultimaRecarga = _ultimaRecargaPorEquipo(await _leerRecargasExtintores()); } catch (e) { _reportarError('recargas de extintores', e); }
+    let recargas = [];
+    try { recargas = await _leerRecargasExtintores(); } catch (e) { _reportarError('recargas de extintores', e); }
+    ultimaRecarga = _ultimaRecargaPorEquipo(recargas);
+    const conDatos = await _nombresConDatosHVD(recargas);
+    listaFijos = listaFijos.filter(eq => !eq.anterior || conDatos.has(eq.nombre));
   }
   const etiquetaRecarga = eq => {
     if (!eq.extintor) return '';
@@ -138,7 +142,7 @@ async function hvdRenderListaEquipos() {
       : est.estado === 'pronto' ? ' <span class="hvd-recarga pronto">Recarga pronto</span>' : '';
   };
   const fijos = listaFijos.map(eq => _htmlItemListaHVD(eq.nombre,
-    esc(eq.nombre) + (eq.deBaja ? ' <span class="hvd-de-baja">De baja</span>' : '') + etiquetaRecarga(eq))).join('');
+    esc(eq.nombre) + (eq.deBaja ? ' <span class="hvd-de-baja">De baja</span>' : eq.anterior ? ' <span class="hvd-de-baja">Nombre anterior</span>' : '') + etiquetaRecarga(eq))).join('');
   cont.innerHTML = fijos + '<div class="texto-cargando">Cargando…</div>';
   try {
     const equipos = await _listaEquiposSeguridad();
@@ -149,6 +153,18 @@ async function hvdRenderListaEquipos() {
   } catch (e) {
     cont.innerHTML = fijos + `<div class="error-carga-simple">${esc(e.message)}</div>`;
   }
+}
+
+/** Nombres con algo guardado: su ficha, una recarga o una orden. Con esto
+ *  los nombres anteriores de los extintores siguen a la vista solo si
+ *  tienen información. */
+async function _nombresConDatosHVD(recargas) {
+  let fichas = [];
+  try {
+    await asegurarHoja(SH.hvdEquipos, HVD_EQUIPOS_COLS);
+    fichas = (await leerHojaGenericaCacheada(SH.hvdEquipos)).filter(f => HVD_EQUIPOS_COLS.some(c => c !== 'Equipo' && String(f[c] || '').trim()));
+  } catch (e) { _reportarError('fichas de la hoja de vida', e); }
+  return new Set([...fichas, ...recargas, ...allOrdenes].map(f => String(f.Equipo || '').trim()));
 }
 
 function _htmlItemListaHVD(clave, etiquetaHtml) {
@@ -215,6 +231,7 @@ async function hvdSeleccionarEquipo(equipo) {
 
   cont.innerHTML = `
     ${fijo && fijo.deBaja ? '<div class="hvd-aviso-baja">Este equipo está dado de baja. Su hoja de vida se conserva como registro.</div>' : ''}
+    ${fijo && fijo.anterior ? '<div class="hvd-aviso-baja">Este es un nombre anterior. Los extintores ahora están con su codificación, del C1 al C18. Lo que se guardó aquí se conserva como registro.</div>' : ''}
     <div class="grid-lista-detalle" style="--lista-w:320px;gap:20px;margin-bottom:20px">
       <div>
         ${fotoHtml}
@@ -225,6 +242,7 @@ async function hvdSeleccionarEquipo(equipo) {
         <div id="hvdFotoMsg" style="font-size:12px;margin-top:4px"></div>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px">
+        ${fijo && fijo.extintor ? String(html`<div class="field ancho-completo"><label for="hvdTipoExtintor">Tipo de extintor</label><input id="hvdTipoExtintor" value="${fijo.extintor}" readonly style="background:var(--surface2)"></div>`) : ''}
         ${_camposSpecsParaEquipo(equipo).map(c => `<div class="field ancho-completo"${c.full ? '' : ''}><label for="${c.id}">${esc(c.label)}</label><input id="${c.id}"${c.type ? ` type="${c.type}"` : ''} value="${esc(specs[c.col] || '')}"${soloLectura ? ' readonly' : ''}></div>`).join('')}
       </div>
     </div>

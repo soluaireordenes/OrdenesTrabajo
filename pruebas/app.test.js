@@ -1165,13 +1165,13 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       };
       paso('21: Extintores: recargas (la última hace más de un año → vencida');
       // Extintores: recargas (la última hace más de un año → vencida) y agregar una
-      const filasRecarga = [{ Codigo: 'REC-0001', Equipo: 'Extintor CO2 1', FechaRecarga: '2024-01-10', RegistradoPor: 'X' }];
+      const filasRecarga = [{ Codigo: 'REC-0001', Equipo: 'Extintor C4', FechaRecarga: '2024-01-10', RegistradoPor: 'X' }];
       window.leerHojaGenericaCacheada = async n => n === 'RecargasExtintores' ? filasRecarga.slice() : [];
       const anexadasRecarga = []; window.appendHoja = async (n, filas) => { anexadasRecarga.push([n, filas]); };
       hvdCambiarModo('operacion'); hvdCambiarModo('seguridad');
       await new Promise(x => setTimeout(x, 50));
-      const itemCo2 = [...document.querySelectorAll('#hvdListaEquipos > div')].find(d => /Extintor CO2 1\b/.test(d.innerText));
-      await hvdSeleccionarEquipo('Extintor CO2 1');
+      const itemC4 = [...document.querySelectorAll('#hvdListaEquipos > div')].find(d => /Extintor C4\b/.test(d.innerText));
+      await hvdSeleccionarEquipo('Extintor C4');
       await new Promise(x => setTimeout(x, 50));
       const recargaChip = document.querySelector('#hvdRecargas .hvd-recargas-cab .hvd-recarga')?.textContent || '';
       document.getElementById('hvdRecargaFecha').value = '2026-01-05';
@@ -1179,10 +1179,8 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       await agregarRecargaExtintor();
       const fila = anexadasRecarga[0] && anexadasRecarga[0][1][0];
       out.extintores = {
-        total: listaHvd.filter(x => /^Extintor/.test(x)).length,
-        co2: listaHvd.filter(x => /^Extintor CO2/.test(x)).length,
-        multi: listaHvd.filter(x => /^Extintor multipropósito/.test(x)).length,
-        vencidaEnLista: /Recarga vencida/.test(itemCo2?.innerText || ''),
+        lista: listaHvd.filter(x => /^Extintor/.test(x)).join(),
+        vencidaEnLista: /Recarga vencida/.test(itemC4?.innerText || ''),
         recargaChip,
         anexada: fila ? [anexadasRecarga[0][0], fila[1], fila[2], fila[3]].join(',') : '',
       };
@@ -1192,7 +1190,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       inicializarCampoEquipo();
       const grupoOtros = [...document.querySelectorAll('#f_equipo optgroup')].find(g => g.label === 'Otros equipos');
       const opcionesOtros = grupoOtros ? [...grupoOtros.querySelectorAll('option')].map(o => o.value) : [];
-      out.ordenOtros = { cantidad: opcionesOtros.length, hidro: opcionesOtros.includes('Hidrolavadora'), extintor: opcionesOtros.includes('Extintor multipropósito 6'), deBaja: opcionesOtros.includes('Tie off 2') };
+      out.ordenOtros = { cantidad: opcionesOtros.length, hidro: opcionesOtros.includes('Hidrolavadora'), extintor: opcionesOtros.includes('Extintor C18') && !opcionesOtros.some(x => /Extintor (CO2|multi)/.test(x)), deBaja: opcionesOtros.includes('Tie off 2') };
       paso('24: Menú: con la lista de sedes recogida se ofrece "Cambiar de s');
       // Menú: con la lista de sedes recogida se ofrece "Cambiar de sede", que la despliega
       operacionAutenticada = true; sidebarGrupoExpandido.operaciones = false; renderSidebarOperaciones();
@@ -1249,9 +1247,9 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       && r.otrosEquipos.sinVoltaje && r.otrosEquipos.historialDe === 'Tie off 2' && r.otrosEquipos.aviso, r.otrosEquipos);
     check('Órdenes: se pueden elegir los "Otros equipos" (27, sin el tie off de baja)',
       r.ordenOtros.cantidad === 27 && r.ordenOtros.hidro && r.ordenOtros.extintor && !r.ordenOtros.deBaja, r.ordenOtros);
-    check('Hoja de Vida: 18 extintores (12 CO2, 6 multipropósito) con recargas: avisa la vencida y se agregan fechas',
-      r.extintores.total === 18 && r.extintores.co2 === 12 && r.extintores.multi === 6 && r.extintores.vencidaEnLista
-      && /Recarga vencida desde/.test(r.extintores.recargaChip) && r.extintores.anexada === 'RecargasExtintores,Extintor CO2 1,2026-01-05,Proveedor', r.extintores);
+    check('Hoja de Vida: los 18 extintores con su codificación (C1 a C18) y sus recargas: avisa la vencida y se agregan fechas',
+      r.extintores.lista === Array.from({ length: 18 }, (_, i) => 'Extintor C' + (i + 1)).join() && r.extintores.vencidaEnLista
+      && /Recarga vencida desde/.test(r.extintores.recargaChip) && r.extintores.anexada === 'RecargasExtintores,Extintor C4,2026-01-05,Proveedor', r.extintores);
     check('Login: fondo claro con la marca de agua animada', r.loginFondo, r.loginFondo);
     check('Pantalla de carga: se quita sola al arrancar', r.cargaFuera);
     check('Avisos de la app con su color (bien, error, falta algo) y sin el emoji', r.avisos === 'exito:Orden guardada correctamente. | error:Contraseña incorrecta. | advertencia:Solo un administrador puede hacer esto.', r.avisos);
@@ -10858,6 +10856,42 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
         [r.informe.map(x => x.length), r.dashboard, errs]);
       await ctx.close();
     }
+  }
+
+  // Extintores de Zipaquirá 1 con la codificación de la sala y su tipo en la ficha (v275).
+  {
+    const fake = sheetsEnMemoria();
+    const { ctx, p, errs } = await nuevaPagina(b, { '**/sheets/v4/**': fake.route });
+    const id = await p.evaluate(() => OPERACIONES.zipaquira.spreadsheetId);
+    fake.crear(id, 'HVDEquipos', [['Equipo', 'Marca', 'DatosInteres'], ['Extintor CO2 2', 'Marca de prueba', ''], ['Extintor CO2 5', '', ''], ['Extintor C4', 'Otra marca', '']]);
+    fake.crear(id, 'RecargasExtintores', [['Codigo', 'Equipo', 'FechaRecarga', 'Observacion', 'RegistradoPor', 'FechaRegistro'], ['REC-0001', 'Extintor multipropósito 3', '2026-02-10', '', 'Ana Prueba', '']]);
+    const r = await p.evaluate(async () => {
+      const espera = ms => new Promise(x => setTimeout(x, ms));
+      googleAccessToken = 'SESS.x'; usuarioRol = 'admin'; currentUser = { name: 'Ana Prueba', email: 'ana@x', initials: 'AP' };
+      operacionActual = 'zipaquira'; operacionAutenticada = true; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.zipaquira.spreadsheetId;
+      allOrdenes = [{ NumeroOrden: 'OT-1', Equipo: 'Extintor CO2 7', Estado: 'Cerrada', Title: 'Cambio de manguera' }];
+      const lista = () => [...document.querySelectorAll('#hvdListaEquipos > div')].map(d => d.innerText.trim()).filter(x => /^Extintor/.test(x));
+      hvdCambiarModo('seguridad'); await espera(400);
+      const out = { lista: lista(), tipos: {} };
+      for (const n of [1, 4, 8, 11, 15, 16, 18]) { await hvdSeleccionarEquipo('Extintor C' + n); out.tipos['C' + n] = document.getElementById('hvdTipoExtintor').value; }
+      await hvdSeleccionarEquipo('Extintor C4');
+      const tipo = document.getElementById('hvdTipoExtintor'); out.fijo = tipo.readOnly && document.querySelector('label[for="hvdTipoExtintor"]').textContent;
+      document.getElementById('hvd_serie').value = 'S-1'; await hvdGuardarSpecs();
+      out.guardado = document.getElementById('hvdSpecsMsg').textContent.trim();
+      await hvdSeleccionarEquipo('Extintor CO2 2'); out.anterior = document.getElementById('hvdContenido').innerText; out.marca = document.getElementById('hvd_marca').value;
+      await hvdSeleccionarEquipo('Arnés de cuerpo completo 1'); out.arnesSinTipo = !document.getElementById('hvdTipoExtintor');
+      return out;
+    });
+    check('Hoja de Vida: extintores del C1 al C18, y los nombres anteriores solo si tienen ficha, recargas u órdenes',
+      r.lista.slice(0, 18).join() === Array.from({ length: 18 }, (_, i) => 'Extintor C' + (i + 1)).join()
+      && r.lista.slice(18).join('|').replace(/\s+/g, ' ') === 'Extintor CO2 2 Nombre anterior|Extintor CO2 7 Nombre anterior|Extintor multipropósito 3 Nombre anterior', r.lista);
+    const ABC = 'ABC (multipropósito)';
+    check('Hoja de Vida: la ficha de cada extintor dice su tipo (CO2 o ABC), sin poderlo cambiar por error, y no sale en los demás equipos',
+      JSON.stringify(r.tipos) === JSON.stringify({ C1: 'CO2', C4: ABC, C8: ABC, C11: ABC, C15: 'CO2', C16: ABC, C18: 'CO2' }) && r.fijo === 'Tipo de extintor' && r.arnesSinTipo, r);
+    const fila = fake.hoja(id, 'HVDEquipos').find(f => f[0] === 'Extintor C4');
+    check('Hoja de Vida: se guardan los datos del extintor y lo guardado con el nombre anterior se sigue viendo',
+      r.guardado === 'Especificaciones guardadas.' && fila[1] === 'Otra marca' && fila.includes('S-1') && r.marca === 'Marca de prueba' && /Este es un nombre anterior/.test(r.anterior) && !errs.length, [r.guardado, fila, r.marca, errs]);
+    await ctx.close();
   }
 
   await b.close();
