@@ -542,6 +542,12 @@ body::before {
 .hvd-recarga.vencida { background: rgba(198,40,40,.1);  color: var(--danger); border-color: rgba(198,40,40,.3); }
 :root[data-theme="dark"] .hvd-recarga.vigente { color: var(--estado-ok-tx); }
 :root[data-theme="dark"] .hvd-recarga.pronto  { color: var(--estado-alerta-tx); }
+.hvd-insumos { margin-bottom: 20px; }
+.tabla-insumos { table-layout: fixed; }
+.tabla-insumos th { text-align: left; }
+.tabla-insumos td { overflow-wrap: anywhere; }
+.tabla-insumos .insumo-vencido { color: var(--danger); font-weight: 700; }
+.hvd-nota { margin-top: 10px; font-size: var(--fs-sm); color: var(--text2); }
 .hvd-recarga-proxima { margin: -4px 0 14px; font-size: var(--fs-sm); color: var(--text2); }
 .hvd-recarga-proxima:empty { display: none; }
 .hvd-cargar-extintores { margin: 10px 14px; white-space: normal; text-align: left; }
@@ -1988,6 +1994,13 @@ body.rol-operario .btn-principal-operario {
      con su rótulo encima. */
   .tabla-apilada td:empty { display: none; }
   .tabla-apilada td:not([data-rotulo]) { text-align: right; }
+  /* Los insumos de un botiquín, en dos renglones: el nombre y, debajo, cuánto
+     hay y cuándo vence. Con cuatro por insumo, la lista se hacía larguísima. */
+  .tabla-insumos.tabla-apilada tr { display: grid; grid-template-columns: 1fr 1.3fr auto; column-gap: 8px; align-items: end; padding: 8px 10px; }
+  .tabla-insumos.tabla-apilada td { border: 0; padding: 3px 0; }
+  .tabla-insumos.tabla-apilada td:first-child { grid-column: 1 / -1; font-weight: 700; }
+  .tabla-insumos.tabla-apilada td:last-child::before { display: none; }
+  .tabla-insumos.tabla-apilada td:nth-child(3)::before { display: block; }
   /* Las filas de "no hay datos" abarcan todas las columnas: no
      corresponden a ningún encabezado y van sin rótulo ni fondo. */
   .ie-table.tabla-apilada tr td[colspan],

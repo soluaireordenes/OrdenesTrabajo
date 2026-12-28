@@ -212,6 +212,9 @@ const OTROS_EQUIPOS_POR_SEDE = {
     { nombre: 'Eslinga de restricción', campos: CAMPOS_HVD_EPP },
     { nombre: 'Eslinga en Y 1', campos: CAMPOS_HVD_EPP },
     { nombre: 'Eslinga en Y 2', campos: CAMPOS_HVD_EPP },
+    // botiquin: su ficha lleva la lista de insumos (ver botiquines.js).
+    ...Array.from({ length: 3 }, (_, i) => ({ nombre: `Botiquín ${i + 1}`, campos: ['Ubicacion', 'DatosInteres'], botiquin: true })),
+    ...Array.from({ length: 3 }, (_, i) => ({ nombre: `Camilla ${i + 1}`, campos: ['Ubicacion', 'Descripcion', 'DatosInteres'] })),
     ...EXTINTORES_ZIPAQUIRA,
   ],
 };

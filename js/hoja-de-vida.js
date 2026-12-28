@@ -20,6 +20,7 @@ const REPUESTO_BODEGA_OPCIONES = ['En bodega', 'Comprar'];
 // Campos de especificaciones de la Hoja de Vida (los que se muestran/guardan
 // además de la foto y el historial).
 const HVD_CAMPOS_SPECS = [
+  { id: 'hvd_ubicacion',   col: 'Ubicacion',         label: 'Ubicación' }, // solo en los que la piden (botiquines y camillas)
   { id: 'hvd_descripcion', col: 'Descripcion',       label: 'Descripción' },
   { id: 'hvd_marca',       col: 'Marca',             label: 'Marca' },
   { id: 'hvd_modelo',      col: 'Modelo',            label: 'Modelo' },
@@ -60,7 +61,7 @@ function _camposSpecsParaEquipo(nombre) {
     return HVD_CAMPOS_SPECS.filter(c => ['Descripcion', 'Modelo', 'DatosInteres'].includes(c.col));
   }
   const ocultas = _colsOcultasHVD(nombre);
-  return HVD_CAMPOS_SPECS.filter(c => !ocultas.has(c.col));
+  return HVD_CAMPOS_SPECS.filter(c => c.col !== 'Ubicacion' && !ocultas.has(c.col));
 }
 
 let hvdEquipoActual = null;
@@ -268,9 +269,10 @@ async function hvdSeleccionarEquipo(equipo) {
         ${soloLectura ? '' : `<button class="btn-add-row" data-onclick="hvdAgregarFilaRepuesto()" style="margin-top:10px">+ Agregar repuesto</button>`}
       </div>
     </div>`}
+    <div id="hvdInsumos"></div>
     ${soloLectura
       ? `<div style="display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--text3);background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:6px 14px"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg> Solo lectura — un administrador puede editar la hoja de vida</div>`
-      : extintorSinLeer ? '' : `<button class="btn btn-primary" data-onclick="hvdGuardarSpecs()"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg> ${lecturaExtintor ? 'Guardar cambios' : 'Guardar especificaciones'}</button>`}
+      : extintorSinLeer ? '' : `<button class="btn btn-primary" data-onclick="hvdGuardarSpecs()"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg> ${_textoGuardarHVD(fijo)}</button>`}
     <div id="hvdSpecsMsg" style="margin-top:8px;font-size:13px"></div>
     ${fijo && fijo.extintor ? '<div id="hvdRecargas" style="margin-top:28px"></div>' : ''}
 
@@ -301,6 +303,21 @@ async function hvdSeleccionarEquipo(equipo) {
   } else {
     _renderHistorialOrdenesEquipo(equipo);
   }
+  await _renderInsumosBotiquin(equipo, fijo);
+}
+
+/** La ubicación solo la llevan los botiquines y las camillas: su columna se
+ *  agrega a la hoja al guardar el primero, no por abrir una hoja de vida. */
+async function _columnasParaGuardarHVD(datos) {
+  if (!('Ubicacion' in datos)) return HVD_EQUIPOS_COLS;
+  const encabezados = await asegurarHoja(SH.hvdEquipos, HVD_EQUIPOS_COLS);
+  if (!encabezados.includes('Ubicacion')) delete _cacheEncabezadosHoja[SH.hvdEquipos]; // para que se revisen otra vez, ya con la columna
+  return [...HVD_EQUIPOS_COLS, 'Ubicacion'];
+}
+
+/** Los extintores y los botiquines no llevan especificaciones técnicas. */
+function _textoGuardarHVD(fijo) {
+  return fijo && (fijo.botiquin || (fijo.extintor && !fijo.anterior)) ? 'Guardar cambios' : 'Guardar especificaciones';
 }
 
 async function hvdSubirFoto(input) {
@@ -338,15 +355,17 @@ async function hvdGuardarSpecs() {
   const equipo = hvdEquipoActual;
   try {
     const datosExtintor = _leerCamposExtintor(); // ubicación y próxima recarga, si es un extintor
-    if (Object.keys(datos).length) await _actualizarFilaPorClave(SH.hvdEquipos, HVD_EQUIPOS_COLS, 'Equipo', equipo, datos);
+    const insumos = _leerInsumosDePantalla(); // los del botiquín
+    if (Object.keys(datos).length) await _actualizarFilaPorClave(SH.hvdEquipos, await _columnasParaGuardarHVD(datos), 'Equipo', equipo, datos);
     if (datosExtintor) {
       await _actualizarFilaPorClave(SH.datosExtintores, DATOS_EXTINTORES_COLS, 'Equipo', equipo, _firmaDatosExtintor(datosExtintor));
       if (hvdEquipoActual === equipo) { document.getElementById('hvdVenceExtintor').value = _textoVence(datosExtintor.Vence); _renderRecargasExtintor(equipo); }
       hvdRenderListaEquipos();
       _avisarRecargasExtintores();
     }
+    if (insumos) await _guardarInsumosBotiquin(equipo, insumos);
     if (repuestos !== null) await _guardarRepuestosHVD(equipo, repuestos);
-    const txtOk = datosExtintor ? 'Datos del extintor guardados.' : repuestos !== null ? 'Especificaciones y repuestos guardados.' : 'Especificaciones guardadas.';
+    const txtOk = datosExtintor ? 'Datos del extintor guardados.' : insumos ? 'Botiquín guardado.' : repuestos !== null ? 'Especificaciones y repuestos guardados.' : 'Especificaciones guardadas.';
     msg.style.color = 'var(--estado-ok-tx)'; msg.innerHTML = '<svg class="nav-icon icono-13" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg> ' + txtOk;
   } catch (e) {
     msg.style.color = 'var(--danger)'; msg.innerHTML = '<svg class="nav-icon icono-13" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg> ' + esc(e.message);

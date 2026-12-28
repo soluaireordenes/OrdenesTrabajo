@@ -138,4 +138,5 @@ después se corre el mismo comando.
 | `empalme.js` | Empalme de entrega |
 | `plan-mantenimiento.js` | Planes de mantenimiento, notificaciones y horas de operación |
 | `extintores.js` | Extintores: tipo, ubicación, recargas y sus notificaciones |
+| `botiquines.js` | Botiquines: los insumos que tiene cada uno |
 | `proyectos.js` | Proyectos (flujo de caja y avance) |
