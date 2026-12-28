@@ -170,16 +170,6 @@
   --pm-barra-borde: #8fbbe3;
 }
 
-/* Tarjeta de advertencia grande (por ejemplo "Actividades deshabilitadas"):
-   fondo y borde ámbar translúcidos, así se adapta a los dos temas. */
-.tarjeta-advertencia {
-  --ta-tinte: rgba(217,102,63,.06);
-  margin: 10px 0; border: 2px solid rgba(217,102,63,.4); border-radius: 12px;
-  background: linear-gradient(var(--ta-tinte), var(--ta-tinte)), var(--surface);
-}
-.tarjeta-advertencia .ta-acento { color: var(--estado-alerta-tx); }
-:root[data-theme="dark"] .tarjeta-advertencia { --ta-tinte: rgba(240,163,94,.07); border-color: rgba(240,163,94,.35); }
-:root[data-theme="dark"] .tarjeta-advertencia .ta-acento { color: var(--estado-alerta-tx); }
 /* Botón para alternar tema en el encabezado */
 #btnTema { background: var(--brand-light); border: 1px solid var(--brand-mid); color: var(--brand); border-radius: 20px; padding: 5px 10px; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; gap: 5px; }
 #btnTema svg { width: 15px; height: 15px; }
@@ -1234,8 +1224,6 @@ body.autenticado #btnBuscarGlobal {
 .en-portada .portada-tabs > button > .nav-icon:first-child {
   width: 42px; height: 42px; padding: 10px; border-radius: 13px; background: var(--fam); color: #fff;
 }
-/* El candado de "Actividades", en la esquina. */
-.en-portada .portada-tabs > button:not(.destacado) > svg:not(:first-child) { position: absolute; top: 12px; right: 12px; }
 .en-portada .portada-tabs > button:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: var(--fam); }
 .en-portada .portada-tabs > button:active { transform: scale(.96); }
 /* "Sin terminar": hay un borrador de ese reporte en este celular. */

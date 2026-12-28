@@ -49,9 +49,9 @@ const _TOQUE_CUMPLIMIENTO = { mode: 'index', intersect: false };
  *  cumplido apenas se da clic en "Guardar Reporte", sin ninguna marca
  *  aparte.
  *
- *  semanal ({ desde, dia }): un reporte que se hace una vez por semana, los
- *  lunes (las vibraciones) o los domingos (la termografía). Cada punto es una
- *  semana, con la fecha de su día, y cuenta el reporte hecho cualquier día de
+ *  semanal ({ desde, dia }): un reporte que se hace una vez por semana, el día
+ *  que lo tiene el cronograma. Cada punto es una semana, con la fecha de su
+ *  día, y cuenta el reporte hecho cualquier día de
  *  ella. No se cobran las semanas anteriores a `desde` (el reporte no
  *  existía) ni la de ahora mientras no pase su día, que todavía está a
  *  tiempo. Con `equipos`, cuentan todos esos, y no solo los del rango; se

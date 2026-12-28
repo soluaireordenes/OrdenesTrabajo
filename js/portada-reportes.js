@@ -57,7 +57,7 @@ function _cronDatosDestacado(nombre) {
       linea: turno ? `${turno.horaInicio} – ${turno.horaFin} · equipos de la sala` : '', hechas: 0, total: 0,
     };
   }
-  const ctx = _contextoCronogramaAhora(operacionActual, CRONOGRAMA_POR_SEDE[operacionActual]);
+  const ctx = _contextoCronogramaAhora(operacionActual);
   if (!ctx) return { titulo: 'Actividades del turno', linea: '', hechas: 0, total: 0 };
   // Una actividad con respuesta (hecha o no realizada) queda bloqueada.
   const casillas = [...document.querySelectorAll('#cronogramaContenido input[id^="cronCheck_"]')];

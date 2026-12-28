@@ -421,23 +421,24 @@ const PESTANAS_FORMATOS_POR_SEDE = {
       gruposEquipos: [{ grupo: 'Pneumofore', equipos: [1, 2, 3, 10].map(n => 'BOMBA DE VACIO PNEUMOFORE ' + n) },
         { grupo: 'Sullair', equipos: _BOMBAS_VACIO_Z2(/SULLAIR/i) }] },
     // Las ocho bombas en un solo reporte (todosALaVez, ver vibraciones.js).
-    // Se mide una vez por semana, los lunes: su cumplimiento va por semana
-    // (semanal), desde el primer lunes después de que se publicó.
+    // Se mide una vez por semana, los sábados, como en el cronograma: su
+    // cumplimiento va por semana (semanal), desde la primera después de que se
+    // publicó. dia: cuántos días después del lunes.
     { key: 'z1vib', label: 'Vibraciones Bombas de Vacío', titulo: 'Medición de Vibraciones de Vacío Falcon', hoja: 'LecturasVibraciones', codigo: 'VIB',
-      formatos: ['z1Vibraciones'], sinHorasDelPlan: true, todosALaVez: true, semanal: { desde: '2026-12-28' },
+      formatos: ['z1Vibraciones'], sinHorasDelPlan: true, todosALaVez: true, semanal: { desde: '2026-12-28', dia: 5 },
       instrucciones: 'Con el Vibration Tester UNI-T UT315A, toma la aceleración, la velocidad y el desplazamiento en los cuatro puntos de cada bomba. '
         + 'Solo se mide la bomba que está en funcionamiento (ON); la que esté apagada se deja en OFF.' },
     // Lo mismo con los demás motores: las bombas de los drycoolers, los
-    // compresores (motor y ventilador) y las bombas de recirculación.
+    // compresores (motor y ventilador) y las bombas de recirculación, los martes.
     { key: 'z1vdr', label: 'Vibraciones Drycoolers', titulo: 'Medición de Vibraciones Falcon', hoja: 'LecturasVibracionesDrycoolers', codigo: 'VBD',
       formatos: ['z1VibracionesBombas', 'z1VibracionesCompresor'], gruposEquipos: VIB_MOTORES_FALCON, unidad: ['equipo', 'equipos'],
-      sinHorasDelPlan: true, todosALaVez: true, semanal: { desde: '2026-12-28' },
+      sinHorasDelPlan: true, todosALaVez: true, semanal: { desde: '2026-12-28', dia: 1 },
       instrucciones: 'Con el Vibration Tester UNI-T UT315A, toma la aceleración, la velocidad y el desplazamiento en los cuatro puntos de cada motor: '
         + 'las bombas de los drycoolers, el motor y el ventilador de los compresores de tornillo y las bombas de recirculación. '
         + 'Solo se mide lo que está en funcionamiento (ON); lo que esté apagado se deja en OFF.' },
     // Cada ubicación se guarda por aparte: donde los demás reportes eligen el
     // equipo, aquí se elige la ubicación (porUbicacion). El cronograma la
-    // tiene los domingos (dia: cuántos días después del lunes).
+    // tiene los domingos.
     { key: 'z1ter', label: 'Termografía', titulo: 'Termografía Operación Falcon', hoja: 'LecturasTermografia', codigo: 'TER',
       formatos: ['z1TermoPiso1', 'z1TermoPiso2', 'z1TermoPiso3', 'z1TermoEmergencia', 'z1TermoDecorado'], sinHorasDelPlan: true,
       porUbicacion: true, unidad: ['ubicación', 'ubicaciones'], semanal: { desde: '2026-12-28', dia: 6 },
