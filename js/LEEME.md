@@ -121,6 +121,7 @@ después se corre el mismo comando.
 | `lotes.js` | Lotes de inventario |
 | `novedades.js` | Novedades operativas y códigos de reporte |
 | `cronograma.js` | Módulo de cronograma y condiciones inseguras |
+| `filtros-pared.js` | Limpieza de los filtros de pared del segundo piso (Zipaquirá): la sección que toca cada domingo y las hechas |
 | `herramienta.js` | Inventario de herramienta por turno |
 | `entrega-turno.js` | Entrega de turno y observaciones por operario |
 | `formatos-equipos.js` | Lecturas por formato de equipo: Perú (sus listas de SharePoint), los secadores y las bombas de vacío de Zipaquirá 2, y las bombas de vacío y la termografía de Zipaquirá |

@@ -2836,3 +2836,55 @@ body:not(.puede-configurar) .solo-configurar { display: none !important; }
   .nov-tabla tr.fila-borde > .nov-autor { order: 5; flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .nov-tabla tr.fila-borde > .nov-acciones { order: 6; display: flex; gap: 4px; }
 }
+
+/* ── Filtros de pared: la hoja de la operación, con la sección que toca ──
+   Los colores son los de la hoja impresa, uno por eje. En el celular va
+   resumida (código y estado); completa se abre en una ventana. */
+[data-eje="1"] { --eje: #1d4ed8; }
+[data-eje="2"] { --eje: #0f766e; }
+[data-eje="3"] { --eje: #9a3412; }
+[data-eje="4"] { --eje: #6b21a8; }
+[data-theme="dark"] [data-eje="1"] { --eje: #8ab4ff; }
+[data-theme="dark"] [data-eje="2"] { --eje: #4fd1c5; }
+[data-theme="dark"] [data-eje="3"] { --eje: #fb9f72; }
+[data-theme="dark"] [data-eje="4"] { --eje: #cda2f7; }
+.filtros-pared { padding: 14px; border-bottom: 1px solid var(--border); }
+.fp-hoy { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; padding: 12px 14px; border: 2px solid var(--eje); border-radius: 12px; background: var(--surface); font-size: var(--fs-sm); color: var(--text); }
+.fp-rotulo { font-weight: 700; color: var(--eje); }
+.fp-grande { font-size: var(--fs-xl); font-weight: 800; line-height: 1.2; color: var(--eje); }
+.fp-esquinas { flex: none; display: grid; grid-template-columns: 26px 26px; gap: 4px; }
+.fp-esquinas span { height: 26px; border: 2px solid var(--eje); border-radius: 6px; opacity: .45; }
+.fp-esquinas .esta { background: var(--eje); opacity: 1; }
+.fp-hoja { color: var(--text); }
+.fp-titulo { font-size: var(--fs-sm); font-weight: 700; }
+.fp-ciclo { font-size: var(--fs-xs); color: var(--text2); margin: 2px 0 10px; }
+.fp-ejes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.fp-eje-nombre { padding: 6px 4px; border-radius: 6px; background: var(--eje); color: var(--surface); font-size: var(--fs-xs); font-weight: 700; text-align: center; }
+.fp-eje, .fp-eje ol { display: grid; row-gap: 8px; align-content: start; }
+.fp-eje ol { list-style: none; margin: 0; padding: 0; }
+/* Las secciones de los cuatro ejes, a la misma altura. */
+@supports (grid-template-rows: subgrid) {
+  .fp-eje { grid-row: span 5; grid-template-rows: subgrid; }
+  .fp-eje ol { grid-row: span 4; grid-template-rows: subgrid; }
+}
+.fp-seccion { padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.fp-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: var(--fs-sm); color: var(--eje); }
+.fp-casilla { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border: 2px solid var(--eje); border-radius: 6px; }
+.fp-estado { font-size: var(--fs-xs); font-weight: 700; color: var(--eje); }
+.fp-estado.libre { display: none; font-weight: 400; color: var(--text3); }
+.fp-detalle { margin-top: 4px; font-size: var(--fs-xs); line-height: 1.5; color: var(--text2); overflow-wrap: anywhere; }
+.fp-seccion.toca { border: 2px solid var(--eje); padding: 7px 9px; box-shadow: 0 0 0 3px color-mix(in srgb, var(--eje) 25%, transparent); }
+.fp-seccion.hecha { background: var(--estado-ok-bg); border-color: var(--estado-ok-borde); }
+.fp-seccion.hecha .fp-estado { color: var(--estado-ok-tx); }
+.fp-seccion.hecha .fp-casilla { border: 0; color: var(--estado-ok-tx); }
+.fp-ver { display: none; margin-top: 12px; }
+@media (max-width: 700px) {
+  .fp-ejes { gap: 6px; }
+  .fp-hoja:not(.completa) .fp-detalle, .fp-hoja:not(.completa) .fp-casilla { display: none; }
+  .fp-hoja:not(.completa) .fp-estado.libre, .fp-hoja:not(.completa) .hecha .fp-estado span { display: block; }
+  .fp-hoja:not(.completa) .fp-seccion { padding: 8px 2px; text-align: center; }
+  .fp-hoja:not(.completa) .fp-seccion.toca { padding: 7px 1px; }
+  .fp-hoja:not(.completa) .fp-cabeza { justify-content: center; }
+  .fp-hoja.completa .fp-ejes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fp-ver { display: inline-flex; min-height: 44px; }
+}

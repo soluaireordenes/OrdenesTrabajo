@@ -10662,6 +10662,106 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     await ctx.close();
   }
 
+  /* ── Filtros de pared por secciones: Turno 2 de los domingos, Zipaquirá 1 (v273) ── */
+  {
+    const lavado = 'tmp_turno2_2_3', TXT = 'Lavado de filtros de pared, dejar secar y guardar';
+    const fila = (f, si, seccion, quien = 'Ana Prueba') => [f, 'turno2', lavado, si ? 'SI' : 'NO', 'Ana Prueba', si ? quien : '', TXT + (seccion ? ' — sección ' + seccion + ' (esquina)' : '')];
+    const COLS = ['Fecha', 'TurnoId', 'ActividadId', 'Realizado', 'RealizadoPor', 'OperariosRealizaron', 'ActividadTexto'];
+    const abrir = async (filas, cuando, ancho = 390) => {
+      const fake = sheetsEnMemoria();
+      const { ctx, p, errs } = await nuevaPagina(b, { '**/sheets/v4/**': fake.route });
+      await p.setViewportSize({ width: ancho, height: 844 });
+      await p.clock.setFixedTime(new Date(cuando));
+      const id = await p.evaluate(() => OPERACIONES.zipaquira.spreadsheetId);
+      fake.crear(id, 'CronogramaRegistros', [COLS, ...filas]);
+      await p.evaluate(async () => {
+        document.getElementById('loginOverlay')?.remove(); document.getElementById('pantallaCarga')?.remove();
+        googleAccessToken = 'SESS.x'; usuarioRol = 'admin'; currentUser = { name: 'Ana Prueba', email: 'ana@x', initials: 'AP' };
+        operacionActual = 'zipaquira'; operacionAutenticada = true; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.zipaquira.spreadsheetId;
+        document.body.classList.add('autenticado'); _aplicarRolUI();
+        await showPanel('cronograma'); cronMostrarSubTab('temporal'); await new Promise(x => setTimeout(x, 900));
+      });
+      return { ctx, p, errs, hoja: () => fake.hoja(id, 'CronogramaRegistros') };
+    };
+    const leer = p => p.evaluate(() => {
+      const c = [...document.querySelectorAll('.filtros-pared')].find(x => x.offsetWidth);
+      if (!c) return null;
+      const t = el => el.textContent.replace(/\s+/g, ' ').trim();
+      return { rotulo: t(c.querySelector('.fp-rotulo')), codigo: t(c.querySelector('.fp-grande')), ciclo: t(c.querySelector('.fp-ciclo')),
+        hechas: [...c.querySelectorAll('.hecha b')].map(t), toca: [...c.querySelectorAll('.toca b')].map(t), total: c.querySelectorAll('.fp-seccion').length,
+        siguiente: t(c.nextElementSibling), veces: document.querySelectorAll('.filtros-pared').length };
+    });
+
+    // El primer domingo toca E1-S1; se marca el lavado y la hoja queda al día.
+    {
+      const { ctx, p, errs, hoja } = await abrir([], '2027-01-03T18:30:00Z');
+      const antes = await leer(p);
+      check('Filtros de pared: el primer domingo del Turno 2 toca E1-S1, con las 16 secciones a la vista antes de las actividades',
+        antes?.rotulo === 'Toca hoy solo' && antes.codigo === 'E1-S1' && antes.total === 16 && antes.hechas.length === 0 && antes.toca.join() === 'E1-S1'
+        && antes.ciclo === 'Ciclo N.º 1 · 0 de 16 secciones hechas' && antes.siguiente.startsWith('Retiro de filtros de pared') && antes.siguiente.includes('sección E1-S1 (esquina superior izquierda)'), antes);
+      await p.evaluate(id => document.getElementById('cronCheck_' + id).click(), lavado);
+      const aviso = await p.evaluate(() => document.querySelector('#modalMarcarCronograma .fp-hoy')?.textContent.replace(/\s+/g, ' ').trim());
+      const guardado = await p.evaluate(async id => {
+        document.getElementById('modalMarcarCronograma').remove();
+        await marcarActividadCronograma(id, 'turno2', '2027-01-03', true, '18:40', '', 'Ana Prueba', '');
+        filtrosParedVerHoja('2027-01-03');
+        const v = document.querySelector('.ventana-fondo .hecha').textContent.replace(/\s+/g, ' ').trim();
+        document.querySelector('.ventana-fondo').remove();
+        return v;
+      }, lavado);
+      const despues = await leer(p), escrita = hoja().at(-1);
+      check('Filtros de pared: al marcar el lavado, el asistente avisa la sección, el registro la guarda y la hoja la muestra hecha con fecha y responsables',
+        /Solo la sección ?E1-S1/.test(aviso) && escrita.some(c => c === TXT + ' — sección E1-S1 (esquina superior izquierda)')
+        && despues.rotulo === 'Ya se lavó' && despues.codigo === 'E1-S1' && despues.hechas.join() === 'E1-S1' && despues.toca.length === 0
+        && guardado.includes('Fecha realizado: 03/01/2027') && guardado.includes('Responsables: Ana Prueba') && !errs.length, { aviso, escrita, despues, guardado, errs });
+      await ctx.close();
+    }
+
+    // Si un domingo no se lava, esa sección sigue de primera.
+    {
+      const { ctx, p } = await abrir([fila('2027-01-03', true, 'E1-S1'), fila('2027-01-10', false, 'E1-S2')], '2027-01-17T18:30:00Z');
+      const hoy = await leer(p);
+      const otros = await p.evaluate(() => ['2027-01-02', '2027-01-03', '2027-01-10', '2027-01-24', '2027-01-31'].map(f => {
+        const e = _filtrosParedEn(f); return e && [e.toca.codigo, e.lavada, e.sinLavar].join();
+      }));
+      check('Filtros de pared: un domingo sin lavar deja la misma sección pendiente; cada fecha consultada muestra la suya y las que vienen siguen el orden',
+        hoy.codigo === 'E1-S2' && hoy.hechas.join() === 'E1-S1'
+        && JSON.stringify(otros) === JSON.stringify([null, 'E1-S1,true,false', 'E1-S2,false,true', 'E1-S3,false,false', 'E1-S4,false,false']), { hoy, otros });
+      await ctx.close();
+    }
+
+    // Con las 16 hechas empieza el ciclo 2, y una fila sin sección cuenta como la que tocaba.
+    {
+      const domingo = i => new Date(Date.UTC(2027, 0, 3 + 7 * i)).toISOString().slice(0, 10);
+      const codigos = [1, 2, 3, 4].flatMap(e => [1, 2, 3, 4].map(s => `E${e}-S${s}`));
+      const { ctx, p, errs } = await abrir(codigos.map((c, i) => fila(domingo(i), true, i === 5 ? '' : c)), domingo(16) + 'T18:30:00Z', 1280);
+      const r = await leer(p);
+      const orden = await p.evaluate(ds => ds.map(d => _filtrosParedEn(d).toca.codigo).join(), codigos.map((c, i) => domingo(i)));
+      const informe = await p.evaluate(async f => {
+        const datos = { todosLosRegistros: await _leerTodosRegistrosCronogramaAgrupados(), todasLasFotos: {}, todasLasAdicionales: {}, todasLasEntregas: {} };
+        return _seccionesInformeCronograma([f], datos, 'turno2', {});
+      }, domingo(4));
+      const otroDia = await p.evaluate(() => _htmlCheckpointCronograma(CRONOGRAMA_ZIPAQUIRA_TEMPORAL.turnos[1].checkpoints.find(c => c.hora === '18:00'), 'lunes', {}, true, 'turno2', '2027-01-04', {}).includes('filtros-pared'));
+      check('Filtros de pared: van en orden de E1-S1 a E4-S4, después empieza el ciclo 2, el informe dice la sección y entre semana no aparece',
+        orden === codigos.join() && r.codigo === 'E1-S1' && r.ciclo === 'Ciclo N.º 2 · 0 de 16 secciones hechas' && r.hechas.length === 0
+        && informe.includes('sección E2-S1 (esquina superior izquierda)') && !otroDia && !errs.length, { r, orden, otroDia, errs });
+      await ctx.close();
+    }
+
+    // En el celular más angosto cabe sin salirse.
+    {
+      const { ctx, p } = await abrir([fila('2027-01-03', true, 'E1-S1')], '2027-01-10T18:30:00Z', 320);
+      const r = await p.evaluate(() => {
+        const c = [...document.querySelectorAll('.filtros-pared')].find(x => x.offsetWidth);
+        const cortados = [...c.querySelectorAll('.fp-seccion, .fp-eje-nombre')].filter(x => x.scrollWidth > x.clientWidth + 1).length;
+        const filas = [0, 1, 2, 3].map(i => new Set([...c.querySelectorAll('.fp-eje ol')].map(o => Math.round(o.children[i].getBoundingClientRect().top))).size);
+        return { sobra: document.documentElement.scrollWidth - innerWidth, cortados, filas, boton: c.querySelector('.fp-ver').offsetHeight };
+      });
+      check('Filtros de pared: en 320 px la hoja resumida cabe completa, con las filas de los cuatro ejes a la par', r.sobra <= 0 && r.cortados === 0 && r.filas.join() === '1,1,1,1' && r.boton >= 44, r);
+      await ctx.close();
+    }
+  }
+
   await b.close();
   srv.close();
   let ok = 0;
