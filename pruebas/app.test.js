@@ -1041,7 +1041,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       out.numeros = ['12', '-40', '0.75', '.5'].every(_esNumeroDecimal) && !['0x10', '1e5', 'Infinity', '', '1,5', '-'].some(_esNumeroDecimal);
       paso('8: B16: dinero escrito a mano en Proyectos');
       // B16: dinero escrito a mano en Proyectos
-      out.dinero = [proyDineroEscrito('1.500'), proyDineroEscrito('25.000'), proyDineroEscrito('$ 1.500.000'), proyDineroEscrito('15063161.664'), proyDineroEscrito('1.5')];
+      out.dinero = [proyDineroEscrito('1.500'), proyDineroEscrito('25.000'), proyDineroEscrito('$ 1.500.000'), proyDineroEscrito('12345678.912'), proyDineroEscrito('1.5')];
       paso('9: B1: el filtro trae solo los estados de hoy, y agrega los vie');
       // B1: el filtro trae solo los estados de hoy, y agrega los viejos que existan
       const sel = document.getElementById('filtroEstado');
@@ -1227,7 +1227,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       }
     }
     check('B17: los números solo aceptan dígitos con punto (y el menos)', r.numeros);
-    check('B16: "1.500" escrito en Proyectos son mil quinientos', JSON.stringify(r.dinero) === '[1500,25000,1500000,15063161.664,1.5]', r.dinero);
+    check('B16: "1.500" escrito en Proyectos son mil quinientos', JSON.stringify(r.dinero) === '[1500,25000,1500000,12345678.912,1.5]', r.dinero);
     check('B1: el filtro de estados trae los de hoy y suma los viejos que existan', r.estadosBase === ',Pendiente,En ejecución,Cerrada' && r.estadosConViejos === ',Pendiente,En ejecución,Cerrada,Aprobada', r);
     check('B5: título sin "Microsoft 365" y barra del color del tema', /SolucionAIRE/.test(r.titulo) && !/Microsoft/.test(r.titulo) && r.barraOscura === '#1b212a' && r.barraClara === '#ffffff', r);
     check('B4: el documento impreso sale con los colores de la marca aun en modo oscuro', r.colorDoc === 'rgb(2, 69, 122)' && r.fondoDoc === 'rgb(255, 255, 255)', r);
@@ -5970,12 +5970,18 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     // inventario y Proyectos con su contrato cargado.
     const ctx = await b.newContext({ viewport: { width: 1366, height: 900 }, timezoneId: 'America/Bogota' });
     await ctx.route('**/*.workers.dev/**', r => r.fulfill({ status: 404, contentType: 'application/json', body: '{"ok":false}' }));
-    await ctx.route('**/sheets/v4/**', sheetsEnMemoria().route);
+    const fake = sheetsEnMemoria();
+    await ctx.route('**/sheets/v4/**', fake.route);
     await ctx.addInitScript(() => { try { localStorage.setItem('tema', 'dark'); } catch (_) {} });
     const p = await ctx.newPage();
     const errs = []; p.on('pageerror', e => errs.push(String(e)));
     await p.goto(BASE, { waitUntil: 'load' });
     await p.waitForTimeout(500);
+    const proy = await p.evaluate(() => ({ id: PROY_SPREADSHEET_ID, cols: PROY_COLS }));
+    const enHoja = (hoja, ...filas) => fake.crear(proy.id, hoja, [proy.cols[hoja], ...filas.map(f => proy.cols[hoja].map(c => f[c] ?? ''))]);
+    enHoja('Proyectos', { Codigo: 'PRY-001', Nombre: 'Obra de prueba', FechaInicio: '2030-01-01', Estado: 'En ejecución', Moneda: 'COP' });
+    enHoja('ProyectosAlcances', { Codigo: 'ALC-001', Proyecto: 'PRY-001', Alcance: 'Civil', ValorContrato: 1000, HorasProgramadas: 10, Orden: 1 }, { Codigo: 'ALC-002', Proyecto: 'PRY-001', Alcance: 'Eléctrico', ValorContrato: 500, HorasProgramadas: 0, Orden: 2 });
+    enHoja('ProyectosPagos', { Codigo: 'PAG-0001', Proyecto: 'PRY-001', Fecha: '2030-01-15', Alcance: 'Civil', Monto: 300, PctAlcance: 30, Estado: 'Programado' }, { Codigo: 'PAG-0002', Proyecto: 'PRY-001', Fecha: '2030-02-15', Alcance: 'Civil', Monto: 700, PctAlcance: 70, Estado: 'Programado' }, { Codigo: 'PAG-0003', Proyecto: 'PRY-001', Fecha: '2030-02-20', Alcance: 'Eléctrico', Monto: 500, PctAlcance: 100, Estado: 'Programado' });
     const r = await p.evaluate(async () => {
       const espera = ms => new Promise(x => setTimeout(x, ms));
       document.getElementById('loginOverlay')?.remove();
@@ -6036,8 +6042,7 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
       revisar('herramienta', document.getElementById('panel-cronograma'));
       await abrirInventario('zipaquira'); await espera(300); invMostrarSubTab('movimiento'); await espera(300);
       revisar('movimientos', document.getElementById('panel-inventario'));
-      window.pedirDatos = async () => ({ nombre: 'Ampliación de planta' });
-      await abrirProyectos(); await espera(300); await proySembrarPanelGerencial(); await espera(500);
+      await abrirProyectos(); await espera(500);
       for (const sub of ['caja', 'avance', 'alcances']) {
         proyMostrarSubTab(sub); await espera(300); revisar('proyectos/' + sub, document.getElementById('panel-proyectos'));
       }
@@ -11059,6 +11064,30 @@ const JPG_B64 ='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkS
     const o = await op.p.evaluate(async () => { await hvdSeleccionarEquipo('Botiquín 3'); const v = [_cab(), _tabla(), document.querySelectorAll('#hvdInsumos input, #hvdInsumos button').length]; await hvdSeleccionarEquipo('Botiquín 1'); return [...v, /todavía no tiene insumos/.test(document.getElementById('hvdInsumos').textContent)]; });
     check('Botiquines: un operario ve los insumos en orden, sin poder cambiarlos', o.join() === 'INSUMOS DEL BOTIQUÍN 1 vencido 2 insumos,Suero/1/enero de 2030|Curas/20/—,0,true' && !op.errs.length, [o, op.errs]);
     await op.ctx.close();
+  }
+
+  // Sin señal, el resumen del Inventario lo dice en cada cuadro en vez de quedarse en "Cargando…" (v278).
+  {
+    let sinSenal = true; const fake = sheetsEnMemoria();
+    const { ctx, p, errs } = await nuevaPagina(b, { '**/sheets/v4/**': r => (sinSenal ? r.abort() : fake.route(r)) });
+    const invId = await p.evaluate(() => INVENTARIO_SHEETS.zipaquira);
+    const cuadros = () => p.evaluate(async () => {
+      googleAccessToken = 'SESS.x'; usuarioRol = 'admin'; currentUser = { name: 'Ana Prueba', email: 'ana@x', initials: 'AP' };
+      operacionActual = 'zipaquira'; operacionAutenticada = true; GOOGLE_CONFIG.spreadsheetId = OPERACIONES.zipaquira.spreadsheetId; inventarioOperacionActual = 'zipaquira';
+      await invCargarDashboard();
+      return { aviso: document.getElementById('invMsg').textContent.trim(), cuadros: ['invActividadReciente', 'invDestinoChart', 'invEquiposChart', 'invAlertas', 'invComprometidos'].map(id => document.getElementById(id).textContent.trim()) };
+    });
+    const sin = await cuadros();
+    sinSenal = false;
+    fake.crear(invId, 'Productos', [['Código', 'Nombre', 'Unidad', 'Grupo', 'Stock Mínimo', 'Fecha Creación', 'Precio Unitario', 'Tipo'], ['P1', 'Filtro', 'und', '', '1', '', '100', 'Repuestos']]);
+    fake.crear(invId, 'Movimientos', [await p.evaluate(() => INV_MOVIMIENTOS_COLS)]);
+    const con = await cuadros();
+    sinSenal = true;
+    const otra = await cuadros();
+    check('Inventario sin señal: cada cuadro del resumen dice que no se pudo cargar, y arriba va el motivo', /Sin conexión/.test(sin.aviso) && sin.cuadros.every(t => t === 'No se pudo cargar'), sin);
+    check('Inventario: al volver la señal los cuadros se llenan, y si se cae otra vez conservan lo que ya mostraban',
+      !con.aviso && con.cuadros.every(t => t && !/Cargando|No se pudo/.test(t)) && otra.cuadros.join() === con.cuadros.join() && !errs.length, [con, otra, errs]);
+    await ctx.close();
   }
 
   await b.close();
