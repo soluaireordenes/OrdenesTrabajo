@@ -1,7 +1,10 @@
 name: Monitor de disponibilidad
 
-# Cada 15 minutos revisa que la app publicada y el proxy respondan. Si algo
-# no responde, la ejecución falla y GitHub le avisa por correo a quien
+# Segunda vigilancia de que la app publicada y el proxy respondan. La primera
+# es monitor-apps-script.gs (Apps Script), que sí revisa cada 15 minutos:
+# GitHub corre los flujos programados cuando puede y, aunque aquí se le piden
+# cada 15 minutos, en la práctica lo hace cada 3 a 9 horas. Si algo no
+# responde, la ejecución falla y GitHub le avisa por correo a quien
 # administra el repositorio (Configuración → Notificaciones → Actions).
 # Antes nadie se enteraba de una caída hasta que un técnico reclamaba
 # (auditoría O-02).

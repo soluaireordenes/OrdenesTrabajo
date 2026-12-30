@@ -49,7 +49,7 @@
      bajan en paralelo sin frenar el pintado y corren EN ESTE ORDEN cuando la
      página terminó de leerse. Lo que un archivo usa al cargar tiene que
      venir de uno anterior. El ?v= lo pone scripts-despliegue/sellar-versiones.js. -->
-<link rel="stylesheet" href="css/app.css?v=8e41fcc057">
+<link rel="stylesheet" href="css/app.css?v=73201ee170">
 <script src="js/manejadores.js?v=4f4e8c980d" defer></script>
 <script src="js/mapa.js?v=c1b9c8f495" defer></script>
 <script src="js/arranque.js?v=49d0a55fb0" defer></script>
@@ -71,7 +71,7 @@
 <script src="js/dashboard.js?v=b5c409c747" defer></script>
 <script src="js/utilidades.js?v=01dd01a0cb" defer></script>
 <script src="js/inventario.js?v=a180278b33" defer></script>
-<script src="js/informes-por-horas.js?v=a0fa3d7828" defer></script>
+<script src="js/informes-por-horas.js?v=8fe37500b1" defer></script>
 <script src="js/lotes.js?v=5ae8184ed1" defer></script>
 <script src="js/novedades.js?v=912809c8fd" defer></script>
 <script src="js/cronograma.js?v=55cd4b1da4" defer></script>
@@ -99,7 +99,7 @@
 <script src="js/plan-mantenimiento.js?v=63e2a40cee" defer></script>
 <script src="js/extintores.js?v=17eaada15c" defer></script>
 <script src="js/botiquines.js?v=be18c35547" defer></script>
-<script src="js/proyectos.js?v=2c3b753db3" defer></script>
+<script src="js/proyectos.js?v=1ec0cfe92c" defer></script>
 </head>
 <body>
 <script>try { if (localStorage.getItem('sidebarColapsado') === '1') document.body.classList.add('sidebar-colapsado'); } catch (_) { /* navegador sin almacenamiento (modo privado o bloqueado): se sigue sin recordarlo */ }</script>
@@ -3289,15 +3289,6 @@
           <div class="proy-panel">
             <div style="padding:0 0 12px;display:flex;gap:8px;flex-wrap:wrap">
               <button class="proy-btn" data-onclick="proyNuevoProyecto()">+ Nuevo proyecto</button>
-              <button class="proy-btn-ghost" id="proyBtnSembrar" data-onclick="proySembrarPanelGerencial()" style="display:none">
-                ↧ Cargar la ampliación de planta (10 alcances y 21 líneas de pago)
-              </button>
-            </div>
-            <div id="proySembrarNota" style="display:none;font-size:13px;color:var(--proy-muted);padding:0 0 14px;line-height:1.5">
-              La hoja está vacía. Este botón deja cargados el contrato y el calendario de pagos del panel gerencial
-              que se venía manejando por fuera, para no digitarlos a mano. Las <strong>horas programadas</strong> quedan
-              en cero: llénalas en la tabla de abajo y el avance físico pasa a ponderarse por horas. Los avances de obra
-              no se cargan — esos se digitan cada viernes.
             </div>
             <div class="desplazable">
               <table class="proy-table" id="proyTablaProyectos">

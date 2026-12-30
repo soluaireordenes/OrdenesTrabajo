@@ -209,11 +209,11 @@ function proyDineroEscrito(v) {
  *
  *  Las lecturas piden UNFORMATTED_VALUE, así que Sheets ya devuelve números
  *  de verdad y los <input type="number"> devuelven siempre estilo JS
- *  ("15063161.664"). El texto con formato es-CO solo aparece si alguien
+ *  ("12345678.912"). El texto con formato es-CO solo aparece si alguien
  *  escribió el valor a mano en la hoja, y para ese caso vale la regla:
  *  UN solo punto es decimal (JS); varios puntos son separadores de miles.
- *  Antes se trataba "15063161.664" como miles y el valor se multiplicaba
- *  por mil — un pago de 15 millones se leía como 15 mil millones. */
+ *  Antes se trataba "12345678.912" como miles y el valor se multiplicaba
+ *  por mil — un pago de 12 millones se leía como 12 mil millones. */
 function proyNum(v) {
   if (v === null || v === undefined || v === '') return 0;
   if (typeof v === 'number') return isNaN(v) ? 0 : v;
@@ -1164,95 +1164,7 @@ function _proyRenderHistorialAvances() {
 
 /* ── Sub-pestaña: Alcances y contrato ──────────────────────────── */
 
-/* ── Carga inicial del contrato ─────────────────────────────────────
-   El contrato y el calendario de pagos del panel gerencial que se venía
-   manejando por fuera del sistema, para no tener que digitar 31 filas a
-   mano la primera vez. Cada línea es (fecha, monto, % de ese alcance).
-   Las horas programadas van en cero a propósito: no estaban en el panel
-   y hay que definirlas para que el avance se pondere por horas. */
-const PROY_CONTRATO_INICIAL = [
-  { alcance: 'ALCANCE (ESTRUCTURAL)', valor: 350200000, pagos: [
-    ['2026-09-16', 105060000, 30], ['2026-10-16', 105060000, 30], ['2026-11-03', 140080000, 40]] },
-  { alcance: 'ALCANCE (ELECTRICO)', valor: 308829643, pagos: [
-    ['2026-09-16', 92648892.9, 30], ['2026-11-03', 92648892.9, 30], ['2026-11-10', 123531857.2, 40]] },
-  { alcance: 'ALCANCE (BOMBAS Y TK EXPANSION)', valor: 213402700, pagos: [
-    ['2026-09-16', 106701350, 50], ['2026-10-23', 85361080, 40], ['2026-11-11', 21340270, 10]] },
-  { alcance: 'ALCANCE (INSTALACION TUBERIAS)', valor: 205000000, pagos: [
-    ['2026-10-16', 61500000, 30], ['2026-11-04', 61500000, 30], ['2026-11-10', 82000000, 40]] },
-  { alcance: 'ALCANCE (COMPRA TUBERIAS)', valor: 184508597, pagos: [
-    ['2026-10-09', 184508597, 100]] },
-  { alcance: 'ALCANCE (CIVIL)', valor: 50210538.88, pagos: [
-    ['2026-10-02', 15063161.664, 30], ['2026-10-16', 15063161.664, 30], ['2026-10-20', 20084215.552, 40]] },
-  { alcance: 'ALCANCE (IZAJES INSTALACION GRUA 120 TON)', valor: 39000000, pagos: [
-    ['2026-10-30', 39000000, 100]] },
-  { alcance: 'ESTUDIOS CIVILES Y ESTRUCTURALES', valor: 34610555, pagos: [
-    ['2026-08-28', 17305277, 50], ['2026-10-07', 17305277, 50]] },
-  { alcance: 'VALIDACION SISTEMA HIDR CON DINSO', valor: 16668225, pagos: [
-    ['2026-09-11', 16668225, 100]] },
-  { alcance: 'CARRO TANQUE ARRANQUE DE EQUIPOS', valor: 10948000, pagos: [
-    ['2026-11-06', 10948000, 100]] },
-];
-
-/** Deja el proyecto, sus alcances y su calendario de pagos escritos en la
- *  hoja de una sola vez. Solo se ofrece con la hoja vacía, así que no hay
- *  riesgo de duplicar un proyecto que ya exista. */
-async function proySembrarPanelGerencial() {
-  if (proyDatos.proyectos.length) { alert('La hoja ya tiene proyectos; esta carga inicial es solo para una hoja vacía.'); return; }
-  const datos = await pedirDatos({
-    titulo: 'Cargar el contrato inicial',
-    texto: 'Se crea el proyecto con sus alcances y su calendario de pagos.',
-    campos: [{ nombre: 'nombre', etiqueta: 'Nombre del proyecto', valor: 'Ampliación de planta', requerido: true }],
-    aceptar: 'Cargar contrato',
-  });
-  if (!datos) return;
-  const nombre = datos.nombre;
-  const boton = document.getElementById('proyBtnSembrar');
-  if (boton) boton.disabled = true;
-  try {
-    _proyMsg('Cargando el contrato en la hoja…');
-    const codigo = _codigoConsecutivoUnico('PRY', proyDatos.proyectos, 3);
-    const fechas = PROY_CONTRATO_INICIAL.flatMap(a => a.pagos.map(p => p[0])).sort();
-
-    await _proyAppend(PROY_SH.proyectos, [_proyFilaDeObjeto(PROY_SH.proyectos, {
-      Codigo: codigo, Nombre: nombre.trim(), Cliente: '', Ubicacion: '',
-      FechaInicio: fechas[0], FechaFin: '', Estado: 'En ejecución', Moneda: 'COP', Notas: '',
-    })]);
-
-    const alcances = [], pagos = [];
-    PROY_CONTRATO_INICIAL.forEach((a, i) => {
-      alcances.push({
-        Codigo: _codigoConsecutivoUnico('ALC', alcances, 3),
-        Proyecto: codigo, Alcance: a.alcance, ValorContrato: a.valor,
-        HorasProgramadas: 0, FechaInicio: '', FechaFin: '', Orden: i + 1,
-      });
-      a.pagos.forEach(([fecha, monto, pct]) => pagos.push({
-        Codigo: _codigoConsecutivoUnico('PAG', pagos, 4),
-        Proyecto: codigo, Fecha: fecha, Alcance: a.alcance, Monto: monto, PctAlcance: pct,
-        Estado: 'Programado', Nota: '', Usuario: _proyUsuario(), FechaRegistro: _proyAhora(),
-      }));
-    });
-    await _proyAppend(PROY_SH.alcances, alcances.map(o => _proyFilaDeObjeto(PROY_SH.alcances, o)));
-    await _proyAppend(PROY_SH.pagos, pagos.map(o => _proyFilaDeObjeto(PROY_SH.pagos, o)));
-
-    await proyCargarTodo();
-    proyActual = codigo;
-    _proyMsg(`Cargado: ${alcances.length} alcances y ${pagos.length} líneas de pago. Ahora llena las horas programadas de cada alcance.`, 'ok');
-    proyRenderTodo();
-  } catch (e) {
-    _proyMsg(e.message + ' — revisa la hoja antes de volver a intentar, puede haber quedado a medias.', 'error');
-  } finally {
-    if (boton) boton.disabled = false;
-  }
-}
-
 function proyRenderAlcances() {
-  // La carga inicial solo tiene sentido con la hoja recién creada.
-  const vacia = proyDatos.proyectos.length === 0;
-  const boton = document.getElementById('proyBtnSembrar');
-  const nota  = document.getElementById('proySembrarNota');
-  if (boton) boton.style.display = vacia ? 'inline-block' : 'none';
-  if (nota)  nota.style.display  = vacia ? 'block' : 'none';
-
   _proyHtml('proyTablaProyectosBody', proyDatos.proyectos.length ? proyDatos.proyectos.map(p => `
     <tr${p.Codigo === proyActual ? ' style="background:rgba(184,137,43,.08)"' : ''}>
       <td>${esc(p.Codigo)}</td>

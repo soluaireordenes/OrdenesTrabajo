@@ -539,7 +539,7 @@ body::before {
 .hvd-recarga { font-size: var(--fs-xs); font-weight: 700; letter-spacing: .3px; padding: 1px 7px; margin-left: 6px; border-radius: 12px; white-space: nowrap; background: var(--surface2); color: var(--text3); border: 1px solid var(--border); }
 .hvd-recarga.vigente { background: rgba(21,128,61,.12); color: var(--estado-ok-tx); border-color: rgba(21,128,61,.3); }
 .hvd-recarga.pronto  { background: rgba(180,83,9,.12);  color: var(--estado-alerta-tx); border-color: rgba(180,83,9,.3); }
-.hvd-recarga.vencida { background: rgba(198,40,40,.1);  color: var(--danger); border-color: rgba(198,40,40,.3); }
+.hvd-recarga.vencida { background: rgba(198,40,40,.1);  color: var(--estado-peligro-tx); border-color: rgba(198,40,40,.3); }
 :root[data-theme="dark"] .hvd-recarga.vigente { color: var(--estado-ok-tx); }
 :root[data-theme="dark"] .hvd-recarga.pronto  { color: var(--estado-alerta-tx); }
 .hvd-insumos { margin-bottom: 20px; }

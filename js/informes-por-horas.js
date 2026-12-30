@@ -905,6 +905,15 @@ async function _invPintarPortada() {
   }
 }
 
+/** Al fallar la lectura, los cuadros que no se alcanzaron a llenar lo dicen
+ *  en vez de quedarse en "Cargando…". El motivo va arriba, en el aviso. */
+function _invCuadrosSinDatos() {
+  ['invActividadReciente', 'invDestinoChart', 'invEquiposChart', 'invAlertas', 'invComprometidos'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el && /^Cargando/.test(el.textContent.trim())) el.innerHTML = '<div class="texto-cargando ajustado">No se pudo cargar</div>';
+  });
+}
+
 async function invCargarDashboard() {
   const msg = document.getElementById('invMsg');
   try {
@@ -958,6 +967,7 @@ async function invCargarDashboard() {
 
     msg.textContent = '';
   } catch (e) {
+    _invCuadrosSinDatos();
     msg.innerHTML = `<svg class="nav-icon icono-13" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> ${esc(e.message)}`;
   }
 }
